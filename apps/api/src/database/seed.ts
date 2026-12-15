@@ -1,0 +1,86 @@
+/**
+ * Seed de desenvolvimento: `make db-seed` (o guard da raiz já exigiu APP_ENV=development e banco local).
+ * Repete a checagem aqui, para o script não ser usado fora do Make por engano. Idempotente por e-mail.
+ */
+import 'reflect-metadata';
+
+import { eq } from 'drizzle-orm';
+
+import { loadConfig } from '../config/env.js';
+import { AdminRolesRepository } from '../modules/admin/admin-roles.repository.js';
+import { AuditService } from '../modules/audit/audit.service.js';
+import { createAuth } from '../modules/auth/auth.factory.js';
+import { MemoryMailer } from '../modules/mail/memory-mailer.js';
+import { UserProfilesRepository } from '../modules/users/user-profiles.repository.js';
+import { createDatabase, createPool } from './client.js';
+import { user } from './schema/index.js';
+import { SEED_USERS } from './seed-data.js';
+
+const config = loadConfig();
+const host = new URL(config.databaseUrl).hostname;
+if (
+  config.appEnv !== 'development' ||
+  !['localhost', '127.0.0.1', '::1', 'postgres'].includes(host)
+) {
+  console.error('ERRO: seed só roda com APP_ENV=development e banco local.');
+  process.exit(1);
+}
+const password = process.env.SEED_USER_PASSWORD;
+if (!password || password.length < 10) {
+  console.error('ERRO: defina SEED_USER_PASSWORD (mínimo 10 caracteres) no .env.');
+  process.exit(1);
+}
+
+const pool = createPool({
+  connectionString: config.databaseUrl,
+  max: 2,
+  applicationName: 'bora-marca-seed',
+});
+const db = createDatabase(pool);
+const profiles = new UserProfilesRepository(db);
+const roles = new AdminRolesRepository(db);
+const audit = new AuditService(db);
+// E-mails do seed não são enviados: os usuários já nascem verificados.
+const auth = createAuth({ config, db, mailer: new MemoryMailer(), profiles });
+
+let created = 0;
+try {
+  for (const seed of SEED_USERS) {
+    let [row] = await db.select({ id: user.id }).from(user).where(eq(user.email, seed.email));
+    if (!row) {
+      await auth.api.signUpEmail({ body: { email: seed.email, password, name: seed.name } });
+      [row] = await db.select({ id: user.id }).from(user).where(eq(user.email, seed.email));
+      if (!row) throw new Error(`seed user ${seed.email} not created`);
+      created += 1;
+    }
+    const userId = row.id;
+    await db.update(user).set({ emailVerified: true }).where(eq(user.id, userId));
+    await profiles.ensureForUser(userId, seed.name);
+    for (const role of seed.adminRoles) {
+      await db.transaction(async (tx) => {
+        const current = await roles.findByUserRoleForUpdate(tx, userId, role);
+        if (current && current.revokedAt === null) return;
+        const assignment = await roles.upsertActive(tx, userId, role, null);
+        await audit.record(
+          {
+            actorUserId: null,
+            actorType: 'system',
+            action: 'admin_role_granted',
+            targetType: 'admin_role_assignment',
+            targetId: assignment.id,
+            reason: 'seed de desenvolvimento',
+          },
+          tx,
+        );
+      });
+    }
+  }
+  console.log(
+    `Seed concluído: ${String(SEED_USERS.length)} usuários sintéticos (${String(created)} novos). Senha: SEED_USER_PASSWORD do .env.`,
+  );
+} catch (error) {
+  console.error(`ERRO no seed: ${error instanceof Error ? error.message : String(error)}`);
+  process.exitCode = 1;
+} finally {
+  await pool.end();
+}

@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797298141239,
+      "tag": "0000_task003_auth_and_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797298153689,
+      "tag": "0001_task003_append_only_guards",
+      "breakpoints": true
+    }
+  ]
+}

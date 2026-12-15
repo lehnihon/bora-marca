@@ -16,7 +16,8 @@
     "test:scripts": "node --test scripts/*.test.mjs",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "check:schema": "pnpm --filter @bora-marca/api run auth:check && pnpm --filter @bora-marca/api run db:check"
   },
   "devDependencies": {
     "@bora-marca/config": "workspace:*",

@@ -1,0 +1,4 @@
+# O Prettier só lê o .prettierignore do diretório onde roda: repete aqui os gerados da raiz.
+src/database/schema/auth.generated.ts
+drizzle/meta/
+dist

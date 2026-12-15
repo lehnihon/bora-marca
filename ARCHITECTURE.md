@@ -6,12 +6,12 @@
 
 ## 1. Propósito, estado atual e fontes relacionadas
 
-Este documento descreve a **arquitetura-alvo** do Bora Marca e os limites técnicos para sua implementação. Ele não descreve software já executável. Na data de referência, o repositório contém apenas documentação: não existem aplicações, pacotes, arquivos de workspace, `Makefile`, arquivos Compose, Dockerfiles, migrations ou testes implementados.
+Este documento descreve a **arquitetura-alvo** do Bora Marca e os limites técnicos para sua implementação. O que já existe: workspace pnpm/Turborepo, `packages/config`, `packages/contracts`, `Makefile`, `compose.yaml`, CI (`TASK-002`) e a fundação de `apps/api` com PostgreSQL/Drizzle, Better Auth, perfil, consentimentos, papéis administrativos e auditoria (`TASK-003`). Não existem ainda site, web, admin, mobile, domínios comerciais, filas reais nem Dockerfiles.
 
 Consequentemente:
 
-- nomes de diretórios, comandos, variáveis e componentes abaixo representam o desenho a ser construído;
-- todos os targets `make` estão em estado `PLANNED`, não disponíveis para execução;
+- nomes de diretórios, comandos, variáveis e componentes ainda não implementados representam o desenho a ser construído;
+- o estado de cada target `make` está na [seção 7](#7-automação-planejada);
 - uma decisão `Accepted` nos ADRs significa concordância arquitetural, e não conclusão da implementação;
 - versões ainda não fixadas serão escolhidas e registradas na etapa indicada, sem inferência neste documento.
 
@@ -443,7 +443,11 @@ A arquitetura adota Better Auth de ponta a ponta, conforme o [ADR 0004](docs/adr
 - Better Auth usa o Drizzle adapter sobre o mesmo PostgreSQL lógico, respeitando o schema definido em [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md).
 - O Better Auth é o dono do **schema gerado de autenticação**. O resultado gerado e suas migrations são versionados e revisados; tabelas de auth não devem ser editadas manualmente em paralelo nem duplicadas no domínio.
 - O processo de migrations da API aplica mudanças de forma controlada. Atualizações do Better Auth exigem regeneração, revisão do diff e teste de migration.
-- A composição exata entre o handler Better Auth e NestJS 12 será fixada na fundação, usando APIs oficiais suportadas. Nenhuma dependência comunitária de integração Nest é pressuposta ou aprovada implicitamente.
+- Composição fixada na `TASK-003`, só com APIs oficiais e sem pacote comunitário: o handler `toNodeHandler(auth)` do Better Auth é montado no Express do Nest em `/api/auth/{*splat}`, antes do body parser JSON; um guard global do Nest lê a sessão com `auth.api.getSession` e monta o ator (usuário, sessão e papéis administrativos ativos). Rotas são protegidas por padrão; `@Public()` é exceção explícita.
+- Cookies `httpOnly`, `SameSite=Lax`, `Secure` fora de HTTP local e prefixo `bora_marca`; cadastro exige e-mail verificado antes do login; reset de senha revoga sessões; sessão de 7 dias, renovada a cada 1 dia.
+- CSRF: em `/api/v1`, toda mutação com cookie exige `Origin`/`Referer` da allowlist; em `/api/auth/*`, mutação com `Origin` fora da allowlist ou com cookie sem `Origin` é recusada (cliente nativo sem cookie nem `Origin` continua aceito). CORS só para `TRUSTED_ORIGINS`, com credenciais.
+- Rate limits do Better Auth persistidos em `rate_limit` (PostgreSQL), por IP. O IP vem de `req.ip` com `trust proxy = TRUST_PROXY_HOPS` e é repassado num header definido pelo servidor, de modo que `X-Forwarded-For` forjado não troca o balde.
+- Funções administrativas exigem sessão criada há no máximo `ADMIN_SESSION_MAX_AGE_SECONDS` (padrão 12h); é a "autenticação reforçada" do MVP até existir segundo fator.
 - `/api/auth/*` é a fronteira de autenticação; `/api/v1` contém os recursos de negócio protegidos por guards e políticas.
 
 ### 8.2 Web e admin
@@ -465,6 +469,7 @@ Os papéis iniciais são `customer`, `provider`, `business_staff` e `admin`. RBA
 - policies verificam papel, vínculo ativo com o negócio e permissões da operação;
 - queries de recursos incluem escopo de tenant/proprietário quando aplicável;
 - `business_staff` só acessa negócios aos quais está vinculado;
+- mapeamento implementado em `apps/api/src/modules/authz/business-policies.ts`: membership `owner`/`manager` ativo → `provider`; `staff` ativo → `business_staff`; convite ou vínculo suspenso não autoriza; papel administrativo não dá acesso implícito a negócio. A tabela `business_members` chega com a `TASK-005`;
 - `provider` não obtém automaticamente acesso a todos os dados de um negócio;
 - `customer` só acessa os próprios dados e recursos explicitamente públicos;
 - em pedido aberto, somente membros `owner`/`manager` autorizados a responder orçamento acessam a invitation/quotes do próprio negócio; nenhum negócio acessa description privada, mídia, endereço completo, contato ou quotes de concorrentes antes do aceite;
@@ -481,12 +486,13 @@ A decisão obrigatória para web, admin e mobile está no [ADR 0003](docs/adr/00
 - Uso previsto com React, Next.js, React Native e Zod em `apps/web`, `apps/admin` e `apps/mobile`; o conteúdo estático de `apps/site` não exige Bit Form.
 - A versão será fixada **na implementação dos formulários**, registrada nos manifests e na `pnpm-lock.yaml`; nenhuma versão é presumida aqui.
 - Compatibilidade com Next.js 16, React Native e a versão do Expo SDK deve ser verificada por testes antes da adoção em cada fluxo.
+- **Sempre Bit Form para máscaras e validação:** todo formulário usa `@lehnihon/bit-form/mask` para máscaras (presets como `maskPhone`, `maskCEP`, `maskBRL`, `maskDate`, `maskTime` ou fábricas `createPatternMask`/`createCurrencyMask`) e `@lehnihon/bit-form/resolvers/zod` para validação. Outra biblioteca de máscara, formatação manual em handlers e validação ad hoc em componentes não são permitidas. Cada superfície mantém um kit reutilizável de campos ligados ao Bit Form em `components/form/` (texto, textarea, número/valor, telefone, CEP, data, hora, select, combobox, radio group, checkbox, switch e resumo de erros), com label, descrição, máscara, erro e acessibilidade embutidos; web/admin usam shadcn/ui com Base UI e mobile usa componentes nativos. O kit não é compartilhado entre superfícies sem ADR. Nomes conferidos na versão `2.2.35`; ver [ADR 0003](docs/adr/0003-form-validation.md#máscaras-e-validação-sempre-pelo-bit-form).
 
 ### 9.1 Divisão dos schemas
 
 **Schemas de contrato compartilhados** vivem em `packages/contracts` quando representam semântica da API e são reutilizáveis sem dependências de runtime específico. Exemplos incluem payload de criação de uma solicitação e estrutura de atualização de perfil.
 
-**Schemas locais de formulário** vivem na aplicação quando contêm apenas preocupações de interface, como confirmação de senha, aceite de termos, campos condicionais, máscaras ou etapas de wizard. Antes do submit, o formulário produz o DTO do contrato; campos locais não são enviados acidentalmente.
+**Schemas locais de formulário** vivem na aplicação quando contêm apenas preocupações de interface, como confirmação de senha, aceite de termos, campos condicionais, máscaras ou etapas de wizard. Antes do submit, o formulário produz o DTO do contrato no formato canônico (sem máscara: telefone E.164, CEP só dígitos, dinheiro em minor units, datas ISO); campos locais não são enviados acidentalmente.
 
 O backend valida cada request independentemente com Zod e reaplica regras de domínio, autorização e invariantes de banco. Reutilizar um schema não transforma o cliente em fonte confiável e não elimina validações transacionais.
 
@@ -700,7 +706,7 @@ Não há fornecedor escolhido. A arquitetura exige logs estruturados, métricas,
 - Drizzle migrations são versionadas, revisadas e testadas em CI contra PostgreSQL real.
 - O schema gerado pelo Better Auth segue o fluxo de geração da ferramenta, com diffs revisados e aplicação pelo mesmo processo controlado de migrations.
 - Mudanças de produção preferem expand/contract e compatibilidade com a versão anterior da aplicação durante rollout.
-- A aplicação não executa migrations automaticamente em cada réplica no startup.
+- A aplicação não executa migrations automaticamente em cada réplica no startup. O runner (`pnpm --filter @bora-marca/api db:migrate`, chamado por `make dev`) usa advisory lock, de modo que execuções concorrentes esperam em vez de disputar.
 - Staging e produção usam um job one-shot com identidade mínima, logs sem segredos e resultado observável.
 - Rollback de aplicação não implica rollback destrutivo do banco; qualquer recovery exige procedimento explícito.
 
@@ -709,7 +715,7 @@ Não há fornecedor escolhido. A arquitetura exige logs estruturados, métricas,
 - Seeds são determinísticos, sintéticos e restritos ao desenvolvimento local; fixtures de teste ficam no contexto de testes.
 - `make db-seed` nunca faz parte de `make prod`.
 - `make db-reset` exige ambiente de desenvolvimento, verificação do alvo e confirmação destrutiva; deve falhar em CI compartilhada, staging e produção.
-- Nenhum seed contém dados pessoais reais ou credenciais reutilizáveis.
+- Nenhum seed contém dados pessoais reais ou credenciais reutilizáveis. O seed atual cria quatro usuários sintéticos `@bora-marca.test` (cliente, suporte, moderação e admin), já verificados, com a senha de `SEED_USER_PASSWORD` do `.env`; ele repete a checagem de ambiente e é idempotente por e-mail.
 
 ### 13.3 Backups e restauração
 

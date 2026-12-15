@@ -35,6 +35,16 @@ Para erros de validação da API:
 - `401`, `403`, `409` e `429` seguem seus próprios fluxos e não são convertidos em `422`;
 - mensagens e detalhes internos não expõem stack traces, segredos ou dados sensíveis.
 
+### Máscaras e validação sempre pelo Bit Form
+
+_Esclarecimento de 2026-12-14, pedido pelo usuário; não substitui a decisão acima._
+
+- Todo formulário de `apps/web`, `apps/admin` e `apps/mobile` usa Bit Form para estado, máscaras e validação, inclusive formulários de um único campo.
+- Máscaras usam somente o módulo de máscaras do Bit Form (`@lehnihon/bit-form/mask`, com presets como `maskPhone`, `maskCEP`, `maskBRL`, `maskDate`, `maskTime`, `maskCPF`/`maskCNPJ` e fábricas `createPatternMask`/`createCurrencyMask`). Outras bibliotecas de máscara e formatação manual em handlers ou componentes não são permitidas.
+- Validação de cliente usa o resolver Zod do Bit Form (`@lehnihon/bit-form/resolvers/zod`) com os schemas descritos acima; erros `422` entram pelos erros de servidor do Bit Form. Validação ad hoc em componentes, hooks ou handlers não é permitida.
+- Máscara é apresentação. O DTO enviado usa o formato canônico do contrato (telefone E.164, CEP só dígitos, dinheiro em minor units com moeda explícita, datas e horários em ISO), e o backend valida esse formato independentemente.
+- Os nomes de módulos e presets acima foram conferidos na versão `2.2.35`; a task que fixar a versão confirma a API e cria máscaras próprias com as fábricas do Bit Form quando faltar um preset.
+
 Nenhum schema de contrato poderá importar Better Auth server, Drizzle, NestJS ou segredos. A especificação completa está em [ARCHITECTURE.md](../../ARCHITECTURE.md#9-formulários-e-validação).
 
 ## Alternativas consideradas

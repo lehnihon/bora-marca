@@ -19,6 +19,19 @@ jobs:
     timeout-minutes: 20
     env:
       APP_ENV: ci
+      # Integração da API em PostgreSQL real; cada execução cria e apaga um banco descartável.
+      TEST_DATABASE_URL: postgres://ci:ci_ephemeral_only@localhost:5432/bora_marca_ci
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci_ephemeral_only
+          POSTGRES_DB: bora_marca_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci -d bora_marca_ci"
+          --health-interval 3s --health-timeout 3s --health-retries 20
     steps:
       - uses: actions/checkout@v7
 
@@ -48,6 +61,9 @@ jobs:
 
       - name: Testes
         run: pnpm run test
+
+      - name: Schema de auth e migrations em dia
+        run: pnpm run check:schema
 
       - name: Fronteiras de dependência
         run: pnpm run check:boundaries

@@ -1,0 +1,11 @@
+{
+  "extends": "@bora-marca/config/typescript/node.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true,
+    "outDir": "dist",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
+  },
+  "include": ["src", "test", "vitest.config.ts", "eslint.config.js", "drizzle.config.ts"]
+}

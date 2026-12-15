@@ -1,0 +1,130 @@
+import { z } from 'zod';
+
+/** Ambientes conhecidos. Seeds, reset e transporte de e-mail em arquivo só existem em `development`. */
+export const appEnvSchema = z.enum(['development', 'test', 'ci', 'staging', 'production']);
+export type AppEnv = z.infer<typeof appEnvSchema>;
+
+const booleanFromString = z
+  .enum(['true', 'false', '1', '0'])
+  .transform((value) => value === 'true' || value === '1');
+
+const originSchema = z.string().refine((value) => {
+  try {
+    const url = new URL(value);
+    return (
+      url.origin === value.replace(/\/$/, '') &&
+      (url.protocol === 'https:' || url.protocol === 'http:')
+    );
+  } catch {
+    return false;
+  }
+}, 'origem deve ser esquema://host[:porta], sem caminho nem curinga');
+
+const envSchema = z
+  .object({
+    APP_ENV: appEnvSchema,
+    API_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    API_PUBLIC_URL: z.url(),
+    DATABASE_URL: z
+      .url()
+      .refine((v) => /^postgres(ql)?:\/\//.test(v), 'DATABASE_URL deve ser postgres://'),
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+    BETTER_AUTH_SECRET: z
+      .string()
+      .min(32, 'BETTER_AUTH_SECRET precisa de pelo menos 32 caracteres'),
+    TRUSTED_ORIGINS: z
+      .string()
+      .default('')
+      .transform((raw) =>
+        raw
+          .split(',')
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0),
+      )
+      .pipe(z.array(originSchema)),
+    SWAGGER_ENABLED: booleanFromString.optional(),
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+    MAIL_TRANSPORT: z.enum(['file', 'memory']).default('file'),
+    MAIL_FILE_DIR: z.string().default('.dev-mailbox'),
+    ADMIN_SESSION_MAX_AGE_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(300)
+      .max(60 * 60 * 24)
+      .default(60 * 60 * 12),
+  })
+  .superRefine((env, ctx) => {
+    const local = env.APP_ENV === 'development' || env.APP_ENV === 'test' || env.APP_ENV === 'ci';
+    if (!local) {
+      // Ainda não há adapter real de e-mail (TASK-007): fora do ambiente local a API não sobe.
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MAIL_TRANSPORT'],
+        message: `transporte "${env.MAIL_TRANSPORT}" só é permitido em development/test/ci; o adapter real chega com a TASK-007`,
+      });
+    }
+    if (!local && !env.API_PUBLIC_URL.startsWith('https://')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['API_PUBLIC_URL'],
+        message: 'fora de ambiente local a API exige https',
+      });
+    }
+    if (!local && env.BETTER_AUTH_SECRET.startsWith('dev_only')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['BETTER_AUTH_SECRET'],
+        message: 'segredo de desenvolvimento recusado',
+      });
+    }
+  });
+
+export interface AppConfig {
+  readonly appEnv: AppEnv;
+  readonly isLocal: boolean;
+  readonly port: number;
+  readonly publicUrl: string;
+  readonly databaseUrl: string;
+  readonly databasePoolMax: number;
+  readonly authSecret: string;
+  readonly trustedOrigins: readonly string[];
+  readonly swaggerEnabled: boolean;
+  readonly trustProxyHops: number;
+  readonly mail: { readonly transport: 'file' | 'memory'; readonly fileDir: string };
+  readonly adminSessionMaxAgeSeconds: number;
+}
+
+export class ConfigError extends Error {
+  constructor(readonly issues: readonly string[]) {
+    super(`Configuração inválida:\n${issues.map((issue) => `  - ${issue}`).join('\n')}`);
+    this.name = 'ConfigError';
+  }
+}
+
+/** Valida o ambiente. Mensagens citam só o nome da variável, nunca o valor (pode ser segredo). */
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const parsed = envSchema.safeParse(env);
+  if (!parsed.success) {
+    throw new ConfigError(
+      parsed.error.issues.map((issue) => `${issue.path.join('.') || '(raiz)'}: ${issue.message}`),
+    );
+  }
+  const e = parsed.data;
+  const isLocal = e.APP_ENV === 'development' || e.APP_ENV === 'test' || e.APP_ENV === 'ci';
+  return {
+    appEnv: e.APP_ENV,
+    isLocal,
+    port: e.API_PORT,
+    publicUrl: e.API_PUBLIC_URL.replace(/\/$/, ''),
+    databaseUrl: e.DATABASE_URL,
+    databasePoolMax: e.DATABASE_POOL_MAX,
+    authSecret: e.BETTER_AUTH_SECRET,
+    trustedOrigins: e.TRUSTED_ORIGINS,
+    swaggerEnabled: e.SWAGGER_ENABLED ?? e.APP_ENV === 'development',
+    trustProxyHops: e.TRUST_PROXY_HOPS,
+    mail: { transport: e.MAIL_TRANSPORT, fileDir: e.MAIL_FILE_DIR },
+    adminSessionMaxAgeSeconds: e.ADMIN_SESSION_MAX_AGE_SECONDS,
+  };
+}
+
+export const APP_CONFIG = Symbol('APP_CONFIG');

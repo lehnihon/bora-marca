@@ -1,7 +1,7 @@
 ---
 task_id: TASK-003
 title: Database, API and auth foundation
-status: backlog
+status: in_progress
 phase: PHASE-003
 depends_on:
   - TASK-002
@@ -12,7 +12,7 @@ requirements:
   - FR-ACCOUNT-004
   - NFR-SECURITY-001
   - NFR-SECURITY-002
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-003-database-api-auth-foundation
 ---
 
@@ -63,15 +63,15 @@ O Better Auth é o único dono de `user`, `session`, `account` e `verification`.
 
 ## Passos de implementação
 
-1. - [ ] `API-01` — Criar `apps/api` NestJS 12 ESM com `main.ts` e `worker.ts` separados, configuração validada, health/readiness e composição modular sem duplicar regras entre entrypoints.
-2. - [ ] `API-02` — Configurar Drizzle/PostgreSQL, conexão server-only, migrations versionadas e runner controlado; ativar seeds determinísticos sintéticos apenas para desenvolvimento e testes.
-3. - [ ] `API-03` — Fixar Better Auth e plugins, integrar oficialmente ao NestJS, gerar o schema de auth com Drizzle adapter, revisar o diff e manter suas definições separadas das tabelas de aplicação.
-4. - [ ] `API-04` — Implementar `/api/auth/*`, cadastro/login/logout/recuperação e verificação de contato com cookies/configuração segura, `trustedOrigins`, CORS allowlist, CSRF e rate limits.
-5. - [ ] `API-05` — Criar `user_profiles`, `user_consents`, atribuições administrativas e políticas-base de `customer`, `provider`, `business_staff` e `admin`, preservando FKs compatíveis com o tipo gerado de `user.id`.
-6. - [ ] `API-06` — Estabelecer `/api/v1`, DTOs Zod em `packages/contracts`, validação independente no backend, envelope de erros com `requestId`/`fieldErrors`, paginação e convenções de idempotência.
-7. - [ ] `API-07` — Publicar Swagger/OpenAPI em `/api/docs`, alinhar serialização aos contratos e definir proteção/desabilitação para produção sem expor internals.
-8. - [ ] `API-08` — Adicionar testes unitários, HTTP e integração PostgreSQL para registro/sessão/revogação, contatos, CSRF/CORS, rate limit, migrations e negação de acesso cruzado por papel/recurso.
-9. - [ ] `API-09` — Executar quality gates e migrations em banco limpo e em upgrade, revisar logs contra vazamento de segredos e atualizar schema/arquitetura/comandos apenas com diffs comprovados.
+1. - [x] `API-01` — Criar `apps/api` NestJS 12 ESM com `main.ts` e `worker.ts` separados, configuração validada, health/readiness e composição modular sem duplicar regras entre entrypoints.
+2. - [x] `API-02` — Configurar Drizzle/PostgreSQL, conexão server-only, migrations versionadas e runner controlado; ativar seeds determinísticos sintéticos apenas para desenvolvimento e testes.
+3. - [x] `API-03` — Fixar Better Auth e plugins, integrar oficialmente ao NestJS, gerar o schema de auth com Drizzle adapter, revisar o diff e manter suas definições separadas das tabelas de aplicação.
+4. - [x] `API-04` — Implementar `/api/auth/*`, cadastro/login/logout/recuperação e verificação de contato com cookies/configuração segura, `trustedOrigins`, CORS allowlist, CSRF e rate limits.
+5. - [x] `API-05` — Criar `user_profiles`, `user_consents`, atribuições administrativas e políticas-base de `customer`, `provider`, `business_staff` e `admin`, preservando FKs compatíveis com o tipo gerado de `user.id`.
+6. - [x] `API-06` — Estabelecer `/api/v1`, DTOs Zod em `packages/contracts`, validação independente no backend, envelope de erros com `requestId`/`fieldErrors`, paginação e convenções de idempotência.
+7. - [x] `API-07` — Publicar Swagger/OpenAPI em `/api/docs`, alinhar serialização aos contratos e definir proteção/desabilitação para produção sem expor internals.
+8. - [x] `API-08` — Adicionar testes unitários, HTTP e integração PostgreSQL para registro/sessão/revogação, contatos, CSRF/CORS, rate limit, migrations e negação de acesso cruzado por papel/recurso.
+9. - [x] `API-09` — Executar quality gates e migrations em banco limpo e em upgrade, revisar logs contra vazamento de segredos e atualizar schema/arquitetura/comandos apenas com diffs comprovados.
 
 ## Arquivos e módulos esperados
 
@@ -89,24 +89,24 @@ Todos os caminhos de implementação são planejados:
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — Cadastro, login, recuperação, logout, expiração e revogação funcionam nos contratos definidos, sem credenciais/tokens em logs.
-- [ ] `AC-02` — `/api/auth/*`, `/api/v1` e `/api/docs` possuem responsabilidades separadas, e Swagger não expõe configuração indevida.
-- [ ] `AC-03` — O schema gerado pelo Better Auth permanece sem edição manual paralela; migrations e FKs usam o tipo real de `user.id`.
-- [ ] `AC-04` — Toda rota protegida combina papel e ownership/escopo; testes negam acesso entre usuários e recursos do mesmo papel.
-- [ ] `AC-05` — Zod valida entradas no servidor e respostas `422` possuem `fieldErrors` endereçáveis sem stack traces.
-- [ ] `AC-06` — Migrations e seeds aplicáveis passam em PostgreSQL real; seeds são idempotentes/sintéticos e nenhum startup de réplica executa migration automática.
-- [ ] `AC-07` — Quality gates, testes de auth e documentação de ambiente/comandos foram executados e reconciliados.
+- [x] `AC-01` — Cadastro, login, recuperação, logout, expiração e revogação funcionam nos contratos definidos, sem credenciais/tokens em logs.
+- [x] `AC-02` — `/api/auth/*`, `/api/v1` e `/api/docs` possuem responsabilidades separadas, e Swagger não expõe configuração indevida.
+- [x] `AC-03` — O schema gerado pelo Better Auth permanece sem edição manual paralela; migrations e FKs usam o tipo real de `user.id`.
+- [x] `AC-04` — Toda rota protegida combina papel e ownership/escopo; testes negam acesso entre usuários e recursos do mesmo papel.
+- [x] `AC-05` — Zod valida entradas no servidor e respostas `422` possuem `fieldErrors` endereçáveis sem stack traces.
+- [x] `AC-06` — Migrations e seeds aplicáveis passam em PostgreSQL real; seeds são idempotentes/sintéticos e nenhum startup de réplica executa migration automática.
+- [x] `AC-07` — Quality gates, testes de auth e documentação de ambiente/comandos foram executados e reconciliados.
 
-## Comandos de validação planejados
+## Comandos de validação
 
-Todos os comandos são `PLANNED` até esta task ser implementada:
+Executados com sucesso em `2026-12-14` (Node 24.24.0, pnpm 12.29.0, PostgreSQL 17 local via `make dev`):
 
-- `make db-seed` — carregar somente dados sintéticos de desenvolvimento disponíveis nesta fase.
-- `pnpm --filter api test` — executar testes unitários, HTTP e integração da API.
-- `pnpm --filter contracts test` — validar DTOs, serialização e envelope de erros.
-- `make typecheck` e `make lint` — verificar ESM/`strict` e convenções.
-- `make validate` — agregar gates do workspace.
-- Runner de migrations contra PostgreSQL efêmero limpo e atualizado — validar ambos os caminhos sem seed/reset de produção.
+- `make validate` — build, lint, typecheck, testes (API 59, contratos 14, config 5, scripts 17), `check:schema`, fronteiras e segredos.
+- `pnpm --filter @bora-marca/api test` — unitários, HTTP e integração em PostgreSQL real (banco descartável por execução).
+- `pnpm --filter @bora-marca/contracts test` — DTOs, primitivos, envelope de erros e paginação.
+- `pnpm --filter @bora-marca/api auth:check` e `db:check` — schema de auth idêntico ao gerador e migrations em dia; ambos reprovaram de propósito com uma edição manual e uma coluna sem migration.
+- `pnpm --filter @bora-marca/api db:migrate` — banco local limpo, reexecução sem efeito e upgrade (teste `database.test.ts`).
+- `make db-seed` — duas execuções seguidas (4 criados, depois 0) e recusa com `APP_ENV=ci`.
 
 ## Riscos e decisões
 
@@ -119,7 +119,22 @@ Todos os comandos são `PLANNED` até esta task ser implementada:
 ## Progress log
 
 - `2026-12-11` — Task criada em `backlog` com `implementation_status: not_started`; nenhuma API, tabela física ou autenticação foi implementada.
+- `2026-12-14` — `TASK-002` concluída com CI verde; dependência atendida e task liberada para `ready`, sem iniciar implementação.
+- `2026-12-14` — Implementação iniciada (`in_progress`) a pedido do usuário.
+- `2026-12-14` — `apps/api` criado: NestJS 12.6.3 ESM, Drizzle 0.45.4, Better Auth 1.7.30 (sem plugins) e Zod 4. Composição Better Auth/Nest com APIs oficiais (`toNodeHandler` + guard global com `auth.api.getSession`), sem pacote comunitário.
+- `2026-12-14` — Testes de integração acharam e levaram a corrigir: login CSRF em `/api/auth/*` (origem externa sem cookie era aceita), cursor de paginação que repetia itens (microssegundos do PostgreSQL vs milissegundos do JS), revogação simultânea entre dois admins que podia zerar os admins (agora advisory lock + reconferência do ator) e migrations que travavam com pool de uma conexão.
+- `2026-12-14` — Políticas-base de negócio (`owner`/`manager` → `provider`, `staff` → `business_staff`) implementadas como regra pura testada; a tabela `business_members` e o uso nas rotas ficam com a `TASK-005`.
+- `2026-12-14` — Todos os passos e critérios com evidência local. Falta só a execução real do CI com o PostgreSQL de serviço, que depende de commit/push autorizado pelo usuário; a simulação em container Linux limpo passou em build, lint, typecheck, testes, schema e fronteiras.
 
 ## Evidências de conclusão
 
-Não preenchida. Serão necessários links para schema gerado e revisado, migrations, seeds, testes de auth/ownership, relatórios PostgreSQL, Swagger/contratos e quality gates. Nenhum desses resultados está sendo presumido.
+Parciais até a execução real do CI (ver progress log).
+
+- **Schema de auth gerado e revisado:** `apps/api/src/database/schema/auth.generated.ts` (gerador `auth@1.7.30`), conferido por `auth:check` no CI. Exceção de `timestamp` sem timezone registrada em [DATABASE_SCHEMA §2.3](../../DATABASE_SCHEMA.md#23-better-auth-e-drizzle).
+- **Migrations:** `apps/api/drizzle/0000_task003_auth_and_identity.sql` e `0001_task003_append_only_guards.sql`; `test/database.test.ts` cobre banco limpo, execução concorrente, reexecução, upgrade com dados, constraints, FKs e triggers append-only.
+- **Seeds:** `apps/api/src/database/seed.ts` e `seed-data.ts`, só sintéticos e idempotentes; `make db-seed` executado duas vezes.
+- **Auth (AC-01):** `test/auth.test.ts`, 20 testes: cadastro com verificação, login sem verificação recusado, sem enumeração, logout, expiração, revogação, reset de uso único com revogação de sessões, atributos de cookie, CORS/CSRF, rate limits (inclusive com `X-Forwarded-For` forjado) e ausência de senha, token ou cookie nos logs.
+- **Fronteiras e Swagger (AC-02):** `test/platform.test.ts`: `/api/auth/*`, `/api/v1` e `/api/docs` separados; OpenAPI sem segredo nem URL de banco; Swagger desligável; worker sobe sem HTTP.
+- **Autorização (AC-04):** `test/users.test.ts` e `test/admin.test.ts` negam acesso entre usuários do mesmo papel (troca de id na URL), entre papéis administrativos, com sessão administrativa antiga e em revogações simultâneas; `business-policies.test.ts` nega acesso entre negócios do mesmo papel.
+- **Validação (AC-05):** respostas `422` com `fieldErrors` por campo e `requestId`, sem stack trace; contratos em `packages/contracts/src/foundation.test.ts`.
+- **Gates (AC-07):** `make validate` com saída 0; documentação de ambiente e comandos reconciliada em README §7, ARCHITECTURE §1, §8, §13 e `.env.example`.

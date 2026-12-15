@@ -179,6 +179,8 @@ Exemplo de conteúdo de demonstração, sem representar oferta publicada: **“C
 
 - Usar `@lehnihon/bit-form` com Zod em web, admin e mobile, conforme o [ADR 0003](adr/0003-form-validation.md). Schemas visuais ficam no app; contratos realmente compartilhados ficam em `packages/contracts`.
 - Validar no cliente para feedback e novamente no backend para autorização, formato e invariantes. Máscara nunca altera o formato canônico enviado.
+- Formulários usam o kit de campos da própria superfície (`components/form/`: texto, textarea, número/valor, telefone, CEP, data, hora, select, combobox, radio group, checkbox, switch e resumo de erros), que já aplica label visível, descrição, máscara, estado de erro, foco e alvos de toque; telas não recriam esses padrões.
+- Máscaras e validação de cliente vêm sempre do Bit Form (`@lehnihon/bit-form/mask` e o resolver Zod), nunca de outra biblioteca ou de formatação manual no componente. Campos com formato conhecido (telefone, CEP, valor em reais, data, hora) sempre têm máscara, e o formato esperado aparece antes do erro.
 - Labels permanecem visíveis; placeholder é exemplo, nunca label. Indicar “opcional” e explicar formato antes do erro.
 - Inputs têm fundo opaco, borda `strong`, foco de `2px` com offset e erro por texto mais ícone ou estrutura. Não apagar valores após falha.
 - Agrupar campos relacionados com `fieldset` e heading semântico. Em desktop, colocar na mesma linha somente campos curtos realmente relacionados; no mobile, uma coluna.

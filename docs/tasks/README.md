@@ -4,15 +4,15 @@
 
 Este diretório decompõe o [ROADMAP](../ROADMAP.md) em unidades pequenas, rastreáveis e verificáveis. As fontes de comportamento são o [PRD](../../PRD.md), a [arquitetura](../../ARCHITECTURE.md), o [schema](../../DATABASE_SCHEMA.md) e os [ADRs](../adr/README.md).
 
-Em `2026-12-14`, o repositório está em fundação: só `TASK-002` iniciou implementação, sem aplicações nem funcionalidades. `TASK-001`, `TASK-015`, `TASK-016`, `TASK-019`, `TASK-020`, `TASK-025`, `TASK-026`, `TASK-028` e `TASK-030` estão `done`; `TASK-002` está `in_progress` (`implementation_status: in_progress`) e `TASK-003` a `TASK-014`, `TASK-017`, `TASK-018`, `TASK-021` a `TASK-024`, `TASK-027` e `TASK-029` estão `backlog`, estas últimas com `implementation_status: not_started`. Nenhuma funcionalidade futura está implementada, e todos os comandos Make/package citados nas tasks são planejados até sua efetiva entrega.
+Em `2026-12-14`, o repositório tem a fundação do monorepo concluída e a fundação de `apps/api` (banco, autenticação e autorização-base) implementada e validada localmente, sem funcionalidades de produto. `TASK-001`, `TASK-002`, `TASK-015`, `TASK-016`, `TASK-019`, `TASK-020`, `TASK-025`, `TASK-026`, `TASK-028` e `TASK-030` estão `done`; `TASK-003` está `in_progress` (`implementation_status: in_progress`) e `TASK-004` a `TASK-014`, `TASK-017`, `TASK-018`, `TASK-021` a `TASK-024`, `TASK-027` e `TASK-029` estão `backlog`, estas últimas com `implementation_status: not_started`. Nenhuma funcionalidade futura está implementada, e todos os comandos Make/package citados nas tasks são planejados até sua efetiva entrega.
 
 ## 2. Índice
 
 | Task | Título | Status | Dependências | Implementação |
 |---|---|---|---|---|
 | [TASK-001](TASK-001-documentation-foundation.md) | Documentation foundation | `done` | Nenhuma | `completed` |
-| [TASK-002](TASK-002-monorepo-foundation.md) | Monorepo foundation | `in_progress` | `TASK-001` | `in_progress` |
-| [TASK-003](TASK-003-database-api-auth-foundation.md) | Database, API and auth foundation | `backlog` | `TASK-002` | `not_started` |
+| [TASK-002](TASK-002-monorepo-foundation.md) | Monorepo foundation | `done` | `TASK-001` | `completed` |
+| [TASK-003](TASK-003-database-api-auth-foundation.md) | Database, API and auth foundation | `in_progress` | `TASK-002` | `in_progress` |
 | [TASK-004](TASK-004-client-foundations.md) | Client foundations | `backlog` | `TASK-003`, `TASK-015`, `TASK-016`, `TASK-030` | `not_started` |
 | [TASK-005](TASK-005-business-catalog-discovery.md) | Business catalog and discovery | `backlog` | `TASK-003`, `TASK-004`, `TASK-020`, `TASK-021`, `TASK-022` | `not_started` |
 | [TASK-006](TASK-006-claimable-profiles.md) | Claimable profiles | `backlog` | `TASK-005`, `TASK-021` | `not_started` |

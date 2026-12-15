@@ -2,7 +2,7 @@
 
 Marketplace hiperlocal para descoberta de negócios, agendamento de serviços, solicitação de orçamentos e encomenda de produtos. O piloto será em **Socorro-SP**, com modelo preparado para operar em múltiplas cidades.
 
-> **Estado atual:** documentação e fundação do monorepo (`TASK-002` em andamento). Não existem aplicações, banco físico em uso, API ou integrações; só a base de workspaces, os quality gates e a automação local descritos na seção 7.
+> **Estado atual:** documentação e fundação do monorepo (`TASK-002` concluída). Não existem aplicações, banco físico em uso, API ou integrações; só a base de workspaces, os quality gates e a automação local descritos na seção 7.
 
 ## 1. Documentação
 
@@ -132,19 +132,31 @@ make build
 make lint
 make typecheck
 make test
-make validate    # build, lint, typecheck, test, fronteiras de dependência e varredura de segredos
+make validate    # build, lint, typecheck, test, schema de auth/migrations, fronteiras e segredos
 make db-reset    # apaga e recria o banco local; exige APP_ENV=development, host local e confirmação
-make db-seed     # só passa o guard (APP_ENV=development); ainda não há seeds e termina com erro explícito
+make db-seed     # usuários sintéticos de desenvolvimento; exige APP_ENV=development e banco local
 ```
+
+API (`apps/api`), também executados com sucesso:
+
+```bash
+pnpm --filter @bora-marca/api db:migrate     # aplica migrations pendentes em DATABASE_URL (advisory lock)
+pnpm --filter @bora-marca/api auth:check     # schema do Better Auth idêntico ao gerador oficial
+pnpm --filter @bora-marca/api db:check       # schema Drizzle sem mudança pendente de migration
+pnpm --filter @bora-marca/api auth:generate  # regenera o schema de auth após upgrade/plugin; revise o diff
+```
+
+Com `make dev`, a API responde em `http://localhost:3000`: negócio em `/api/v1`, autenticação em `/api/auth/*` e Swagger em `/api/docs` (só ligado por padrão em development). E-mails de verificação e de reset ficam em `.dev-mailbox/` (`MAIL_TRANSPORT=file`), nunca são enviados.
 
 Limitações atuais do ambiente local:
 
-- Até a `TASK-003` não há apps com script `dev` nem runner de migrations: `make dev` sobe o banco, imprime que não há migrations e o Turborepo termina sem tarefas.
+- Só a API tem script `dev` por enquanto; site, web e admin chegam com a `TASK-004`.
+- `make test` e `make validate` exigem o PostgreSQL de `make dev`: os testes da API criam e apagam um banco descartável (`TEST_DATABASE_URL`, ou `DATABASE_URL` como base).
 - Variáveis do ambiente têm precedência sobre o `.env` (`scripts/with-env.sh`): `APP_ENV=ci make db-reset` é recusado mesmo com `APP_ENV=development` no `.env`.
 - Sem terminal interativo, `make db-reset` exige `CONFIRM_DB_NAME=<POSTGRES_DB>`.
 - O PostgreSQL publica a porta só em `127.0.0.1`; se a `5432` estiver ocupada, ajuste `POSTGRES_PORT` no `.env`.
 
-**Escrito, mas ainda não executado num runner:** o workflow de CI (`.github/workflows/ci.yml`). Seus dois jobs foram simulados localmente em containers Linux com sucesso; a primeira execução real acontece após o primeiro push ao GitHub.
+**CI** (`.github/workflows/ci.yml`): executado com sucesso no GitHub Actions para o commit inicial. As mudanças da `TASK-003` (PostgreSQL de serviço no job de validação e checagem de schema) foram simuladas em container Linux limpo e ainda não rodaram num runner real.
 
 **Planejados e ainda não executáveis:** `make mobile`, `make prod`, `make prod-down`, `make prod-logs`, `make prod-ps`. `make prod` deverá executar build de API/worker, site, web e admin, migration controlada e subida da stack production-like com PostgreSQL, Redis, API, worker, site, web e admin, sem seed ou reset automático. O Expo será iniciado separadamente por `make mobile`.
 
@@ -161,7 +173,7 @@ Deploy remoto e um eventual `make deploy` somente serão definidos após a escol
 7. Executar as validações aplicáveis antes de marcar `done`.
 8. Registrar somente mudanças significativas no changelog.
 
-A fundação documental, de experiência, o redesign da marca, o desenho do pedido aberto, a política de catálogo/carrinho e o planejamento de mídia/perfil público/booking/geodados estão concluídos em [TASK-001](docs/tasks/TASK-001-documentation-foundation.md), [TASK-015](docs/tasks/TASK-015-experience-and-brand-foundation.md), [TASK-016](docs/tasks/TASK-016-stacked-logo-redesign.md), [TASK-019](docs/tasks/TASK-019-open-quote-request-planning.md), [TASK-020](docs/tasks/TASK-020-optional-catalog-and-whatsapp-commerce-planning.md) e [TASK-025](docs/tasks/TASK-025-media-profile-booking-geography-planning.md). A primeira tarefa de implementação, [TASK-002 — Monorepo foundation](docs/tasks/TASK-002-monorepo-foundation.md), está `ready`, mas ainda não foi iniciada.
+A fundação documental, de experiência, o redesign da marca, o desenho do pedido aberto, a política de catálogo/carrinho e o planejamento de mídia/perfil público/booking/geodados estão concluídos em [TASK-001](docs/tasks/TASK-001-documentation-foundation.md), [TASK-015](docs/tasks/TASK-015-experience-and-brand-foundation.md), [TASK-016](docs/tasks/TASK-016-stacked-logo-redesign.md), [TASK-019](docs/tasks/TASK-019-open-quote-request-planning.md), [TASK-020](docs/tasks/TASK-020-optional-catalog-and-whatsapp-commerce-planning.md) e [TASK-025](docs/tasks/TASK-025-media-profile-booking-geography-planning.md). A fundação do monorepo, [TASK-002](docs/tasks/TASK-002-monorepo-foundation.md), está concluída com CI verde; a próxima é [TASK-003 — Database, API and auth foundation](docs/tasks/TASK-003-database-api-auth-foundation.md), `ready`.
 
 ## 9. Convenções
 

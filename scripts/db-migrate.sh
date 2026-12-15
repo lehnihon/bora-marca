@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Ponto de extensão das migrations. A TASK-003 substitui este stub pelo runner do Drizzle.
-# Falha de propósito se alguém definir MIGRATIONS_REQUIRED=1 antes de existir runner.
+# Aplica as migrations do Drizzle pelo runner controlado da API (TASK-003). Chamado por `make dev` e `make db-reset`.
+# Nunca roda no startup da API/worker; em staging/produção o equivalente é um job one-shot.
 set -euo pipefail
 
-if [ "${MIGRATIONS_REQUIRED:-0}" = "1" ]; then
-  echo "ERRO: não há runner de migrations ainda (entregue na TASK-003)." >&2
-  exit 1
-fi
-echo "Sem migrations a aplicar: o runner chega com a TASK-003."
+root="$(cd "$(dirname "$0")/.." && pwd)"
+: "${DATABASE_URL:?DATABASE_URL não definido. Copie .env.example para .env (make setup).}"
+cd "$root"
+exec pnpm --silent --filter @bora-marca/api run db:migrate

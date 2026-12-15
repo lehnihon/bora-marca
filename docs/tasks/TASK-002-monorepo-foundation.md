@@ -1,14 +1,14 @@
 ---
 task_id: TASK-002
 title: Monorepo foundation
-status: in_progress
+status: done
 phase: PHASE-002
 depends_on:
   - TASK-001
 requirements:
   - NFR-RELIABILITY-002
   - RISK-SCOPE-001
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-002-monorepo-foundation
 ---
 
@@ -63,8 +63,8 @@ O ambiente local deve permanecer pequeno: somente PostgreSQL em Docker, com proc
 4. - [x] `REPO-04` — Criar exemplos `.env.example` e regras de ignore para segredos, documentando variáveis obrigatórias e valores sintéticos sem credenciais reais.
 5. - [x] `REPO-05` — Implementar `make help`, `make setup`, `make dev`, `make dev-down`, `make logs` e os agregadores `build`, `lint`, `typecheck`, `test` e `validate`, respeitando healthcheck e ordem documentada.
 6. - [x] `REPO-06` — Implementar `make db-seed` e `make db-reset` como entrypoints protegidos para as tasks de dados, com guard de ambiente e confirmação destrutiva; não criar dados ou seeds de domínio nesta task.
-7. - [ ] `REPO-07` — Configurar CI base com instalação congelada, cache correto, execução dos quality gates e validação de boundaries/segredos; preparar serviços efêmeros reais sem usar `inline` como substituto de integração futura.
-8. - [ ] `REPO-08` — Executar setup e quality gates em ambiente limpo, testar falhas dos guards e atualizar `README.md`/`AGENTS.md` e docs afetados somente com comandos efetivamente disponíveis.
+7. - [x] `REPO-07` — Configurar CI base com instalação congelada, cache correto, execução dos quality gates e validação de boundaries/segredos; preparar serviços efêmeros reais sem usar `inline` como substituto de integração futura.
+8. - [x] `REPO-08` — Executar setup e quality gates em ambiente limpo, testar falhas dos guards e atualizar `README.md`/`AGENTS.md` e docs afetados somente com comandos efetivamente disponíveis.
 
 ## Arquivos e módulos esperados
 
@@ -85,9 +85,9 @@ Todos os artefatos abaixo são planejados e ainda não existem:
 - [x] `AC-01` — Uma instalação limpa usa os pins e a lockfile única, e os comandos base executam de forma reproduzível.
 - [x] `AC-02` — TypeScript `strict`, ESM e boundaries impedem imports proibidos entre clientes, contratos e servidor.
 - [x] `AC-03` — `compose.yaml` declara somente PostgreSQL; `make dev` aguarda healthcheck antes de qualquer etapa de banco/aplicação disponível.
-- [ ] `AC-04` — CI executa build, lint, typecheck e testes aplicáveis sem segredos no repositório e sem fingir integração BullMQ com `inline`.
+- [x] `AC-04` — CI executa build, lint, typecheck e testes aplicáveis sem segredos no repositório e sem fingir integração BullMQ com `inline`.
 - [x] `AC-05` — `make db-reset` falha fora de desenvolvimento e exige confirmação; nenhum seed/reset é acionado automaticamente.
-- [ ] `AC-06` — A documentação diferencia targets ainda não implementados e contém instruções executadas com sucesso, incluindo limitações do ambiente local.
+- [x] `AC-06` — A documentação diferencia targets ainda não implementados e contém instruções executadas com sucesso, incluindo limitações do ambiente local.
 
 ## Comandos de validação planejados
 
@@ -121,6 +121,8 @@ Todos os comandos são `PLANNED` até a implementação desta task:
 
 - `2026-12-14` — Revisão do CI antes do primeiro push: `pnpm/action-setup@v4` não instala pnpm 11+ (suporte a pnpm 12 só a partir da v6.1.0), então o workflow falharia na instalação. Actions atualizadas para `actions/checkout@v7`, `pnpm/action-setup@v6` e `actions/setup-node@v7` (todas `node24`, versões conferidas nas releases oficiais), com passo `scripts/check-toolchain.sh` e `apt-get update` antes dos clientes de PostgreSQL/Redis. Simulação local: job `validate` em container `node:24-bookworm` a partir de cópia limpa só com arquivos versionáveis (`APP_ENV=ci`, corepack, `--frozen-lockfile`, build, lint, typecheck, test, boundaries e segredos, todos com saída 0); job `services` com `postgres:17-alpine` e `redis:7-alpine` usando os mesmos healthchecks, ambos `healthy`, `select 1` e `PONG` a partir de `ubuntu:24.04`. Simulação não substitui o runner real: `REPO-07`/`AC-04` seguem abertos até a primeira execução no GitHub.
 
+- `2026-12-14` — Commit inicial `38b42cb` enviado a `origin/main` com autorização do usuário. Primeira execução do CI no GitHub concluída com sucesso nos dois jobs: [run 49436655355](https://github.com/lehnihon/bora-marca/actions/runs/49436655355) — `Quality gates` (checkout@v7, pnpm/action-setup@v6, setup-node@v7, toolchain, install congelado, build, lint, typecheck, testes, fronteiras, segredos) e `Serviços efêmeros (PostgreSQL + Redis)` (containers saudáveis, `select 1`, `PONG`). `REPO-07`, `REPO-08`, `AC-04` e `AC-06` comprovados; task concluída (`done`). `TASK-003` reavaliada e liberada para `ready`.
+
 ## Decisões tomadas na implementação
 
 - **Node.js 24** (Active LTS) fixado em `.nvmrc` e `engines`; Node 26 também é LTS desde 2026-10-28, mas 24 tem janela de suporte até abril de 2028 e é a linha mais testada por Expo/Nest. Revisar quando as tasks de API e mobile fixarem versões.
@@ -131,9 +133,8 @@ Todos os comandos são `PLANNED` até a implementação desta task:
 
 ## Pendências para fechar
 
-- `REPO-07`/`AC-04`: workflow revisado, com versões das actions conferidas e os dois jobs simulados localmente com sucesso, mas nunca executado num runner do GitHub. Desbloqueio: primeiro commit e push para `origin`, que dependem de autorização explícita do responsável pelo repositório; depois, registrar o link da execução aqui.
-- `REPO-08`/`AC-06`: README, ARCHITECTURE e AGENTS atualizados com tudo que foi executado; falta só a execução real do CI para fechar a documentação.
+Nenhuma.
 
 ## Evidências de conclusão
 
-Parcial; a task segue `in_progress` até a primeira execução do CI. Já comprovado em cópia limpa do repositório com Node 24.24.0 e pnpm 12.29.0: `make setup` (instalação com lockfile congelada), `make validate` com saída 0 (build, lint, typecheck, 4 testes do contracts, 5 dos presets, 13 de scripts/guards/fronteiras, boundaries e segredos). Os guards de `make db-reset`/`db-seed` foram executados e recusam ambiente inválido, banco remoto e confirmação ausente ou errada. Em `2026-12-14`, com Docker: `make setup`, `docker compose config`, `make dev`, `make logs`, `make dev-down`, `make db-reset` (recusa com `APP_ENV=ci` e reset confirmado) e `make validate` com saída 0 (17 testes de scripts/guards/fronteiras/segredos).
+Concluída. Comprovado em cópia limpa do repositório com Node 24.24.0 e pnpm 12.29.0: `make setup` (instalação com lockfile congelada), `make validate` com saída 0 (build, lint, typecheck, 4 testes do contracts, 5 dos presets, 13 de scripts/guards/fronteiras, boundaries e segredos). Os guards de `make db-reset`/`db-seed` foram executados e recusam ambiente inválido, banco remoto e confirmação ausente ou errada. Em `2026-12-14`, com Docker: `make setup`, `docker compose config`, `make dev`, `make logs`, `make dev-down`, `make db-reset` (recusa com `APP_ENV=ci` e reset confirmado) e `make validate` com saída 0 (17 testes de scripts/guards/fronteiras/segredos). CI no GitHub: [run 49436655355](https://github.com/lehnihon/bora-marca/actions/runs/49436655355), os dois jobs com sucesso no commit `38b42cb`.

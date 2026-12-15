@@ -34,7 +34,7 @@ logs: ## Mostra os logs da infraestrutura local
 
 db-seed: ## Carrega dados de desenvolvimento (somente APP_ENV=development)
 	@$(WITH_ENV) scripts/guard-dev-only.sh db-seed
-	@echo "ERRO: nenhum seed registrado ainda; os seeds chegam com as tasks de dados (TASK-003/005)." >&2; exit 2
+	@ENV_FILE="$(CURDIR)/.env" $(WITH_ENV) pnpm --silent --filter @bora-marca/api run db:seed
 
 db-reset: ## Apaga e recria o banco local (somente APP_ENV=development, exige confirmação)
 	@COMPOSE_BIN="$(COMPOSE)" $(WITH_ENV) scripts/db-reset.sh
@@ -48,13 +48,14 @@ lint: ## Lint dos workspaces e dos scripts da raiz
 typecheck: ## TypeScript strict em todos os workspaces
 	pnpm run typecheck
 
-test: ## Testes dos workspaces e dos scripts da raiz
-	pnpm run test
+test: ## Testes dos workspaces e dos scripts da raiz (a API exige o PostgreSQL de `make dev`)
+	@$(WITH_ENV) pnpm run test
 
-validate: ## Quality gates: build, lint, typecheck, test, boundaries e segredos
+validate: ## Quality gates: build, lint, typecheck, test, schema, boundaries e segredos (exige PostgreSQL)
 	pnpm run build
 	pnpm run lint
 	pnpm run typecheck
-	pnpm run test
+	@$(WITH_ENV) pnpm run test
+	pnpm run check:schema
 	pnpm run check:boundaries
 	pnpm run check:secrets

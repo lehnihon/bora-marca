@@ -105,12 +105,16 @@ function makeFixture() {
   const envFile = join(dir, '.env');
   writeFileSync(
     envFile,
-    'APP_ENV=development\nPOSTGRES_HOST=localhost\nPOSTGRES_USER=bora_marca\nPOSTGRES_DB=bora_marca\n',
+    'APP_ENV=development\nPOSTGRES_HOST=localhost\nPOSTGRES_USER=bora_marca\nPOSTGRES_DB=bora_marca\nDATABASE_URL=postgres://bora_marca@localhost:5432/bora_marca\n',
   );
   const calls = join(dir, 'docker-calls.log');
   const bin = join(dir, 'docker');
   writeFileSync(bin, `#!/usr/bin/env bash\necho "$*" >> "${calls}"\nexit 0\n`);
   chmodSync(bin, 0o755);
+  // pnpm falso: o reset termina chamando o runner de migrations da API.
+  const pnpm = join(dir, 'pnpm');
+  writeFileSync(pnpm, `#!/usr/bin/env bash\necho "pnpm $*" >> "${calls}"\nexit 0\n`);
+  chmodSync(pnpm, 0o755);
   return { dir, envFile, calls };
 }
 
@@ -167,4 +171,5 @@ test('make db-reset em desenvolvimento usa o .env e recria o banco', () => {
   const log = dockerCalls(calls);
   assert.match(log, /DROP DATABASE IF EXISTS "bora_marca"/);
   assert.match(log, /CREATE DATABASE "bora_marca"/);
+  assert.match(log, /pnpm .*--filter @bora-marca\/api run db:migrate/);
 });

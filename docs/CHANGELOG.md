@@ -6,6 +6,23 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-14
 
+### Fundação de API, banco e autenticação — `TASK-003` (em andamento)
+
+- `apps/api` em NestJS 12 ESM com entrypoints HTTP e worker separados, PostgreSQL/Drizzle com migrations versionadas e runner com advisory lock (sem migration no startup), Better Auth 1.7.30 com e-mail e senha montado por API oficial (`toNodeHandler` + guard global), Swagger em `/api/docs` e envelope de erros com `requestId`/`fieldErrors`.
+- Tabelas de aplicação `user_profiles`, `user_consents` (idempotente por `Idempotency-Key`), `admin_role_assignments` e `audit_logs`; consentimentos e auditoria são append-only também no banco, por triggers.
+- Segurança: verificação de e-mail antes do login, reset que revoga sessões, CSRF por origem em `/api/v1` e `/api/auth/*`, CORS por allowlist, rate limits persistidos e imunes a `X-Forwarded-For` forjado, sessão recente para funções administrativas e proteção do último admin, inclusive sob concorrência.
+- `make db-seed` passa a criar usuários sintéticos de desenvolvimento; `make validate` e o CI ganham PostgreSQL real e as checagens `auth:check`/`db:check`. A task segue `in_progress` até a primeira execução real do CI com essas mudanças.
+
+### Máscaras e validação sempre pelo Bit Form
+
+- Todo formulário de web, admin e mobile aplica máscaras somente com `@lehnihon/bit-form/mask` e valida somente com o resolver Zod do bit-form; outras bibliotecas de máscara, formatação manual e validação ad hoc em componentes ficam proibidas. Máscara é apresentação: o DTO segue o formato canônico (E.164, CEP só dígitos, minor units, ISO). AGENTS, [ADR 0003](adr/0003-form-validation.md) (esclarecimento, sem substituir a decisão), arquitetura, design system e `TASK-004` (`CLIENT-08`, `AC-07a`) foram atualizados. Nenhum formulário existe ainda.
+- Cada superfície (web, admin, mobile) terá um kit reutilizável de campos bit-form em `components/form/` (texto, textarea, número/valor, telefone, CEP, data, hora, select, combobox, radio group, checkbox, switch e resumo de erros); sem kit compartilhado entre superfícies sem ADR. Registrado em AGENTS, arquitetura, design system e `TASK-004` (`AC-07b`).
+
+### Fundação do monorepo — `TASK-002`
+
+- Workspace pnpm/Turborepo, presets TypeScript `strict`/ESM, `packages/config`, `packages/contracts`, fronteiras de dependência, varredura de segredos, Makefile, `compose.yaml` só com PostgreSQL, guards de `db-reset`/`db-seed` e CI no GitHub Actions. Todos os targets locais e o CI foram executados com sucesso; `TASK-002` foi concluída e `TASK-003` foi liberada para `ready`.
+- Corrigidos antes do primeiro uso: `make db-reset` ignorava `APP_ENV` do ambiente por causa do `include .env`; a varredura de segredos não rodava em caminhos com espaço/symlink; `pnpm/action-setup@v4` não instalava pnpm 12.
+
 ### Identidade visual Opção 04 — `TASK-030`
 
 - A logo foi trocada pelo balão-agenda (opção 01 de 5 propostas, em `brand/opcoes/`): balão de conversa azul com argolas de calendário verdes e check, em lockup horizontal com `Bora Marca?` e a tagline. `logo.svg`, `logo-mark.svg` e `logo-monochrome.svg` foram substituídos, e `BRAND.md` e `brand/README.md` foram atualizados. A troca foi pedida pelo usuário.

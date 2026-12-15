@@ -4,7 +4,7 @@ Estas instruções se aplicam a todo o repositório. O objetivo é preservar a r
 
 ## 1. Estado do projeto
 
-O repositório está em fase de fundação (`TASK-002` em andamento). Existem o workspace pnpm/Turborepo, `packages/config`, `packages/contracts`, `Makefile`, `compose.yaml` e CI; não existem aplicações, migrations nem integrações. Caminhos e comandos marcados como planejados ou como ainda não executados no [README](README.md#7-automação) não devem ser tratados como disponíveis.
+O repositório está em fase de fundação (`TASK-002` concluída; `TASK-003` em andamento). Existem o workspace pnpm/Turborepo, `packages/config`, `packages/contracts`, `Makefile`, `compose.yaml`, CI e a fundação de `apps/api` (PostgreSQL/Drizzle com migrations, Better Auth, perfil, consentimentos, papéis administrativos e auditoria); não existem site, web, admin, mobile, domínios comerciais nem integrações externas. Caminhos e comandos marcados como planejados ou como ainda não executados no [README](README.md#7-automação) não devem ser tratados como disponíveis.
 
 A conclusão da documentação não altera o estado do produto: ele permanece `not_implemented` até existir implementação verificada.
 
@@ -103,8 +103,12 @@ Na agenda profissional, preserve visões operacionais, escopos autorizados, time
 
 ## 8. Formulários e contratos
 
-- Use `@lehnihon/bit-form` nos formulários de web, admin e mobile.
+- Use `@lehnihon/bit-form` em todo formulário de web, admin e mobile, inclusive formulários de um campo (busca, filtro com submit, OTP).
 - Repositório oficial: <https://gitlab.com/kenji.ccp-group/bit-form>.
+- Máscaras sempre pelo bit-form (`@lehnihon/bit-form/mask`: presets como `maskPhone`, `maskCEP`, `maskBRL`, `maskDate`, `maskTime`, `maskCPF`/`maskCNPJ`, ou `createPatternMask`/`createCurrencyMask`). Não use outra biblioteca de máscara nem formatação manual em `onChange`/componente.
+- Validação de cliente sempre pelo resolver Zod do bit-form (`@lehnihon/bit-form/resolvers/zod`); erros `422` da API entram no formulário pelos erros de servidor do bit-form. Não crie validação ad hoc em componentes, hooks ou handlers.
+- Cada superfície (web, admin, mobile) tem um kit próprio e reutilizável de campos ligados ao bit-form em `components/form/` (texto, textarea, número/valor, telefone, CEP, data, hora, select, combobox, radio group, checkbox, switch e resumo de erros). Telas usam esse kit e não montam inputs/máscaras/erros soltos. Não há kit compartilhado entre superfícies sem ADR (vale a regra de não criar pacote UI universal).
+- Máscara é apresentação: o DTO enviado usa o formato canônico (telefone E.164, CEP só dígitos, dinheiro em minor units com moeda, datas/horários em ISO), nunca o texto mascarado.
 - Use Zod para schemas e validação independente no backend.
 - Compartilhe por `packages/contracts` somente contratos realmente comuns; schemas específicos de formulário permanecem no cliente correspondente.
 - Mapeie erros `422` da API para campos e resumo do formulário.

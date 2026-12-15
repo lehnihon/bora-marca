@@ -66,6 +66,13 @@ Fluxo planejado obrigatório:
 
 Assim, este documento deliberadamente não congela uma lista supostamente final de campos do Better Auth: o schema gerado na versão efetivamente configurada é a fonte autoritativa.
 
+**Estado implementado (`TASK-003`):** Better Auth `1.7.30`, sem plugins, com e-mail e senha e `rateLimit.storage = 'database'`. O gerador oficial (`auth@1.7.30`) produz `user`, `session`, `account`, `verification` e `rate_limit` em `apps/api/src/database/schema/auth.generated.ts`; a configuração usada pelo gerador fica em `apps/api/src/modules/auth/auth.schema-config.ts` e compartilha as opções de schema com o runtime. Consequências registradas:
+
+- `user.id` é `text`; toda FK de aplicação para `user.id` usa `text`.
+- As colunas temporais geradas são `timestamp` sem timezone. É a única exceção à regra `timestamptz` e não deve ser corrigida à mão: toda conexão da API força `TimeZone=UTC`, de modo que os valores representam UTC.
+- `user.image` existe no schema gerado, mas a API recusa e mantém nulo (sem avatar de usuário, conforme as regras de mídia).
+- `pnpm --filter @bora-marca/api auth:check` regenera o schema e falha se divergir do arquivo versionado; `db:check` falha se o schema Drizzle mudou sem migration. Ambos rodam no CI.
+
 ## 3. Inventário faseado de entidades
 
 | Domínio | Tabela planejada | Fase | Finalidade |
@@ -164,7 +171,7 @@ Não há `role` nem `user_type`. `customer` é a capacidade de agir nos próprio
 | `source` | Origem controlada: `web`, `mobile` ou `admin_import`. |
 | `ip_hash`, `user_agent` | Opcionais, minimizados/protegidos; nunca necessários em claro para consulta comum. |
 
-É append-only; o estado atual é o evento mais recente por usuário/tipo. Aceite de termos não implica marketing ou localização. Quando outra base legal for usada, o registro operacional não deve simular consentimento.
+É append-only, garantido também no banco: triggers recusam `UPDATE`, `DELETE` e `TRUNCATE` (migration `0001`). `event_key` é `<user_id>:<Idempotency-Key>`; repetir a chave com o mesmo conteúdo devolve o evento original e com outro conteúdo é conflito. O estado atual é o evento mais recente por usuário/tipo. Aceite de termos não implica marketing ou localização. Quando outra base legal for usada, o registro operacional não deve simular consentimento.
 
 ### 4.2 Cidades, negócios, descoberta e proveniência — MVP
 
@@ -891,7 +898,7 @@ Billing futuro será domínio separado, com design e migrations próprios; não 
 
 #### `admin_role_assignments`
 
-Possui `id`, `user_id`, `role`, `granted_by_user_id`, `granted_at`, `revoked_at` e unique lógico `(user_id, role)`, reativado em vez de duplicado.
+Possui `id`, `user_id`, `role`, `granted_by_user_id`, `granted_at`, `revoked_at` e unique `(user_id, role)`, reativado em vez de duplicado. Concessões e revogações são serializadas por advisory lock da transação e reconferem que o ator ainda é `admin`; revogar o último `admin` ativo é recusado.
 
 Enum `admin_role`: `support_agent`, `moderator`, `admin`. Suporte não recebe automaticamente acesso a OTP, tokens ou localização; moderador trata conteúdo; admin gerencia concessões privilegiadas. Toda ação sensível é auditada e também valida ownership/escopo por cidade. Acesso excepcional a tracking exige caso ativo, justificativa e prazo.
 
@@ -907,7 +914,7 @@ Enum `admin_role`: `support_agent`, `moderator`, `admin`. Suporte não recebe au
 | `before_data`, `after_data` | `jsonb` redactado/minimizado; nunca OTP, sessão, tokens ou coordenadas brutas. |
 | `reason`, `created_at` | Justificativa e timestamp; append-only. |
 
-O alvo genérico é exceção restrita à auditoria, não padrão de relacionamento de domínio.
+O alvo genérico é exceção restrita à auditoria, não padrão de relacionamento de domínio. Triggers recusam `UPDATE`, `DELETE` e `TRUNCATE`. `city_id` ainda não tem FK porque `cities` chega com a `TASK-005`, que deve adicioná-la.
 
 #### `privacy_requests`
 
