@@ -1,0 +1,148 @@
+---
+task_id: TASK-005
+title: Business catalog and discovery
+status: backlog
+phase: PHASE-005
+depends_on:
+  - TASK-003
+  - TASK-004
+  - TASK-020
+  - TASK-021
+  - TASK-022
+requirements:
+  - FR-CATALOG-001
+  - FR-CATALOG-002
+  - FR-CATALOG-003
+  - FR-CATALOG-004
+  - FR-CATALOG-005
+  - FR-CATALOG-006
+  - FR-CATALOG-007
+  - FR-CATALOG-008
+  - FR-CATALOG-010
+  - FR-CATALOG-011
+  - FR-CONTACT-006
+  - BR-CATALOG-001
+  - BR-PRICE-001
+  - BR-RANKING-001
+implementation_status: not_started
+branch_suggestion: feat/TASK-005-business-catalog-discovery
+---
+
+# TASK-005 — Business catalog and discovery
+
+## Objetivo
+
+Implementar negócios locais, catálogo híbrido e descoberta pública com isolamento por cidade, proveniência e gestão autorizada, formando a base dos três fluxos de contratação.
+
+## Contexto
+
+O termo de produto `provider_profile` corresponde fisicamente a `businesses`; não deve surgir uma entidade paralela. Um negócio pode combinar `scheduled_services`, `on_demand_services` e `products`, mas o catálogo de itens é opcional. Perfis `claimed`/aprovados sem itens podem declarar `business_quote_categories` e receber orçamentos; WhatsApp comercial direto também fica disponível. Agendamento interno exige serviço ativo e pedido interno de produto exige item com total calculável. Perfis `unclaimed` continuam informativos e sem contratação.
+
+Socorro-SP será a cidade inicial, mas regras e queries não podem fixá-la. O `MVP` inclui serviços agendados/sob demanda, produtos e encomendas; ativação gradual de novas cidades é `R1+`, embora uma segunda cidade sintética seja obrigatória nos testes de isolamento.
+
+## Dependências
+
+- [TASK-003](TASK-003-database-api-auth-foundation.md): API, migrations, identidade, memberships-base, autorização e contratos.
+- [TASK-004](TASK-004-client-foundations.md): web/admin/mobile, formulários e sessões.
+- [TASK-021](TASK-021-media-pipeline.md): pipeline central, `media_assets`/variantes, upload direto e publicação/revogação CDN.
+- [TASK-022](TASK-022-location-capture-and-proximity.md): bairros, precisão/fonte/visibilidade e Haversine.
+- [TASK-025](TASK-025-media-profile-booking-geography-planning.md): decisões de mídia, perfil público, ranking e localização.
+- Importação real de fontes públicas depende de `DEP-LEGAL-001`/`DEP-DATA-001`; esta task usa apenas cadastro e fixtures sintéticas até essa aprovação.
+
+## Escopo
+
+- Implementar cidades, categorias, negócios, locations, memberships, capabilities, service areas e moderação-base.
+- Implementar serviços, staff, produtos/opções, vínculos de mídia e disponibilidade-base com validações de publicação; itens e preço público são opcionais.
+- Implementar categorias públicas de orçamento e preços `fixed`/`from`/`range`/`on_request` com nota e snapshots.
+- Exibir origem de perfil `unclaimed`, correção/denúncia e ações de claim/opt-out que serão completadas em `TASK-006`.
+- Criar descoberta por cidade, texto, categoria, tipo, disponibilidade, preço conhecido/sob consulta, visibilidade e proximidade aproximada quando disponível, com filtros obrigatórios antes dos pesos orgânicos; perfil sem itens exibe CTA de orçamento/WhatsApp, não estado vazio. A página pública Pro e o multiplicador de plano são integrados por `TASK-024`.
+- Criar gestão web/mobile para membros autorizados e administração de cidades/categorias.
+
+## Não escopo
+
+- Implementar OTP, aprovação de claims ou supressão completa; isso pertence a `TASK-006`.
+- Implementar reservas, requests/quotes, orders, reviews, pontos ou planos.
+- Ativar novas cidades em operação real (`FR-CATALOG-009`, `R1+`).
+- Adotar PostGIS obrigatoriamente, mapas/fornecedor externo ou busca geográfica complexa antes de medir necessidade.
+- Criar anúncios, posição patrocinada ou bônus oculto de gamificação; o peso de `professional_plus` é multiplicador explícito de `1,25` após filtros, sem garantia de topo, e gamificação é selo/desempate (`TASK-024`).
+
+## Requisitos e referências
+
+- [PRD.md](../../PRD.md), seções 2.4, 8, 9.2 e 19: catálogo híbrido/opcional, `JOURNEY-DISCOVERY-001`, `FR-CATALOG-001`–`011`, `FR-CONTACT-006` e `AC-MVP-031`/`032`.
+- [PRD.md](../../PRD.md), seções 9.14, 9.17–9.19 e 10: `FR-ADMIN-001`, `BR-GENERAL-001`–`003`, `FR-MEDIA-001`–`008`, `FR-SEARCH-001`–`004`, `FR-LOCATION-001`–`006`, `BR-CATALOG-001`, `BR-PRICE-001`, `BR-RANKING-001`, `BR-LOCATION-001`.
+- [ARCHITECTURE.md](../../ARCHITECTURE.md), seções 5, 5.2–5.5, 10.5, 10.6, 11 e 12: módulos, mídia, matching, busca, geodados, WhatsApp, consultas e privacidade.
+- [DATABASE_SCHEMA.md](../../DATABASE_SCHEMA.md), seções 4.2–4.5, 7.1 e 8.2: entidades, categorias de orçamento, preços, índices, geodados e elegibilidade.
+- [ADR 0003](../adr/0003-form-validation.md): formulários de gestão e validação independente.
+- [ADR 0007](../adr/0007-optional-catalog-and-whatsapp-commerce.md): catálogo opcional, preço de referência e carrinho híbrido.
+- [ADR 0008](../adr/0008-media-storage-and-upload.md), [ADR 0009](../adr/0009-professional-public-profile-and-visibility.md) e [ADR 0010](../adr/0010-location-and-proximity.md): mídia, visibilidade/ranking e localização.
+- [TASK-021](TASK-021-media-pipeline.md), [TASK-022](TASK-022-location-capture-and-proximity.md) e [TASK-024](TASK-024-professional-public-profile-and-visibility.md): capacidades consumidas/integradas.
+- [TASK-003](TASK-003-database-api-auth-foundation.md), [TASK-004](TASK-004-client-foundations.md) e [TASK-020](TASK-020-optional-catalog-and-whatsapp-commerce-planning.md): fundações e política documental consumidas.
+- [ROADMAP](../ROADMAP.md), `PHASE-005`: escopo e saída.
+
+## Passos de implementação
+
+1. - [ ] `CATALOG-01` — Criar migrations e repositories para `cities`, `categories`, `businesses`, `business_locations`, `business_members`, `business_capabilities`, `business_quote_categories`, categorias de negócio e service areas, com FKs, soft delete e constraints de tenant.
+2. - [ ] `CATALOG-02` — Implementar seeds sintéticos idempotentes para Socorro-SP, uma segunda cidade de teste, categorias e negócios variados, sem dados pessoais reais ou ativação operacional de nova cidade.
+3. - [ ] `CATALOG-03` — Implementar serviços, `staff_members`/`service_staff`, produtos, option groups/options e regras/exceções de disponibilidade, validando capability, `price_type` `fixed`/`from`/`range`/`on_request`, mín/máx e nota em minor units, duração/buffer, preparo e fulfillment; preço ausente nunca vira zero.
+4. - [ ] `CATALOG-04` — Consumir `media_assets` e `ObjectStoragePort` de `TASK-021` para logo única, capa/galeria, serviços e produtos, com ownership, quotas, texto alternativo e URL CDN somente quando o perfil `professional_plus` estiver ativo; não reimplementar o pipeline nem publicar mídia de perfil gratuito.
+5. - [ ] `CATALOG-05` — Implementar proveniência com `business_sources`, estados de moderação e apresentação de `unclaimed`, incluindo origem/coleta/ausência de verificação e entrypoints para correção, denúncia, claim e oposição.
+6. - [ ] `CATALOG-06` — Implementar descoberta paginada com filtros obrigatórios de cidade ativa, moderação, opt-out, publicação e visibilidade; adicionar busca textual em português, categorias de item/orçamento, tipo, preço conhecido/sob consulta e proximidade aproximada via `TASK-022` sem expor localização exata. Perfil sem itens usa categorias de orçamento e não aparece como vazio; score orgânico e peso explícito de plano são completados/integrados por `TASK-024`.
+7. - [ ] `CATALOG-07` — Implementar gestão de apresentação, contatos comerciais, equipe, áreas, categorias de orçamento, catálogo/preços e disponibilidade somente com membership/permissão válidos; fixture pode representar negócios `claimed` e sem itens até `TASK-006`.
+8. - [ ] `CATALOG-08` — Criar telas públicas/gestão web/mobile e admin com Bit Form/Zod, erros `422` e acessibilidade; exibir perfil sem catálogo como “Atende sob consulta”, CTAs de orçamento/WhatsApp, preços/faixa/sob consulta e ações adequadas a cada tipo.
+9. - [ ] `CATALOG-09` — Testar constraints, publicação inválida, ownership cruzado, isolamento entre cidades, buscas, ranking, perfil sem itens, preços `on_request`/faixa e filtros com “sob consulta”; executar quality gates e reconciliar migrations/índices/docs com evidências.
+
+## Arquivos e módulos esperados
+
+Todos os caminhos de implementação são planejados:
+
+- `apps/api/src/modules/businesses/` — negócios, locations, memberships, capabilities, `business_quote_categories` e áreas.
+- `apps/api/src/modules/catalog/` — categorias, serviços/produtos opcionais, preços de referência, staff, opções e descoberta.
+- `apps/api/src/modules/scheduling/` — somente regras/exceções de disponibilidade-base para o catálogo.
+- `apps/api/src/modules/admin/` — cidades, categorias e moderação operacional.
+- `apps/api/src/database/` — migrations, índices e seeds sintéticos das entidades desta fase.
+- `apps/web/screens/` e `apps/mobile/` — descoberta, perfil, catálogo e gestão autorizada.
+- `apps/admin/screens/` — operação de cidade/categoria/moderação.
+- `packages/contracts/` — DTOs de catálogo, filtros, erros e paginação sem persistência.
+- Testes PostgreSQL, HTTP, formulário e E2E — isolamento e jornadas de descoberta.
+
+## Critérios de aceite
+
+- [ ] `AC-01` — Toda descoberta aplica `city_id` e cidade `active`; uma segunda cidade sintética comprova ausência de vazamento de resultados e ações.
+- [ ] `AC-02` — Perfil `unclaimed` mostra origem e não verificação, permite iniciar correção/claim/opt-out e não oferece contratação.
+- [ ] `AC-03` — Negócio misto publica cada item somente com capability, categoria, preço coerente com `price_type` ou duração/preparo/fulfillment válidos e autorização de membership; `on_request` permanece sem valor.
+- [ ] `AC-04` — Serviços agendados exigem duração e staff elegível quando aplicável, mas não exigem preço; produtos/preorders validam opções, antecedência-base, pickup/delivery, faixa/nota e preço calculável quando aplicável.
+- [ ] `AC-05` — Busca e ordenação aplicam filtros obrigatórios e score orgânico 30/25/15/15/10/5 com valor neutro para dados ausentes; qualquer peso de plano ocorre depois e de forma explícita (`+25%` em `TASK-024`), sem espaço patrocinado.
+- [ ] `AC-06` — Mídia pública/privada é separada via pipeline `TASK-021`: vínculo/ownership/quotas validados, texto alternativo presente, EXIF/GPS removido, CDN público só para Pro ativo e nenhuma URL pública para gratuito/anexo/evidência.
+- [ ] `AC-07` — Testes de ownership, constraints, paginação, queries e quality gates passam com PostgreSQL real e evidências registradas.
+- [ ] `AC-08` — Perfil aprovado sem itens declara `business_quote_categories`, aparece na descoberta com CTA de orçamento/WhatsApp e não recebe booking/carrinho incompatível; não existe item fictício.
+- [ ] `AC-09` — `fixed`, `from`, `range` e `on_request` são exibidos/filtrados corretamente; `on_request` nunca vira zero, e preço não representa pagamento processado.
+
+## Comandos de validação planejados
+
+Todos os comandos são `PLANNED` até esta task ser concluída:
+
+- `pnpm --filter api test` — regras, repositories, autorização e descoberta.
+- `pnpm --filter contracts test` — contratos e paginação do catálogo.
+- `pnpm --filter web test` e `pnpm --filter mobile test` — telas e formulários representativos.
+- `make typecheck`, `make lint` e `make validate` — quality gates integrados.
+- Runner de migrations e `make db-seed` em desenvolvimento — validar banco limpo e seeds sintéticos idempotentes.
+- Consultas `EXPLAIN` em PostgreSQL de teste — verificar estratégia dos índices sem presumir desempenho de produção.
+
+## Riscos e decisões
+
+- **Dados públicos:** disponibilidade pública não estabelece base legal; nenhuma importação real ocorre sem `DEP-LEGAL-001` e proveniência completa.
+- **Geografia:** B-tree/bounding box pode não bastar em escala; PostGIS é otimização posterior por medição, não dependência do `MVP`.
+- **Gestão antes de claims:** testes precisam de fixtures válidas, mas a interface não pode criar ownership artificial ou contornar `TASK-006`.
+- **Mídia e privacidade:** metadados EXIF e URLs permanentes podem expor dados; remoção, acesso curto e retenção devem ser testados.
+- **Ranking:** pesos orgânicos não podem alterar filtros essenciais; o multiplicador de plano é explícito, posterior aos filtros e sem garantia de topo (`TASK-024`).
+- **Perfil sem catálogo:** categorias de orçamento precisam de matching/autorização corretos para não gerar leads irrelevantes nem parecer item fictício.
+- **Preço de referência:** `on_request`/faixa não podem ser exibidos como valor garantido ou zero; snapshots precisam preservar a ausência/faixa.
+
+## Progress log
+
+- `2026-12-11` — Task criada em `backlog` com `implementation_status: not_started`; nenhum catálogo, tabela ou descoberta foi implementado.
+- `2026-12-14` — Escopo ampliado por `TASK-020`: catálogo opcional, categorias públicas de orçamento e preços `fixed`/`from`/`range`/`on_request`.
+
+## Evidências de conclusão
+
+Não preenchida. Serão necessários migrations, seeds, resultados de isolamento por cidade, testes de publicação/ownership/mídia, telas e quality gates. Nada disso está sendo declarado como existente.

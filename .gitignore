@@ -1,0 +1,19 @@
+# dependências e artefatos
+node_modules/
+dist/
+.turbo/
+.next/
+.expo/
+coverage/
+*.tsbuildinfo
+
+# segredos locais: somente os exemplos sem valores reais são versionados
+.env
+.env.*
+!.env.example
+
+# sistema e editores
+.DS_Store
+.idea/
+.vscode/
+*.log

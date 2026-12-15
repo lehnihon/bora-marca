@@ -1,0 +1,43 @@
+{
+  "name": "@bora-marca/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Presets compartilhados de TypeScript, ESLint e Vitest. Sem segredos nem código de runtime.",
+  "exports": {
+    "./typescript/base.json": "./typescript/base.json",
+    "./typescript/node.json": "./typescript/node.json",
+    "./typescript/library.json": "./typescript/library.json",
+    "./eslint": {
+      "types": "./eslint/index.d.ts",
+      "default": "./eslint/index.js"
+    },
+    "./vitest": {
+      "types": "./vitest/index.d.ts",
+      "default": "./vitest/index.js"
+    }
+  },
+  "files": [
+    "typescript",
+    "eslint",
+    "vitest"
+  ],
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "typescript-eslint": "8.76.0",
+    "globals": "17.15.0"
+  },
+  "peerDependencies": {
+    "eslint": "^10.0.0",
+    "typescript": "^6.0.0",
+    "vitest": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vitest": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

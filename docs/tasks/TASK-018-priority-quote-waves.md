@@ -1,0 +1,119 @@
+---
+task_id: TASK-018
+title: Priority quote waves
+status: backlog
+phase: PHASE-013B
+depends_on:
+  - TASK-013
+  - TASK-017
+  - TASK-019
+requirements:
+  - FR-REQUEST-009
+  - FR-REQUEST-013
+  - FR-SUBSCRIPTION-002
+  - FR-SUBSCRIPTION-004
+  - FR-SUBSCRIPTION-006
+  - BR-OPPORTUNITY-001
+implementation_status: not_started
+branch_suggestion: feat/TASK-018-priority-quote-waves
+---
+
+# TASK-018 — Priority quote waves
+
+## Objetivo
+
+Implementar a antecedência de 6 horas para negócios com `professional_plus` ativo no pedido aberto, preservando elegibilidade, transparência e acesso posterior dos profissionais gratuitos enquanto o pedido estiver aberto.
+
+## Contexto
+
+`TASK-017` cria convites para todos os elegíveis. Esta task adiciona as ondas `priority` e `standard`: perfis com `professional_plus` ativo na criação recebem imediatamente; demais recebem após 6 horas, se ainda não houver aceite. Se nenhum perfil prioritário for elegível, todos recebem imediatamente. No MVP, concessões manuais/promocionais de `professional_plus` contam como plano ativo, pois não existe cobrança automática.
+
+A prioridade é somente temporal. Não altera elegibilidade, ordem de propostas, preço, reputação, distância ou decisão do cliente.
+
+## Dependências
+
+- [TASK-017](TASK-017-open-category-quote-requests.md): pedido aberto, matching, convites, quotes e privacidade.
+- [TASK-013](TASK-013-subscriptions-entitlements.md): planos, features e entitlements vigentes.
+- [ADR 0006](../adr/0006-open-category-quote-distribution.md): prioridade temporal e regras de justiça.
+- [TASK-019](TASK-019-open-quote-request-planning.md): requisitos e documentação normativa.
+
+## Escopo
+
+- Adicionar `quote_lead_early_access_minutes` aos planos.
+- Classificar convites em `priority` ou `standard` usando o plano vigente na criação.
+- Agendar a onda gratuita para `+6h` com job durável e fallback imediato.
+- Revalidar estado, aceite, preferência e categoria antes de notificar.
+- Exibir a regra de prioridade ao cliente e ao profissional, sem ranking pago.
+
+## Não escopo
+
+- Alterar a ordem de propostas exibidas ao cliente.
+- Dar exclusividade ou impedir profissionais gratuitos de orçarem enquanto o pedido estiver aberto.
+- Criar cobrança automática, preço de assinatura ou novo gateway.
+- Introduzir anúncios, leilão, destaque patrocinado ou vantagem oculta.
+
+## Requisitos e referências
+
+- [PRD.md](../../PRD.md), seções 9.4, 9.13, 12.3, 14 e 19: `FR-REQUEST-009`/`013`, `FR-SUBSCRIPTION-*`, `BR-OPPORTUNITY-001`, `AC-MVP-030`.
+- [PRD.md](../../PRD.md), seções 3 e 4: metas, transparência e limites de publicidade/ranking.
+- [ARCHITECTURE.md](../../ARCHITECTURE.md), seções 5, 6 e 10: entitlement, jobs, ondas e observabilidade.
+- [DATABASE_SCHEMA.md](../../DATABASE_SCHEMA.md), seções 4.6, 4.12, 5.3 e 8.3: plano, convites e invariantes.
+- [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md): comunicação de espera, transparência e inbox.
+- [TASK-013](TASK-013-subscriptions-entitlements.md) e [TASK-017](TASK-017-open-category-quote-requests.md): plano e convites consumidos.
+
+## Passos de implementação
+
+1. - [ ] `WAVE-01` — Adicionar `quote_lead_early_access_minutes` às features iniciais (`professional_plus` `360`, `free` `0`) e ao resolver de entitlement com testes de vigência.
+2. - [ ] `WAVE-02` — No fan-out do pedido, classificar cada convite elegível como `priority` ou `standard` usando a assinatura vigente no instante de criação, sem consultar o estado mutável no envio.
+3. - [ ] `WAVE-03` — Disponibilizar imediatamente convites prioritários; se nenhum prioritário for elegível, disponibilizar os demais em `t0` sem espera artificial.
+4. - [ ] `WAVE-04` — Agendar convites restantes para `created_at + 6h` com job durável, idempotente e inspecionável; cancelar a onda se o pedido for aceito, cancelado ou expirado antes.
+5. - [ ] `WAVE-05` — Antes de cada notificação, revalidar pedido aberto, ausência de aceite, categoria/área, opt-out e preferências; deduplicar por pedido, negócio, onda e canal.
+6. - [ ] `WAVE-06` — Exibir ao cliente e ao profissional a regra de 6 horas, o estado da onda e o fato de a prioridade não alterar a ordem/decisão das propostas.
+7. - [ ] `WAVE-07` — Implementar UI de transparência em planos, detalhe de oportunidade e acompanhamento do pedido sem expor concorrentes, contatos ou dados privados.
+8. - [ ] `WAVE-08` — Testar prioridade imediata, free em 6h, fallback imediato sem prioridade, aceite anterior à onda, expiração, replay, concorrência, planos expirados, transparência e Redis/BullMQ real; executar quality gates.
+
+## Arquivos e módulos esperados
+
+Todos os caminhos são planejados:
+
+- `apps/api/src/modules/subscriptions/` — feature numérica e resolução de prioridade.
+- `apps/api/src/modules/service-requests/` — classificação de convites e onda.
+- `apps/api/src/modules/notifications/` — jobs agendados, revalidação e deduplicação.
+- `apps/api/src/database/` — migrations, defaults, índices e testes de vigência.
+- `apps/web/screens/`, `apps/mobile/` e `apps/admin/screens/` — copy transparente, inbox e monitoração.
+- `packages/contracts/` — DTOs de onda e transparência sem dados competitivos.
+- Testes de jobs atrasados, concorrência, autorização e UI.
+
+## Critérios de aceite
+
+- [ ] `AC-01` — `professional_plus` ativo na criação recebe convite imediatamente; concessões manuais/promocionais contam no MVP.
+- [ ] `AC-02` — Com ao menos um prioritário elegível, os demais são notificados em `t0+6h` apenas se o pedido continuar aberto e sem aceite.
+- [ ] `AC-03` — Sem prioritário elegível, todos os elegíveis são notificados imediatamente.
+- [ ] `AC-04` — A prioridade não exclui gratuitos, não altera ordem de propostas, elegibilidade, distância, reputação ou aceite.
+- [ ] `AC-05` — Jobs atrasados são idempotentes, revalidam estado/preferência e são cancelados sem envio obsoleto.
+- [ ] `AC-06` — Cliente/profissional entendem a regra de 6h e a inexistência de ranking pago; acessibilidade e quality gates passam com evidências.
+
+## Comandos de validação planejados
+
+- `pnpm --filter api test` — entitlement, classificação, fallback, aceite e expiração.
+- Suíte de integração BullMQ em CI/staging — jobs de 6h, delayed retry, replay e cancelamento.
+- `pnpm --filter contracts test` — DTOs de onda/transparência.
+- Testes web/mobile/admin — copy, inbox e monitoração.
+- Runner de migrations em PostgreSQL — defaults, vigência e índices.
+- `make typecheck`, `make lint` e `make validate` — quality gates.
+
+## Riscos e decisões
+
+- **Prioridade mal interpretada:** textos precisam dizer “prioridade de aviso”, não “melhor profissional” ou posição privilegiada na escolha.
+- **Plano no MVP:** sem billing, qualquer `professional_plus` ativo recebe o benefício; a origem da concessão deve permanecer auditável.
+- **Snapshot de assinatura:** mudança após a criação não reclassifica o pedido; isso evita disputa e corrida de upgrade para um pedido específico.
+- **Falha de fila:** onda gratuita atrasada não pode ser enviada depois do aceite/expiração; worker revalida antes do envio.
+- **Volume:** lotes e backpressure mantêm todos os elegíveis convidados sem transformar o job em gargalo do request.
+
+## Progress log
+
+- `2026-12-14` — Task criada em `backlog` com `implementation_status: not_started`; nenhuma prioridade ou onda foi implementada.
+
+## Evidências de conclusão
+
+Não preenchida. Serão necessários migrations, entitlement, jobs de 6h, fallback, transparência, testes reais de fila e quality gates. Nenhum runtime foi implementado.

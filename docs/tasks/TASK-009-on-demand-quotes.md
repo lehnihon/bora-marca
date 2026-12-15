@@ -1,0 +1,152 @@
+---
+task_id: TASK-009
+title: On-demand quotes
+status: backlog
+phase: PHASE-009
+depends_on:
+  - TASK-005
+  - TASK-007
+  - TASK-020
+  - TASK-021
+  - TASK-022
+  - TASK-026
+  - TASK-028
+requirements:
+  - FR-REQUEST-001
+  - FR-REQUEST-002
+  - FR-REQUEST-003
+  - FR-REQUEST-004
+  - FR-REQUEST-005
+  - FR-REQUEST-006
+  - FR-MEDIA-003
+  - FR-MEDIA-005
+  - FR-MEDIA-006
+  - FR-LOCATION-004
+  - FR-LOCATION-005
+  - FR-PAYMENT-001
+  - FR-PAYMENT-002
+  - FR-PAYMENT-003
+  - FR-PAYMENT-004
+implementation_status: not_started
+branch_suggestion: feat/TASK-009-on-demand-quotes
+---
+
+# TASK-009 — On-demand quotes
+
+## Objetivo
+
+Implementar solicitação de serviço a um único fornecedor, briefing com mídia opcional, propostas versionadas e aceite atômico de uma versão válida.
+
+## Contexto
+
+`service_requests` cobre serviços gerais, atendimento em casa e contextos `ride_like` sem criar um sistema autônomo de corridas. A descrição textual é sempre obrigatória, mesmo com áudio/fotos. Endereços detalhados e anexos são privados. Cada revisão gera uma `quote_version` imutável; o aceite referencia uma única quote `sent`, válida e pertencente ao request.
+
+Depois do aceite, início, `on_the_way`, conclusão e cancelamento seguem a máquina de estado. A ação `on_the_way` registra timestamp e pode preparar elegibilidade, mas tracking consentido só será implementado em `TASK-012`. O modo direto permanece isolado; pedido aberto por categoria, convites e múltiplos orçamentos pertencem a `TASK-017`, com ondas de prioridade em `TASK-018`. O fornecedor direto pode ser perfil sem catálogo com `business_quote_categories`, sem que isso habilite booking/produto internos.
+
+## Dependências
+
+- [TASK-005](TASK-005-business-catalog-discovery.md): negócios elegíveis, serviços `on_demand`, `business_quote_categories`, categorias, locations e `ObjectStoragePort`.
+- [TASK-021](TASK-021-media-pipeline.md): upload/processamento privado de até 3 imagens e 1 áudio por solicitação, sem CDN público.
+- [TASK-022](TASK-022-location-capture-and-proximity.md): localização protegida, cobertura e distância aproximada do pedido.
+- [TASK-020](TASK-020-optional-catalog-and-whatsapp-commerce-planning.md): perfil sem catálogo e preço de referência.
+- [TASK-028](TASK-028-unified-credits-and-promotions-planning.md): decisões do saldo único de créditos de ação; o consumo/counter transacional de cada request é integrado por `TASK-027`, sem cota própria nesta task.
+- [TASK-027](TASK-027-quote-credit-quota-and-counter.md): consumo de 1 crédito de ação por `service_request` e contador/barra único no app.
+- [TASK-007](TASK-007-notifications-whatsapp.md): outbox, eventos `quote_request.*`, retries e adapters.
+- Contratos transversais de pagamento e auditoria compartilhados com bookings/orders devem ter um único dono quando as tasks forem paralelas.
+
+## Escopo
+
+- Implementar requests, anexos privados, quotes, históricos e aceite único.
+- Implementar recusa, cancelamento, expiração, início, conclusão e disputa/reversão.
+- Persistir endereço/janela/contexto e acordo direto com minimização.
+- Criar jornadas web/mobile e conectar notificações.
+- Testar mídia, autorização, versões, concorrência, validade e idempotência.
+
+## Não escopo
+
+- Enviar uma solicitação a vários fornecedores, criar leilão/comparação aberta, matching por categoria ou ondas de prioridade; esses fluxos pertencem a `TASK-017`/`TASK-018`.
+- Implementar chat livre, negociação por mensagens ou importação de conversa externa.
+- Implementar tracking, reviews ou pontos nesta task.
+- Criar tabelas de veículos/corridas ou coletar dados clínicos/sensíveis no briefing.
+- Processar pagamento, guardar chave Pix, QR, comprovante, cartão ou credenciais.
+
+## Requisitos e referências
+
+- [PRD.md](../../PRD.md), seções 8, 9.4, 9.17, 9.19 e 11.2: `JOURNEY-REQUEST-001`, `FR-REQUEST-001`–`006`, `FR-MEDIA-003`/`005`/`006`, `FR-LOCATION-004`/`005` e estados.
+- [PRD.md](../../PRD.md), seções 9.7, 13.2 e 14: pagamento direto e eventos `quote_request.*`.
+- [ARCHITECTURE.md](../../ARCHITECTURE.md), seções 5.2, 5.5, 11, 12 e 14: mídia, geodados, contratos, privacidade e testes.
+- [DATABASE_SCHEMA.md](../../DATABASE_SCHEMA.md), seções 4.3, 4.6, 5.3, 8.3, 9 e 10.3: mídia privada, geodados, invariantes, aceite, retenção e testes.
+- [ADR 0003](../adr/0003-form-validation.md): briefing e revisão com Bit Form/Zod.
+- [ADR 0008](../adr/0008-media-storage-and-upload.md), [ADR 0010](../adr/0010-location-and-proximity.md) e [ADR 0013](../adr/0013-unified-credits-and-professional-promotions.md): mídia privada/limites, localização protegida/distância e saldo único de créditos de ação.
+- [TASK-005](TASK-005-business-catalog-discovery.md), [TASK-007](TASK-007-notifications-whatsapp.md), [TASK-021](TASK-021-media-pipeline.md) e [TASK-022](TASK-022-location-capture-and-proximity.md): dependências técnicas.
+- [TASK-017](TASK-017-open-category-quote-requests.md) e [TASK-018](TASK-018-priority-quote-waves.md): extensão aberta consumida pelo modo direto sem duplicar a fundação de quotes.
+- [ROADMAP](../ROADMAP.md), `PHASE-009`: escopo e saída.
+
+## Passos de implementação
+
+1. - [ ] `QUOTE-01` — Criar migrations/repositories para `service_requests`, attachments, `quotes` e históricos, com exactly-one/coerência de negócio, FK composta de quote aceita, uniques, `version`, snapshots e idempotency keys; usar nos contratos e no enum canônico `direct_payment_method` somente `pix`, `cash`, `provider_card_machine` e `other_direct`.
+2. - [ ] `QUOTE-02` — Implementar criação de request para fornecedor elegível com categoria, descrição textual, local/urgência e janela/timezone; aceitar serviço `on_demand` ativo ou `business_quote_categories` do perfil sem catálogo; validar contexto `general`/`home_service`/`ride_like` sem expor endereço publicamente.
+3. - [ ] `QUOTE-03` — Integrar `TASK-021` para upload/remoção de até 3 fotos (320/720/1280 WebP) e um áudio de 2 minutos por solicitação, todos opcionais e privados, com URL assinada curta, MIME/magic bytes/tamanho/duração/propriedade, EXIF/GPS removido, retry idempotente e alternativa textual obrigatória; nunca CDN público.
+4. - [ ] `QUOTE-04` — Implementar `submitted`, `viewed`, recusa fundamentada e proposta com escopo, valor em minor units, condições, deslocamento, disponibilidade e `valid_until`, mantendo autorização de membership e histórico.
+5. - [ ] `QUOTE-05` — Implementar revisões como novas `quote_version` imutáveis, superseding da anterior, expiração e regras de cancelamento antes/depois do aceite sem reescrever o combinado histórico.
+6. - [ ] `QUOTE-06` — Implementar aceite transacional com lock de request/quote, validação de cliente/status/validade, unique de aceite, `accepted_quote_id`, snapshots, fechamento das demais propostas, histórico e outbox idempotentes.
+7. - [ ] `QUOTE-07` — Implementar início, `on_the_way_at`, chegada manual, conclusão, cancelamento, disputa e reversão; registrar método/status direto declarado sem acoplar pagamento à execução ou criar tracking antes de `TASK-012`.
+8. - [ ] `QUOTE-08` — Criar telas de briefing, anexos, propostas e acompanhamento com Bit Form/Zod/`422`, visibilidade por parte e eventos `quote_request.*`; falha de notificação não bloqueia estados.
+9. - [ ] `QUOTE-09` — Testar requests com/sem mídia, limites, acesso cruzado, duas propostas/aceites concorrentes, validade, retries, retenção e transições; executar quality gates e atualizar documentação com evidências.
+
+## Arquivos e módulos esperados
+
+Todos os caminhos são planejados:
+
+- `apps/api/src/modules/service-requests/` — briefing, contexto, anexos e ciclo de vida.
+- `apps/api/src/modules/quotes/` — versões, validade, aceite e histórico.
+- `apps/api/src/modules/notifications/` — eventos `quote_request.*`.
+- `apps/api/src/database/` — migrations, FKs, uniques, índices e retenção.
+- `apps/web/screens/` e `apps/mobile/` — solicitação, proposta e acompanhamento.
+- Área de fornecedor em web/mobile — visualização, recusa e propostas.
+- `apps/admin/screens/` — disputa/correção excepcional auditada.
+- `packages/contracts/` — DTOs de briefing, mídia, quote e transições.
+- Testes PostgreSQL, storage, HTTP, fila e formulários.
+
+## Critérios de aceite
+
+- [ ] `AC-01` — Request exige fornecedor/categoria/descrição/local/urgência, aceita contextos previstos e mantém endereço detalhado restrito às partes autorizadas.
+- [ ] `AC-02` — Fotos/áudio obedecem quantidade, tamanho e duração via pipeline privado `TASK-021`; descrição textual permanece obrigatória, EXIF/GPS é removido, URL assinada curta/ownership é exigida e anexos nunca aparecem em CDN/galerias públicas.
+- [ ] `AC-03` — Cada revisão cria versão imutável e somente quote `sent`, do request e dentro de `valid_until`, pode ser aceita.
+- [ ] `AC-04` — Dois aceites concorrentes não produzem duas quotes aceitas nem estados divergentes; retry retorna o mesmo resultado idempotente.
+- [ ] `AC-05` — Recusa, cancelamento, expiração, início, conclusão e disputa seguem as máquinas de estado com ator/motivo/data.
+- [ ] `AC-06` — Pagamento direto é apenas declarativo; migrations e contracts usam o mesmo enum canônico `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct`, sem qualquer instrumento financeiro persistido.
+- [ ] `AC-07` — Eventos críticos são deduplicados e a tela preserva o estado atual quando push/email/WhatsApp falham.
+- [ ] `AC-08` — Testes de mídia, segurança, concorrência, retenção e quality gates passam com evidências.
+
+## Comandos de validação planejados
+
+Todos os comandos são `PLANNED` até esta task ser concluída:
+
+- `pnpm --filter api test` — requests, quotes, estados, autorização e concorrência.
+- `pnpm --filter contracts test` — contratos de briefing, quote e erros.
+- `pnpm --filter web test` e `pnpm --filter mobile test` — formulários, mídia e acompanhamento.
+- Suíte de integração BullMQ em CI — expiração e eventos com Redis real.
+- `make typecheck`, `make lint` e `make validate` — quality gates.
+- Runner de migrations em PostgreSQL efêmero — FKs compostas, uniques e estados.
+- Testes de storage em adapter controlado — limites, privacidade, URLs e retenção.
+
+## Riscos e decisões
+
+- **Mídia sensível:** anexos podem conter pessoas, endereços ou metadados; acesso curto, minimização e retenção de até 90 dias após encerramento/conclusão devem ser aplicados, salvo exceção documentada.
+- **Aceite concorrente:** validação prévia sem lock é insuficiente; transação e constraints sustentam a invariante.
+- **Pagamento transversal:** todas as migrations e contracts de engajamento devem compartilhar `direct_payment_method` com exatamente `pix`, `cash`, `provider_card_machine` e `other_direct`, sem dados de gateway; mudanças comuns entre `TASK-008`/`009`/`010` mantêm dono único e testes de contrato/migration.
+- **Escopo `ride_like`:** origem/destino não autorizam criar plataforma autônoma de transporte nem rastreamento fora das regras de `TASK-012`.
+- **Áudio como acessibilidade:** áudio complementa, nunca substitui, a descrição textual; transcrição automática não é requisito presumido.
+
+## Progress log
+
+- `2026-12-11` — Task criada em `backlog` com `implementation_status: not_started`; nenhum request, quote ou anexo foi implementado.
+- `2026-12-14` — `TASK-026` adicionou dependência documental e integração futura com `TASK-027` para consumo de 1 crédito de cotação por request; implementação permanece `backlog`.
+- `2026-12-14` — `TASK-028`/ADR 0013 substituíram o modelo por saldo único de créditos de ação (+3/mês pago, teto 5); o request direto continua consumindo 1 crédito via `TASK-027`.
+- `2026-12-14` — Escopo delimitado ao modo direto; pedido aberto e waves foram separados em `TASK-017`/`TASK-018`.
+- `2026-12-14` — `TASK-020` permitiu fornecedor direto sem catálogo via `business_quote_categories`.
+
+## Evidências de conclusão
+
+Não preenchida. Serão necessários migrations, testes de mídia/aceite/estados, telas, eventos, retenção e quality gates. Nenhum orçamento funcional está sendo anunciado.

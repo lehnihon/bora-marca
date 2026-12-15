@@ -1,0 +1,25 @@
+# Infraestrutura local: somente PostgreSQL (ADR 0002). API, site, web, admin e Expo rodam no host.
+# Redis não entra aqui; filas reais são validadas em CI/staging.
+name: bora-marca
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER em .env (veja .env.example)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD em .env (veja .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB em .env (veja .env.example)}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+volumes:
+  postgres-data:

@@ -1,0 +1,125 @@
+# Bora Marca — Changelog
+
+Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e registra mudanças significativas de documentação, produto e engenharia. A prosa usa PT-BR; identificadores, caminhos e estados técnicos permanecem em inglês.
+
+O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
+
+## [Unreleased] — 2026-12-14
+
+### Identidade visual Opção 04 — `TASK-030`
+
+- A logo foi trocada pelo balão-agenda (opção 01 de 5 propostas, em `brand/opcoes/`): balão de conversa azul com argolas de calendário verdes e check, em lockup horizontal com `Bora Marca?` e a tagline. `logo.svg`, `logo-mark.svg` e `logo-monochrome.svg` foram substituídos, e `BRAND.md` e `brand/README.md` foram atualizados. A troca foi pedida pelo usuário.
+- A assinatura tipográfica vertical de `TASK-016` foi substituída pela Opção 04: símbolo circular com arcos azul e verde, check, aperto de mãos, wordmark `Bora Marca?` em uma linha e tagline `AGENDAMENTO DE SERVIÇOS`. A troca foi aprovada explicitamente pelo usuário.
+- [`logo.svg`](brand/logo.svg) (480×400), [`logo-mark.svg`](brand/logo-mark.svg) (280×280) e [`logo-monochrome.svg`](brand/logo-monochrome.svg) (480×400) são os novos masters; todos usam paths/formas sem `<text>`, scripts, raster ou recursos externos, e o monochrome usa somente `currentColor`.
+- A paleta de marca passa a `color.brand.blue` `#2B5CE6` e `color.brand.green` `#24B46A`; a tagline usa `color.text.secondary` `#58645F`. O verde fica restrito a acento/símbolo/superfície com texto `ink`, pois tem contraste aproximado de `2.53:1` sobre `warm background`.
+- `docs/BRAND.md`, `docs/DESIGN_SYSTEM.md`, `docs/brand/README.md`, `README.md`, índice, roadmap e tasks dependentes foram reconciliados. `TASK-030` foi concluída como documentação; `TASK-004`/`TASK-014` passam a consumir os novos masters, sem runtime implementado.
+
+### Créditos unificados e promoções profissionais — `TASK-028`
+
+- Cotações e promoções passam a compartilhar **um saldo único de créditos de ação por usuário**, com teto total de **5** e sem expiração individual enquanto a conta estiver ativa. `free` recebe 1 crédito inicial permanente, sem cota mensal, e +1 permanente por nível 2–4, uma única vez e sem substituição. Qualquer plano pago ativo (`customer_pro` ou `professional_plus`) concede uma **única recarga de +3 por mês-calendário UTC**, sem somar os dois planos, limitada ao teto 5; o excedente é descartado, sem crédito pendente. Créditos do `professional_plus` ficam no `user_id` titular da concessão e podem ser usados em qualquer negócio onde ele tenha membership autorizado.
+- Cada `service_request` direto/aberto ou promoção publicada consome 1 crédito, em transação atômica/idempotente e FIFO entre lotes ativos; rascunho/erro técnico/validação não consome e não há devolução padrão após envio/publicação/pausa/encerramento. O contador/barra único exibe `X/5`, próxima recarga e motivo de bloqueio; créditos não alteram ranking, propostas ou agenda.
+- Profissional `claimed`/aprovado pode publicar promoção de serviço ativo, produto ativo ou oferta customizada com categoria, sem aprovação prévia e sem push. Consome 1 crédito, dura 7 dias por padrão (máximo 30), sem renovação automática, com até 5 promoções ativas por perfil; pausar/encerrar/expirar/remover não devolve crédito.
+- Home pública de clientes (`apps/web`/app) ganha seção própria “Promoção” filtrada por cidade/área, com o mesmo tratamento, ordenação orgânica/rotativa e posição para perfis pagos e gratuitos, sem “patrocinado”, leilão ou boost pago. `unclaimed`, suspensos, inativos e expirados não entram; card/detalhe de promoção de perfil gratuito é público e limitado, mas perfil completo, catálogo e contato exigem login. Denúncia e moderação posterior podem pausar/remover com auditoria; não há push.
+- [ADR 0013](adr/0013-unified-credits-and-professional-promotions.md) substitui o modelo de créditos do [ADR 0012](adr/0012-customer-pro-plan-and-quote-credits.md), que passa a `Superseded`. PRD, schema (`credit_grants`/`credit_consumptions`, `promotion_posts`/`promotion_reports`), arquitetura, design system, marca, README/AGENTS, roadmap e tasks 011/013/014/026/027/029 foram reconciliados; `TASK-028` foi concluída como documentação e `TASK-029` implementa promoções/home. Nenhum runtime foi implementado.
+
+### Plano Cliente Pro, créditos de cotação e remoção de cupons/benefícios — `TASK-026`
+
+- `customer_club` foi renomeado para **`customer_pro`** (“Cliente Pro”). Todo cliente começa em `free`; o `customer_pro` é concedido manual/promocionalmente no MVP, sem cobrança automática, e adiciona **5 cotações mensais por período renovado**, não acumuláveis, com teto de 5 e expiração no fim do período.
+- Créditos de cotação: `free` recebe 1 crédito inicial permanente, sem cota mensal; cada novo nível (2, 3 e 4) concede +1 crédito permanente, uma única vez e sem substituição, preservado em queda de nível salvo fraude/ajuste auditado. Cada `service_request` direto ou aberto consome 1 crédito, primeiro dos mensais e depois dos permanentes, na mesma transação/idempotência; erro técnico não consome e cancelamento/expiração não devolve por padrão. O contador e a barra acessível `5/5` exibem saldo mensal, permanente separado e renovação, sem efeito em ranking.
+- O selo “Cliente Pro” aparece somente no perfil do cliente, derivado de assinatura ativa; não é “Verificado”, não garante pagamento, não aparece a profissionais antes do aceite e não altera busca, propostas ou ranking.
+- Foram removidos do MVP: cupons, `partner_coupon`, `benefit_campaigns`, `benefit_redemptions`, resgates de parceiros, eventos `gamification.benefit_unlocked`/`benefit_redeemed`, alertas de novas vagas, acesso antecipado de agenda e a parte de `temporary_unlock` que antecipava ao cliente. A liberação temporária de 2 fotos de fornecedor permanece.
+- [ADR 0012](adr/0012-customer-pro-plan-and-quote-credits.md), PRD, schema, arquitetura, design system, marca, README/AGENTS, roadmap, índice e tasks 009/011/013/014/017 foram reconciliados. `TASK-026` foi concluída como documentação; `TASK-027` implementa créditos, consumo e contador; `TASK-014` passa a exigir `AC-MVP-039`. Nenhum runtime foi implementado e a validação final passou sem erros.
+
+### Mídia, perfil público, booking instantâneo e geodados — `TASK-025`
+
+- DigitalOcean Spaces privado foi escolhido para mídia, com upload direto por URL pré-assinada, Sharp/WebP no worker, variantes em `media_variants`, remoção de EXIF/GPS de toda imagem, retenção/lifecycle e CDN público restrito a derivados de perfil `professional_plus` ativo. Existe uma única logo/imagem por negócio (foto ou logo); não há avatar de usuário/staff, foto em review ou comprovante de pagamento.
+- A visibilidade pública passa a ser explícita: visitante sem login vê apenas página Pro completa e página mínima de `unclaimed`; cliente autenticado vê também perfis gratuitos aprovados. `unclaimed` não recebe mídia, catálogo, agenda, WhatsApp, reviews ou peso. A busca aplica filtros obrigatórios antes do score orgânico 30/25/15/15/10/5; `professional_plus` vinculado ao `business_id` multiplica o score por `1,25` após filtros, sem garantia de topo, leilão ou bônus oculto de gamificação. Reviews são 15% bayesianos e somente texto. Na expiração, página/link/SEO, peso e derivados CDN são revogados sem apagar dados.
+- O booking online padrão nasce `confirmed` em transação atômica, sem aprovação do profissional. Limites: 1 ativo por cliente/staff (ou negócio sem staff) e 3 futuros globais, contando somente `confirmed`/`on_the_way`/`in_progress` com `ends_at > now()`; passado sem baixa não bloqueia nem vira `completed`, e cancelar libera para rebook. Share pós-confirmação no WhatsApp não altera estado.
+- Localização ganha `neighborhoods`/centroides, metadados de precisão/fonte/visibilidade, captura por CEP/endereço, GPS consentido ou pin manual, cobertura por raio/município, bounding box + Haversine e score neutro para dados ausentes; endereço/coordenadas exatas permanecem privados e API paga de mapas não é requisito.
+- [ADR 0008](adr/0008-media-storage-and-upload.md), [ADR 0009](adr/0009-professional-public-profile-and-visibility.md), [ADR 0010](adr/0010-location-and-proximity.md) e [ADR 0011](adr/0011-instant-booking-and-anti-abuse.md), PRD, schema, arquitetura, design system, marca, README/AGENTS e roadmap foram atualizados. `TASK-021`–`TASK-024` implementam as frentes; `TASK-013`/`TASK-008`/`TASK-014` foram reconciliadas. `TASK-025` foi concluída como documentação, com `implementation_status: completed`; nenhum runtime foi implementado.
+
+### Redesign da assinatura visual — `TASK-016`
+
+- A assinatura inicial com símbolo B/check foi substituída por um lockup tipográfico vertical com `Bora` sobre `Marca!`, iniciais maiúsculas, Sora `650`/`800` e exclamação coral inclinada em `12°`. A composição é mais editorial e não reutiliza o emblema anterior.
+- [`logo.svg`](brand/logo.svg) e [`logo-monochrome.svg`](brand/logo-monochrome.svg) contêm o lockup vertical; [`logo-mark.svg`](brand/logo-mark.svg) passa a ser o monograma `B!` para avatar, favicon e app icon. Todos os caracteres estão convertidos em paths, sem dependência de fonte ou recursos externos.
+- `docs/BRAND.md` e `docs/brand/README.md` foram atualizados com caixa, disposição, contraste, safe area, tamanhos mínimos, incorporação e licença SIL OFL 1.1 da Sora. O lockup foi inspecionado em `64px` e o monograma em `24px`.
+- `TASK-004` e `TASK-014` passam a depender também de `TASK-016` para consumir e validar os assets vigentes. `TASK-016` foi concluída com `implementation_status: completed` após validação de XML, ARIA, links, whitespace, dependências e diff; nenhum runtime foi implementado.
+
+### Pedido aberto por categoria e ondas de prioridade — `TASK-019`
+
+- `FR-REQUEST-007` foi promovido ao `MVP`: além do modo direto, o cliente pode abrir pedido por categoria, sem negócio inicial, com 48 horas de vigência e orçamentos independentes.
+- O matching considera negócios reivindicados/aprovados, cidade/área, serviço ativo na categoria ou descendente e predefinição por categoria; todos os elegíveis recebem invitation durável, sem limite arbitrário.
+- `professional_plus` ativo na criação recebe a oportunidade em `t0`; demais recebem em `t0+6h` se houver prioritário elegível e o pedido seguir aberto/sem aceite, ou imediatamente se nenhum prioritário for elegível. Concessões manuais/promocionais contam no MVP.
+- A prioridade é somente temporal: não altera elegibilidade, ordem/preço das quotes, distância ou decisão do cliente. O schema ganhou `quote_lead_early_access_minutes`, invitations/waves e preferências por categoria.
+- Antes do aceite, o pedido expõe apenas iniciais e bairro, categoria, descrição, urgência e janela; mídia, endereço completo, coordenadas e contato permanecem privados. Após o aceite, somente cliente e negócio escolhido recebem dados completos e ações de WhatsApp/e-mail; não há chat.
+- [ADR 0006](adr/0006-open-category-quote-distribution.md), PRD, schema, arquitetura, design system e tasks foram atualizados. `TASK-017` implementa pedido aberto/conversão e `TASK-018` as ondas; `TASK-014` passa a exigir evidências de `AC-MVP-028`–`030`. `TASK-019` foi concluída com `implementation_status: completed` após validação de links, IDs, passos, dependências, XML e whitespace; nenhum runtime foi implementado.
+
+### Catálogo opcional, preços flexíveis e carrinho WhatsApp — `TASK-020`
+
+- Perfis `claimed`/aprovados podem existir sem catálogo, declarar `business_quote_categories` e receber orçamentos; WhatsApp comercial direto permanece disponível sem pedido. Booking/carrinho internos continuam exigindo serviço/produto compatível.
+- `price_type` passa a `fixed`, `from`, `range` e `on_request`, com mínimo/máximo/nota. Preço é referência pública, não cobrança; `on_request` é “sob consulta”, permanece nulo e não bloqueia agendamento.
+- O carrinho tem WhatsApp como finalização principal, com mensagem de itens/opções/quantidades, preços conhecidos ou “a confirmar” e fallback de cópia para URL longa. `cart_handoff` não cria order, reserva, review ou pontos.
+- Pedido interno é ação secundária apenas quando todos os itens têm total calculável; nesse caminho permanecem estados, snapshots, confirmação e elegibilidade de review.
+- [ADR 0007](adr/0007-optional-catalog-and-whatsapp-commerce.md), PRD, schema, arquitetura, design system e tasks 005/008/010/017/014 foram atualizados. `TASK-020` foi concluída com `implementation_status: completed` após validação de links, IDs, etapas, dependências e diff; nenhum runtime foi implementado.
+
+## [Unreleased] — 2026-12-11
+
+### Ampliação de experiência, marca e operação — `TASK-015`
+
+- O [ADR 0005](adr/0005-client-surfaces-and-experience.md) estende as decisões existentes com `apps/site`, um Next.js público, institucional, independente e static-first na rota `/`, sem misturar marketing, aplicação operacional e backoffice. As quatro superfícies voltadas a usuários passam a ser site, web, mobile e admin; web é a versão responsiva das jornadas centrais mobile, com paridade funcional e exceções de plataforma explícitas, enquanto admin permanece separado e restrito.
+- [docs/BRAND.md](BRAND.md) e [docs/DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) definem identidade, tokens, conteúdo, componentes, blueprints por superfície, acessibilidade WCAG 2.2 AA, reduced motion, anti-padrões visuais genéricos e QA responsivo. [docs/brand/README.md](brand/README.md) indexa os três masters vetoriais [`logo.svg`](brand/logo.svg), [`logo-mark.svg`](brand/logo-mark.svg) e [`logo-monochrome.svg`](brand/logo-monochrome.svg), com regras de uso e exports futuros.
+- O futuro `packages/brand` compartilhará somente tokens e assets estáticos de marca, sem componentes, telas ou pacote UI universal. As tasks futuras foram atualizadas para incorporar o site, a identidade, a paridade web/mobile, os quality gates visuais e os novos limites de implementação e release.
+- A agenda profissional ganha os requisitos `FR-BOOKING-009`–`013`: visões operacionais de dia/semana e navegação mensal, escopos autorizados, filtros, conflitos e bloqueios visíveis, gestão de disponibilidade, reatribuição com prevenção transacional de conflito, timezone IANA e alternativas acessíveis por plataforma.
+- Os lembretes ganham os requisitos `FR-NOTIFICATION-009`–`015`: padrões de 24h/1h e caso `immediate`, canais e destinatários com fallback, preferências, cancelamento e substituição em mudanças, revalidação no worker, deduplicação, horário silencioso e descarte de envios obsoletos, separados dos avisos críticos.
+- Foram acrescentados os critérios `AC-MVP-024`–`027`, cobrindo respectivamente site institucional, agenda profissional, lembretes e paridade web/mobile. Nenhum deles está declarado como atendido.
+- `TASK-015` foi concluída com `implementation_status: completed` após validação de links, SVGs, requisitos, dependências, passos e contrastes; suas evidências estão no arquivo da task. `TASK-002` continua `ready`, sem implementação iniciada. Esta ampliação é documental: nenhum runtime de aplicação, pacote executável, integração, container ou comando de automação foi implementado.
+
+### Documentação fundacional
+
+- `PRD.md` registra visão, piloto em Socorro-SP, catálogo híbrido, jornadas, requisitos `FR-*`/`NFR-*`, máquinas de estado, políticas, riscos e critérios `AC-MVP-*` da futura primeira versão utilizável.
+- `ARCHITECTURE.md` registra a arquitetura-alvo de monolito modular, monorepo, clientes, autenticação, formulários, filas, ambientes, testes e limites de deployment, sem afirmar que esses componentes existam.
+- `DATABASE_SCHEMA.md` registra o modelo conceitual/lógico planejado, ownership do schema Better Auth, invariantes, índices, transações, idempotência, retenção e rastreabilidade.
+- `docs/adr/0001-monorepo-structure.md` registra pnpm workspaces, Turborepo, TypeScript `strict`, ESM e a separação entre `apps/web` e `apps/admin`.
+- `docs/adr/0002-local-infrastructure.md` registra PostgreSQL como único serviço Docker local, adapter `inline` apenas local e Redis/BullMQ real em CI/staging/produção, além da futura stack production-like.
+- `docs/adr/0003-form-validation.md` registra o uso oficial de `@lehnihon/bit-form` com Zod em web/admin/mobile e o mapeamento padronizado de erros `422`.
+- `docs/adr/0004-authentication.md` registra Better Auth na API e nos clientes, ownership do schema gerado, sessões, deep links e autorização com resource ownership.
+- `docs/adr/README.md` define numeração, status e manutenção dos registros de decisão.
+- `docs/ROADMAP.md` estabelece as 14 fases/tasks originais, dependências, guardrails, Definition of Ready, Definition of Done, governança e rastreabilidade; `TASK-015` foi adicionada posteriormente como ampliação documental.
+- `docs/tasks/README.md` e `docs/tasks/TEMPLATE.md` estabelecem o índice e o padrão operacional das tasks.
+- `docs/tasks/TASK-001-documentation-foundation.md` foi concluída após revisões de consistência e registra as evidências da entrega documental.
+- `docs/tasks/TASK-002-monorepo-foundation.md` foi liberada como `ready`, sem implementação iniciada; `TASK-003` a `TASK-014` permanecem em `backlog` com `implementation_status: not_started`.
+
+### Documentos raiz
+
+- `README.md` e `AGENTS.md` foram criados na raiz. O `README.md` apresenta o produto, seu estado de planejamento, a stack-alvo e links para a documentação fundacional; o `AGENTS.md` consolida instruções obrigatórias de leitura, nomenclatura, guardrails, arquitetura, dados, ambientes e fluxo de tasks. A existência e os links de ambos foram verificados durante o fechamento de `TASK-001`.
+
+### Políticas centrais registradas
+
+- Não haverá publicidade em nenhuma área, plano, cidade ou formato; destaque orgânico limitado, badges e campanhas não patrocinadas de benefícios de parceiros não são inventário publicitário nem incluem posicionamento pago.
+- Pagamentos entre clientes e fornecedores são diretos no `MVP`; não haverá gateway, split, custódia, repasse, taxa transacional ou armazenamento de dados sensíveis de cartão. A reconciliação documental fixa `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct` em todas as migrations e contracts de engajamento.
+- O primeiro `MVP` não terá cobrança automática de assinatura; planos adicionais serão concedidos manual ou promocionalmente, com vigência e auditoria.
+- O `MVP` não terá chat interno complexo. Estados estruturados, quotes versionadas e atalho `wa.me` não implicam conversa, envio, entrega ou leitura.
+- Reviews dependem de contratação real `completed` e elegível; pontos são idempotentes, independentes de nota positiva e revertidos por lançamentos compensatórios.
+- Benefícios de parceiros do `MVP` usam `benefit_campaigns` e `benefit_redemptions`, com no máximo um `redeemed` por usuário/campanha, retry controlado após `cancelled`/`expired` na mesma linha, `total_quantity` positiva, capacidade atômica e idempotência; `entitlement_grants` fica restrito a capacidades temporárias da plataforma. A implementação dessas tabelas pertence a `TASK-013`, após a fundação de planos e gamificação.
+- Tracking exige `on_the_way`, consentimento por sessão, autorização por recurso e polling autenticado; revogação encerra imediatamente a ingestão, e pontos precisos e metadados possuem retenção limitada.
+- O ambiente local usará adapter `inline` somente para comportamento local visível. Redis/BullMQ real, com retries, isolamento de falhas, idempotência e inspeção operacional, é obrigatório no `MVP` para release de produção e será validado em CI/staging.
+- Seeds e resets são restritos ao desenvolvimento; produção usa migrations controladas e nunca executa seed/reset automático.
+
+### Estado de implementação
+
+- Nenhuma aplicação, runtime, API, migration física, seed executável, integração externa, fila, pipeline, container, pagamento ou funcionalidade de produto foi implementado por esta entrega.
+- Todos os targets `make` e comandos de pacote mencionados na documentação permanecem planejados até suas respectivas tasks serem concluídas.
+- Nenhum critério `AC-MVP-*` é declarado como atendido.
+- Deploy remoto e um eventual `make deploy` permanecem indecisos até a escolha de provedor, registry, rede, secrets e estratégia de rollback.
+
+## Política para próximas entradas
+
+Novas entradas devem registrar apenas mudanças significativas, por exemplo:
+
+- criação ou revisão relevante de requisitos, arquitetura, schema, ADRs, roadmap ou políticas;
+- conclusão de uma task com evidências e impacto perceptível na engenharia ou no produto;
+- introdução ou alteração comprovada de comandos, ambientes, integrações e quality gates;
+- mudança de status de release, riscos relevantes ou decisões de go/no-go;
+- correções que alterem comportamento documentado ou expectativas de operação.
+
+Não criar uma entrada para cada checkbox, edição tipográfica, pequeno ajuste de redação ou atualização rotineira de progress log. Esses detalhes permanecem na task correspondente. Ao promover uma mudança para uma futura release, preservar o histórico em `Unreleased` conforme o processo de release adotado, sem retroativamente declarar entregas anteriores.

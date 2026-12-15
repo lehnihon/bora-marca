@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Quality gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_ENV: ci
+    steps:
+      - uses: actions/checkout@v7
+
+      # A versão do pnpm vem de package.json#packageManager; a do Node, de .nvmrc.
+      # pnpm 12 exige pnpm/action-setup >= 6.1.0; a v4 não instala pnpm 11+.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Toolchain fixada
+        run: scripts/check-toolchain.sh
+
+      - name: Instalar com lockfile congelada
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Testes
+        run: pnpm run test
+
+      - name: Fronteiras de dependência
+        run: pnpm run check:boundaries
+
+      - name: Segredos versionados
+        run: pnpm run check:secrets
+
+  # Serviços reais e efêmeros para os testes de integração das próximas tasks (PostgreSQL e Redis/BullMQ).
+  # O adapter `inline` nunca substitui este job: ele só prova que a infraestrutura de CI está de pé.
+  services:
+    name: Serviços efêmeros (PostgreSQL + Redis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci_ephemeral_only
+          POSTGRES_DB: bora_marca_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci -d bora_marca_ci"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - name: PostgreSQL responde
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          PGPASSWORD=ci_ephemeral_only psql -h localhost -U ci -d bora_marca_ci -tAc 'select 1'
+      - name: Redis responde
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq redis-tools >/dev/null
+          test "$(redis-cli -h localhost ping)" = "PONG"

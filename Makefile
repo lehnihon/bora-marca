@@ -1,0 +1,60 @@
+# Bora Marca — atalhos locais e quality gates. Rode `make help`.
+SHELL := /usr/bin/env bash
+.DEFAULT_GOAL := help
+
+# O .env não é incluído aqui: em make, atribuições de arquivo vencem o ambiente e o guard
+# veria APP_ENV=development mesmo com `APP_ENV=ci make db-reset`. scripts/with-env.sh carrega o
+# .env só para variáveis ausentes do ambiente.
+COMPOSE ?= docker compose
+WITH_ENV := scripts/with-env.sh
+
+.PHONY: help setup dev dev-down logs db-seed db-reset build lint typecheck test validate
+
+help: ## Lista os targets disponíveis
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[1m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+setup: ## Valida toolchain, cria .env a partir de .env.example e instala dependências
+	@scripts/check-toolchain.sh
+	@if [ ! -f .env ]; then cp .env.example .env && echo "Criado .env a partir de .env.example (valores sintéticos)."; fi
+	pnpm install --frozen-lockfile
+
+dev: ## Sobe o PostgreSQL local, aguarda o healthcheck, aplica migrations e inicia os apps no host
+	@test -f .env || { echo "ERRO: .env ausente. Rode 'make setup'." >&2; exit 1; }
+	@scripts/check-toolchain.sh
+	$(COMPOSE) up -d postgres
+	@scripts/wait-for-postgres.sh 60
+	@$(WITH_ENV) scripts/db-migrate.sh
+	pnpm exec turbo run dev
+
+dev-down: ## Encerra o PostgreSQL local sem apagar o volume de dados
+	$(COMPOSE) down
+
+logs: ## Mostra os logs da infraestrutura local
+	$(COMPOSE) logs -f --tail=100
+
+db-seed: ## Carrega dados de desenvolvimento (somente APP_ENV=development)
+	@$(WITH_ENV) scripts/guard-dev-only.sh db-seed
+	@echo "ERRO: nenhum seed registrado ainda; os seeds chegam com as tasks de dados (TASK-003/005)." >&2; exit 2
+
+db-reset: ## Apaga e recria o banco local (somente APP_ENV=development, exige confirmação)
+	@COMPOSE_BIN="$(COMPOSE)" $(WITH_ENV) scripts/db-reset.sh
+
+build: ## Build dos workspaces via Turborepo
+	pnpm run build
+
+lint: ## Lint dos workspaces e dos scripts da raiz
+	pnpm run lint
+
+typecheck: ## TypeScript strict em todos os workspaces
+	pnpm run typecheck
+
+test: ## Testes dos workspaces e dos scripts da raiz
+	pnpm run test
+
+validate: ## Quality gates: build, lint, typecheck, test, boundaries e segredos
+	pnpm run build
+	pnpm run lint
+	pnpm run typecheck
+	pnpm run test
+	pnpm run check:boundaries
+	pnpm run check:secrets

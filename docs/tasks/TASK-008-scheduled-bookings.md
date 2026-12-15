@@ -1,0 +1,172 @@
+---
+task_id: TASK-008
+title: Scheduled bookings
+status: backlog
+phase: PHASE-008
+depends_on:
+  - TASK-005
+  - TASK-007
+  - TASK-020
+  - TASK-025
+requirements:
+  - FR-BOOKING-001
+  - FR-BOOKING-002
+  - FR-BOOKING-003
+  - FR-BOOKING-004
+  - FR-BOOKING-005
+  - FR-BOOKING-006
+  - FR-BOOKING-007
+  - FR-BOOKING-008
+  - FR-BOOKING-009
+  - FR-BOOKING-010
+  - FR-BOOKING-011
+  - FR-BOOKING-012
+  - FR-BOOKING-013
+  - FR-BOOKING-014
+  - FR-CATALOG-011
+  - BR-PRICE-001
+  - FR-NOTIFICATION-009
+  - FR-NOTIFICATION-010
+  - FR-NOTIFICATION-011
+  - FR-NOTIFICATION-012
+  - FR-NOTIFICATION-013
+  - FR-NOTIFICATION-014
+  - FR-NOTIFICATION-015
+  - FR-PAYMENT-001
+  - FR-PAYMENT-002
+  - FR-PAYMENT-003
+  - FR-PAYMENT-004
+implementation_status: not_started
+branch_suggestion: feat/TASK-008-scheduled-bookings
+---
+
+# TASK-008 — Scheduled bookings
+
+## Objetivo
+
+Implementar agendamento de um serviço com disponibilidade, equipe, prevenção atômica de conflito, ciclo de vida completo, snapshots, pagamento direto apenas declarativo, agenda profissional operacional e lembretes confiáveis para cliente e profissional.
+
+## Contexto
+
+Um appointment possui exatamente um serviço e usa intervalo UTC `[starts_at, ends_at)` com duração e buffer. `TASK-023` implementa o booking online padrão, que nasce `confirmed` na mesma transação, sem aprovação do profissional, e seus limites antiabuso; `pending_provider`/`manual_optional` permanece neste fluxo base apenas como opção manual/legada, bloqueia capacidade e expira no menor entre 24 horas e o início. Reagendamento usa proposta separada e preserva o original até aceite; cancelar-e-reservar continua disponível. Toda transição registra ator, motivo, timestamp e histórico append-only.
+
+A prevenção de double booking combina locks e verificações transacionais em todos os caminhos de escrita; `btree_gist`/exclusion constraints são barreira adicional planejada quando disponível. O estado `on_the_way` existe na máquina de appointment, mas consentimento, sessão e pontos de localização só serão integrados em `TASK-012`.
+
+A agenda usa as mesmas regras de disponibilidade e conflito, sem criar um calendário paralelo. Preço é referência opcional: `fixed`, `from`, `range` ou `on_request`; preço ausente/sob consulta não bloqueia o appointment e é combinado/pago fora da plataforma. Os lembretes consomem os primitives genéricos de `TASK-007`; esta task é dona dos destinatários, offsets, cancelamento/substituição e revalidação específicos de appointments. A apresentação segue [BRAND.md](../BRAND.md) e [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), com alternativa acessível de dia/lista e status que não dependem só de cor.
+
+## Dependências
+
+- [TASK-005](TASK-005-business-catalog-discovery.md): negócios elegíveis, serviços, staff, locations, preços de referência e disponibilidade-base.
+- [TASK-007](TASK-007-notifications-whatsapp.md): outbox, eventos críticos, worker, preferências, agendamento genérico, quiet hours, hooks de revalidação e testes reais de fila.
+- [TASK-020](TASK-020-optional-catalog-and-whatsapp-commerce-planning.md): política de preço de referência e catálogo opcional.
+- [TASK-025](TASK-025-media-profile-booking-geography-planning.md): decisões de booking instantâneo, estados e limites; a implementação do fluxo público e das cotas pertence a `TASK-023`.
+- Disponibilidade de `btree_gist` será verificada no ambiente; o protocolo transacional é obrigatório com ou sem extensão.
+
+## Escopo
+
+- Implementar geração de slots, reserva base, expiração opcional e prevenção de conflitos.
+- Implementar máquina de estados, cancelamento, `no_show`, conclusão/contestação e reagendamento; o booking instantâneo/limites/share público é integrado por `TASK-023`.
+- Persistir snapshots de preço de referência/faixa/nota e acordo direto de pagamento sem instrumentos financeiros; `on_request` nunca vira zero.
+- Criar jornadas web/mobile do cliente e fornecedor, incluindo agenda `day`/`week` com navegação `month`, escopos `my_agenda`/`business_agenda`, filtros, indicadores e ações acessíveis.
+- Implementar bloqueios de disponibilidade sem ocultar/cancelar appointments existentes e reatribuição de staff com nova prevenção de conflito e avisos às partes afetadas.
+- Implementar lembretes 24h/1h e `immediate`, destinatários/fallback, preferências, quiet hours, deduplicação, cancelamento/substituição e revalidação no worker.
+- Testar concorrência, tempo, ownership, idempotência, acessibilidade visual e integração assíncrona.
+
+## Não escopo
+
+- Implementar múltiplos serviços por appointment ou carrinho de serviços.
+- Implementar tracking, reviews, pontos ou benefícios; eles pertencem a tasks posteriores.
+- Processar pagamentos, armazenar Pix/QR/comprovante/cartão, aplicar multa ou declarar pagamento verificado.
+- Criar chat para negociação ou substituir estados estruturados pelo WhatsApp.
+- Suportar turnos cruzando meia-noite sem dividi-los ou usar WebSockets para atualização.
+- Sincronizar Google/Apple Calendar, oferecer Web Push ou permitir bloqueio que oculte/cancele silenciosamente uma reserva existente.
+
+## Requisitos e referências
+
+- [PRD.md](../../PRD.md), seções 8, 9.2, 9.3 e 11.1: `JOURNEY-BOOKING-001`, `FR-BOOKING-001`–`014`, `FR-CATALOG-011`, estados e agenda profissional.
+- [PRD.md](../../PRD.md), seções 9.7 e 13.2: `FR-PAYMENT-001`–`005`, `BR-PRICE-001` e pagamento direto.
+- [ADR 0007](../adr/0007-optional-catalog-and-whatsapp-commerce.md): preço de referência não bloqueia booking.
+- [ADR 0011](../adr/0011-instant-booking-and-anti-abuse.md): booking instantâneo, limites temporais e passado sem baixa; integração pública em `TASK-023`.
+- [PRD.md](../../PRD.md), seções 9.9 e 14: `FR-NOTIFICATION-009`–`015`, eventos `appointment.*` e ciclo de vida dos lembretes.
+- [PRD.md](../../PRD.md), seção 19: `AC-MVP-025` e `AC-MVP-026`.
+- [BRAND.md](../BRAND.md) e [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md): regras normativas para agenda responsiva e acessível.
+- [ARCHITECTURE.md](../../ARCHITECTURE.md), seções 10, 11 e 14: tempo, idempotência e testes.
+- [DATABASE_SCHEMA.md](../../DATABASE_SCHEMA.md), seções 4.5, 5.2, 8.2 e 10.3: entidades, locks, exclusion constraints e casos obrigatórios.
+- [ADR 0002](../adr/0002-local-infrastructure.md): jobs com Redis/BullMQ real e limites do `inline`.
+- [ADR 0003](../adr/0003-form-validation.md): formulários de reserva e gestão com Zod.
+- [TASK-005](TASK-005-business-catalog-discovery.md) e [TASK-007](TASK-007-notifications-whatsapp.md): catálogo e notificações consumidos.
+- [ROADMAP](../ROADMAP.md), `PHASE-008`: critério de saída.
+
+## Passos de implementação
+
+1. - [ ] `BOOKING-01` — Criar migrations/repositories para appointments, propostas de reagendamento e histórico, com FKs/snapshots, idempotency keys, `version`, índices e constraints temporais; usar nos contratos e no enum canônico `direct_payment_method` somente `pix`, `cash`, `provider_card_machine` e `other_direct`.
+2. - [ ] `BOOKING-02` — Implementar geração de slots por duração, buffer, expediente, exceções, staff/location e timezone IANA, rejeitando horário passado e validando cidade/negócio/item elegíveis.
+3. - [ ] `BOOKING-03` — Implementar criação e atribuição de staff em transação com lock de staff ou negócio, checagem de sobreposição nos estados `pending_provider`, `confirmed`, `on_the_way` e `in_progress`; avaliar/adicionar `btree_gist` e exclusion constraints parciais sem depender apenas de índice B-tree.
+4. - [ ] `BOOKING-04` — Implementar `pending_provider`, confirmação, recusa, cancelamento, expiração, `on_the_way`, `in_progress`, `completed` e `no_show`, com autorização, motivo/ator, histórico e outbox na mesma transação.
+5. - [ ] `BOOKING-05` — Implementar job idempotente de expiração no menor entre 24 horas e `starts_at`, liberando capacidade e notificando sem duplicar; testar com fila real em CI e somente comportamento local com `inline`.
+6. - [ ] `BOOKING-06` — Implementar propostas de reagendamento com no máximo uma `pending`, original bloqueante até aceite e substituição transacional após nova checagem de conflito, validade e autorização.
+7. - [ ] `BOOKING-07` — Implementar snapshots de item, duração, staff, tipo/faixa/nota de preço, política e endereço, além de método/status direto com `reported_by`/`reported_at`; `on_request` mantém valores nulos e não altera execução, sem guardar dado financeiro sensível.
+8. - [ ] `BOOKING-08` — Criar seleção/revisão/gestão com Bit Form/Zod e agenda web/mobile: preço fixo/faixa/sob consulta com aviso de pagamento externo, visões `day`/`week`, navegação `month`, escopos/filtros, pendências/reagendamento/conflito, ações por permissão, bloqueios, reatribuição, dia/lista mobile, teclado/leitor de tela e status não dependentes de cor.
+9. - [ ] `BOOKING-09` — Implementar lembretes específicos de appointment consumindo `TASK-007`: defaults 24h/1h e `immediate` único dentro de 1h, resolução cliente/staff/owner-manager com fallback, canais/offsets/quiet hours, identidade completa de deduplicação, cancelamento em estado terminal, substituição em reagendamento, transferência em reatribuição e revalidação de estado/horário/staff no worker antes de cada envio, sem envio após início e com até 3 retries transitórios em 15 minutos.
+10. - [ ] `BOOKING-10` — Testar criação/confirmação/reagendamento/reatribuição simultâneos, `[start,end)`, virada de data/DST, bloqueios sobre reservas, escopos/filtros da agenda, lembretes 24h/1h/`immediate`, quiet hours, cancelamento/substituição/stale jobs, retries HTTP/BullMQ reais, disputa/reversão, acesso cruzado, responsividade e WCAG; executar quality gates e atualizar docs com evidências.
+
+## Arquivos e módulos esperados
+
+Todos os caminhos são planejados:
+
+- `apps/api/src/modules/scheduling/` — slots, appointments, agenda por intervalo, bloqueios, conflitos, expiração, reagendamento e reatribuição.
+- `apps/api/src/modules/notifications/` — eventos `appointment.*`, destinatários e ciclo de vida dos lembretes sobre os primitives de `TASK-007`.
+- `apps/api/src/database/` — migrations, constraints, índices de agenda/lembretes, preferências e extensão condicionada.
+- `apps/web/screens/` e `apps/mobile/` — reserva, revisão, acompanhamento e agenda profissional responsiva/acessível.
+- Área de fornecedor em web/mobile — confirmação, `my_agenda`/`business_agenda`, bloqueios, staff e execução.
+- `apps/admin/screens/` — correção excepcional/disputa auditada quando aplicável.
+- `packages/contracts/` — DTOs de slots, reserva, transições e erros.
+- Jobs e testes de fila real — expiração/lembretes sem prova baseada só em `inline`.
+
+## Critérios de aceite
+
+- [ ] `AC-01` — Dois pedidos simultâneos para o mesmo staff ou capacidade geral não criam double booking; todos os caminhos de escrita seguem o mesmo protocolo.
+- [ ] `AC-02` — Slots respeitam duração, buffer, regras/exceções, staff, timezone e passado; intervalos adjacentes não conflitam indevidamente.
+- [ ] `AC-03` — O fluxo manual `pending_provider` bloqueia e expira no prazo correto, com job/retry idempotente e histórico consistente; o fluxo público padrão é validado como `confirmed` em `TASK-023`.
+- [ ] `AC-04` — Reagendamento preserva o original até aceite e nunca cria sobreposição; repetição da mesma solicitação não duplica efeito.
+- [ ] `AC-05` — Snapshots não mudam com catálogo posterior, e toda transição registra ator/motivo/data com autorização por recurso.
+- [ ] `AC-06` — Migrations e contracts usam o mesmo enum canônico `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct`, sem gateway ou dados sensíveis; `reported_paid` identifica declarante e não é verificação financeira.
+- [ ] `AC-07` — Notificações críticas e lembretes são deduplicados, e falha de canal não impede consultar/cancelar/atualizar o appointment.
+- [ ] `AC-08` — Testes PostgreSQL, fila real, HTTP, UI e quality gates passam antes do fechamento.
+- [ ] `AC-09` — `AC-MVP-025` é atendido: a agenda opera dia/semana e navega por mês com escopos/filtros autorizados, timezone/DST e acessibilidade; bloqueios não ocultam/cancelam appointments existentes e reatribuição valida conflito e avisa as partes afetadas.
+- [ ] `AC-10` — `AC-MVP-026` é atendido: cliente e profissional recebem 24h/1h conforme canal/fallback; `immediate`, deduplicação, cancelamento sem `sent`, substituição em reagendamento/reatribuição, quiet hours e descarte após início/estado terminal são comprovados com Redis/BullMQ real.
+- [ ] `AC-11` — Preço `fixed`/`from`/`range`/`on_request` é snapshotado corretamente; `on_request` não bloqueia criação/confirmação/conclusão e permanece nulo, sem ser exibido como zero/pagamento processado.
+
+## Comandos de validação planejados
+
+Todos os comandos são `PLANNED` até esta task ser concluída:
+
+- `pnpm --filter api test` — domínio, tempo, estados, autorização e concorrência PostgreSQL.
+- Suíte de integração BullMQ em CI — expiração, lembretes, retry e replay com Redis real.
+- `pnpm --filter contracts test` — DTOs, máquinas de estado e serialização.
+- `pnpm --filter web test` e `pnpm --filter mobile test` — jornada e formulários.
+- `make typecheck`, `make lint` e `make validate` — quality gates.
+- Runner de migrations com e sem a extensão disponível em ambientes controlados — comprovar invariantes em ambos os protocolos.
+- Cenários E2E de agenda e lembretes — escopos/filtros, bloqueios, reatribuição, 24h/1h/`immediate`, quiet hours, stale jobs e cancelamento sem envio.
+- Revisão visual e WCAG 2.2 AA — visões desktop/mobile da agenda, teclado, leitor de tela, reflow, contraste e status sem dependência de cor.
+
+## Riscos e decisões
+
+- **Método direto canônico:** todas as migrations e contracts de engajamento devem compartilhar `direct_payment_method` com exatamente `pix`, `cash`, `provider_card_machine` e `other_direct`, sem dados de gateway, preservando `AC-MVP-008`; qualquer divergência de implementação deve falhar os testes de contrato/migration.
+- **Exclusion constraint indisponível:** locks e checagens continuam obrigatórios e exigem teste de concorrência; índice comum não é garantia.
+- **Fuso e horário civil:** offset fixo produz slots incorretos; usar timezone IANA e UTC, com testes de virada/DST aplicável.
+- **Expiração versus confirmação:** operações concorrentes precisam lock/versionamento para que uma reserva expirada não seja confirmada indevidamente.
+- **`on_the_way` sem tracking:** a transição operacional pode existir nesta fase, mas nenhum ponto/consentimento implícito é criado antes de `TASK-012`.
+- **Lembrete obsoleto:** reagendamento, reatribuição ou quiet hours não podem gerar envio atrasado; a revalidação no worker e o descarte após início são obrigatórios mesmo com deduplication keys estáveis.
+- **Agenda apenas visual:** filtros, autorização, conflito e alternativa acessível fazem parte do comportamento; uma grade bonita sem essas regras não atende o aceite.
+- **Preço como pagamento:** `on_request`/faixa são referência e não bloqueiam a reserva; a interface não pode prometer cobrança processada nem inventar valor.
+
+## Progress log
+
+- `2026-12-11` — Task criada em `backlog` com `implementation_status: not_started`; nenhum agendamento, migration ou job foi implementado.
+- `2026-12-11` — `TASK-015` ampliou o escopo com agenda profissional `FR-BOOKING-009`–`013` e lembretes `FR-NOTIFICATION-009`–`015`, mantendo os primitives genéricos em `TASK-007` e o comportamento específico de appointments nesta task.
+- `2026-12-14` — `TASK-020` tornou preço uma referência opcional (`fixed`/`from`/`range`/`on_request`) sem bloquear a reserva ou representar pagamento.
+
+## Evidências de conclusão
+
+Não preenchida. Serão necessários testes de concorrência/tempo/estados, migrations, jobs com Redis real, agenda web/mobile acessível, bloqueios e reatribuição, lembretes completos e quality gates. Nenhuma reserva ou lembrete real está disponível nesta fase documental.

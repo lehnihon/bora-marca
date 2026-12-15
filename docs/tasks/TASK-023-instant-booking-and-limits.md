@@ -1,0 +1,103 @@
+---
+task_id: TASK-023
+title: Instant booking and anti-abuse limits
+status: backlog
+phase: PHASE-008B
+depends_on:
+  - TASK-004
+  - TASK-008
+  - TASK-025
+requirements:
+  - FR-BOOKING-015
+  - FR-BOOKING-016
+  - FR-BOOKING-017
+  - FR-CONTACT-007
+  - BR-BOOKING-001
+  - AC-MVP-037
+implementation_status: not_started
+branch_suggestion: feat/TASK-023-instant-booking-and-limits
+---
+
+# TASK-023 — Instant booking and anti-abuse limits
+
+## Objetivo
+
+Implementar reserva online confirmada imediatamente, limites por cliente/profissional e global, cancelar-e-reservar e compartilhamento do agendamento no WhatsApp.
+
+## Contexto
+
+A agenda pública não deve criar fila de aprovação. O cliente autenticado escolhe horário livre, o sistema confirma e bloqueia atomicamente. O limite conta somente `ends_at > now()` para não punir cliente por agendamento passado que o profissional não fechou.
+
+## Dependências
+
+- [TASK-004](TASK-004-client-foundations.md): autenticação, clientes web/mobile e Bit Form.
+- [TASK-008](TASK-008-scheduled-bookings.md): agenda, disponibilidade, conflitos, estados e lembretes.
+- [TASK-025](TASK-025-media-profile-booking-geography-planning.md): decisões de booking instantâneo e limites.
+
+## Escopo
+
+- Reserva online direta em `confirmed`, sem `pending_provider` no fluxo instantâneo.
+- Limite 1 ativo por cliente/profissional ou negócio sem staff e 3 futuros global.
+- Cancelar e reservar novamente; profissional pode bloquear/cancelar/desligar booking.
+- Verificação de conta/contato, rate limits e cooldown por abuso/no-show.
+- Compartilhamento pós-confirmação via WhatsApp sem alterar estado.
+
+## Não escopo
+
+- Aprovação manual de cliente na agenda pública.
+- Pagamento, depósito, multa financeira ou cobrança.
+- Conversa interna, confirmação por WhatsApp ou conclusão automática de atendimento passado.
+- Alterar prioridade de notificação de pedidos abertos.
+
+## Requisitos e referências
+
+- [PRD.md](../../PRD.md), seção 9.3: `FR-BOOKING-003`/`004`, `FR-BOOKING-015`–`017`, `FR-CONTACT-007`, `BR-BOOKING-001`, `AC-MVP-037`.
+- [ARCHITECTURE.md](../../ARCHITECTURE.md), seções 5.6 e 10.6 — transação, limites, outbox e share.
+- [DATABASE_SCHEMA.md](../../DATABASE_SCHEMA.md), seções 4.5, 5.2, 7 e 8.2 — `booking_mode`, estados, índices e limites.
+- [ADR 0011](../adr/0011-instant-booking-and-anti-abuse.md) — decisão de booking instantâneo e antiabuso.
+- [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), seção 6.9 — confirmação, limite, cancelar/rebook, passado e share.
+- [TASK-008](TASK-008-scheduled-bookings.md) — invariantes de agenda reaproveitadas.
+
+## Passos de implementação
+
+1. - [ ] `BOOKING-INSTANT-01` — Definir/implementar criação transacional `confirmed` com validação de slot, disponibilidade e prevenção de double booking.
+2. - [ ] `BOOKING-INSTANT-02` — Implementar consulta de limite por staff/business e global apenas para `confirmed`/`on_the_way`/`in_progress` com `ends_at > now()`.
+3. - [ ] `BOOKING-INSTANT-03` — Implementar cancelamento pelo cliente e nova reserva, liberando limite imediatamente; profissional mantém cancelamento/bloqueio/desativação online.
+4. - [ ] `BOOKING-INSTANT-04` — Implementar proteção de conta/contato, rate limits, cooldown por cancelamentos/no-show e auditoria de bloqueio.
+5. - [ ] `BOOKING-INSTANT-05` — Tratar agendamentos passados sem baixa como “Aguardando atualização do profissional” sem bloquear limite nem marcar completed automaticamente.
+6. - [ ] `BOOKING-INSTANT-06` — Implementar botão/mensagem de compartilhamento no WhatsApp pós-confirmação e registro máximo de clique, sem mutar estado.
+7. - [ ] `BOOKING-INSTANT-07` — Criar UI web/mobile de confirmação, limite excedido, cancelar-e-reservar, compartilhar e erros concorrentes.
+8. - [ ] `BOOKING-INSTANT-08` — Testar corrida de reserva, dois clientes, limite temporal, passado não fechado, cancelamento/rebook, cooldown, share, autorização e quality gates.
+
+## Critérios de aceite
+
+- [ ] `AC-01` — Reserva autenticada nasce `confirmed`, bloqueia slot sem aprovação do profissional e impede double booking.
+- [ ] `AC-02` — Limites 1 por profissional/negócio e 3 global ignoram `ends_at <= now()`; cancelar libera e permite rebook.
+- [ ] `AC-03` — Cliente passado não fica preso; serviço antigo permanece em atualização sem review/pontos automáticos.
+- [ ] `AC-04` — WhatsApp apenas compartilha agendamento confirmado, sem estado falso; UI/testes passam.
+
+## Arquivos e módulos esperados
+
+- `apps/api/src/modules/scheduling` — booking instantâneo, limites, cooldown, cancelamento/rebook e projeções.
+- `apps/web`, `apps/mobile` — revisão/confirmação, erro de limite, agenda do cliente e share WhatsApp.
+- `DATABASE_SCHEMA.md` e runbook operacional — índices, auditoria e política de abuso.
+
+## Comandos de validação planejados
+
+- `make validate` — build, lint, typecheck e testes.
+- Testes de concorrência/idempotência com PostgreSQL real e Redis/BullMQ real em CI para jobs/notificações.
+
+## Riscos e decisões
+
+- Corrida entre duas reservas ou duas cotas: lock/exclusion e transação atômica, com teste concorrente.
+- Limite mal indexado pode bloquear cliente legítimo ou permitir excesso; validar `ends_at > now()` e todos os estados ativos.
+- Passado não fechado não pode gerar review/pontos nem conclusão automática; UI precisa explicar a pendência.
+- Share WhatsApp pode ser confundido com confirmação: texto e analytics devem limitar-se a clique/abertura.
+
+## Progress log
+
+- `2026-12-14` — Task criada em `backlog`; nenhum booking instantâneo implementado.
+
+## Evidências de conclusão
+
+Não preenchida.

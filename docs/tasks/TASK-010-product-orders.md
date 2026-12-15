@@ -1,0 +1,148 @@
+---
+task_id: TASK-010
+title: Product orders
+status: backlog
+phase: PHASE-010
+depends_on:
+  - TASK-005
+  - TASK-007
+  - TASK-020
+requirements:
+  - FR-ORDER-001
+  - FR-ORDER-002
+  - FR-ORDER-003
+  - FR-ORDER-004
+  - FR-ORDER-005
+  - FR-ORDER-006
+  - FR-ORDER-007
+  - FR-ORDER-008
+  - FR-ORDER-009
+  - FR-ORDER-010
+  - FR-CATALOG-004
+  - FR-CATALOG-011
+  - FR-CONTACT-006
+  - BR-CART-001
+  - BR-PRICE-001
+  - FR-PAYMENT-001
+  - FR-PAYMENT-002
+  - FR-PAYMENT-003
+  - FR-PAYMENT-004
+implementation_status: not_started
+branch_suggestion: feat/TASK-010-product-orders
+---
+
+# TASK-010 — Product orders
+
+## Objetivo
+
+Implementar carrinho de fornecedor único com WhatsApp como finalização principal e pedido interno opcional quando todos os itens têm total calculável, preservando snapshots, antecedência, retirada/entrega e estados.
+
+## Contexto
+
+Um `orders` pertence a um cliente e a um negócio, com moeda única e valores inteiros em minor units. O carrinho é efêmero e termina preferencialmente em uma mensagem WhatsApp com itens, opções, quantidades, observações e preços apenas quando conhecidos; `cart_handoff` não cria order, reserva, review ou pontos.
+
+O pedido interno é uma ação secundária oferecida apenas quando todos os itens/opções têm preço efetivo calculável. Nesse caminho, o servidor recalcula produtos, opções, disponibilidade, taxa e total; o cliente nunca fornece um total confiável. Cada adicional é unitário e o snapshot impede alterações retroativas pelo catálogo. Itens `from`/`range`/`on_request` permanecem no WhatsApp como valor a confirmar.
+
+`preorder` exige antecedência, corte, capacidade e data válida no pedido interno. Retirada e entrega possuem ramos diferentes; `out_for_delivery` não é obrigatório para pickup. Pagamento e devolução ocorrem diretamente entre as partes. `out_for_delivery` poderá acionar tracking consentido somente em `TASK-012`.
+
+## Dependências
+
+- [TASK-005](TASK-005-business-catalog-discovery.md): produtos, opções, locations, fulfillment, service areas e disponibilidade de catálogo.
+- [TASK-007](TASK-007-notifications-whatsapp.md): outbox e eventos `order.*`.
+- Contratos de pagamento/desconto e migrations transversais devem ser coordenados com `TASK-008` e `TASK-009` quando houver trabalho paralelo.
+
+## Escopo
+
+- Implementar carrinho de um fornecedor, validação de troca, mensagem WhatsApp e fallback de cópia.
+- Implementar pedido interno idempotente somente quando todos os itens/opções têm total calculável.
+- Implementar itens/opções com snapshots, cálculo server-side e validação de preorders.
+- Implementar confirmação, expiração, preparo, pickup/delivery, cancelamento e conclusão/disputa.
+- Registrar método/status direto e condições sem processar valores.
+- Criar jornadas web/mobile, handoff e notificações, com testes de cálculo, estados e concorrência.
+
+## Não escopo
+
+- Misturar fornecedores ou moedas no carrinho/pedido.
+- Implementar gestão completa de estoque/insumos, rotas, preço dinâmico ou engine ampla de promoções.
+- Processar pagamentos/devoluções, guardar instrumentos financeiros ou alterar estado por pagamento informado.
+- Implementar tracking, reviews, pontos ou benefícios nesta task.
+- Criar chat ou tratar abertura do WhatsApp como pedido confirmado; após um pedido interno existir, suas ações continuam na plataforma.
+
+## Requisitos e referências
+
+- [PRD.md](../../PRD.md), seções 8, 9.2, 9.5, 11.3, 13.1 e 19: `JOURNEY-ORDER-001`, `FR-ORDER-001`–`010`, `FR-CATALOG-004`/`011`, `FR-CONTACT-006` e `AC-MVP-033`.
+- [PRD.md](../../PRD.md), seções 9.7, 13.2 e 14: pagamento direto, `BR-PRICE-001`, `BR-CART-001` e eventos `order.*`.
+- [ARCHITECTURE.md](../../ARCHITECTURE.md), seções 10.5, 11, 12 e 14: handoff, dinheiro, idempotência, privacidade e testes.
+- [DATABASE_SCHEMA.md](../../DATABASE_SCHEMA.md), seções 4.4, 4.7, 5.4, 8.4 e 10.3: produtos, preços, pedidos, totais, estados e casos obrigatórios.
+- [ADR 0003](../adr/0003-form-validation.md): carrinho, fulfillment e erros de formulário.
+- [ADR 0007](../adr/0007-optional-catalog-and-whatsapp-commerce.md): carrinho WhatsApp-first e pedido interno condicional.
+- [TASK-005](TASK-005-business-catalog-discovery.md) e [TASK-007](TASK-007-notifications-whatsapp.md): dependências consumidas.
+- [ROADMAP](../ROADMAP.md), `PHASE-010`: critério de saída.
+
+## Passos de implementação
+
+1. - [ ] `ORDER-01` — Definir o contrato do carrinho de um único `business_id`, com decisão explícita ao trocar fornecedor, resumo e mensagem WhatsApp-first, fallback de cópia/compartilhamento e ausência de tabela de carrinho persistente.
+2. - [ ] `ORDER-02` — Criar migrations/repositories para o pedido interno (`orders`, `order_items`, `order_item_options` e histórico), com `order_number` não previsível, snapshots, totais inteiros, idempotency key, `version`, FKs e índices; usar o enum canônico `direct_payment_method`.
+3. - [ ] `ORDER-03` — Implementar recálculo server-side do pedido interno apenas com itens/opções de preço efetivo, validando quantidade, disponibilidade, min/max, `line_total_minor`, subtotal, taxa, desconto autorizado, total e moeda única.
+4. - [ ] `ORDER-04` — Implementar validação de `preorder` por antecedência, horário de corte, capacidade e data, além de `expires_at`, somente no caminho de pedido interno.
+5. - [ ] `ORDER-05` — Implementar intenção de `pickup`/`delivery` no carrinho e validação completa no pedido interno; delivery exige endereço privado, área, taxa e previsão, enquanto retirada não recebe endereço nem `out_for_delivery`.
+6. - [ ] `ORDER-06` — Implementar pedido interno em `pending_provider`, confirmação/rejeição/expiração idempotentes e congelamento de nomes, preços, preparo, endereço e totais; nunca criar order a partir do clique de WhatsApp.
+7. - [ ] `ORDER-07` — Implementar preparo e ramos `ready_for_pickup`/`ready_for_delivery -> out_for_delivery`, conclusão/contestação, cancelamento e ciência do fornecedor/suporte para o pedido interno existente.
+8. - [ ] `ORDER-08` — Criar UI de carrinho com prévia da mensagem, preços conhecidos/“a confirmar”, CTA WhatsApp e cópia para URL longa; oferecer “Registrar pedido” somente com total calculável, com Bit Form/Zod, acessibilidade e eventos `order.*` apenas no caminho interno.
+9. - [ ] `ORDER-09` — Implementar método/status direto declarativo e testar troca de fornecedor, itens sem preço, WhatsApp handoff, fallback de cópia, opções, preços fixos, quantidades/capacidade concorrentes, cálculos, prazos, estados, retries e acesso cruzado; executar quality gates.
+
+## Arquivos e módulos esperados
+
+Todos os caminhos são planejados:
+
+- `apps/api/src/modules/orders/` — carrinho, pedidos, cálculo, fulfillment e estados.
+- `apps/api/src/modules/notifications/` — eventos `order.*`.
+- `apps/api/src/database/` — migrations, constraints, snapshots e índices.
+- `apps/web/screens/`, `apps/mobile/` e `lib/` — carrinho, builder da mensagem WhatsApp, cópia/fallback, pedido interno e acompanhamento.
+- Área de fornecedor em web/mobile — confirmação, preparo e entrega/retirada.
+- `apps/admin/screens/` — cancelamento excepcional/disputa com auditoria.
+- `packages/contracts/` — DTOs de carrinho, itens, opções, totais e estados.
+- Testes PostgreSQL, HTTP, fila e UI — cálculo e jornada integral.
+
+## Critérios de aceite
+
+- [ ] `AC-01` — Carrinho nunca mistura fornecedores; trocar exige decisão explícita e retries não duplicam pedido.
+- [ ] `AC-02` — No pedido interno com total calculável, o servidor recalcula preços/opções/totais em minor units, com adicionais unitários e snapshots imutáveis; itens `from`/`range`/`on_request` não habilitam esse caminho.
+- [ ] `AC-03` — Preorders rejeitam data fora de antecedência/corte/capacidade, e confirmação/rejeição respeita `expires_at` sob concorrência.
+- [ ] `AC-04` — Delivery valida endereço, área, taxa e previsão; pickup segue ramo próprio sem `out_for_delivery`.
+- [ ] `AC-05` — Cancelamento e conclusão seguem ator/motivo/data; rejeitado, expirado ou cancelado nunca vira `completed` por transição comum.
+- [ ] `AC-06` — Método e estado de pagamento são independentes da execução, sem gateway/split/custódia ou dados sensíveis; migrations e contracts usam o mesmo enum canônico `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct`.
+- [ ] `AC-07` — Eventos críticos são idempotentes e falha de canal não impede acompanhar ou atualizar o pedido.
+- [ ] `AC-08` — Testes de cálculo, concorrência, estados, autorização e quality gates passam com PostgreSQL/Redis real quando aplicável.
+- [ ] `AC-09` — O carrinho de fornecedor único gera mensagem WhatsApp com itens/opções/quantidades, preços somente quando conhecidos e “a confirmar” para os demais; URL longa tem cópia; clique não cria order/reserva/review/pontos.
+- [ ] `AC-10` — “Registrar pedido” só aparece com todos os itens calculáveis e cria `orders` com estados/snapshots; carrinhos com qualquer item não calculável exibem apenas WhatsApp e não enviam `order.*`.
+
+## Comandos de validação planejados
+
+Todos os comandos são `PLANNED` até esta task ser concluída:
+
+- `pnpm --filter api test` — cálculo, estados, autorização e concorrência.
+- `pnpm --filter contracts test` — DTOs de itens/opções/totais e serialização.
+- `pnpm --filter web test` e `pnpm --filter mobile test` — carrinho, fulfillment e acompanhamento.
+- Suíte de integração BullMQ em CI — expiração/eventos com Redis real.
+- `make typecheck`, `make lint` e `make validate` — quality gates.
+- Runner de migrations em PostgreSQL efêmero — constraints, uniques e snapshots.
+- Testes concorrentes de capacidade/confirmação — evidência de ausência de dupla promessa indisponível.
+
+## Riscos e decisões
+
+- **Persistência de carrinho:** o schema não prevê tabela específica; o carrinho é efêmero e o handoff não cria order. Persistência adicional exige atualização controlada.
+- **Preço de referência:** `from`/`range`/`on_request` não podem virar cobrança estimada ambígua nem zero; pedido interno exige total calculável, normalmente item `fixed` com opções numéricas.
+- **WhatsApp como prova:** abrir/gerar mensagem não confirma envio, leitura, pedido, reserva ou pagamento; não criar estado, review ou pontos por clique.
+- **Método direto canônico:** todas as migrations e contracts de engajamento devem compartilhar `direct_payment_method` com exatamente `pix`, `cash`, `provider_card_machine` e `other_direct`, sem dados de gateway; mudanças comuns mantêm dono único e testes de contrato/migration.
+- **Capacidade e prazo:** checagens sem transação podem prometer data indisponível; testes concorrentes são obrigatórios.
+- **Devolução:** `reported_refunded` é declaração, não movimentação financeira nem garantia; disputas preservam histórico separado.
+
+## Progress log
+
+- `2026-12-11` — Task criada em `backlog` com `implementation_status: not_started`; nenhum carrinho, pedido ou cálculo foi implementado.
+- `2026-12-14` — `TASK-020` definiu WhatsApp como finalização principal e pedido interno condicional a total calculável.
+
+## Evidências de conclusão
+
+Não preenchida. Serão necessários contratos/migrations, testes de totais/prazos/estados, telas, eventos e quality gates. Nenhum pedido ou pagamento processado está disponível.
