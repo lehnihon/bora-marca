@@ -2,10 +2,19 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { AdminRole, AdminRoleAssignment } from '@bora-marca/contracts';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
+import type { CursorKey } from '../../common/cursor.js';
 import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
-import { adminRoleAssignments } from '../../database/schema/index.js';
+import { adminRoleAssignments, user } from '../../database/schema/index.js';
+
+/** Advisory lock que serializa concessões/revogações administrativas. */
+const ADMIN_CHANGES_LOCK = 4206031002;
 
 type AssignmentRow = typeof adminRoleAssignments.$inferSelect;
+
+export const assignmentCursorKey = (row: AssignmentRow): CursorKey => ({
+  at: row.grantedAt,
+  id: row.id,
+});
 
 export function toAssignment(row: AssignmentRow): AdminRoleAssignment {
   return {
@@ -18,25 +27,6 @@ export function toAssignment(row: AssignmentRow): AdminRoleAssignment {
   };
 }
 
-/** Cursor opaco = base64url(JSON [grantedAt ISO, id]); ordenação estável por (granted_at, id). */
-export function encodeCursor(row: AssignmentRow): string {
-  return Buffer.from(JSON.stringify([row.grantedAt.toISOString(), row.id])).toString('base64url');
-}
-
-export function decodeCursor(cursor: string): { grantedAt: Date; id: string } | null {
-  try {
-    const parsed: unknown = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
-    if (!Array.isArray(parsed) || parsed.length !== 2) return null;
-    const [at, id] = parsed as [unknown, unknown];
-    if (typeof at !== 'string' || typeof id !== 'string') return null;
-    const grantedAt = new Date(at);
-    if (Number.isNaN(grantedAt.getTime()) || !/^[0-9a-f-]{36}$/.test(id)) return null;
-    return { grantedAt, id };
-  } catch {
-    return null;
-  }
-}
-
 /**
  * O PostgreSQL guarda microssegundos e o `Date` do JS só milissegundos: ordenar e comparar pelo valor truncado
  * em ms mantém o cursor exato (sem repetir nem pular itens).
@@ -46,6 +36,21 @@ const grantedAtMs = sql`date_trunc('milliseconds', ${adminRoleAssignments.grante
 @Injectable()
 export class AdminRolesRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  /** Serializa mudanças administrativas até o fim da transação. */
+  async lockAdminChanges(tx: DbOrTx): Promise<void> {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(${ADMIN_CHANGES_LOCK})`);
+  }
+
+  /** Trava o usuário-alvo (evita conceder papel a conta excluída em paralelo); `false` se não existe. */
+  async lockUser(tx: DbOrTx, userId: string): Promise<boolean> {
+    const [row] = await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.id, userId))
+      .for('update');
+    return row !== undefined;
+  }
 
   async activeRoles(userId: string): Promise<AdminRole[]> {
     const rows = await this.db
@@ -134,20 +139,17 @@ export class AdminRolesRepository {
     return row?.count ?? 0;
   }
 
-  async page(
-    limit: number,
-    after: { grantedAt: Date; id: string } | null,
-  ): Promise<{ rows: AssignmentRow[]; hasMore: boolean }> {
-    const rows = await this.db
+  /** Devolve até `limit + 1` linhas; o excedente só indica que há próxima página (`toPage`). */
+  async pageRows(limit: number, after: CursorKey | null): Promise<AssignmentRow[]> {
+    return this.db
       .select()
       .from(adminRoleAssignments)
       .where(
         after
-          ? sql`(${grantedAtMs}, ${adminRoleAssignments.id}) > (${after.grantedAt.toISOString()}::timestamptz, ${after.id}::uuid)`
+          ? sql`(${grantedAtMs}, ${adminRoleAssignments.id}) > (${after.at.toISOString()}::timestamptz, ${after.id}::uuid)`
           : undefined,
       )
       .orderBy(grantedAtMs, adminRoleAssignments.id)
       .limit(limit + 1);
-    return { rows: rows.slice(0, limit), hasMore: rows.length > limit };
   }
 }

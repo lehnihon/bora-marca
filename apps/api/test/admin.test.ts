@@ -46,7 +46,7 @@ describe('papéis administrativos', () => {
       .set('X-Request-Id', 'teste-grant-0001')
       .send({ userId: target.userId, role: 'moderator', reason: 'equipe de moderação' });
     expect(res.status).toBe(201);
-    const id = (res.body as { id: string }).id;
+    const id = (res.body as { data: { id: string } }).data.id;
 
     const [log] = await t.db.select().from(auditLogs).where(eq(auditLogs.targetId, id));
     expect(log).toMatchObject({
@@ -58,7 +58,7 @@ describe('papéis administrativos', () => {
       reason: 'equipe de moderação',
     });
     expect((await target.agent.get('/api/v1/me')).body).toMatchObject({
-      capabilities: { adminRoles: ['moderator'] },
+      data: { capabilities: { adminRoles: ['moderator'] } },
     });
   });
 
@@ -81,13 +81,13 @@ describe('papéis administrativos', () => {
     const granted = await admin.agent
       .post('/api/v1/admin/role-assignments')
       .send({ userId: target.userId, role: 'support_agent', reason: 'atendimento' });
-    const id = (granted.body as { id: string }).id;
+    const id = (granted.body as { data: { id: string } }).data.id;
 
     const revoked = await admin.agent
       .post(`/api/v1/admin/role-assignments/${id}/revoke`)
       .send({ reason: 'saiu da equipe' });
     expect(revoked.status).toBe(200);
-    expect((revoked.body as { revokedAt: string | null }).revokedAt).not.toBeNull();
+    expect((revoked.body as { data: { revokedAt: string | null } }).data.revokedAt).not.toBeNull();
     expect(
       (
         await admin.agent
@@ -96,14 +96,14 @@ describe('papéis administrativos', () => {
       ).status,
     ).toBe(409);
     expect((await target.agent.get('/api/v1/me')).body).toMatchObject({
-      capabilities: { adminRoles: [] },
+      data: { capabilities: { adminRoles: [] } },
     });
 
     const again = await admin.agent
       .post('/api/v1/admin/role-assignments')
       .send({ userId: target.userId, role: 'support_agent', reason: 'voltou à equipe' });
     expect(again.status).toBe(201);
-    expect((again.body as { id: string }).id).toBe(id);
+    expect((again.body as { data: { id: string } }).data.id).toBe(id);
     const rows = await t.db
       .select()
       .from(adminRoleAssignments)
@@ -199,13 +199,18 @@ describe('papéis administrativos', () => {
         .get('/api/v1/admin/role-assignments')
         .query(cursor ? { limit: 2, cursor } : { limit: 2 });
       expect(res.status).toBe(200);
-      const page = res.body as { items: { id: string }[]; nextCursor: string | null };
-      expect(page.items.length).toBeLessThanOrEqual(2);
-      for (const item of page.items) {
+      const page = res.body as {
+        data: { id: string }[];
+        meta: { page: { limit: number; nextCursor: string | null; hasMore: boolean } };
+      };
+      expect(page.data.length).toBeLessThanOrEqual(2);
+      expect(page.meta.page.limit).toBe(2);
+      expect(page.meta.page.hasMore).toBe(page.meta.page.nextCursor !== null);
+      for (const item of page.data) {
         expect(seen.has(item.id)).toBe(false);
         seen.add(item.id);
       }
-      cursor = page.nextCursor;
+      cursor = page.meta.page.nextCursor;
     } while (cursor);
     expect(seen.size).toBeGreaterThanOrEqual(4);
 

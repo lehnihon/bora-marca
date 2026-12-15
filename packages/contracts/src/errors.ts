@@ -12,6 +12,7 @@ export const apiErrorCodeSchema = z.enum([
   'validation_failed',
   'rate_limited',
   'internal_error',
+  'service_unavailable',
 ]);
 
 /** Erro de campo endereçável pelo path do payload (`address.zip`, `items.0.quantity`). */

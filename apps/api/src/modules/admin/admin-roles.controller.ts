@@ -1,21 +1,20 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type AdminRoleAssignment,
   adminRoleAssignmentSchema,
-  type CursorPage,
   type CursorPageQuery,
   cursorPageQuerySchema,
-  cursorPageSchema,
   type GrantAdminRoleRequest,
   grantAdminRoleRequestSchema,
   type RevokeAdminRoleRequest,
   revokeAdminRoleRequestSchema,
 } from '@bora-marca/contracts';
-import type { Request } from 'express';
 import { z } from 'zod';
 
-import { ApiErrors, ApiJsonBody, ApiJsonResponse } from '../../common/openapi.js';
+import { ApiErrors, ApiJsonBody, ApiJsonResponse, ApiPageResponse } from '../../common/openapi.js';
+import type { PageResult } from '../../common/page.js';
+import { RequestId } from '../../common/request-context.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
 import { CurrentActor, RequireAdminRoles } from '../auth/auth.decorators.js';
 import type { Actor } from '../authz/actor.js';
@@ -30,11 +29,11 @@ export class AdminRolesController {
 
   @Get()
   @ApiOperation({ summary: 'Lista concessões administrativas (cursor, ordem estável).' })
-  @ApiJsonResponse(200, cursorPageSchema(adminRoleAssignmentSchema))
+  @ApiPageResponse(adminRoleAssignmentSchema)
   @ApiErrors(422)
   list(
     @Query(new ZodPipe(cursorPageQuerySchema)) query: CursorPageQuery,
-  ): Promise<CursorPage<AdminRoleAssignment>> {
+  ): Promise<PageResult<AdminRoleAssignment>> {
     return this.service.list(query.limit, query.cursor);
   }
 
@@ -47,9 +46,9 @@ export class AdminRolesController {
   grant(
     @CurrentActor() actor: Actor,
     @Body(new ZodPipe(grantAdminRoleRequestSchema)) body: GrantAdminRoleRequest,
-    @Req() req: Request,
+    @RequestId() requestId: string,
   ): Promise<AdminRoleAssignment> {
-    return this.service.grant(actor, body, req.requestId);
+    return this.service.grant(actor, body, requestId);
   }
 
   @Post(':id/revoke')
@@ -64,8 +63,8 @@ export class AdminRolesController {
     @CurrentActor() actor: Actor,
     @Param('id', new ZodPipe(z.uuid())) id: string,
     @Body(new ZodPipe(revokeAdminRoleRequestSchema)) body: RevokeAdminRoleRequest,
-    @Req() req: Request,
+    @RequestId() requestId: string,
   ): Promise<AdminRoleAssignment> {
-    return this.service.revoke(actor, id, body.reason, req.requestId);
+    return this.service.revoke(actor, id, body.reason, requestId);
   }
 }

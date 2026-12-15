@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 
 export const REQUEST_ID_HEADER = 'x-request-id';
@@ -35,3 +36,9 @@ export function clientIpMiddleware(req: Request, _res: Response, next: NextFunct
   req.headers[CLIENT_IP_HEADER] = ip;
   next();
 }
+
+/** `requestId` da requisição corrente, para auditoria e correlação, sem injetar `@Req()` no controller. */
+export const RequestId = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): string =>
+    ctx.switchToHttp().getRequest<Request>().requestId,
+);

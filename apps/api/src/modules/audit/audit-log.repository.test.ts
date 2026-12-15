@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { redact } from './audit.service.js';
+import { redact } from './audit-log.repository.js';
 
 describe('redact', () => {
   it('remove segredos e coordenadas em qualquer nível', () => {

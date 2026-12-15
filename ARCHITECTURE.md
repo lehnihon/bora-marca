@@ -165,7 +165,9 @@ A base de workspaces e a separação original entre web e admin estão registrad
 ### 4.1 `apps/api`
 
 - NestJS 12 em ESM, TypeScript `strict` e módulos organizados por domínio.
-- Drizzle ORM sobre PostgreSQL. Queries e transações ficam em repositories/adapters de persistência, sem vazar detalhes para controllers.
+- Drizzle ORM sobre PostgreSQL. Queries ficam em repositories/adapters de persistência; o service define o limite da transação (`db.transaction`) e repassa `tx` aos repositories, sem montar SQL.
+- Camadas por módulo ([ADR 0014](docs/adr/0014-api-layering-and-domain-errors.md)): controller valida entrada, delega a **um** método do service e serializa; service aplica autorização por recurso, regras, transação e auditoria e lança `DomainError`; regras puras ficam em `*.rules.ts`; repository só persiste e devolve linha, lista, `undefined` ou `boolean`, **nunca string/union de status como canal de erro** nem erro de domínio. O lint de `apps/api` impõe essas fronteiras.
+- Erros específicos de cada módulo são factories em `<module>/<module>.errors.ts`; helpers HTTP reutilizáveis (`@IdempotencyKey()`, `@RequestId()`, `ZodPipe`, cursor) ficam em `src/common/`.
 - Better Auth com Drizzle adapter para identidade e sessões; o detalhamento está na [seção 8](#8-autenticação-e-autorização).
 - Zod para validação independente de toda entrada no backend, inclusive quando o mesmo schema de contrato for usado pelo cliente.
 - Swagger/OpenAPI publicado em `/api/docs`. Em produção, sua exposição deve ser protegida ou desabilitada conforme a política de deployment.
@@ -510,6 +512,17 @@ Os formulários Bit Form devem:
 
 O contrato de erro e seu mapper possuem testes de contrato. Erros `401`, `403`, `409` e `429` não devem ser mascarados como erro de campo `422`.
 
+### 9.3 Cliente HTTP e tratamento de erros nos clientes
+
+Para que web, admin e mobile não repitam fetch, parse de erro e mapeamento em cada tela:
+
+- cada superfície tem **um** cliente HTTP em `lib/api/` que trata base URL, credenciais/sessão, `x-request-id` e `Idempotency-Key`, desembrulha `data` (e `meta.page` em listas) validando com `dataEnvelopeSchema`/`pageEnvelopeSchema`, e converte toda resposta de erro em um `ApiRequestError` tipado validado por `apiErrorSchema` de `packages/contracts`; resposta fora do envelope vira erro `internal_error` genérico;
+- telas e hooks decidem por `error.code` (`unauthenticated`, `forbidden`, `not_found`, `conflict`, `idempotency_key_reused`, `validation_failed`, `rate_limited`, `service_unavailable`), nunca pela mensagem ou só pelo status;
+- **um** mapper `422 → Bit Form` por superfície em `lib/`, usado pelo kit `components/form/`; nenhuma tela mapeia `fieldErrors` manualmente;
+- chamadas e estado de servidor ficam em `hooks/` (ou Server Components/handlers no Next.js); `screens/` compõem UI e não fazem fetch nem regra inline;
+- tratamento de `401` (redirecionar para login) e `429`/`503` (mensagem e nova tentativa) é central no cliente HTTP ou num boundary, não repetido por tela;
+- não existe pacote compartilhado de cliente HTTP entre superfícies sem ADR; o que é comum entre elas é o contrato em `packages/contracts`.
+
 ## 10. Fluxos críticos
 
 ### 10.1 Notificações confiáveis com outbox
@@ -652,9 +665,11 @@ flowchart TD
 
 ### 11.3 Erros, paginação e idempotência
 
+- Toda resposta de `/api/v1` usa envelope ([ADR 0015](docs/adr/0015-api-response-envelope.md)): sucesso `{ data, meta: { requestId } }`; lista paginada `{ data: [], meta: { requestId, page: { limit, nextCursor, hasMore } } }`; erro `{ error }`. Não há `message` de sucesso. Controllers devolvem o DTO puro ou `PageResult` (`toPage()`); o `ResponseEnvelopeInterceptor` monta o envelope. `/api/auth/*` segue o contrato do Better Auth.
 - Erros seguem envelope estável com `code`, `message`, `requestId` e detalhes opcionais seguros; validação de campos usa `fieldErrors` no `422`.
-- A API diferencia de forma consistente `400`, `401`, `403`, `404`, `409`, `422` e `429`, evitando vazamento de existência de recursos quando a política exigir.
-- Paginação usa parâmetros e envelope padronizados, com cursor e ordenação estável para coleções que possam crescer ou mudar durante a navegação.
+- Na API, regras lançam `DomainError` (sem dependência de HTTP); somente o `AllExceptionsFilter` traduz `code` em status por um mapa exaustivo. Código novo exige contrato (`apiErrorCodeSchema`), mensagem padrão e status ([ADR 0014](docs/adr/0014-api-layering-and-domain-errors.md)).
+- A API diferencia de forma consistente `400`, `401`, `403`, `404`, `409`, `422`, `429` e `503`, evitando vazamento de existência de recursos quando a política exigir.
+- Paginação usa `cursor`/`limit` na query e `meta.page` na resposta, com cursor opaco e ordenação estável para coleções que possam crescer ou mudar durante a navegação; não há `total` nem número de página por padrão.
 - Operações mutáveis sensíveis aceitam `Idempotency-Key` com escopo bem definido, expiração e persistência do resultado quando necessário.
 - Constraints únicas, transações e locking adequado sustentam idempotência no banco; somente memoização em memória não é suficiente.
 - Retries de cliente não podem duplicar pedidos, claims, deliveries ou alterações financeiras de domínio.

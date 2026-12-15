@@ -4,7 +4,7 @@
 
 Este diretório decompõe o [ROADMAP](../ROADMAP.md) em unidades pequenas, rastreáveis e verificáveis. As fontes de comportamento são o [PRD](../../PRD.md), a [arquitetura](../../ARCHITECTURE.md), o [schema](../../DATABASE_SCHEMA.md) e os [ADRs](../adr/README.md).
 
-Em `2026-12-14`, o repositório tem a fundação do monorepo e a fundação de `apps/api` (banco, autenticação e autorização-base) concluídas, sem funcionalidades de produto. `TASK-001`, `TASK-002`, `TASK-003`, `TASK-015`, `TASK-016`, `TASK-019`, `TASK-020`, `TASK-025`, `TASK-026`, `TASK-028` e `TASK-030` estão `done`; `TASK-004`, `TASK-021` e `TASK-022` estão `ready`; `TASK-005` a `TASK-014`, `TASK-017`, `TASK-018`, `TASK-023`, `TASK-024`, `TASK-027` e `TASK-029` estão `backlog`, com `implementation_status: not_started`. Comandos Make/package citados nas tasks só estão disponíveis quando listados no [README](../../README.md#7-automação).
+Em `2026-12-15`, o repositório tem a fundação do monorepo e a fundação de `apps/api` (banco, autenticação e autorização-base) concluídas, sem funcionalidades de produto. `TASK-001`, `TASK-002`, `TASK-003`, `TASK-015`, `TASK-016`, `TASK-019`, `TASK-020`, `TASK-025`, `TASK-026`, `TASK-028` e `TASK-030` estão `done`; `TASK-031` (refactor de camadas e erros de domínio da API) está `done`; `TASK-032` (envelope de respostas da API) está `done`; `TASK-004`, `TASK-021` e `TASK-022` estão `ready`; `TASK-005` a `TASK-014`, `TASK-017`, `TASK-018`, `TASK-023`, `TASK-024`, `TASK-027` e `TASK-029` estão `backlog`, com `implementation_status: not_started`. Comandos Make/package citados nas tasks só estão disponíveis quando listados no [README](../../README.md#7-automação).
 
 ## 2. Índice
 
@@ -40,6 +40,8 @@ Em `2026-12-14`, o repositório tem a fundação do monorepo e a fundação de `
 | [TASK-028](TASK-028-unified-credits-and-promotions-planning.md) | Unified credits and professional promotions planning | `done` | `TASK-026` | `completed` |
 | [TASK-029](TASK-029-professional-promotions-and-public-home.md) | Professional promotions and public home | `backlog` | `TASK-005`, `TASK-006`, `TASK-011`, `TASK-013`, `TASK-021`, `TASK-024`, `TASK-027`, `TASK-028` | `not_started` |
 | [TASK-030](TASK-030-brand-identity-option-04.md) | Brand identity option 04 | `done` | `TASK-015`, `TASK-016` | `completed` |
+| [TASK-031](TASK-031-api-layering-and-domain-errors.md) | API layering and domain errors | `done` | `TASK-003` | `completed` |
+| [TASK-032](TASK-032-api-response-envelope.md) | API response envelope | `done` | `TASK-031` | `completed` |
 
 `TASK-007` depende também de `TASK-006` para integrar os eventos de claim sem duplicar OTP. `TASK-012` inclui `TASK-008` porque o tracking do modelo aceita appointment, service request ou order como origem. As justificativas completas estão no [ROADMAP](../ROADMAP.md#32-dependências-e-paralelismo).
 

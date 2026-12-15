@@ -18,6 +18,16 @@ describe('Swagger', () => {
       const paths = Object.keys((res.body as { paths: Record<string, unknown> }).paths);
       expect(paths.every((path) => path.startsWith('/api/v1/'))).toBe(true);
       expect(paths).toContain('/api/v1/me/profile');
+      const listing = (
+        res.body as {
+          paths: Record<
+            string,
+            { get: { responses: Record<string, { content: Record<string, { schema: unknown }> }> } }
+          >;
+        }
+      ).paths['/api/v1/admin/role-assignments']?.get.responses['200']?.content['application/json']
+        ?.schema;
+      expect(JSON.stringify(listing)).toMatch(/"data".*"meta".*"page"/);
       expect(text).not.toContain(t.config.authSecret);
       expect(text).not.toContain(t.config.databaseUrl);
       expect(text).not.toMatch(/postgres:\/\//);
@@ -48,6 +58,11 @@ describe('fronteiras HTTP', () => {
       const ready = await request(server).get('/api/v1/ready');
       expect(ready.status).toBe(200);
       expect(ready.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+      // Sucesso de /api/v1 sai envelopado; /api/auth/* (Better Auth) mantém o próprio formato.
+      expect(ready.body).toMatchObject({
+        data: { status: 'ok', service: 'api' },
+        meta: { requestId: ready.headers['x-request-id'] },
+      });
     } finally {
       await t.close();
     }

@@ -5,7 +5,7 @@ import { desc, eq } from 'drizzle-orm';
 import { DATABASE, type Database } from '../../database/client.js';
 import { userConsents } from '../../database/schema/index.js';
 
-type ConsentRow = typeof userConsents.$inferSelect;
+export type ConsentRow = typeof userConsents.$inferSelect;
 
 export function toConsentEvent(row: ConsentRow): ConsentEventResponse {
   return {
@@ -18,43 +18,37 @@ export function toConsentEvent(row: ConsentRow): ConsentEventResponse {
   };
 }
 
-export type RecordConsentResult =
-  | { readonly status: 'created'; readonly row: ConsentRow }
-  | { readonly status: 'replayed'; readonly row: ConsentRow }
-  | { readonly status: 'key_reused' };
+export interface InsertConsentResult {
+  readonly row: ConsentRow;
+  /** `false` quando o `event_key` já existia: `row` é o evento original, cujo conteúdo o service compara. */
+  readonly inserted: boolean;
+}
 
 @Injectable()
 export class UserConsentsRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
   /**
-   * Append-only e idempotente: `event_key` = usuário + Idempotency-Key. Repetir a mesma chave com o mesmo conteúdo
-   * devolve o evento original; com outro conteúdo é conflito. A unicidade é garantida pelo banco, não por memória.
+   * Append-only: insere o evento ou, se o `event_key` já existe, devolve o original. A unicidade é garantida pelo
+   * banco, não por memória; decidir se a repetição é replay ou conflito é regra do `UsersService`.
    */
-  async record(
+  async insertOrGetExisting(
     userId: string,
-    idempotencyKey: string,
+    eventKey: string,
     input: RecordConsentRequest,
-  ): Promise<RecordConsentResult> {
-    const eventKey = `${userId}:${idempotencyKey}`;
+  ): Promise<InsertConsentResult> {
     const [inserted] = await this.db
       .insert(userConsents)
       .values({ userId, eventKey, ...input })
       .onConflictDoNothing({ target: userConsents.eventKey })
       .returning();
-    if (inserted) return { status: 'created', row: inserted };
+    if (inserted) return { row: inserted, inserted: true };
 
     const existing = await this.db.query.userConsents.findFirst({
       where: eq(userConsents.eventKey, eventKey),
     });
     if (!existing) throw new Error('consent event missing after conflict');
-    const same =
-      existing.userId === userId &&
-      existing.consentType === input.consentType &&
-      existing.documentVersion === input.documentVersion &&
-      existing.event === input.event &&
-      existing.source === input.source;
-    return same ? { status: 'replayed', row: existing } : { status: 'key_reused' };
+    return { row: existing, inserted: false };
   }
 
   /** Estado atual: evento mais recente por tipo. */

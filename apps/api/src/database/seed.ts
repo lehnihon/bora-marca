@@ -8,7 +8,7 @@ import { eq } from 'drizzle-orm';
 
 import { loadConfig } from '../config/env.js';
 import { AdminRolesRepository } from '../modules/admin/admin-roles.repository.js';
-import { AuditService } from '../modules/audit/audit.service.js';
+import { AuditLogRepository } from '../modules/audit/audit-log.repository.js';
 import { createAuth } from '../modules/auth/auth.factory.js';
 import { MemoryMailer } from '../modules/mail/memory-mailer.js';
 import { UserProfilesRepository } from '../modules/users/user-profiles.repository.js';
@@ -39,7 +39,7 @@ const pool = createPool({
 const db = createDatabase(pool);
 const profiles = new UserProfilesRepository(db);
 const roles = new AdminRolesRepository(db);
-const audit = new AuditService(db);
+const audit = new AuditLogRepository(db);
 // E-mails do seed não são enviados: os usuários já nascem verificados.
 const auth = createAuth({ config, db, mailer: new MemoryMailer(), profiles });
 

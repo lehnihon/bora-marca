@@ -1,17 +1,23 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { AdminRoleAssignment, CursorPage, GrantAdminRoleRequest } from '@bora-marca/contracts';
-import { eq, sql } from 'drizzle-orm';
+import type { AdminRoleAssignment, GrantAdminRoleRequest } from '@bora-marca/contracts';
 
-import { conflict, forbidden, notFound, validationFailed } from '../../common/http-errors.js';
+import { decodeCursor } from '../../common/cursor.js';
+import { forbidden, notFound } from '../../common/errors.js';
+import { type PageResult, toPage } from '../../common/page.js';
 import { DATABASE, type Database, type Transaction } from '../../database/client.js';
-import { user } from '../../database/schema/index.js';
-import { AuditService } from '../audit/audit.service.js';
+import { AuditLogRepository } from '../audit/audit-log.repository.js';
 import type { Actor } from '../authz/actor.js';
 import { canManageAdminRoles } from '../authz/policies.js';
 import {
+  invalidCursor,
+  lastActiveAdmin,
+  roleAlreadyActive,
+  roleAlreadyRevoked,
+  targetUserNotFound,
+} from './admin-roles.errors.js';
+import {
   AdminRolesRepository,
-  decodeCursor,
-  encodeCursor,
+  assignmentCursorKey,
   toAssignment,
 } from './admin-roles.repository.js';
 
@@ -20,7 +26,7 @@ export class AdminRolesService {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
     @Inject(AdminRolesRepository) private readonly repo: AdminRolesRepository,
-    @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
   ) {}
 
   async grant(
@@ -31,19 +37,10 @@ export class AdminRolesService {
     if (!canManageAdminRoles(actor)) throw forbidden();
     return this.db.transaction(async (tx) => {
       await this.lockAdminChanges(tx, actor);
-      const [target] = await tx
-        .select({ id: user.id })
-        .from(user)
-        .where(eq(user.id, input.userId))
-        .for('update');
-      if (!target)
-        throw validationFailed([
-          { path: 'userId', code: 'not_found', message: 'Usuário não encontrado.' },
-        ]);
+      if (!(await this.repo.lockUser(tx, input.userId))) throw targetUserNotFound();
 
       const before = await this.repo.findByUserRoleForUpdate(tx, input.userId, input.role);
-      if (before && before.revokedAt === null)
-        throw conflict('Papel já está ativo para este usuário.');
+      if (before && before.revokedAt === null) throw roleAlreadyActive();
 
       const row = await this.repo.upsertActive(tx, input.userId, input.role, actor.userId);
       await this.audit.record(
@@ -75,14 +72,12 @@ export class AdminRolesService {
       await this.lockAdminChanges(tx, actor);
       const current = await this.repo.findForUpdate(tx, assignmentId);
       if (!current) throw notFound();
-      if (current.revokedAt !== null) throw conflict('Papel já está revogado.');
-      if (current.role === 'admin') {
-        if ((await this.repo.countActiveAdmins(tx)) <= 1) {
-          throw conflict('Não é possível revogar o último admin ativo.');
-        }
+      if (current.revokedAt !== null) throw roleAlreadyRevoked();
+      if (current.role === 'admin' && (await this.repo.countActiveAdmins(tx)) <= 1) {
+        throw lastActiveAdmin();
       }
       const row = await this.repo.revoke(tx, assignmentId);
-      if (!row) throw conflict('Papel já está revogado.');
+      if (!row) throw roleAlreadyRevoked();
       await this.audit.record(
         {
           actorUserId: actor.userId,
@@ -101,26 +96,19 @@ export class AdminRolesService {
     });
   }
 
-  /**
-   * Serializa concessões/revogações (advisory lock da transação) e reconfere que o ator ainda é admin: sem isso
-   * duas revogações simultâneas poderiam zerar os admins, ou um admin recém-revogado concluiria uma mudança.
-   */
-  private async lockAdminChanges(tx: Transaction, actor: Actor): Promise<void> {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(4206031002)`);
-    if (!(await this.repo.isActiveAdminLocked(tx, actor.userId))) throw forbidden();
+  async list(limit: number, cursor: string | undefined): Promise<PageResult<AdminRoleAssignment>> {
+    const after = cursor ? decodeCursor(cursor) : null;
+    if (cursor && !after) throw invalidCursor();
+    const rows = await this.repo.pageRows(limit, after);
+    return toPage(rows, limit, assignmentCursorKey).map(toAssignment);
   }
 
-  async list(limit: number, cursor: string | undefined): Promise<CursorPage<AdminRoleAssignment>> {
-    const after = cursor ? decodeCursor(cursor) : null;
-    if (cursor && !after)
-      throw validationFailed([
-        { path: 'cursor', code: 'invalid_cursor', message: 'Cursor inválido.' },
-      ]);
-    const { rows, hasMore } = await this.repo.page(limit, after);
-    const last = rows.at(-1);
-    return {
-      items: rows.map(toAssignment),
-      nextCursor: hasMore && last ? encodeCursor(last) : null,
-    };
+  /**
+   * Serializa concessões/revogações e reconfere que o ator ainda é admin: sem isso duas revogações simultâneas
+   * poderiam zerar os admins, ou um admin recém-revogado concluiria uma mudança (o guard roda antes da transação).
+   */
+  private async lockAdminChanges(tx: Transaction, actor: Actor): Promise<void> {
+    await this.repo.lockAdminChanges(tx);
+    if (!(await this.repo.isActiveAdminLocked(tx, actor.userId))) throw forbidden();
   }
 }

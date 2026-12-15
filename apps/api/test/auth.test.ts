@@ -119,8 +119,10 @@ describe('sessão por cookie', () => {
     const me = await agent.get('/api/v1/me');
     expect(me.status).toBe(200);
     expect(me.body).toMatchObject({
-      user: { email, emailVerified: true },
-      capabilities: { customer: true, adminRoles: [] },
+      data: {
+        user: { email, emailVerified: true },
+        capabilities: { customer: true, adminRoles: [] },
+      },
     });
   });
 

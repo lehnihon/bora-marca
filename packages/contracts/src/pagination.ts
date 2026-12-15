@@ -15,16 +15,3 @@ export const cursorPageQuerySchema = z.object({
 });
 
 export type CursorPageQuery = z.infer<typeof cursorPageQuerySchema>;
-
-export function cursorPageSchema<T extends z.ZodType>(item: T) {
-  return z.object({
-    items: z.array(item),
-    /** `null` quando não há próxima página. */
-    nextCursor: z.string().nullable(),
-  });
-}
-
-export interface CursorPage<T> {
-  items: T[];
-  nextCursor: string | null;
-}

@@ -2,7 +2,7 @@ import type { PipeTransform } from '@nestjs/common';
 import { toFieldErrors } from '@bora-marca/contracts';
 import type { z } from 'zod';
 
-import { validationFailed } from './http-errors.js';
+import { validationFailed } from './errors.js';
 
 /** Validação independente no servidor (ADR 0003): falha vira `422` com `fieldErrors` endereçáveis. */
 export class ZodPipe<T extends z.ZodType> implements PipeTransform<unknown, z.infer<T>> {

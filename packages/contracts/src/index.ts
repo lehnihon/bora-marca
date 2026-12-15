@@ -12,13 +12,16 @@ export {
 export { apiErrorCodeSchema, apiErrorSchema, fieldErrorSchema, toFieldErrors } from './errors.js';
 export type { ApiError, ApiErrorCode, FieldError } from './errors.js';
 
+export { PAGE_LIMIT_DEFAULT, PAGE_LIMIT_MAX, cursorPageQuerySchema } from './pagination.js';
+export type { CursorPageQuery } from './pagination.js';
+
 export {
-  PAGE_LIMIT_DEFAULT,
-  PAGE_LIMIT_MAX,
-  cursorPageQuerySchema,
-  cursorPageSchema,
-} from './pagination.js';
-export type { CursorPage, CursorPageQuery } from './pagination.js';
+  dataEnvelopeSchema,
+  pageEnvelopeSchema,
+  pageMetaSchema,
+  responseMetaSchema,
+} from './envelope.js';
+export type { DataEnvelope, PageEnvelope, PageMeta, ResponseMeta } from './envelope.js';
 
 export { IDEMPOTENCY_KEY_HEADER, idempotencyKeySchema } from './idempotency.js';
 

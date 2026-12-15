@@ -3,6 +3,7 @@ import type { UpdateUserProfileRequest, UserProfile } from '@bora-marca/contract
 import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import { DATABASE, type Database } from '../../database/client.js';
+import { definedFields } from '../../database/patch.js';
 import { userProfiles } from '../../database/schema/index.js';
 
 type ProfileRow = typeof userProfiles.$inferSelect;
@@ -44,31 +45,11 @@ export class UserProfilesRepository {
     });
   }
 
-  /** Retorna `undefined` se o perfil não existe ou se o horário silencioso resultante for inválido. */
-  async update(
-    userId: string,
-    patch: UpdateUserProfileRequest,
-  ): Promise<ProfileRow | 'invalid_quiet_hours' | undefined> {
-    const current = await this.findRow(userId);
-    if (!current) return undefined;
-    const start = patch.quietHoursStartLocal ?? toLocalTime(current.quietHoursStartLocal);
-    const end = patch.quietHoursEndLocal ?? toLocalTime(current.quietHoursEndLocal);
-    if (start === end) return 'invalid_quiet_hours';
-
+  /** Atualização parcial; `undefined` se o perfil não existe. Regras de negócio ficam no `UsersService`. */
+  async update(userId: string, patch: UpdateUserProfileRequest): Promise<ProfileRow | undefined> {
     const [row] = await this.db
       .update(userProfiles)
-      .set({
-        ...(patch.displayName !== undefined ? { displayName: patch.displayName } : {}),
-        ...(patch.phoneE164 !== undefined ? { phoneE164: patch.phoneE164 } : {}),
-        ...(patch.timezone !== undefined ? { timezone: patch.timezone } : {}),
-        ...(patch.quietHoursStartLocal !== undefined
-          ? { quietHoursStartLocal: patch.quietHoursStartLocal }
-          : {}),
-        ...(patch.quietHoursEndLocal !== undefined
-          ? { quietHoursEndLocal: patch.quietHoursEndLocal }
-          : {}),
-        updatedAt: sql`now()`,
-      })
+      .set({ ...definedFields(patch), updatedAt: sql`now()` })
       .where(and(eq(userProfiles.userId, userId), isNull(userProfiles.deletedAt)))
       .returning();
     return row;

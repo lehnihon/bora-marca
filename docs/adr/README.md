@@ -107,3 +107,5 @@ A data usa ISO 8601 (`YYYY-MM-DD`) e representa a data da decisão, não a data 
 | [0011](0011-instant-booking-and-anti-abuse.md) | Booking instantâneo confirmado, limites temporais e compartilhamento WhatsApp sem estado | `Accepted` | 2026-12-14 |
 | [0012](0012-customer-pro-plan-and-quote-credits.md) | `customer_pro`, créditos de cotação, cota mensal de 5 sem acúmulo e remoção de cupons/benefícios/early access — substituído pelo ADR 0013 | `Superseded` | 2026-12-14 |
 | [0013](0013-unified-credits-and-professional-promotions.md) | Saldo único de créditos, recarga +3/mês, teto 5 e promoções profissionais na home pública | `Accepted` | 2026-12-14 |
+| [0014](0014-api-layering-and-domain-errors.md) | Camadas da API (controller/service/repository) e `DomainError` sem HTTP mapeado pelo filter | `Accepted` | 2026-12-15 |
+| [0015](0015-api-response-envelope.md) | Envelope de respostas `{ data, meta }`, paginação por cursor em `meta.page` e erro `{ error }` | `Accepted` | 2026-12-15 |

@@ -10,7 +10,7 @@ import type pg from 'pg';
 import { APP_CONFIG, type AppConfig } from './config/env.js';
 import { createDatabase, createPool, DATABASE, type Database, PG_POOL } from './database/client.js';
 import { AdminRolesRepository } from './modules/admin/admin-roles.repository.js';
-import { AuditService } from './modules/audit/audit.service.js';
+import { AuditLogRepository } from './modules/audit/audit-log.repository.js';
 import { AUTH, createAuth } from './modules/auth/auth.factory.js';
 import { FileMailer } from './modules/mail/file-mailer.js';
 import { MAILER, type MailerPort } from './modules/mail/mailer.port.js';
@@ -64,7 +64,7 @@ export class CoreModule {
         UserProfilesRepository,
         UserConsentsRepository,
         AdminRolesRepository,
-        AuditService,
+        AuditLogRepository,
         {
           provide: AUTH,
           inject: [DATABASE, MAILER, UserProfilesRepository],
@@ -82,7 +82,7 @@ export class CoreModule {
         UserProfilesRepository,
         UserConsentsRepository,
         AdminRolesRepository,
-        AuditService,
+        AuditLogRepository,
       ],
     };
   }

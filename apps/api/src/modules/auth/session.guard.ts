@@ -1,16 +1,10 @@
-import {
-  type CanActivate,
-  type ExecutionContext,
-  HttpStatus,
-  Inject,
-  Injectable,
-} from '@nestjs/common';
+import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { AdminRole } from '@bora-marca/contracts';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { Request } from 'express';
 
-import { AppHttpError, forbidden, unauthenticated } from '../../common/http-errors.js';
+import { forbidden, unauthenticated } from '../../common/errors.js';
 import { APP_CONFIG, type AppConfig } from '../../config/env.js';
 import { AdminRolesRepository } from '../admin/admin-roles.repository.js';
 import type { Actor } from '../authz/actor.js';
@@ -58,11 +52,7 @@ export class SessionGuard implements CanActivate {
       if (!hasAnyAdminRole(actor, required)) throw forbidden();
       const ageSeconds = (Date.now() - actor.sessionCreatedAt.getTime()) / 1000;
       if (ageSeconds > this.config.adminSessionMaxAgeSeconds) {
-        throw new AppHttpError(
-          HttpStatus.FORBIDDEN,
-          'forbidden',
-          'Entre novamente para acessar funções administrativas.',
-        );
+        throw forbidden('Entre novamente para acessar funções administrativas.');
       }
     }
     return true;

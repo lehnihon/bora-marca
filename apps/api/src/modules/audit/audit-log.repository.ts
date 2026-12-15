@@ -34,7 +34,7 @@ export interface AuditEntry {
 }
 
 @Injectable()
-export class AuditService {
+export class AuditLogRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
   /** Grava na transação recebida para que a auditoria nunca diverja da mudança auditada. */

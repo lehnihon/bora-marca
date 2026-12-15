@@ -26,6 +26,9 @@ describe('perfil', () => {
     });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
+      meta: { requestId: res.headers['x-request-id'] },
+    });
+    expect((res.body as { data: unknown }).data).toMatchObject({
       displayName: 'Bruna',
       phoneE164: '+5519999990000',
       timezone: 'America/Manaus',
@@ -92,7 +95,9 @@ describe('perfil', () => {
     const { agent, userId } = await signUpVerified(t);
     await grantRoleDirect(t, userId, 'moderator');
     const me = await agent.get('/api/v1/me');
-    expect(me.body).toMatchObject({ capabilities: { customer: true, adminRoles: ['moderator'] } });
+    expect(me.body).toMatchObject({
+      data: { capabilities: { customer: true, adminRoles: ['moderator'] } },
+    });
   });
 });
 
@@ -120,7 +125,9 @@ describe('consentimentos', () => {
       .set('Idempotency-Key', key)
       .send(payload);
     expect(replay.status).toBe(200);
-    expect((replay.body as { id: string }).id).toBe((first.body as { id: string }).id);
+    expect((replay.body as { data: { id: string } }).data.id).toBe(
+      (first.body as { data: { id: string } }).data.id,
+    );
     const reused = await agent
       .post('/api/v1/me/consents')
       .set('Idempotency-Key', key)
@@ -163,7 +170,8 @@ describe('consentimentos', () => {
     });
 
     const state = await agent.get('/api/v1/me/consents');
-    const current = (state.body as { current: { consentType: string; event: string }[] }).current;
+    const current = (state.body as { data: { current: { consentType: string; event: string }[] } })
+      .data.current;
     expect(current).toHaveLength(2);
     expect(current.find((c) => c.consentType === 'marketing_email')?.event).toBe('revoked');
     expect(current.find((c) => c.consentType === 'terms_of_service')?.event).toBe('granted');

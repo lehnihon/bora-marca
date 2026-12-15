@@ -4,7 +4,7 @@ Estas instruções se aplicam a todo o repositório. O objetivo é preservar a r
 
 ## 1. Estado do projeto
 
-O repositório está em fase de fundação (`TASK-003` concluída; `TASK-004` é a próxima). Existem o workspace pnpm/Turborepo, `packages/config`, `packages/contracts`, `Makefile`, `compose.yaml`, CI e a fundação de `apps/api` (PostgreSQL/Drizzle com migrations, Better Auth, perfil, consentimentos, papéis administrativos e auditoria); não existem site, web, admin, mobile, domínios comerciais nem integrações externas. Caminhos e comandos marcados como planejados ou como ainda não executados no [README](README.md#7-automação) não devem ser tratados como disponíveis.
+O repositório está em fase de fundação (`TASK-003` e os refactors `TASK-031`/`TASK-032` concluídos; `TASK-004` é a próxima). Existem o workspace pnpm/Turborepo, `packages/config`, `packages/contracts`, `Makefile`, `compose.yaml`, CI e a fundação de `apps/api` (PostgreSQL/Drizzle com migrations, Better Auth, perfil, consentimentos, papéis administrativos e auditoria, em camadas controller/service/repository com `DomainError`); não existem site, web, admin, mobile, domínios comerciais nem integrações externas. Caminhos e comandos marcados como planejados ou como ainda não executados no [README](README.md#7-automação) não devem ser tratados como disponíveis.
 
 A conclusão da documentação não altera o estado do produto: ele permanece `not_implemented` até existir implementação verificada.
 
@@ -123,6 +123,9 @@ Na agenda profissional, preserve visões operacionais, escopos autorizados, time
 - Better Auth é dono do schema gerado de auth; não faça alterações manuais incompatíveis.
 - Extensões de perfil ficam nas tabelas de aplicação.
 - Toda FK para `user.id` deve usar o tipo gerado pelo Better Auth.
+- Camadas na API ([ADR 0014](docs/adr/0014-api-layering-and-domain-errors.md)): controller só valida, delega a um método do service e serializa; service aplica regras e lança `DomainError` (factories em `common/errors.ts` e `<module>.errors.ts`); repository só persiste. Repository nunca retorna string/union de status (ex.: `'invalid_quiet_hours'`) como canal de erro nem lança erro de domínio; controller nunca interpreta resultado para decidir erro.
+- Respostas de `/api/v1` ([ADR 0015](docs/adr/0015-api-response-envelope.md)): sucesso `{ data, meta }`, lista `{ data: [], meta: { page } }` por cursor, erro `{ error }`. Controller devolve o DTO puro ou `PageResult`; o interceptor monta o envelope. Nunca monte `{ data }` à mão nem crie `message` de sucesso.
+- Código de erro novo exige `apiErrorCodeSchema` no contracts, mensagem padrão e status no `AllExceptionsFilter`. Clientes decidem por `error.code`, nunca pela mensagem, via um único cliente HTTP por superfície em `lib/api/` (ARCHITECTURE §9.3).
 - Aplique RBAC e resource ownership no servidor.
 - Use transações para invariantes multi-linha e idempotency keys para operações repetíveis.
 - Em pedido aberto, faça matching apenas de negócios reivindicados/aprovados, ativos na categoria/descendente, cidade/área e preferência; crie convite durável para todos os elegíveis sem limite arbitrário.

@@ -6,6 +6,19 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-14
 
+### Envelope de respostas da API — `TASK-032`
+
+- [ADR 0015](adr/0015-api-response-envelope.md): todo sucesso de `/api/v1` sai como `{ data, meta: { requestId } }`; listas como `{ data: [], meta: { requestId, page: { limit, nextCursor, hasMore } } }`; erro continua `{ error }`. Sem `message` de sucesso e sem `total`/número de página.
+- `packages/contracts`: `dataEnvelopeSchema`, `pageEnvelopeSchema`, `responseMetaSchema`, `pageMetaSchema`; `cursorPageSchema`/`CursorPage` removidos.
+- `apps/api`: `ResponseEnvelopeInterceptor` global, `PageResult`/`toPage()`, `ApiJsonResponse` documentando o envelope e `ApiPageResponse`; `/api/auth/*` inalterado.
+
+### Camadas da API e erros de domínio — `TASK-031`
+
+- [ADR 0014](adr/0014-api-layering-and-domain-errors.md): controller só valida e delega; service aplica regras e lança `DomainError` (sem dependência de HTTP, utilizável pelo worker); repository só persiste e nunca devolve string de status como erro. Motivado por `UserProfilesRepository.update` retornar `'invalid_quiet_hours'` para o controller interpretar.
+- `apps/api`: novo `UsersService`, regras puras em `user-profile.rules.ts`, erros por módulo (`users.errors.ts`, `admin-roles.errors.ts`), `AllExceptionsFilter` com mapa exaustivo `code → status`, helpers `@IdempotencyKey()`, `@RequestId()`, cursor genérico, `definedFields()` e `DatabaseHealth`; `AuditService` renomeado para `AuditLogRepository`; lint impede repository de importar erros e controller de acessar banco.
+- Contrato: novo código `service_unavailable`; `/api/v1/ready` com banco fora responde `503 service_unavailable` (antes `internal_error`).
+- Convenções de cliente HTTP/erros para web, admin e mobile em ARCHITECTURE §9.3 e `TASK-004` (`CLIENT-08a`, `AC-07c`).
+
 ### Fundação de API, banco e autenticação — `TASK-003`
 
 - `apps/api` em NestJS 12 ESM com entrypoints HTTP e worker separados, PostgreSQL/Drizzle com migrations versionadas e runner com advisory lock (sem migration no startup), Better Auth 1.7.30 com e-mail e senha montado por API oficial (`toNodeHandler` + guard global), Swagger em `/api/docs` e envelope de erros com `requestId`/`fieldErrors`.
