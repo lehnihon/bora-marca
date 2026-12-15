@@ -4,6 +4,9 @@ dist/
 .turbo/
 .next/
 .expo/
+# Expo CNG: projetos nativos gerados por `expo prebuild`, nunca editados à mão
+apps/mobile/ios/
+apps/mobile/android/
 coverage/
 *.tsbuildinfo
 
@@ -18,3 +21,4 @@ coverage/
 .vscode/
 *.log
 .dev-mailbox/
+next-env.d.ts

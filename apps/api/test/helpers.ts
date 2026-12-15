@@ -14,6 +14,8 @@ import { MemoryMailer } from '../src/modules/mail/memory-mailer.js';
 
 export const WEB_ORIGIN = 'http://localhost:3001';
 export const EVIL_ORIGIN = 'https://evil.example';
+/** Scheme do app Expo (`expo-origin` do `@better-auth/expo`). */
+export const APP_ORIGIN = 'boramarca://';
 export const PASSWORD = 'senha-de-teste-123';
 
 /** Logger que guarda tudo o que a aplicação registraria, para procurar vazamento de segredos. */
@@ -48,7 +50,7 @@ export function testConfig(overrides: Record<string, string> = {}): AppConfig {
     DATABASE_URL: inject('databaseUrl'),
     DATABASE_POOL_MAX: '4',
     BETTER_AUTH_SECRET: `test_secret_${randomBytes(24).toString('hex')}`,
-    TRUSTED_ORIGINS: `${WEB_ORIGIN},http://localhost:3002`,
+    TRUSTED_ORIGINS: `${WEB_ORIGIN},http://localhost:3002,${APP_ORIGIN}`,
     SWAGGER_ENABLED: 'true',
     // Testes falam com a API como um proxy faria: cada teste usa seu próprio X-Forwarded-For.
     TRUST_PROXY_HOPS: '1',

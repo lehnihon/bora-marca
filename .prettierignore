@@ -2,6 +2,7 @@ node_modules
 dist
 .turbo
 .next
+.expo
 coverage
 pnpm-lock.yaml
 Claude outputs
@@ -11,3 +12,4 @@ docs/brand/*.svg
 # Gerados por ferramenta: ficam byte a byte como a ferramenta os produz (auth:check/db:check comparam).
 apps/api/src/database/schema/auth.generated.ts
 apps/api/drizzle/meta/
+next-env.d.ts

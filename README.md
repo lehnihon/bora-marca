@@ -2,7 +2,7 @@
 
 Marketplace hiperlocal para descoberta de negócios, agendamento de serviços, solicitação de orçamentos e encomenda de produtos. O piloto será em **Socorro-SP**, com modelo preparado para operar em múltiplas cidades.
 
-> **Estado atual:** documentação e fundação do monorepo (`TASK-002` concluída). Não existem aplicações, banco físico em uso, API ou integrações; só a base de workspaces, os quality gates e a automação local descritos na seção 7.
+> **Estado atual:** fundação do monorepo e da API concluídas (`TASK-002`, `TASK-003`); `TASK-004` em andamento, com `packages/brand`, o site institucional `apps/site` o shell de `apps/web` (contas, cliente HTTP e kit de formulários), o backoffice `apps/admin` e a fundação de `apps/mobile` (Expo, sessão em SecureStore) entregues. Ainda não existem funcionalidades de produto.
 
 ## 1. Documentação
 
@@ -148,9 +148,38 @@ pnpm --filter @bora-marca/api auth:generate  # regenera o schema de auth após u
 
 Com `make dev`, a API responde em `http://localhost:3000`: negócio em `/api/v1`, autenticação em `/api/auth/*` e Swagger em `/api/docs` (só ligado por padrão em development). E-mails de verificação e de reset ficam em `.dev-mailbox/` (`MAIL_TRANSPORT=file`), nunca são enviados.
 
+Site institucional (`apps/site`, `TASK-004` em andamento) e pacote de marca (`packages/brand`), executados com sucesso:
+
+```bash
+pnpm --filter @bora-marca/site build    # next build; todas as rotas pré-renderizadas como estáticas
+pnpm --filter @bora-marca/site test     # testes sobre a saída do build (static-first, SEO, segurança)
+pnpm --filter @bora-marca/site start    # serve o build em http://localhost:3001
+pnpm --filter @bora-marca/brand test    # tokens, contraste, theme.css e assets de logo
+```
+
+Web app (`apps/web`, `TASK-004` em andamento), executados com sucesso:
+
+```bash
+pnpm --filter @bora-marca/web build      # next build; contas em /sign-in, /sign-up e /account
+pnpm --filter @bora-marca/web test       # cliente HTTP, mapper 422, máscaras → DTO, kit de formulário com axe
+pnpm --filter @bora-marca/web start      # serve o build em http://localhost:3002
+```
+
+Backoffice (`apps/admin`, `TASK-004` em andamento), executados com sucesso:
+
+```bash
+pnpm --filter @bora-marca/admin build    # next build; /, /access e /sign-in com guard server-side
+pnpm --filter @bora-marca/admin test     # papéis, guards, tela de acessos com axe, kit e cliente HTTP
+pnpm --filter @bora-marca/admin start    # serve o build em http://localhost:3003
+```
+
+O web app e o admin encaminham `/api/auth/*` e `/api/v1/*` para `API_INTERNAL_URL` (padrão `http://localhost:3000` só em `APP_ENV=development`/`ci`/`test`; obrigatória nos demais). Sem a API no ar, as telas mostram o estado de indisponibilidade. O admin não tem cadastro. Em desenvolvimento, `make db-seed` cria contas com papéis administrativos, e os demais papéis são concedidos em `/access`. O procedimento para o primeiro `admin` de staging/produção ainda não está definido.
+
+`SITE_URL` e `WEB_APP_URL` (e, opcionalmente, `APP_STORE_URL`/`PLAY_STORE_URL`) são lidas no build do site; fora de `APP_ENV=development`/`ci` são obrigatórias e https.
+
 Limitações atuais do ambiente local:
 
-- Só a API tem script `dev` por enquanto; site, web e admin chegam com a `TASK-004`.
+- Site (3001), web (3002) e admin (3003) têm script `dev`, ainda não exercitados via `make dev`. Ainda não foram exercitados contra a API local o fluxo de cadastro → verificação → login do web app nem o shell e a gestão de papéis do admin. O app Expo (`apps/mobile`) passa por typecheck, lint, testes Jest e `expo export` para iOS/Android. No emulador Android, uma build de desenvolvimento (`expo prebuild --platform android` e `./gradlew app:assembleDebug` em `apps/mobile/android`) rodou contra a API e o Metro do `make dev`: cadastro, link de verificação, login, edição da conta, logout e sessão expirada. No iOS, a build ainda não compila com o Xcode 26.3 (Swift 6.2.4) por causa do `expo-modules-jsi`; `make mobile` continua não exercitado. O login no app exige `boramarca://` em `TRUSTED_ORIGINS` (já no `.env.example`) e uma build de desenvolvimento com o scheme `boramarca`; o Expo Go usa outro scheme (`exp://`) e não é suportado para autenticação. `EXPO_PUBLIC_API_URL` aponta para a API (padrão `http://localhost:3000` só em desenvolvimento; no emulador Android, use `http://10.0.2.2:3000` ou `adb reverse tcp:3000 tcp:3000` e `adb reverse tcp:8081 tcp:8081`, que mantêm `localhost`).
 - `make test` e `make validate` exigem o PostgreSQL de `make dev`: os testes da API criam e apagam um banco descartável (`TEST_DATABASE_URL`, ou `DATABASE_URL` como base).
 - Variáveis do ambiente têm precedência sobre o `.env` (`scripts/with-env.sh`): `APP_ENV=ci make db-reset` é recusado mesmo com `APP_ENV=development` no `.env`.
 - Sem terminal interativo, `make db-reset` exige `CONFIRM_DB_NAME=<POSTGRES_DB>`.

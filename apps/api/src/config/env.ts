@@ -8,7 +8,16 @@ const booleanFromString = z
   .enum(['true', 'false', '1', '0'])
   .transform((value) => value === 'true' || value === '1');
 
+/**
+ * Origem web exata (`http(s)://host[:porta]`) ou scheme de app nativo (`boramarca://`), usado pelo
+ * `@better-auth/expo` como `expo-origin` e nos deep links de retorno (ADR 0004). Sem curinga nem caminho.
+ */
+const APP_SCHEME_ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/$/;
+
 const originSchema = z.string().refine((value) => {
+  if (APP_SCHEME_ORIGIN.test(value)) {
+    return !['http://', 'https://', 'file://', 'javascript://', 'data://'].includes(value);
+  }
   try {
     const url = new URL(value);
     return (
@@ -18,7 +27,7 @@ const originSchema = z.string().refine((value) => {
   } catch {
     return false;
   }
-}, 'origem deve ser esquema://host[:porta], sem caminho nem curinga');
+}, 'origem deve ser esquema://host[:porta] ou scheme de app (ex.: boramarca://), sem caminho nem curinga');
 
 const envSchema = z
   .object({

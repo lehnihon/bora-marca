@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+@import '@bora-marca/brand/theme.css';
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-size: var(--text-md);
+    line-height: var(--text-md--line-height);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-brand);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: var(--color-brand-blue);
+    text-decoration-line: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  :focus-visible {
+    outline: var(--border-emphasis) solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* Âncoras não ficam escondidas sob o header fixo. */
+  [id] {
+    scroll-margin-top: calc(var(--spacing) * 24);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}

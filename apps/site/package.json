@@ -1,0 +1,35 @@
+{
+  "name": "@bora-marca/site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Site p\u00fablico institucional (static-first). Sem autentica\u00e7\u00e3o, backoffice, dados privilegiados ou segredos.",
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build",
+    "start": "next start --port 3001",
+    "typecheck": "next typegen && tsc -p tsconfig.json --noEmit",
+    "lint": "next typegen && eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@bora-marca/brand": "workspace:*",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@bora-marca/config": "workspace:*",
+    "@next/eslint-plugin-next": "16.5.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

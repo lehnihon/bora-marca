@@ -4,7 +4,7 @@
 
 Este diretório decompõe o [ROADMAP](../ROADMAP.md) em unidades pequenas, rastreáveis e verificáveis. As fontes de comportamento são o [PRD](../../PRD.md), a [arquitetura](../../ARCHITECTURE.md), o [schema](../../DATABASE_SCHEMA.md) e os [ADRs](../adr/README.md).
 
-Em `2026-12-15`, o repositório tem a fundação do monorepo e a fundação de `apps/api` (banco, autenticação e autorização-base) concluídas, sem funcionalidades de produto. `TASK-001`, `TASK-002`, `TASK-003`, `TASK-015`, `TASK-016`, `TASK-019`, `TASK-020`, `TASK-025`, `TASK-026`, `TASK-028` e `TASK-030` estão `done`; `TASK-031` (refactor de camadas e erros de domínio da API) está `done`; `TASK-032` (envelope de respostas da API) está `done`; `TASK-004`, `TASK-021` e `TASK-022` estão `ready`; `TASK-005` a `TASK-014`, `TASK-017`, `TASK-018`, `TASK-023`, `TASK-024`, `TASK-027` e `TASK-029` estão `backlog`, com `implementation_status: not_started`. Comandos Make/package citados nas tasks só estão disponíveis quando listados no [README](../../README.md#7-automação).
+Em `2026-12-15`, o repositório tem a fundação do monorepo e a fundação de `apps/api` (banco, autenticação e autorização-base) concluídas, sem funcionalidades de produto. `TASK-001`, `TASK-002`, `TASK-003`, `TASK-015`, `TASK-016`, `TASK-019`, `TASK-020`, `TASK-025`, `TASK-026`, `TASK-028` e `TASK-030` estão `done`; `TASK-031` (refactor de camadas e erros de domínio da API) está `done`; `TASK-032` (envelope de respostas da API) está `done`; `TASK-004` está `in_progress`; `TASK-021` e `TASK-022` estão `ready`; `TASK-005` a `TASK-014`, `TASK-017`, `TASK-018`, `TASK-023`, `TASK-024`, `TASK-027` e `TASK-029` estão `backlog`, com `implementation_status: not_started`. Comandos Make/package citados nas tasks só estão disponíveis quando listados no [README](../../README.md#7-automação).
 
 ## 2. Índice
 
@@ -13,7 +13,7 @@ Em `2026-12-15`, o repositório tem a fundação do monorepo e a fundação de `
 | [TASK-001](TASK-001-documentation-foundation.md) | Documentation foundation | `done` | Nenhuma | `completed` |
 | [TASK-002](TASK-002-monorepo-foundation.md) | Monorepo foundation | `done` | `TASK-001` | `completed` |
 | [TASK-003](TASK-003-database-api-auth-foundation.md) | Database, API and auth foundation | `done` | `TASK-002` | `completed` |
-| [TASK-004](TASK-004-client-foundations.md) | Client foundations | `ready` | `TASK-003`, `TASK-015`, `TASK-016`, `TASK-030` | `not_started` |
+| [TASK-004](TASK-004-client-foundations.md) | Client foundations | `in_progress` | `TASK-003`, `TASK-015`, `TASK-016`, `TASK-030` | `in_progress` |
 | [TASK-005](TASK-005-business-catalog-discovery.md) | Business catalog and discovery | `backlog` | `TASK-003`, `TASK-004`, `TASK-020`, `TASK-021`, `TASK-022` | `not_started` |
 | [TASK-006](TASK-006-claimable-profiles.md) | Claimable profiles | `backlog` | `TASK-005`, `TASK-021` | `not_started` |
 | [TASK-007](TASK-007-notifications-whatsapp.md) | Notifications and WhatsApp | `backlog` | `TASK-005`, `TASK-006` | `not_started` |
