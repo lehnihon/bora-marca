@@ -1,7 +1,7 @@
 ---
 task_id: TASK-004
 title: Client foundations
-status: backlog
+status: ready
 phase: PHASE-004
 depends_on:
   - TASK-003
@@ -159,6 +159,7 @@ Todos os comandos são `PLANNED` até a conclusão desta task:
 - `2026-12-11` — Escopo ampliado por `TASK-015` para quatro superfícies, `packages/brand`, site institucional static-first/SEO, paridade web/mobile e QA visual/acessível; `TASK-015` foi adicionada às dependências sem alterar o status `backlog` ou iniciar implementação.
 - `2026-12-14` — `TASK-016` foi adicionada como dependência para garantir o uso do novo lockup vertical e do monograma `B!`, mantendo o status `backlog`.
 - `2026-12-14` — `TASK-030` adicionada como dependência para consumir os masters vigentes da Opção 04; a referência permanece em `backlog`.
+- `2026-12-14` — `TASK-003` concluída (CI verde); todas as dependências atendidas e task liberada para `ready`, sem iniciar implementação.
 
 ## Evidências de conclusão
 

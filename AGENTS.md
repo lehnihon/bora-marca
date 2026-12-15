@@ -4,7 +4,7 @@ Estas instruções se aplicam a todo o repositório. O objetivo é preservar a r
 
 ## 1. Estado do projeto
 
-O repositório está em fase de fundação (`TASK-002` concluída; `TASK-003` em andamento). Existem o workspace pnpm/Turborepo, `packages/config`, `packages/contracts`, `Makefile`, `compose.yaml`, CI e a fundação de `apps/api` (PostgreSQL/Drizzle com migrations, Better Auth, perfil, consentimentos, papéis administrativos e auditoria); não existem site, web, admin, mobile, domínios comerciais nem integrações externas. Caminhos e comandos marcados como planejados ou como ainda não executados no [README](README.md#7-automação) não devem ser tratados como disponíveis.
+O repositório está em fase de fundação (`TASK-003` concluída; `TASK-004` é a próxima). Existem o workspace pnpm/Turborepo, `packages/config`, `packages/contracts`, `Makefile`, `compose.yaml`, CI e a fundação de `apps/api` (PostgreSQL/Drizzle com migrations, Better Auth, perfil, consentimentos, papéis administrativos e auditoria); não existem site, web, admin, mobile, domínios comerciais nem integrações externas. Caminhos e comandos marcados como planejados ou como ainda não executados no [README](README.md#7-automação) não devem ser tratados como disponíveis.
 
 A conclusão da documentação não altera o estado do produto: ele permanece `not_implemented` até existir implementação verificada.
 

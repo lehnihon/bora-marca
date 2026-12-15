@@ -4,7 +4,7 @@
 
 Este diretório decompõe o [ROADMAP](../ROADMAP.md) em unidades pequenas, rastreáveis e verificáveis. As fontes de comportamento são o [PRD](../../PRD.md), a [arquitetura](../../ARCHITECTURE.md), o [schema](../../DATABASE_SCHEMA.md) e os [ADRs](../adr/README.md).
 
-Em `2026-12-14`, o repositório tem a fundação do monorepo concluída e a fundação de `apps/api` (banco, autenticação e autorização-base) implementada e validada localmente, sem funcionalidades de produto. `TASK-001`, `TASK-002`, `TASK-015`, `TASK-016`, `TASK-019`, `TASK-020`, `TASK-025`, `TASK-026`, `TASK-028` e `TASK-030` estão `done`; `TASK-003` está `in_progress` (`implementation_status: in_progress`) e `TASK-004` a `TASK-014`, `TASK-017`, `TASK-018`, `TASK-021` a `TASK-024`, `TASK-027` e `TASK-029` estão `backlog`, estas últimas com `implementation_status: not_started`. Nenhuma funcionalidade futura está implementada, e todos os comandos Make/package citados nas tasks são planejados até sua efetiva entrega.
+Em `2026-12-14`, o repositório tem a fundação do monorepo e a fundação de `apps/api` (banco, autenticação e autorização-base) concluídas, sem funcionalidades de produto. `TASK-001`, `TASK-002`, `TASK-003`, `TASK-015`, `TASK-016`, `TASK-019`, `TASK-020`, `TASK-025`, `TASK-026`, `TASK-028` e `TASK-030` estão `done`; `TASK-004`, `TASK-021` e `TASK-022` estão `ready`; `TASK-005` a `TASK-014`, `TASK-017`, `TASK-018`, `TASK-023`, `TASK-024`, `TASK-027` e `TASK-029` estão `backlog`, com `implementation_status: not_started`. Comandos Make/package citados nas tasks só estão disponíveis quando listados no [README](../../README.md#7-automação).
 
 ## 2. Índice
 
@@ -12,8 +12,8 @@ Em `2026-12-14`, o repositório tem a fundação do monorepo concluída e a fund
 |---|---|---|---|---|
 | [TASK-001](TASK-001-documentation-foundation.md) | Documentation foundation | `done` | Nenhuma | `completed` |
 | [TASK-002](TASK-002-monorepo-foundation.md) | Monorepo foundation | `done` | `TASK-001` | `completed` |
-| [TASK-003](TASK-003-database-api-auth-foundation.md) | Database, API and auth foundation | `in_progress` | `TASK-002` | `in_progress` |
-| [TASK-004](TASK-004-client-foundations.md) | Client foundations | `backlog` | `TASK-003`, `TASK-015`, `TASK-016`, `TASK-030` | `not_started` |
+| [TASK-003](TASK-003-database-api-auth-foundation.md) | Database, API and auth foundation | `done` | `TASK-002` | `completed` |
+| [TASK-004](TASK-004-client-foundations.md) | Client foundations | `ready` | `TASK-003`, `TASK-015`, `TASK-016`, `TASK-030` | `not_started` |
 | [TASK-005](TASK-005-business-catalog-discovery.md) | Business catalog and discovery | `backlog` | `TASK-003`, `TASK-004`, `TASK-020`, `TASK-021`, `TASK-022` | `not_started` |
 | [TASK-006](TASK-006-claimable-profiles.md) | Claimable profiles | `backlog` | `TASK-005`, `TASK-021` | `not_started` |
 | [TASK-007](TASK-007-notifications-whatsapp.md) | Notifications and WhatsApp | `backlog` | `TASK-005`, `TASK-006` | `not_started` |
@@ -30,8 +30,8 @@ Em `2026-12-14`, o repositório tem a fundação do monorepo concluída e a fund
 | [TASK-018](TASK-018-priority-quote-waves.md) | Priority quote waves | `backlog` | `TASK-013`, `TASK-017`, `TASK-019` | `not_started` |
 | [TASK-019](TASK-019-open-quote-request-planning.md) | Open quote request planning | `done` | `TASK-015`, `TASK-016` | `completed` |
 | [TASK-020](TASK-020-optional-catalog-and-whatsapp-commerce-planning.md) | Optional catalog and WhatsApp commerce planning | `done` | `TASK-019` | `completed` |
-| [TASK-021](TASK-021-media-pipeline.md) | Media storage and optimization pipeline | `backlog` | `TASK-002`, `TASK-003`, `TASK-025` | `not_started` |
-| [TASK-022](TASK-022-location-capture-and-proximity.md) | Location capture and proximity calculation | `backlog` | `TASK-002`, `TASK-003`, `TASK-025` | `not_started` |
+| [TASK-021](TASK-021-media-pipeline.md) | Media storage and optimization pipeline | `ready` | `TASK-002`, `TASK-003`, `TASK-025` | `not_started` |
+| [TASK-022](TASK-022-location-capture-and-proximity.md) | Location capture and proximity calculation | `ready` | `TASK-002`, `TASK-003`, `TASK-025` | `not_started` |
 | [TASK-023](TASK-023-instant-booking-and-limits.md) | Instant booking and anti-abuse limits | `backlog` | `TASK-004`, `TASK-008`, `TASK-025` | `not_started` |
 | [TASK-024](TASK-024-professional-public-profile-and-visibility.md) | Professional public profile and visibility | `backlog` | `TASK-005`, `TASK-006`, `TASK-013`, `TASK-021`, `TASK-022`, `TASK-023`, `TASK-025` | `not_started` |
 | [TASK-025](TASK-025-media-profile-booking-geography-planning.md) | Media, public profile, booking and geography planning | `done` | `TASK-020` | `completed` |

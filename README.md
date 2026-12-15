@@ -156,7 +156,7 @@ Limitações atuais do ambiente local:
 - Sem terminal interativo, `make db-reset` exige `CONFIRM_DB_NAME=<POSTGRES_DB>`.
 - O PostgreSQL publica a porta só em `127.0.0.1`; se a `5432` estiver ocupada, ajuste `POSTGRES_PORT` no `.env`.
 
-**CI** (`.github/workflows/ci.yml`): executado com sucesso no GitHub Actions para o commit inicial. As mudanças da `TASK-003` (PostgreSQL de serviço no job de validação e checagem de schema) foram simuladas em container Linux limpo e ainda não rodaram num runner real.
+**CI** (`.github/workflows/ci.yml`): executado com sucesso no GitHub Actions, inclusive com o PostgreSQL de serviço e a checagem de schema da `TASK-003` ([run 49444532480](https://github.com/lehnihon/bora-marca/actions/runs/49444532480)).
 
 **Planejados e ainda não executáveis:** `make mobile`, `make prod`, `make prod-down`, `make prod-logs`, `make prod-ps`. `make prod` deverá executar build de API/worker, site, web e admin, migration controlada e subida da stack production-like com PostgreSQL, Redis, API, worker, site, web e admin, sem seed ou reset automático. O Expo será iniciado separadamente por `make mobile`.
 

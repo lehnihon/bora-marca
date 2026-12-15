@@ -1,7 +1,7 @@
 ---
 task_id: TASK-003
 title: Database, API and auth foundation
-status: in_progress
+status: done
 phase: PHASE-003
 depends_on:
   - TASK-002
@@ -12,7 +12,7 @@ requirements:
   - FR-ACCOUNT-004
   - NFR-SECURITY-001
   - NFR-SECURITY-002
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-003-database-api-auth-foundation
 ---
 
@@ -125,10 +125,11 @@ Executados com sucesso em `2026-12-14` (Node 24.24.0, pnpm 12.29.0, PostgreSQL 1
 - `2026-12-14` — Testes de integração acharam e levaram a corrigir: login CSRF em `/api/auth/*` (origem externa sem cookie era aceita), cursor de paginação que repetia itens (microssegundos do PostgreSQL vs milissegundos do JS), revogação simultânea entre dois admins que podia zerar os admins (agora advisory lock + reconferência do ator) e migrations que travavam com pool de uma conexão.
 - `2026-12-14` — Políticas-base de negócio (`owner`/`manager` → `provider`, `staff` → `business_staff`) implementadas como regra pura testada; a tabela `business_members` e o uso nas rotas ficam com a `TASK-005`.
 - `2026-12-14` — Todos os passos e critérios com evidência local. Falta só a execução real do CI com o PostgreSQL de serviço, que depende de commit/push autorizado pelo usuário; a simulação em container Linux limpo passou em build, lint, typecheck, testes, schema e fronteiras.
+- `2026-12-14` — Commit `2733b18` enviado a `main` com autorização do usuário. CI [run 49444532480](https://github.com/lehnihon/bora-marca/actions/runs/49444532480) verde nos dois jobs (quality gates com PostgreSQL de serviço; serviços efêmeros). Task concluída (`done`); dependentes diretas reavaliadas: `TASK-004`, `TASK-021` e `TASK-022` passam a `ready`.
 
 ## Evidências de conclusão
 
-Parciais até a execução real do CI (ver progress log).
+- **CI real:** [run 49444532480](https://github.com/lehnihon/bora-marca/actions/runs/49444532480), commit `2733b18`, todos os jobs com sucesso.
 
 - **Schema de auth gerado e revisado:** `apps/api/src/database/schema/auth.generated.ts` (gerador `auth@1.7.30`), conferido por `auth:check` no CI. Exceção de `timestamp` sem timezone registrada em [DATABASE_SCHEMA §2.3](../../DATABASE_SCHEMA.md#23-better-auth-e-drizzle).
 - **Migrations:** `apps/api/drizzle/0000_task003_auth_and_identity.sql` e `0001_task003_append_only_guards.sql`; `test/database.test.ts` cobre banco limpo, execução concorrente, reexecução, upgrade com dados, constraints, FKs e triggers append-only.

@@ -1,7 +1,7 @@
 ---
 task_id: TASK-022
 title: Location capture and proximity calculation
-status: backlog
+status: ready
 phase: PHASE-004C
 depends_on:
   - TASK-002
@@ -96,6 +96,7 @@ Os campos de localização já existem, mas faltam fluxo de captura, metadados d
 ## Progress log
 
 - `2026-12-14` — Task criada em `backlog`; nenhuma captura/cálculo implementado.
+- `2026-12-14` — `TASK-003` concluída (CI verde); todas as dependências atendidas e task liberada para `ready`, sem iniciar implementação.
 
 ## Evidências de conclusão
 

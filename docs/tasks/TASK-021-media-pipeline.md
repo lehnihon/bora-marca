@@ -1,7 +1,7 @@
 ---
 task_id: TASK-021
 title: Media storage and optimization pipeline
-status: backlog
+status: ready
 phase: PHASE-004B
 depends_on:
   - TASK-002
@@ -100,6 +100,7 @@ Implementar pipeline central de mídia com upload direto ao DigitalOcean Spaces 
 ## Progress log
 
 - `2026-12-14` — Task criada em `backlog`; nenhum pipeline implementado.
+- `2026-12-14` — `TASK-003` concluída (CI verde); todas as dependências atendidas e task liberada para `ready`, sem iniciar implementação.
 
 ## Evidências de conclusão
 

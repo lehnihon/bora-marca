@@ -6,12 +6,12 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-14
 
-### Fundação de API, banco e autenticação — `TASK-003` (em andamento)
+### Fundação de API, banco e autenticação — `TASK-003`
 
 - `apps/api` em NestJS 12 ESM com entrypoints HTTP e worker separados, PostgreSQL/Drizzle com migrations versionadas e runner com advisory lock (sem migration no startup), Better Auth 1.7.30 com e-mail e senha montado por API oficial (`toNodeHandler` + guard global), Swagger em `/api/docs` e envelope de erros com `requestId`/`fieldErrors`.
 - Tabelas de aplicação `user_profiles`, `user_consents` (idempotente por `Idempotency-Key`), `admin_role_assignments` e `audit_logs`; consentimentos e auditoria são append-only também no banco, por triggers.
 - Segurança: verificação de e-mail antes do login, reset que revoga sessões, CSRF por origem em `/api/v1` e `/api/auth/*`, CORS por allowlist, rate limits persistidos e imunes a `X-Forwarded-For` forjado, sessão recente para funções administrativas e proteção do último admin, inclusive sob concorrência.
-- `make db-seed` passa a criar usuários sintéticos de desenvolvimento; `make validate` e o CI ganham PostgreSQL real e as checagens `auth:check`/`db:check`. A task segue `in_progress` até a primeira execução real do CI com essas mudanças.
+- `make db-seed` passa a criar usuários sintéticos de desenvolvimento; `make validate` e o CI ganham PostgreSQL real e as checagens `auth:check`/`db:check`. CI real verde; `TASK-003` concluída e `TASK-004`, `TASK-021` e `TASK-022` liberadas para `ready`.
 
 ### Máscaras e validação sempre pelo Bit Form
 
