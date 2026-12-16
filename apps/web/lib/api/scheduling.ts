@@ -1,0 +1,59 @@
+import 'server-only';
+
+import {
+  availabilityExceptionSchema,
+  managedServiceSchema,
+  managedStaffSchema,
+  PAGE_LIMIT_MAX,
+  weeklyHoursSchema,
+} from '@bora-marca/contracts';
+
+import { guarded } from './business';
+import { serverClient } from './server';
+
+const all = `?limit=${String(PAGE_LIMIT_MAX)}`;
+const business = (businessId: string) => `/businesses/${encodeURIComponent(businessId)}`;
+
+export function loadStaff(businessId: string) {
+  return guarded(async () => {
+    const api = await serverClient();
+    const { items } = await api.requestPage(
+      `${business(businessId)}/staff${all}`,
+      managedStaffSchema,
+    );
+    return { staff: items };
+  });
+}
+
+/** `staffId` nulo: formulário de cadastro; a lista de serviços já confere o acesso ao negócio. */
+export function loadStaffForm(businessId: string, staffId: string | null) {
+  return guarded(async () => {
+    const api = await serverClient();
+    const [{ items: services }, member] = await Promise.all([
+      api.requestPage(`${business(businessId)}/services${all}`, managedServiceSchema),
+      staffId
+        ? api.request(
+            `${business(businessId)}/staff/${encodeURIComponent(staffId)}`,
+            managedStaffSchema,
+          )
+        : null,
+    ]);
+    return { services, member };
+  });
+}
+
+export function loadHours(businessId: string, staffId: string | null) {
+  return guarded(async () => {
+    const api = await serverClient();
+    const query = staffId ? `?staffId=${encodeURIComponent(staffId)}` : '';
+    const [hours, { items: staff }, { items: blocks }] = await Promise.all([
+      api.request(`${business(businessId)}/availability/hours${query}`, weeklyHoursSchema),
+      api.requestPage(`${business(businessId)}/staff${all}`, managedStaffSchema),
+      api.requestPage(
+        `${business(businessId)}/availability/exceptions${all}`,
+        availabilityExceptionSchema,
+      ),
+    ]);
+    return { hours, staff, blocks };
+  });
+}

@@ -153,3 +153,25 @@ export type {
   ProductInput,
   ProductKind,
 } from './product.js';
+
+export {
+  availabilityExceptionInputSchema,
+  availabilityExceptionKindSchema,
+  availabilityExceptionSchema,
+  localDateTimeSchema,
+  managedStaffSchema,
+  staffInputSchema,
+  weeklyHoursInputSchema,
+  weeklyHoursSchema,
+  weeklyIntervalSchema,
+} from './scheduling.js';
+export type {
+  AvailabilityException,
+  AvailabilityExceptionInput,
+  AvailabilityExceptionKind,
+  ManagedStaff,
+  StaffInput,
+  WeeklyHours,
+  WeeklyHoursInput,
+  WeeklyInterval,
+} from './scheduling.js';

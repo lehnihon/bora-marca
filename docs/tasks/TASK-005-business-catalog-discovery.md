@@ -176,6 +176,12 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
     - `CATALOG-06`: parcial. `q` (2–80 caracteres) em `GET /api/v1/cities/:citySlug/businesses` e campo na tela `/search`. Procura no nome, itens publicados, categorias (e mães) e descrição, sem acento, exigindo todos os termos pelo começo da palavra; a correspondência pesa 1 no nome, 0,8 na oferta e 0,6 na descrição. Não reduz plural nem corrige digitação; como o ranking, roda em memória. Faltam filtros por tipo, preço e disponibilidade.
     - Evidências: `text-match.test.ts`, casos novos em `test/discovery.test.ts` e `test/search.test.ts`, `make validate` verde e conferência no navegador (buscar sem acento, 320px).
 
+  - Sétima etapa, mesma data, equipe e disponibilidade:
+    - `CATALOG-03`: parcial. Migrations `0010_task005_staff_availability` e `0011_task005_service_staff_guard` (serviço e profissional do mesmo negócio); CRUD em `/api/v1/businesses/:businessId/staff`, expediente semanal em `…/availability/hours` e bloqueios em `…/availability/exceptions`, para `owner`/`manager`, com auditoria. Horário civil convertido para UTC pelo fuso do negócio. Web em `/business/:id/staff` e `/business/:id/hours` (até dois intervalos por dia).
+    - Faltam na interface: aberturas extras (`custom_open`), unidade, validade por data das regras e o escopo próprio de `staff` (não há modelo de permissão explícita). O vínculo de conta de um profissional só existe para quem cadastra (“sou eu”); convite de outras contas fica em aberto.
+    - `agendamento` ainda não consome esses dados (`TASK-008`).
+    - Evidências: `test/staff-availability.test.ts`, `zoned-time.test.ts` (horário de verão), `test/hours-form.test.ts`, `make validate` verde e conferência no navegador (cadastrar profissional, salvar semana, bloquear período, 320px). Sem revisão com leitor de tela.
+
 ## Evidências de conclusão
 
 Não preenchida. Serão necessários migrations, seeds, resultados de isolamento por cidade, testes de publicação/ownership/mídia, telas e quality gates. Nada disso está sendo declarado como existente.

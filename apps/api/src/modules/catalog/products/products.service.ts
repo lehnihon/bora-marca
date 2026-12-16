@@ -13,7 +13,7 @@ import { AuditLogRepository } from '../../audit/audit-log.repository.js';
 import type { Actor } from '../../authz/actor.js';
 import { invalidCursor } from '../../businesses/location/neighborhoods.errors.js';
 import { slugify } from '../../businesses/location/slugify.js';
-import { ManagementRepository } from '../../businesses/management/management.repository.js';
+import { BusinessAccess } from '../../businesses/management/business-access.js';
 import { duplicateProductName, unknownProductCategory } from './products.errors.js';
 import { ProductsRepository } from './products.repository.js';
 
@@ -27,7 +27,7 @@ const toDto = (row: Row): ManagedProduct => managedProductSchema.parse(row);
 export class ProductsService {
   constructor(
     @Inject(ProductsRepository) private readonly repo: ProductsRepository,
-    @Inject(ManagementRepository) private readonly management: ManagementRepository,
+    @Inject(BusinessAccess) private readonly access: BusinessAccess,
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
   ) {}
 
@@ -39,13 +39,13 @@ export class ProductsService {
   ): Promise<PageResult<ManagedProduct>> {
     const after = cursor ? decodeCursor(cursor) : null;
     if (cursor && !after) throw invalidCursor();
-    await this.assertManages(actor, businessId);
+    await this.access.assertManages(actor, businessId);
     const rows = await this.repo.page(businessId, limit, after);
     return toPage(rows, limit, (row) => ({ at: row.createdAt, id: row.id })).map(toDto);
   }
 
   async get(actor: Actor, businessId: string, productId: string): Promise<ManagedProduct> {
-    await this.assertManages(actor, businessId);
+    await this.access.assertManages(actor, businessId);
     const row = await this.repo.find(businessId, productId);
     if (!row) throw notFound();
     return toDto(row);
@@ -66,7 +66,7 @@ export class ProductsService {
 
   archive(actor: Actor, businessId: string, productId: string): Promise<ManagedProduct> {
     return this.repo.transaction(async (tx) => {
-      await this.assertManages(actor, businessId, tx);
+      await this.access.assertManages(actor, businessId, tx);
       const before = await this.repo.find(businessId, productId, tx);
       if (!before) throw notFound();
       await this.repo.archive(productId, tx);
@@ -83,7 +83,7 @@ export class ProductsService {
     input: ProductInput,
   ): Promise<ManagedProduct> {
     return this.repo.transaction(async (tx) => {
-      await this.assertManages(actor, businessId, tx);
+      await this.access.assertManages(actor, businessId, tx);
       const before = productId ? await this.repo.find(businessId, productId, tx) : undefined;
       if (productId && !before) throw notFound();
 
@@ -107,10 +107,6 @@ export class ProductsService {
       await this.record(actor, action, id, before && toDto(before), after, tx);
       return after;
     });
-  }
-
-  private async assertManages(actor: Actor, businessId: string, tx?: DbOrTx): Promise<void> {
-    if (!(await this.management.findManaged(actor.userId, businessId, tx))) throw notFound();
   }
 
   private record(

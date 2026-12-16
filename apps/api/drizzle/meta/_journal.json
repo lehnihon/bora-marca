@@ -71,6 +71,20 @@
       "when": 1797442565783,
       "tag": "0009_task005_product_category_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797444990959,
+      "tag": "0010_task005_staff_availability",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797444991900,
+      "tag": "0011_task005_service_staff_guard",
+      "breakpoints": true
     }
   ]
 }

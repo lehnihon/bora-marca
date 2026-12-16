@@ -8,14 +8,16 @@ import { describeApiError } from '../../lib/api/errors';
 const buttonClass =
   'inline-flex min-h-11 w-fit items-center rounded-md border-2 border-border-strong bg-raised px-4 font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
-/** Remoção em dois passos de um item do catálogo. */
+/** Remoção em dois passos. */
 export function RemoveItem({
   name,
   label,
+  question,
   onRemove,
 }: {
   readonly name: string;
   readonly label: string;
+  readonly question?: string;
   readonly onRemove: () => Promise<void>;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -35,7 +37,7 @@ export function RemoveItem({
       {error ? <Notice tone="error" role="alert" title={error} /> : null}
       {confirming ? (
         <>
-          <p className="text-ink">Remover “{name}” do seu catálogo?</p>
+          <p className="text-ink">{question ?? `Remover “${name}” do seu catálogo?`}</p>
           <div className="flex flex-wrap gap-3">
             <button type="button" className={buttonClass} onClick={() => void confirm()}>
               Confirmar remoção

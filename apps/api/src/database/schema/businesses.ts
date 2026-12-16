@@ -6,12 +6,14 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
   numeric,
   pgEnum,
   pgTable,
+  smallint,
   text,
   time,
   timestamp,
@@ -384,5 +386,128 @@ export const services = pgTable(
       sql`(${t.durationMinutes} IS NULL OR ${t.durationMinutes} > 0) AND (${t.bookingMode} <> 'scheduled' OR ${t.durationMinutes} IS NOT NULL)`,
     ),
     check('services_buffer_check', sql`${t.bufferMinutes} >= 0`),
+  ],
+);
+
+export const availabilityExceptionKind = pgEnum('availability_exception_kind', [
+  'closed',
+  'custom_open',
+]);
+
+export const staffMembers = pgTable(
+  'staff_members',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'restrict' }),
+    userId: text('user_id').references(() => user.id, { onDelete: 'restrict' }),
+    displayName: text('display_name').notNull(),
+    bio: text('bio'),
+    isActive: boolean('is_active').notNull().default(true),
+    deletedAt: timestamptz('deleted_at'),
+    ...timestamps(),
+  },
+  (t) => [
+    unique('staff_members_id_business_key').on(t.id, t.businessId),
+    uniqueIndex('staff_members_user_key')
+      .on(t.businessId, t.userId)
+      .where(sql`${t.userId} IS NOT NULL AND ${t.deletedAt} IS NULL`),
+    index('staff_members_business_idx').on(t.businessId),
+    check('staff_members_name_check', sql`length(btrim(${t.displayName})) > 0`),
+  ],
+);
+
+/** O mesmo negócio nos dois lados é garantido por trigger. */
+export const serviceStaff = pgTable(
+  'service_staff',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    serviceId: uuid('service_id')
+      .notNull()
+      .references(() => services.id, { onDelete: 'restrict' }),
+    staffMemberId: uuid('staff_member_id')
+      .notNull()
+      .references(() => staffMembers.id, { onDelete: 'restrict' }),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('service_staff_key').on(t.serviceId, t.staffMemberId),
+    index('service_staff_member_idx').on(t.staffMemberId),
+  ],
+);
+
+export const availabilityRules = pgTable(
+  'availability_rules',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'restrict' }),
+    staffMemberId: uuid('staff_member_id'),
+    locationId: uuid('location_id'),
+    /** 0 = domingo. */
+    weekday: smallint('weekday').notNull(),
+    startLocalTime: time('start_local_time').notNull(),
+    endLocalTime: time('end_local_time').notNull(),
+    validFrom: date('valid_from'),
+    validUntil: date('valid_until'),
+    timezone: text('timezone').notNull(),
+    ...timestamps(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'availability_rules_staff_fk',
+      columns: [t.staffMemberId, t.businessId],
+      foreignColumns: [staffMembers.id, staffMembers.businessId],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'availability_rules_location_fk',
+      columns: [t.locationId, t.businessId],
+      foreignColumns: [businessLocations.id, businessLocations.businessId],
+    }).onDelete('restrict'),
+    index('availability_rules_lookup_idx').on(t.businessId, t.staffMemberId, t.weekday),
+    check('availability_rules_weekday_check', sql`${t.weekday} BETWEEN 0 AND 6`),
+    check('availability_rules_time_check', sql`${t.startLocalTime} < ${t.endLocalTime}`),
+    check(
+      'availability_rules_validity_check',
+      sql`${t.validFrom} IS NULL OR ${t.validUntil} IS NULL OR ${t.validFrom} <= ${t.validUntil}`,
+    ),
+  ],
+);
+
+export const availabilityExceptions = pgTable(
+  'availability_exceptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'restrict' }),
+    staffMemberId: uuid('staff_member_id'),
+    locationId: uuid('location_id'),
+    kind: availabilityExceptionKind('kind').notNull(),
+    startsAt: timestamptz('starts_at').notNull(),
+    endsAt: timestamptz('ends_at').notNull(),
+    reason: text('reason'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'availability_exceptions_staff_fk',
+      columns: [t.staffMemberId, t.businessId],
+      foreignColumns: [staffMembers.id, staffMembers.businessId],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'availability_exceptions_location_fk',
+      columns: [t.locationId, t.businessId],
+      foreignColumns: [businessLocations.id, businessLocations.businessId],
+    }).onDelete('restrict'),
+    index('availability_exceptions_range_idx').on(
+      t.businessId,
+      t.staffMemberId,
+      t.startsAt,
+      t.endsAt,
+    ),
+    check('availability_exceptions_range_check', sql`${t.endsAt} > ${t.startsAt}`),
   ],
 );

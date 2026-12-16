@@ -92,6 +92,8 @@ export function BusinessEditScreen({
       ) : null}
       <BackLink href={`${routes.business}/${business.id}/services`}>Serviços e preços</BackLink>
       <BackLink href={`${routes.business}/${business.id}/products`}>Produtos</BackLink>
+      <BackLink href={`${routes.business}/${business.id}/staff`}>Equipe</BackLink>
+      <BackLink href={`${routes.business}/${business.id}/hours`}>Horários e bloqueios</BackLink>
       {saved ? <Notice tone="success" role="status" title="Dados salvos" /> : null}
       <Form
         store={store}

@@ -13,7 +13,7 @@ import { AuditLogRepository } from '../../audit/audit-log.repository.js';
 import type { Actor } from '../../authz/actor.js';
 import { invalidCursor } from '../../businesses/location/neighborhoods.errors.js';
 import { slugify } from '../../businesses/location/slugify.js';
-import { ManagementRepository } from '../../businesses/management/management.repository.js';
+import { BusinessAccess } from '../../businesses/management/business-access.js';
 import { duplicateServiceName, unknownServiceCategory } from './services.errors.js';
 import { ServicesRepository } from './services.repository.js';
 
@@ -27,7 +27,7 @@ const toDto = (row: Row): ManagedService => managedServiceSchema.parse(row);
 export class ServicesService {
   constructor(
     @Inject(ServicesRepository) private readonly repo: ServicesRepository,
-    @Inject(ManagementRepository) private readonly management: ManagementRepository,
+    @Inject(BusinessAccess) private readonly access: BusinessAccess,
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
   ) {}
 
@@ -39,13 +39,13 @@ export class ServicesService {
   ): Promise<PageResult<ManagedService>> {
     const after = cursor ? decodeCursor(cursor) : null;
     if (cursor && !after) throw invalidCursor();
-    await this.assertManages(actor, businessId);
+    await this.access.assertManages(actor, businessId);
     const rows = await this.repo.page(businessId, limit, after);
     return toPage(rows, limit, (row) => ({ at: row.createdAt, id: row.id })).map(toDto);
   }
 
   async get(actor: Actor, businessId: string, serviceId: string): Promise<ManagedService> {
-    await this.assertManages(actor, businessId);
+    await this.access.assertManages(actor, businessId);
     const row = await this.repo.find(businessId, serviceId);
     if (!row) throw notFound();
     return toDto(row);
@@ -66,7 +66,7 @@ export class ServicesService {
 
   archive(actor: Actor, businessId: string, serviceId: string): Promise<ManagedService> {
     return this.repo.transaction(async (tx) => {
-      await this.assertManages(actor, businessId, tx);
+      await this.access.assertManages(actor, businessId, tx);
       const before = await this.repo.find(businessId, serviceId, tx);
       if (!before) throw notFound();
       await this.repo.archive(serviceId, tx);
@@ -83,7 +83,7 @@ export class ServicesService {
     input: ServiceInput,
   ): Promise<ManagedService> {
     return this.repo.transaction(async (tx) => {
-      await this.assertManages(actor, businessId, tx);
+      await this.access.assertManages(actor, businessId, tx);
       const before = serviceId ? await this.repo.find(businessId, serviceId, tx) : undefined;
       if (serviceId && !before) throw notFound();
 
@@ -111,10 +111,6 @@ export class ServicesService {
       await this.record(actor, action, id, before && toDto(before), after, tx);
       return after;
     });
-  }
-
-  private async assertManages(actor: Actor, businessId: string, tx?: DbOrTx): Promise<void> {
-    if (!(await this.management.findManaged(actor.userId, businessId, tx))) throw notFound();
   }
 
   private record(

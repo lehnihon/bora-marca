@@ -18,6 +18,7 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 - `make db-seed` cria uma segunda cidade, categorias e três negócios fictícios.
 - Catálogo de produtos: pronta entrega ou encomenda, retirada ou entrega, preço de referência e disponibilidade, com até três produtos na busca.
 - Busca por texto, sem acento, no nome, serviços, produtos, categorias e descrição.
+- Equipe, expediente semanal e bloqueios de agenda (API e web); migrations `0010`/`0011`.
 
 ### Localização — `TASK-022` (em andamento, núcleo)
 

@@ -15,6 +15,13 @@ import { ManagementController } from './modules/businesses/management/management
 import { ManagementRepository } from './modules/businesses/management/management.repository.js';
 import { ManagementService } from './modules/businesses/management/management.service.js';
 import { NeighborhoodsService } from './modules/businesses/location/neighborhoods.service.js';
+import { BusinessAccess } from './modules/businesses/management/business-access.js';
+import { AvailabilityController } from './modules/scheduling/availability.controller.js';
+import { AvailabilityRepository } from './modules/scheduling/availability.repository.js';
+import { AvailabilityService } from './modules/scheduling/availability.service.js';
+import { StaffController } from './modules/scheduling/staff.controller.js';
+import { StaffRepository } from './modules/scheduling/staff.repository.js';
+import { StaffService } from './modules/scheduling/staff.service.js';
 import { CategoriesController } from './modules/catalog/discovery/categories.controller.js';
 import { DiscoveryController } from './modules/catalog/discovery/discovery.controller.js';
 import { DiscoveryRepository } from './modules/catalog/discovery/discovery.repository.js';
@@ -48,6 +55,8 @@ export class AppModule {
         DiscoveryController,
         ManagementController,
         ProductsController,
+        StaffController,
+        AvailabilityController,
         ServicesController,
       ],
       providers: [
@@ -58,8 +67,13 @@ export class AppModule {
         ManagementRepository,
         ManagementService,
         ProductsRepository,
+        BusinessAccess,
+        StaffRepository,
+        AvailabilityRepository,
         ServicesRepository,
         ProductsService,
+        StaffService,
+        AvailabilityService,
         ServicesService,
         UsersService,
         DatabaseHealth,
