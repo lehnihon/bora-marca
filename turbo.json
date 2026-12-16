@@ -1,10 +1,11 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "cacheMaxSize": "1GB",
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.test.ts"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "typecheck": {
       "dependsOn": ["^build"]
