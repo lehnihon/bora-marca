@@ -55,7 +55,7 @@ flowchart LR
     Redis[("Redis / BullMQ<br/>fora do ambiente local")]
     Storage["DigitalOcean Spaces<br/>privado + CDN público Pro"]
     Push["Expo Push"]
-    Email["Email adapter<br/>fornecedor não escolhido"]
+    Email["Email adapter<br/>Brevo"]
     EAS["Expo/EAS<br/>build e distribuição"]
 
     Visitor --> Site
@@ -85,7 +85,7 @@ No ambiente local, o Redis não existe: a composição usa o adapter `inline` at
 
 - **Sem arquitetura de anúncios.** Não há módulo, pipeline, inventário, segmentação publicitária, espaço patrocinado ou serviço de ads nesta arquitetura. O site institucional de `apps/site` pode apresentar o próprio produto, sua proposta e seu funcionamento com conteúdo verídico; isso não cria publicidade de terceiros nem exceção à proibição de anúncios.
 - **Sem gateway de pagamentos.** Preferências de pagamento são dados de domínio, por exemplo preferências e instruções não sensíveis associadas ao relacionamento comercial. Não há cobrança, tokenização, checkout, webhook de pagamento ou integração com gateway. Dados completos de cartão não devem ser persistidos.
-- **Fornecedores atrás de portas/adapters.** DigitalOcean Spaces é o object storage de produção aprovado no [ADR 0008](docs/adr/0008-media-storage-and-upload.md), sempre atrás de `ObjectStoragePort`. Email, observabilidade, hospedagem e APIs opcionais de mapas ainda não têm fornecedor escolhido e não podem ser presumidos.
+- **Fornecedores atrás de portas/adapters.** DigitalOcean Spaces é o object storage de produção aprovado no [ADR 0008](docs/adr/0008-media-storage-and-upload.md), sempre atrás de `ObjectStoragePort`. E-mail usa a Brevo e o código por WhatsApp usa a Cloud API da Meta ([ADR 0017](docs/adr/0017-brevo-and-whatsapp-cloud-api-without-sms.md)). Push, observabilidade, hospedagem e APIs opcionais de mapas ainda não têm fornecedor escolhido e não podem ser presumidos.
 - **Sem compartilhamento indiscriminado.** Código de domínio server-only, credenciais e adapters de infraestrutura nunca entram nos bundles de site, web, admin ou mobile.
 - **Sem microserviços prematuros.** Extração só poderá ocorrer por necessidade medida e por um novo ADR.
 
@@ -561,7 +561,7 @@ Regras mínimas:
 - retries somente para erros transitórios, com backoff exponencial, jitter e limite de tentativas;
 - dead letter e alerta após esgotamento, com procedimento de reprocessamento idempotente;
 - preferências e opt-out avaliados antes da entrega, sem perder a auditoria do evento;
-- adapters `push` e `email` intercambiáveis, sem fornecedor escolhido nesta arquitetura;
+- adapters `push` e `email` intercambiáveis: e-mail pela Brevo, push ainda sem fornecedor;
 - tokens Expo inválidos são desativados, e dados de entrega seguem retenção definida;
 - oportunidades `quote_request_opportunity` são criadas na caixa interna para todos os elegíveis; canais externos podem ser agrupados, mas nenhuma invitation é omitida;
 - ondas de 6h usam jobs duráveis e revalidam request/aceite/preferência/categoria antes do envio. `inline` não prova delayed job; CI/staging usam Redis/BullMQ real e relógio controlado nos testes.

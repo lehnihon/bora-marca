@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Claim, ManualEvidence, VerificationChannel } from '@bora-marca/contracts';
 
+import { DeliveryError } from '../../common/delivery-error.js';
 import { FieldCrypto } from '../../common/field-crypto.js';
 import { notFound } from '../../common/errors.js';
 import { APP_CONFIG, type AppConfig } from '../../config/env.js';
@@ -17,6 +18,7 @@ import {
   claimNotActive,
   invalidCode,
   invalidEvidence,
+  sendingUnavailable,
   tooManyCodes,
 } from './claims.errors.js';
 import { ACTIVE_STATUSES, type ClaimRow, ClaimsRepository } from './claims.repository.js';
@@ -85,7 +87,7 @@ export class ClaimsService {
       const current = await this.lockOwn(actor, claimId, tx);
       if (current.status === 'pending_manual_review' || !isActive(current)) throw claimNotActive();
       const business = await this.repo.business(current.businessId, tx);
-      const chosen = business && contactChannels(business).find((item) => item.channel === channel);
+      const chosen = business && this.channelsOf(business).find((item) => item.channel === channel);
       if (!chosen) throw channelUnavailable();
 
       const destinationHash = this.crypto.hash('destination', chosen.destination);
@@ -127,7 +129,12 @@ export class ClaimsService {
       return { claim: updated, destination: chosen.destination };
     });
     // Fora da transação: uma falha de entrega não desfaz o limite já contado.
-    await this.sender.send({ channel, destination, code });
+    try {
+      await this.sender.send({ channel, destination, code });
+    } catch (error) {
+      if (error instanceof DeliveryError) throw sendingUnavailable();
+      throw error;
+    }
     return this.toDto(claim);
   }
 
@@ -232,6 +239,10 @@ export class ClaimsService {
     return this.toDto(claim);
   }
 
+  private channelsOf(business: Parameters<typeof contactChannels>[0]) {
+    return contactChannels(business).filter((item) => this.sender.supports(item.channel));
+  }
+
   private async own(actor: Actor, claimId: string): Promise<ClaimRow> {
     const claim = await this.repo.find(claimId);
     if (!claim || claim.claimantUserId !== actor.userId) throw notFound();
@@ -256,7 +267,7 @@ export class ClaimsService {
       businessSlug: business.slug,
       status: claim.status,
       channels: isActive(claim)
-        ? contactChannels(business).map(({ channel, destinationMasked }) => ({
+        ? this.channelsOf(business).map(({ channel, destinationMasked }) => ({
             channel,
             destinationMasked,
           }))

@@ -328,7 +328,7 @@ No máximo um claim ativo (`started`, `pending_contact_verification` ou `pending
 |---|---|
 | `id`, `claim_id` | PK e FK obrigatória. |
 | `method` | Enum `claim_verification_method`: `otp`, `manual_evidence`. |
-| `channel` | Enum `verification_channel`: `whatsapp`, `sms`, `corporate_email`; obrigatório para OTP e nulo para evidência manual. |
+| `channel` | Enum `verification_channel`: `whatsapp`, `corporate_email`; obrigatório para OTP e nulo para evidência manual. |
 | `destination_masked`, `destination_ciphertext` | Destino mascarado para suporte e, se necessário ao envio, cifrado com acesso restrito. |
 | `otp_hash` | Somente hash/keyed digest do OTP; **nunca OTP em claro**. Nulo para evidência manual. |
 | `status` | Enum `claim_verification_status`: `pending`, `verified`, `expired`, `failed`, `cancelled`. |
@@ -1420,7 +1420,7 @@ A tabela usa os domínios funcionais principais do [PRD.md](PRD.md), sem presumi
 | Contas, sessões e mesmo usuário cliente/profissional | Better Auth, `user_profiles`, `user_consents`, `business_members`, RBAC + ownership | MVP |
 | Descoberta local, Socorro-SP e isolamento por cidade | `cities`, `businesses.city_id`, engagements com `city_id`, locations, categories, service areas, mídia e índices de proximidade/texto | MVP; novas ativações R1+ |
 | Importação de fonte pública e direito do titular | `business_sources`, `public_source_opt_out_at`, `privacy_requests`, bloqueio de reimportação | MVP |
-| Reivindicação de negócio | `business_claims`, `claim_verifications`, OTP hash, WhatsApp/SMS/email corporativo, evidência manual e auditoria | MVP |
+| Reivindicação de negócio | `business_claims`, `claim_verifications`, OTP hash, WhatsApp/email corporativo, evidência manual e auditoria | MVP |
 | Negócio agendado, sob demanda, produtos ou misto | `business_capabilities` e constraints de compatibilidade | MVP |
 | Catálogo de serviços/profissionais | `services`, `staff_members`, `service_staff`, preço `fixed`/`from`/`quote`, duração e mídia | MVP |
 | Catálogo de produtos | `products`, option groups/options, preparo, pickup/delivery e mídia | MVP |

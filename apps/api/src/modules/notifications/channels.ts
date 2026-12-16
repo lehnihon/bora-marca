@@ -2,16 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-/** Falha de envio: só o que é transitório é repetido; token inválido é revogado. */
-export class DeliveryError extends Error {
-  constructor(
-    readonly code: 'unavailable' | 'rejected' | 'invalid_token',
-    readonly transient: boolean,
-  ) {
-    super(code);
-    this.name = 'DeliveryError';
-  }
-}
+import { DeliveryError } from '../../common/delivery-error.js';
+
+export { DeliveryError };
 
 export interface PushMessage {
   readonly token: string;

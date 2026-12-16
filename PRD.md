@@ -240,7 +240,7 @@ Rastreabilidade: `FR-ORDER-001` a `FR-ORDER-008`.
 ### `JOURNEY-CLAIM-001` — Reivindicação ou oposição
 
 1. Abrir perfil `unclaimed`, consultar origem e escolher correção, `opt_out` ou reivindicação.
-2. Verificar por WhatsApp, SMS ou e-mail corporativo associado ao domínio comercial público.
+2. Verificar por WhatsApp ou e-mail corporativo associado ao domínio comercial público.
 3. OTP expira em 10 minutos, é armazenado só com hash e tem limites de uso e envio.
 4. Se necessário, usar revisão manual com CNPJ e evidência complementar; CNPJ sozinho não prova autorização.
 5. Aprovação transforma o perfil em `claimed`; rejeição informa motivo e recurso.
@@ -377,7 +377,7 @@ O `cart_handoff` não entra na máquina de estados de `orders`, não reserva est
 | `FR-CLAIM-001` | Registrar `source_name`, `source_url`, `collected_at`, `last_verified_at`, `purpose` e `lawful_basis` em cada importação. | `MVP` |
 | `FR-CLAIM-002` | Limitar importação ao contato comercial necessário; não importar CPF, contato privado, endereço residencial, dado de menor ou informação íntima. | `MVP` |
 | `FR-CLAIM-003` | Disponibilizar `opt_out` acessível e despublicar em até 2 dias úteis; impedir reimportação por supressão mínima e restrita. | `MVP` |
-| `FR-CLAIM-004` | Verificar por WhatsApp ou SMS no telefone comercial associado ou por e-mail corporativo de domínio verificável; e-mail gratuito genérico não basta sozinho. | `MVP` |
+| `FR-CLAIM-004` | Verificar por WhatsApp no telefone comercial associado ou por e-mail corporativo de domínio verificável; e-mail gratuito genérico não basta sozinho. | `MVP` |
 | `FR-CLAIM-005` | Gerar OTP aleatório, de uso único e válido por 10 minutos, armazenado só com hash seguro e nunca registrado em logs. | `MVP` |
 | `FR-CLAIM-006` | Limitar a 5 tentativas por código e 3 envios por hora por destino, além de limites por conta, dispositivo e rede, sem revelar existência do contato. | `MVP` |
 | `FR-CLAIM-007` | Invalidar OTP após sucesso, expiração ou nova emissão para o desafio e impedir reutilização em outro perfil ou finalidade. | `MVP` |
@@ -1101,7 +1101,7 @@ Critérios para ativar nova cidade: responsável operacional, categorias e área
 | `DEP-LEGAL-001` | Revisão jurídica e de privacidade | Bases legais, avisos, contratos, retenção e tratamento de dados públicos aprovados antes de dados reais |
 | `DEP-DATA-001` | Fontes comerciais públicas | Origem registrável, atualização, correção e mecanismo de supressão por `opt_out` |
 | `DEP-OPS-001` | Operação local em Socorro-SP | Responsáveis por fornecedores, suporte, reivindicações manuais e moderação |
-| `DEP-COMMS-001` | Canais de push, e-mail, SMS e WhatsApp para OTP | Capacidades selecionadas posteriormente por requisitos, sem fornecedor presumido; falha isolada dos fluxos principais |
+| `DEP-COMMS-001` | Canais de push, e-mail e WhatsApp para OTP | E-mail pela Brevo e WhatsApp pela Cloud API da Meta, sem SMS ([ADR 0017](docs/adr/0017-brevo-and-whatsapp-cloud-api-without-sms.md)); push ainda sem fornecedor; falha isolada dos fluxos principais |
 | `DEP-LOCATION-001` | Localização e representação geográfica | Permissões, limites de precisão, alternativa sem mapa e retenção validadas |
 | `DEP-VERIFICATION-001` | Evidências de vínculo e CNPJ | Critérios manuais, proteção de documentos e revisores treinados |
 | `DEP-DOCS-001` | Detalhamento técnico | [ARCHITECTURE.md](ARCHITECTURE.md), [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) e [docs/ROADMAP.md](docs/ROADMAP.md) devem preservar os IDs e comportamentos deste PRD |
@@ -1147,7 +1147,7 @@ Estes critérios são **condições futuras de aceite**, não uma declaração d
 | `AC-MVP-002` | Um cliente conclui o fluxo de serviço agendado com duração, equipe, preço, cancelamento e pagamento direto. Dois pedidos simultâneos para o mesmo recurso não geram dupla reserva. | `FR-BOOKING-001` a `FR-BOOKING-007` |
 | `AC-MVP-003` | Um cliente envia descrição com e sem mídia, recebe proposta versionada e aceita uma versão; recusa, cancelamento, validade, início e conclusão seguem a máquina de estado. | `FR-REQUEST-001` a `FR-REQUEST-006` |
 | `AC-MVP-004` | Um carrinho de fornecedor único gera o handoff no WhatsApp com itens/opções/quantidades; quando todos os itens têm total calculável, o pedido interno valida preço, antecedência, retirada/entrega e conclui sem pagamento processado pela plataforma. | `FR-ORDER-001` a `FR-ORDER-010` |
-| `AC-MVP-005` | Perfil `unclaimed` mostra origem e permite correção e oposição. Reivindicações por WhatsApp, SMS e e-mail corporativo são testadas, além da revisão manual com CNPJ e evidência complementar. | `FR-CLAIM-001` a `FR-CLAIM-004`, `FR-CLAIM-008` a `FR-CLAIM-010` |
+| `AC-MVP-005` | Perfil `unclaimed` mostra origem e permite correção e oposição. Reivindicações por WhatsApp e e-mail corporativo são testadas, além da revisão manual com CNPJ e evidência complementar. | `FR-CLAIM-001` a `FR-CLAIM-004`, `FR-CLAIM-008` a `FR-CLAIM-010` |
 | `AC-MVP-006` | OTP não aparece em texto puro, expira em 10 minutos, não pode ser reutilizado e bloqueia a sexta tentativa; limites de envio por destino, conta, dispositivo e rede são demonstrados sem enumeração de contato. | `FR-CLAIM-005` a `FR-CLAIM-007`, `NFR-SECURITY-004`, `NFR-SECURITY-005` |
 | `AC-MVP-007` | Um pedido de `opt_out` despublica o perfil em até 2 dias úteis e impede reimportação; solicitação de acesso, correção ou eliminação é atendida com trilha e minimização. | `FR-CLAIM-003`, `FR-ADMIN-010`, `NFR-LGPD-001` a `NFR-LGPD-008` |
 | `AC-MVP-008` | Os quatro métodos diretos podem ser registrados sem dados financeiros sensíveis. Não há gateway, divisão, custódia, repasse ou taxa; `reported_paid` identifica o declarante e não é exibido como verificação. | `FR-PAYMENT-001` a `FR-PAYMENT-005` |

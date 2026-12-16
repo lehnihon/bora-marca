@@ -16,6 +16,7 @@ import { AUTH, createAuth } from './modules/auth/auth.factory.js';
 import { GEOCODING } from './modules/businesses/location/geocoding.port.js';
 import { NeighborhoodGeocoder } from './modules/businesses/location/neighborhood-geocoder.js';
 import { NeighborhoodsRepository } from './modules/businesses/location/neighborhoods.repository.js';
+import { BrevoMailer } from './modules/mail/brevo-mailer.js';
 import { FileMailer } from './modules/mail/file-mailer.js';
 import { MAILER, type MailerPort } from './modules/mail/mailer.port.js';
 import { MemoryMailer } from './modules/mail/memory-mailer.js';
@@ -30,7 +31,9 @@ import {
 import {
   FileVerificationSender,
   MemoryVerificationSender,
+  ProviderVerificationSender,
 } from './modules/claims/verification-senders.js';
+import { WhatsAppCloudClient } from './modules/claims/whatsapp-cloud.js';
 import {
   MEDIA_CONTEXT_RESOLVERS,
   type MediaContextResolver,
@@ -119,11 +122,13 @@ export class CoreModule {
         },
         {
           provide: MAILER,
-          useFactory: (): MailerPort =>
-            overrides.mailer ??
-            (config.mail.transport === 'memory'
+          useFactory: (): MailerPort => {
+            if (overrides.mailer) return overrides.mailer;
+            if (config.mail.transport === 'brevo') return new BrevoMailer(config.mail);
+            return config.mail.transport === 'memory'
               ? new MemoryMailer()
-              : new FileMailer(config.mail.fileDir)),
+              : new FileMailer(config.mail.fileDir);
+          },
         },
         UserProfilesRepository,
         UserConsentsRepository,
@@ -189,11 +194,22 @@ export class CoreModule {
         },
         {
           provide: VERIFICATION_SENDER,
-          useFactory: (): VerificationSender =>
-            overrides.verificationSender ??
-            (config.mail.transport === 'memory'
-              ? new MemoryVerificationSender()
-              : new FileVerificationSender(config.mail.fileDir)),
+          inject: [MAILER],
+          useFactory: (mailer: MailerPort): VerificationSender => {
+            if (overrides.verificationSender) return overrides.verificationSender;
+            const local = !config.isLocal
+              ? null
+              : config.mail.transport === 'memory'
+                ? new MemoryVerificationSender()
+                : new FileVerificationSender(config.mail.fileDir);
+            // Sem fornecedor configurado, o ambiente local segue guardando a mensagem.
+            if (local && !config.whatsapp && config.mail.transport !== 'brevo') return local;
+            return new ProviderVerificationSender({
+              whatsapp: config.whatsapp ? new WhatsAppCloudClient(config.whatsapp) : null,
+              mailer: config.mail.transport === 'brevo' ? mailer : null,
+              fallback: local,
+            });
+          },
         },
         MediaAssetsRepository,
         MediaProcessor,

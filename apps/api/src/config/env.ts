@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+import type { WhatsAppSettings } from '../modules/claims/whatsapp-cloud.js';
+import type { BrevoSettings } from '../modules/mail/brevo-mailer.js';
+
 /** Ambientes conhecidos. Seeds, reset e transporte de e-mail em arquivo só existem em `development`. */
 export const appEnvSchema = z.enum(['development', 'test', 'ci', 'staging', 'production']);
 export type AppEnv = z.infer<typeof appEnvSchema>;
@@ -13,6 +16,10 @@ const booleanFromString = z
  * `@better-auth/expo` como `expo-origin` e nos deep links de retorno (ADR 0004). Sem curinga nem caminho.
  */
 const APP_SCHEME_ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/$/;
+
+/** Linha vazia no `.env` é o mesmo que ausente. */
+const blankAsMissing = (value: unknown) => (value === '' ? undefined : value);
+const optionalText = z.preprocess(blankAsMissing, z.string().optional());
 
 const originSchema = z.string().refine((value) => {
   if (APP_SCHEME_ORIGIN.test(value)) {
@@ -62,8 +69,22 @@ const envSchema = z
       .refine((v) => /^rediss?:\/\//.test(v), 'REDIS_URL deve ser redis:// ou rediss://')
       .optional(),
     QUEUE_PREFIX: z.string().min(1).max(60).default('bora'),
-    MAIL_TRANSPORT: z.enum(['file', 'memory']).default('file'),
+    MAIL_TRANSPORT: z.enum(['file', 'memory', 'brevo']).default('file'),
     MAIL_FILE_DIR: z.string().default('.dev-mailbox'),
+    BREVO_API_KEY: optionalText,
+    MAIL_FROM_EMAIL: z.preprocess(blankAsMissing, z.email().optional()),
+    MAIL_FROM_NAME: z.string().min(1).default('Bora Marca'),
+    WHATSAPP_ACCESS_TOKEN: optionalText,
+    WHATSAPP_PHONE_NUMBER_ID: optionalText,
+    WHATSAPP_API_VERSION: z.preprocess(
+      blankAsMissing,
+      z
+        .string()
+        .regex(/^v\d+\.\d+$/, 'use o formato v00.0 mostrado no painel da Meta')
+        .optional(),
+    ),
+    WHATSAPP_TEMPLATE_NAME: z.string().min(1).default('bora_marca_verification'),
+    WHATSAPP_TEMPLATE_LANGUAGE: z.string().min(2).default('pt_BR'),
     STORAGE_DRIVER: z.enum(['local']).default('local'),
     STORAGE_LOCAL_DIR: z.string().default('.dev-storage'),
     ADMIN_SESSION_MAX_AGE_SECONDS: z.coerce
@@ -75,13 +96,30 @@ const envSchema = z
   })
   .superRefine((env, ctx) => {
     const local = env.APP_ENV === 'development' || env.APP_ENV === 'test' || env.APP_ENV === 'ci';
-    if (!local) {
-      // Ainda não há adapter real de e-mail (TASK-007): fora do ambiente local a API não sobe.
+    if (!local && env.MAIL_TRANSPORT !== 'brevo') {
       ctx.addIssue({
         code: 'custom',
         path: ['MAIL_TRANSPORT'],
-        message: `transporte "${env.MAIL_TRANSPORT}" só é permitido em development/test/ci; o adapter real chega com a TASK-007`,
+        message: `transporte "${env.MAIL_TRANSPORT}" só é permitido em development/test/ci`,
       });
+    }
+    if (env.MAIL_TRANSPORT === 'brevo') {
+      for (const name of ['BREVO_API_KEY', 'MAIL_FROM_EMAIL'] as const) {
+        if (!env[name])
+          ctx.addIssue({ code: 'custom', path: [name], message: 'obrigatória com brevo' });
+      }
+    }
+    // Sem nenhuma das três o canal fica desligado; com só parte delas é erro de configuração.
+    const whatsapp = [
+      'WHATSAPP_ACCESS_TOKEN',
+      'WHATSAPP_PHONE_NUMBER_ID',
+      'WHATSAPP_API_VERSION',
+    ] as const;
+    if (whatsapp.some((name) => env[name])) {
+      for (const name of whatsapp) {
+        if (!env[name])
+          ctx.addIssue({ code: 'custom', path: [name], message: 'obrigatória para o WhatsApp' });
+      }
     }
     if (!local) {
       // O driver local de mídia não protege objetos como o Spaces: fora do ambiente local a API não sobe.
@@ -133,7 +171,11 @@ export interface AppConfig {
   readonly queue:
     | { readonly driver: 'inline' }
     | { readonly driver: 'bullmq'; readonly redisUrl: string; readonly prefix: string };
-  readonly mail: { readonly transport: 'file' | 'memory'; readonly fileDir: string };
+  readonly mail:
+    | { readonly transport: 'file' | 'memory'; readonly fileDir: string }
+    | ({ readonly transport: 'brevo'; readonly fileDir: string } & BrevoSettings);
+  /** `null` sem credenciais da Meta: fora do ambiente local o canal não é oferecido. */
+  readonly whatsapp: WhatsAppSettings | null;
   readonly storage: { readonly driver: 'local'; readonly localDir: string };
   readonly adminSessionMaxAgeSeconds: number;
 }
@@ -171,7 +213,26 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       (e.QUEUE_DRIVER ?? (isLocal ? 'inline' : 'bullmq')) === 'bullmq' && e.REDIS_URL
         ? { driver: 'bullmq', redisUrl: e.REDIS_URL, prefix: e.QUEUE_PREFIX }
         : { driver: 'inline' },
-    mail: { transport: e.MAIL_TRANSPORT, fileDir: e.MAIL_FILE_DIR },
+    mail:
+      e.MAIL_TRANSPORT === 'brevo'
+        ? {
+            transport: 'brevo',
+            fileDir: e.MAIL_FILE_DIR,
+            apiKey: e.BREVO_API_KEY ?? '',
+            fromEmail: e.MAIL_FROM_EMAIL ?? '',
+            fromName: e.MAIL_FROM_NAME,
+          }
+        : { transport: e.MAIL_TRANSPORT, fileDir: e.MAIL_FILE_DIR },
+    whatsapp:
+      e.WHATSAPP_ACCESS_TOKEN && e.WHATSAPP_PHONE_NUMBER_ID && e.WHATSAPP_API_VERSION
+        ? {
+            accessToken: e.WHATSAPP_ACCESS_TOKEN,
+            phoneNumberId: e.WHATSAPP_PHONE_NUMBER_ID,
+            apiVersion: e.WHATSAPP_API_VERSION,
+            templateName: e.WHATSAPP_TEMPLATE_NAME,
+            templateLanguage: e.WHATSAPP_TEMPLATE_LANGUAGE,
+          }
+        : null,
     storage: { driver: e.STORAGE_DRIVER, localDir: e.STORAGE_LOCAL_DIR },
     adminSessionMaxAgeSeconds: e.ADMIN_SESSION_MAX_AGE_SECONDS,
   };

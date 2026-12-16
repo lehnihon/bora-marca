@@ -38,9 +38,7 @@ export function contactChannels(business: {
   const channels: ContactChannel[] = [];
   const { phoneE164: phone, email } = business;
   if (phone) {
-    for (const channel of ['whatsapp', 'sms'] as const) {
-      channels.push({ channel, destination: phone, destinationMasked: maskPhone(phone) });
-    }
+    channels.push({ channel: 'whatsapp', destination: phone, destinationMasked: maskPhone(phone) });
   }
   const domain = email?.split('@')[1]?.toLowerCase();
   if (email && domain && !FREE_DOMAINS.has(domain)) {

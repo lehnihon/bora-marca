@@ -35,11 +35,7 @@ export const claimVerificationMethod = pgEnum('claim_verification_method', [
   'otp',
   'manual_evidence',
 ]);
-export const verificationChannel = pgEnum('verification_channel', [
-  'whatsapp',
-  'sms',
-  'corporate_email',
-]);
+export const verificationChannel = pgEnum('verification_channel', ['whatsapp', 'corporate_email']);
 export const claimVerificationStatus = pgEnum('claim_verification_status', [
   'pending',
   'verified',

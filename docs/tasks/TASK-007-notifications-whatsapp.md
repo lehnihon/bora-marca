@@ -52,7 +52,7 @@ Para pedidos abertos, esta task fornece `quote_request_opportunity`, jobs delaye
 
 - [TASK-005](TASK-005-business-catalog-discovery.md): cidades, negócios, contatos comerciais e contratos de domínio.
 - [TASK-006](TASK-006-claimable-profiles.md): fatos `claim.approved`, `claim.rejected` e porta exclusiva de verificação.
-- `DEP-COMMS-001`: fornecedores reais de push/email/SMS/WhatsApp para OTP serão escolhidos separadamente; adapters e doubles não presumem provedor.
+- `DEP-COMMS-001`: e-mail pela Brevo e WhatsApp para OTP pela Cloud API da Meta, sem SMS ([ADR 0017](../adr/0017-brevo-and-whatsapp-cloud-api-without-sms.md)); push ainda sem fornecedor.
 
 ## Escopo
 

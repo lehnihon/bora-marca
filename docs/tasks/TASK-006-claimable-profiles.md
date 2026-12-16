@@ -74,7 +74,7 @@ OTP usa código aleatório seguro, válido por 10 minutos, somente hash/keyed di
 ## Passos de implementação
 
 1. - [ ] `CLAIM-01` — Criar migrations/repositories para `business_claims`, `claim_verifications`, `public_data_suppressions` e `privacy_requests`, incluindo unique parcial de claim ativo, checks de forma, versionamento e índices de expiração.
-2. - [x] `CLAIM-02` — Implementar início elegível de claim e desafios por `whatsapp`, `sms` ou `corporate_email`, validando contato comercial/domínio e usando portas com adapters locais/doubles sem fornecedor presumido.
+2. - [x] `CLAIM-02` — Implementar início elegível de claim e desafios por `whatsapp` ou `corporate_email`, validando contato comercial/domínio e usando portas com adapters locais/doubles sem fornecedor presumido.
 3. - [x] `CLAIM-03` — Implementar OTP seguro com HMAC/segredo fora do banco ou equivalente, validade de 10 minutos, comparação em tempo constante, uso único, reemissão cancelando a pendente e resposta sem enumeração de contato.
 4. - [ ] `CLAIM-04` — Aplicar atomicamente no máximo 5 tentativas por código, 3 envios/hora por destino e limites adicionais por conta, dispositivo e rede, registrando somente metadados mínimos e erros sanitizados.
 5. - [ ] `CLAIM-05` — Implementar revisão manual com CNPJ protegido, evidência complementar privada via `media_assets` (`document`/imagem, tipo/tamanho/pixels validados e EXIF/GPS removido), decisão/motivo/revisor, recurso, segregação para alto risco e retenção restrita; nunca gerar URL pública/CDN.
@@ -101,7 +101,7 @@ Todos os caminhos são planejados:
 
 - [x] `AC-01` — OTP não aparece em texto puro no banco/logs, expira em 10 minutos, não pode ser reutilizado e bloqueia a sexta tentativa.
 - [ ] `AC-02` — Limites por destino, conta, dispositivo e rede são demonstrados sem revelar existência de contato; reemissão invalida o desafio anterior.
-- [x] `AC-03` — WhatsApp, SMS e e-mail corporativo têm contratos testados; e-mail gratuito genérico e CNPJ isolado são rejeitados como prova suficiente.
+- [x] `AC-03` — WhatsApp e e-mail corporativo têm contratos testados; e-mail gratuito genérico e CNPJ isolado são rejeitados como prova suficiente.
 - [ ] `AC-04` — Revisão manual exige evidência complementar privada (imagem/PDF via `TASK-021`, sem EXIF/GPS nem URL pública), revisor autorizado, motivo e recurso, com auditoria e retenção restrita.
 - [ ] `AC-05` — Duas aprovações concorrentes não duplicam ownership; verificação, claim, membership, business, auditoria e evento ficam atomicamente consistentes.
 - [ ] `AC-06` — `opt_out` concluído despublica no prazo e impede reimportação, sem armazenar uma cópia integral do perfil removido.
@@ -135,6 +135,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
   - Evidências: `test/claims.test.ts` (7 casos), `claim-channels.test.ts`, testes de contrato, web e admin, `make validate` e conferência no navegador com dados fictícios.
   - Limitações: nenhum fornecedor de envio (`DEP-COMMS-001`), os adapters locais só gravam a mensagem; sem limite por dispositivo; sem prazo de retenção do comprovante nem segregação de alto risco além de impedir a autoaprovação; abertura do comprovante em `/media/:id` não tem auditoria própria; nenhum importador consome a supressão ainda; concorrência entre duas aprovações sem teste; eventos ficam só na auditoria até a outbox (`TASK-007`); mobile adiado; sem revisão com leitor de tela.
   - Decisão a revisar antes de produção: as chaves de cifra e HMAC derivam de `BETTER_AUTH_SECRET`; trocar o segredo invalida códigos pendentes e torna ilegíveis CNPJ e contatos guardados.
+
+- `2026-12-16` — Fornecedores escolhidos pelo usuário ([ADR 0017](../adr/0017-brevo-and-whatsapp-cloud-api-without-sms.md)): adapters Brevo e Cloud API da Meta, SMS removido (migration `0017`). Só são oferecidos canais que o ambiente entrega. Testados com respostas simuladas; **nenhum envio real**, porque ainda não há contas.
 
 ## Evidências de conclusão
 

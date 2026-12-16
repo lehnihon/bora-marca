@@ -147,7 +147,7 @@ pnpm --filter @bora-marca/api db:check       # schema Drizzle sem mudança pende
 pnpm --filter @bora-marca/api auth:generate  # regenera o schema de auth após upgrade/plugin; revise o diff
 ```
 
-Com `make dev`, a API responde em `http://localhost:3000`: negócio em `/api/v1`, autenticação em `/api/auth/*` e Swagger em `/api/docs` (só ligado por padrão em development). E-mails de verificação e de reset ficam em `.dev-mailbox/` (`MAIL_TRANSPORT=file`), nunca são enviados.
+Com `make dev`, a API responde em `http://localhost:3000`: negócio em `/api/v1`, autenticação em `/api/auth/*` e Swagger em `/api/docs` (só ligado por padrão em development). E-mails de verificação e de reset ficam em `.dev-mailbox/` (`MAIL_TRANSPORT=file`), nunca são enviados. O envio real usa a Brevo, e o código por WhatsApp a Cloud API da Meta; as variáveis estão em `.env.example`.
 
 Mídia (`TASK-021` em andamento): no ambiente local, `STORAGE_DRIVER=local` grava os objetos em `.dev-storage/` (configurável com `STORAGE_LOCAL_DIR`, fora do Git). A própria API serve as URLs assinadas em `/local-storage/*`, no papel do storage externo. Fora de development/test/ci o driver local é recusado, e o adapter DigitalOcean Spaces ainda não existe. As rotas `POST /api/v1/media/uploads`, `POST /api/v1/media/{mediaId}/complete` e `GET /api/v1/media/{mediaId}` já existem, mas cada finalidade só abre quando a task dona do contexto (negócio, solicitação, claim) registrar seu resolvedor; até lá respondem `422` com o erro de campo `purpose_unavailable`.
 

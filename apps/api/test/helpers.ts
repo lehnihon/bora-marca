@@ -127,7 +127,8 @@ export function browser(t: TestApp, ip = uniqueIp()): Agent {
 
 export const uniqueEmail = (prefix = 'pessoa') => `${prefix}-${randomUUID()}@exemplo.test`;
 
-export function tokenFromUrl(url: string): string {
+export function tokenFromUrl(url: string | undefined): string {
+  if (!url) throw new Error('mail without action url');
   const parsed = new URL(url);
   const token = parsed.searchParams.get('token') ?? parsed.pathname.split('/').pop();
   if (!token) throw new Error(`no token in ${url}`);

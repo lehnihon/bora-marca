@@ -14,7 +14,7 @@ export const claimStatusSchema = z.enum([
 ]);
 export type ClaimStatus = z.infer<typeof claimStatusSchema>;
 
-export const verificationChannelSchema = z.enum(['whatsapp', 'sms', 'corporate_email']);
+export const verificationChannelSchema = z.enum(['whatsapp', 'corporate_email']);
 export type VerificationChannel = z.infer<typeof verificationChannelSchema>;
 
 export const claimSchema = z.object({

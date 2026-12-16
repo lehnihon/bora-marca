@@ -7,7 +7,6 @@ import { z } from 'zod';
 
 export const channelLabels = {
   whatsapp: 'WhatsApp',
-  sms: 'SMS',
   corporate_email: 'E-mail do negócio',
 } as const;
 
@@ -22,9 +21,7 @@ export const statusLabels = {
 } as const;
 
 export const channelFormSchema = z.object({
-  channel: z
-    .enum(['whatsapp', 'sms', 'corporate_email', ''])
-    .refine(Boolean, 'Escolha onde receber.'),
+  channel: z.enum(['whatsapp', 'corporate_email', '']).refine(Boolean, 'Escolha onde receber.'),
 });
 
 export const codeFormSchema = z.object({

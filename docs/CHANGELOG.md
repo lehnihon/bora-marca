@@ -6,6 +6,11 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Envio de e-mail e WhatsApp — `TASK-006`/`TASK-007`
+
+- [ADR 0017](adr/0017-brevo-and-whatsapp-cloud-api-without-sms.md): e-mail pela Brevo e código de verificação pela Cloud API da Meta, ainda sem contas reais.
+- SMS removido do produto; migration `0017`.
+
 ### Negócios e descoberta — `TASK-005` (em andamento)
 
 - Catálogo de serviços com preço de referência (API, web e busca); migrations `0006`/`0007`.

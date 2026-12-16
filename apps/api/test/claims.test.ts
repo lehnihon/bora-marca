@@ -89,14 +89,16 @@ describe('reivindicação por código', () => {
     const started = await claimant.agent.post(`/api/v1/profiles/${business.slug}/claims`);
     expect(started.status).toBe(201);
     const { id, channels } = claimOf(started);
-    expect(channels.map((item) => item.channel)).toEqual(['whatsapp', 'sms', 'corporate_email']);
+    expect(channels.map((item) => item.channel)).toEqual(['whatsapp', 'corporate_email']);
     expect(JSON.stringify(started.body)).not.toContain(business.phoneE164);
 
     const other = await signUpVerified(t);
     expect((await other.agent.post(`/api/v1/profiles/${business.slug}/claims`)).status).toBe(409);
     expect((await other.agent.get(`/api/v1/claims/${id}`)).status).toBe(404);
 
-    const sent = await claimant.agent.post(`/api/v1/claims/${id}/codes`).send({ channel: 'sms' });
+    const sent = await claimant.agent
+      .post(`/api/v1/claims/${id}/codes`)
+      .send({ channel: 'whatsapp' });
     expect(sent.status).toBe(200);
     const code = lastCode();
     expect(JSON.stringify(sent.body)).not.toContain(code);
@@ -132,7 +134,8 @@ describe('reivindicação por código', () => {
     const business = await profile();
     const claimant = await signUpVerified(t);
     const { id } = claimOf(await claimant.agent.post(`/api/v1/profiles/${business.slug}/claims`));
-    const send = () => claimant.agent.post(`/api/v1/claims/${id}/codes`).send({ channel: 'sms' });
+    const send = () =>
+      claimant.agent.post(`/api/v1/claims/${id}/codes`).send({ channel: 'whatsapp' });
     const verify = (code: string) =>
       claimant.agent.post(`/api/v1/claims/${id}/verify`).send({ code });
 

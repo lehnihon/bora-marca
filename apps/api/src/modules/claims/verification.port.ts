@@ -7,10 +7,12 @@ export interface VerificationMessage {
 }
 
 /**
- * Entrega do código de reivindicação. Nenhum fornecedor foi escolhido (DEP-COMMS-001): os adapters locais só
- * guardam a mensagem, e fora deles o envio responde indisponível. O código nunca vai para log.
+ * Entrega do código de reivindicação: WhatsApp (Meta) e e-mail (Brevo), sem SMS (ADR 0017). Sem credenciais, o
+ * ambiente local guarda a mensagem e os demais não oferecem o canal. O código nunca vai para log.
  */
 export interface VerificationSender {
+  /** Só canais que o ambiente consegue entregar são oferecidos a quem reivindica. */
+  supports(channel: VerificationChannel): boolean;
   send(message: VerificationMessage): Promise<void>;
 }
 

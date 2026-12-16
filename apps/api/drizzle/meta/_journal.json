@@ -120,6 +120,13 @@
       "when": 1797447627942,
       "tag": "0016_task008_appointment_overlap",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797454430729,
+      "tag": "0017_task006_drop_sms_channel",
+      "breakpoints": true
     }
   ]
 }

@@ -80,3 +80,37 @@ describe('fila', () => {
     ).toMatchObject({ driver: 'bullmq', prefix: 'bora' });
   });
 });
+
+describe('fornecedores', () => {
+  it('linha vazia no .env não liga nada', () => {
+    const config = loadConfig({ ...base, BREVO_API_KEY: '', WHATSAPP_ACCESS_TOKEN: '' });
+    expect(config.whatsapp).toBeNull();
+    expect(config.mail.transport).toBe('file');
+  });
+
+  it('Brevo exige chave e remetente', () => {
+    expect(() => loadConfig({ ...base, MAIL_TRANSPORT: 'brevo' })).toThrow(/BREVO_API_KEY/);
+    expect(
+      loadConfig({
+        ...base,
+        MAIL_TRANSPORT: 'brevo',
+        BREVO_API_KEY: 'k',
+        MAIL_FROM_EMAIL: 'no-reply@example.test',
+      }).mail,
+    ).toMatchObject({ transport: 'brevo', fromName: 'Bora Marca' });
+  });
+
+  it('WhatsApp é tudo ou nada', () => {
+    expect(() => loadConfig({ ...base, WHATSAPP_ACCESS_TOKEN: 't' })).toThrow(
+      /WHATSAPP_PHONE_NUMBER_ID/,
+    );
+    expect(
+      loadConfig({
+        ...base,
+        WHATSAPP_ACCESS_TOKEN: 't',
+        WHATSAPP_PHONE_NUMBER_ID: '1',
+        WHATSAPP_API_VERSION: 'v1.0',
+      }).whatsapp,
+    ).toMatchObject({ templateName: 'bora_marca_verification', templateLanguage: 'pt_BR' });
+  });
+});
