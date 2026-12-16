@@ -354,7 +354,7 @@ export {
   reviewReportReasonSchema,
   reportReviewSchema,
   adminReviewReportSchema,
-  reviewActionSchema,
+  affectedIdSchema,
 } from './reviews.js';
 export type {
   ReviewSource,
@@ -366,3 +366,13 @@ export type {
   ReportReview,
   AdminReviewReport,
 } from './reviews.js';
+
+export {
+  planCodeSchema,
+  grantSourceSchema,
+  grantSubscriptionSchema,
+  cancelSubscriptionSchema,
+  adminSubscriptionSchema,
+  myPlanSchema,
+} from './plans.js';
+export type { PlanCode, GrantSubscription, AdminSubscription, MyPlan } from './plans.js';

@@ -876,6 +876,8 @@ Não existem `benefit_campaigns`, `benefit_redemptions`, `partner_coupon`, campa
 
 ### 4.12 Planos e entitlements — MVP, sem billing automático
 
+> Implementação (`TASK-013`, migration `0025`): `free` é o padrão sem linha em `subscriptions`; vigência é decidida por data, mesmo antes de o status virar `expired`; `entitlement_grants`, trial e outbox de entitlement ainda não existem.
+
 #### `plans`
 
 Possui `id`, `code`, `name`, `description`, `audience`, `status`, `created_at`, `updated_at` e `unique (code, audience)`.

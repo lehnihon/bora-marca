@@ -10,3 +10,4 @@ export * from './appointments.js';
 export * from './service-requests.js';
 export * from './orders.js';
 export * from './reviews.js';
+export * from './plans.js';

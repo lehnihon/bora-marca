@@ -1,6 +1,6 @@
 'use client';
 
-import { type PublicReviews, reviewActionSchema } from '@bora-marca/contracts';
+import { type PublicReviews, affectedIdSchema } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
@@ -81,7 +81,7 @@ function ReportForm({
       store={store}
       onSubmit={async (values) => {
         try {
-          await api.request(`/reviews/${reviewId}/reports`, reviewActionSchema, {
+          await api.request(`/reviews/${reviewId}/reports`, affectedIdSchema, {
             method: 'POST',
             body: { reason: values.reason, details: values.details.trim() || null },
           });

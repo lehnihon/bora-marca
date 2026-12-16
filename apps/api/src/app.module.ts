@@ -41,6 +41,13 @@ import { OrderService } from './modules/orders/order.service.js';
 import { AdminReviewsController, ReviewController } from './modules/reviews/review.controller.js';
 import { ReviewRepository } from './modules/reviews/review.repository.js';
 import { ReviewService } from './modules/reviews/review.service.js';
+import { EntitlementService } from './modules/plans/entitlement.service.js';
+import {
+  AdminSubscriptionsController,
+  PlanController,
+} from './modules/plans/subscription.controller.js';
+import { SubscriptionRepository } from './modules/plans/subscription.repository.js';
+import { SubscriptionService } from './modules/plans/subscription.service.js';
 import { RequestController } from './modules/quotes/request.controller.js';
 import { RequestService } from './modules/quotes/request.service.js';
 import { ManagementController } from './modules/businesses/management/management.controller.js';
@@ -92,6 +99,8 @@ export class AppModule {
         BusinessLogoController,
         RequestController,
         OrderController,
+        PlanController,
+        AdminSubscriptionsController,
         ReviewController,
         AdminReviewsController,
         ProductsController,
@@ -113,6 +122,9 @@ export class AppModule {
         BookingService,
         RequestService,
         OrderService,
+        SubscriptionRepository,
+        SubscriptionService,
+        EntitlementService,
         ReviewRepository,
         ReviewService,
         ClaimsService,

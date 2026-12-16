@@ -68,7 +68,7 @@ export const reportReviewSchema = z.object({
 export type ReportReview = z.infer<typeof reportReviewSchema>;
 
 /** Identifica o que foi afetado por uma ação sem outro retorno. */
-export const reviewActionSchema = z.object({ id: uuidSchema });
+export const affectedIdSchema = z.object({ id: uuidSchema });
 
 export const adminReviewReportSchema = z.object({
   id: uuidSchema,

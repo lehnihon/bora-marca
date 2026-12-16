@@ -22,6 +22,7 @@ import { unknownCategory, unknownNeighborhood } from './discovery.errors.js';
 import { type BusinessRow, DiscoveryRepository } from './discovery.repository.js';
 import { matchesOffer } from './offer-match.js';
 import { decodeRankCursor, encodeRankCursor } from './rank-cursor.js';
+import { EntitlementService } from '../../plans/entitlement.service.js';
 import { byRank, organicScore, proximityScore } from './ranking.js';
 import { mentions, searchTerms, textMatch } from './text-match.js';
 import { whatsappUrl } from './whatsapp.js';
@@ -86,6 +87,7 @@ function highlights<T extends Item>(items: readonly T[], sought: (item: T) => bo
 @Injectable()
 export class DiscoveryService {
   constructor(
+    @Inject(EntitlementService) private readonly entitlements: EntitlementService,
     @Inject(DiscoveryRepository) private readonly repo: DiscoveryRepository,
     @Inject(NeighborhoodsRepository) private readonly neighborhoods: NeighborhoodsRepository,
     @Inject(BusinessLogoService) private readonly logos: BusinessLogoService,
@@ -162,9 +164,18 @@ export class DiscoveryService {
           price: query.price,
         }),
       )
-      .filter((candidate) => candidate !== null)
+      .filter((candidate) => candidate !== null);
+    // Plano profissional multiplica o score só depois dos filtros, e nunca perfil sem responsável.
+    const weights = await this.entitlements.searchWeights(
+      ranked.filter((candidate) => !candidate.summary.unclaimed).map((candidate) => candidate.id),
+    );
+    const ordered = ranked
+      .map((candidate) => ({
+        ...candidate,
+        score: Math.round(candidate.score * (weights.get(candidate.id) ?? 1) * 1e6) / 1e6,
+      }))
       .sort(byRank);
-    const remaining = after ? ranked.filter((c) => byRank(c, after) > 0) : ranked;
+    const remaining = after ? ordered.filter((c) => byRank(c, after) > 0) : ordered;
     const items = remaining.slice(0, query.limit);
     const hasMore = remaining.length > items.length;
     const last = items.at(-1);

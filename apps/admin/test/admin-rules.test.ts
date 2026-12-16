@@ -25,6 +25,7 @@ describe('papéis e navegação do backoffice', () => {
     expect(modulesFor(['admin']).map((m) => m.href)).toEqual([
       ...review,
       routes.deliveries,
+      routes.subscriptions,
       routes.access,
     ]);
     expect(modulesFor([])).toEqual([]);

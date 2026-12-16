@@ -4,6 +4,7 @@ import {
   updateUserProfileRequestSchema,
   userProfileSchema,
   type MeResponse,
+  type MyPlan,
 } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
@@ -35,7 +36,34 @@ import {
   type ProfileFormValues,
 } from './profile-form';
 
-export function AccountScreen({ me }: { readonly me: MeResponse }) {
+const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
+
+function Plans({ plan }: { readonly plan: MyPlan | null }) {
+  if (!plan || (!plan.customerPro && plan.professional.length === 0)) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      {plan.customerPro ? (
+        <p>
+          <strong className="text-ink">Cliente Pro</strong> até{' '}
+          {day.format(new Date(plan.customerPro.endsAt))}. É o seu plano ativo, não uma verificação.
+        </p>
+      ) : null}
+      {plan.professional.map((item) => (
+        <p key={item.businessName} className="break-words">
+          Plano Profissional Plus de {item.businessName} até {day.format(new Date(item.endsAt))}.
+        </p>
+      ))}
+    </div>
+  );
+}
+
+export function AccountScreen({
+  me,
+  plan,
+}: {
+  readonly me: MeResponse;
+  readonly plan: MyPlan | null;
+}) {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
@@ -87,6 +115,7 @@ export function AccountScreen({ me }: { readonly me: MeResponse }) {
           title="Sua conta"
           lead="Esses dados aparecem para os negócios com quem você combina um atendimento."
         />
+        <Plans plan={plan} />
         {saved ? <Notice tone="success" role="status" title="Dados salvos" /> : null}
         <Form
           store={store}

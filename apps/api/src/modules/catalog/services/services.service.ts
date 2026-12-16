@@ -23,9 +23,12 @@ type Row = NonNullable<Awaited<ReturnType<ServicesRepository['find']>>>;
 const toDto = (row: Row): ManagedService => managedServiceSchema.parse(row);
 
 /** Catálogo de serviços do próprio negócio (CATALOG-03), com a mesma regra de acesso da gestão. */
+import { EntitlementService } from '../../plans/entitlement.service.js';
+
 @Injectable()
 export class ServicesService {
   constructor(
+    @Inject(EntitlementService) private readonly entitlements: EntitlementService,
     @Inject(ServicesRepository) private readonly repo: ServicesRepository,
     @Inject(BusinessAccess) private readonly access: BusinessAccess,
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
@@ -94,6 +97,10 @@ export class ServicesService {
       if (await this.repo.slugTaken(businessId, slug, serviceId, tx)) throw duplicateServiceName();
 
       const values = { ...fields, categoryId, slug };
+      // Publicar (ou manter publicado) respeita o limite do plano; rascunho não conta.
+      if (input.status === 'published' && before?.status !== 'published') {
+        await this.entitlements.assertCanPublish(businessId, serviceId, tx);
+      }
       let id = serviceId;
       if (id) await this.repo.update(id, values, tx);
       else id = await this.repo.insert(businessId, values, tx);

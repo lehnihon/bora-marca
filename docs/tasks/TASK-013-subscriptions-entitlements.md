@@ -1,7 +1,7 @@
 ---
 task_id: TASK-013
 title: Subscriptions and entitlements
-status: backlog
+status: in_progress
 phase: PHASE-013
 depends_on:
   - TASK-011
@@ -30,7 +30,7 @@ requirements:
   - BR-BENEFIT-002
   - BR-OPPORTUNITY-001
   - BR-OPPORTUNITY-002
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-013-subscriptions-entitlements
 ---
 
@@ -123,7 +123,7 @@ Todos os caminhos são planejados:
 
 - [ ] `AC-01` — Descoberta, contratação, pagamento direto, reviews e gestão essencial permanecem integrais e gratuitos, sem comissão ou taxa transacional.
 - [ ] `AC-02` — `free`, `professional_plus` e `customer_pro` são representados por audiência, vigência e origem; no máximo uma subscription vigente por `(business_id, audience)` no profissional e por `(user_id, audience)` no cliente; o usuário titular deve ser membro autorizado do negócio.
-- [ ] `AC-03` — Concessões manuais/promocionais têm ator/motivo/início/fim e auditoria; expiração/cancelamento não gera cobrança, dívida ou renovação automática.
+- [x] `AC-03` — Concessões manuais/promocionais têm ator/motivo/início/fim e auditoria; expiração/cancelamento não gera cobrança, dívida ou renovação automática.
 - [ ] `AC-04` — Limites de fotos/itens/relatórios são efetivamente aplicados, excedentes expirados não são apagados nem bloqueiam função essencial, e não existem `benefit_campaigns`, `benefit_redemptions`, cupons ou resgates de pontos no MVP.
 - [ ] `AC-05` — Nenhum plano cliente concede alertas de novas vagas, acesso antecipado de agenda ou prioridade de reserva; a liberação temporária de fornecedor permanece limitada a 2 fotos/7 dias.
 - [ ] `AC-06` — `professional_plus` ativo recebe `search_ranking_weight = 0.25` e multiplica o score orgânico por `1,25` somente após filtros; gamificação não soma percentual oculto, não garante topo e não existe espaço publicitário ou `ad_free`.
@@ -166,6 +166,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-14` — `TASK-026` renomeou o plano do cliente para `customer_pro`, definiu recarga única de +3/mês sem acúmulo, selo no perfil do cliente e removeu cupons, campanhas/resgates de parceiros e early access; implementação permanece `backlog`.
 
 - `2026-12-14` — `TASK-028`/ADR 0013 unificaram créditos de ação: recarga única +3/mês-calendário UTC para qualquer plano pago ativo, teto 5, sem expiração individual; implementação permanece `backlog`.
+- `2026-12-16` — Base de planos (migration `0025`, com os dados de referência dos três planos): concessão manual/promocional auditada no admin, encerramento e vencimento por data sem cobrança, `GET /me/plan`, selo “Cliente Pro” na conta, limite de itens publicados (20/100) e multiplicador `1,25` na busca depois dos filtros. Evidências: `apps/api/test/plans.test.ts` e `make validate`. Em aberto: limite de fotos (5/30) e relatórios, página pública e purge de derivados (`TASK-024`/`TASK-021`), `entitlement_grants`, trial, outbox `subscription.entitlement_changed`, créditos (`TASK-027`) e antecedência de 6h (`TASK-018`).
 
 ## Evidências de conclusão
 

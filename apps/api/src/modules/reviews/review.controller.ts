@@ -11,7 +11,7 @@ import {
   publicReviewsSchema,
   type ReportReview,
   reportReviewSchema,
-  reviewActionSchema,
+  affectedIdSchema,
   type ReviewContent,
   reviewContentSchema,
   type ReviewDecision,
@@ -85,7 +85,7 @@ export class ReviewController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Denuncia uma avaliação.' })
   @ApiJsonBody(reportReviewSchema)
-  @ApiJsonResponse(200, reviewActionSchema)
+  @ApiJsonResponse(200, affectedIdSchema)
   @ApiErrors(409, 422)
   report(
     @CurrentActor() actor: Actor,
@@ -114,7 +114,7 @@ export class AdminReviewsController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Oculta a avaliação ou mantém, com motivo.' })
   @ApiJsonBody(reviewDecisionSchema)
-  @ApiJsonResponse(200, reviewActionSchema)
+  @ApiJsonResponse(200, affectedIdSchema)
   @ApiErrors(404, 409, 422)
   decide(
     @CurrentActor() actor: Actor,

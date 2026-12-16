@@ -6,6 +6,10 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Planos sem cobrança — `TASK-013` (em andamento)
+
+- Concessão manual/promocional e encerramento no admin, selo “Cliente Pro”, limite de itens publicados (20 no gratuito, 100 no Profissional Plus) e peso `1,25` na busca após os filtros.
+
 ### Avaliações — `TASK-011` (em andamento)
 
 - Só quem concluiu uma contratação avalia, uma vez, com edição por 7 dias; contestação tira a nota da média.

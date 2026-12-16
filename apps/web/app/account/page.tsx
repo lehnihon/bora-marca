@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
+import { loadMyPlan } from '../../lib/api/plan';
 import { getSession } from '../../lib/api/server';
 import { routes } from '../../lib/navigation';
 import { AccountScreen } from '../../screens/account/AccountScreen';
@@ -15,5 +16,7 @@ export default async function AccountPage() {
     redirect(`${routes.signIn}?next=${encodeURIComponent(routes.account)}`);
   }
   if (session.status === 'unavailable') return <ServiceUnavailableScreen />;
-  return <AccountScreen me={session.me} />;
+  // Sem o plano a conta continua utilizável; só o selo deixa de aparecer.
+  const plan = await loadMyPlan();
+  return <AccountScreen me={session.me} plan={plan.status === 'ok' ? plan.plan : null} />;
 }

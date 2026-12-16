@@ -26,9 +26,12 @@ const toDto = (row: Row, groups: Groups): ManagedProduct =>
   managedProductSchema.parse({ ...row, optionGroups: groups.get(row.id) ?? [] });
 
 /** Catálogo de produtos do próprio negócio (CATALOG-03), com a mesma regra de acesso da gestão. */
+import { EntitlementService } from '../../plans/entitlement.service.js';
+
 @Injectable()
 export class ProductsService {
   constructor(
+    @Inject(EntitlementService) private readonly entitlements: EntitlementService,
     @Inject(ProductsRepository) private readonly repo: ProductsRepository,
     @Inject(BusinessAccess) private readonly access: BusinessAccess,
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
@@ -102,6 +105,10 @@ export class ProductsService {
       if (await this.repo.slugTaken(businessId, slug, productId, tx)) throw duplicateProductName();
 
       const values = { ...fields, categoryId, slug };
+      // Publicar (ou manter publicado) respeita o limite do plano; rascunho não conta.
+      if (input.status === 'published' && found?.status !== 'published') {
+        await this.entitlements.assertCanPublish(businessId, productId, tx);
+      }
       let id = productId;
       if (id) await this.repo.update(id, values, tx);
       else id = await this.repo.insert(businessId, values, tx);

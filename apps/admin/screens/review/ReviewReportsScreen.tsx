@@ -1,6 +1,6 @@
 'use client';
 
-import { type AdminReviewReport, reviewActionSchema } from '@bora-marca/contracts';
+import { type AdminReviewReport, affectedIdSchema } from '@bora-marca/contracts';
 import { useState } from 'react';
 
 import { Notice } from '../../components/Notice';
@@ -62,11 +62,10 @@ export function ReviewReportsScreen({ initial }: { readonly initial: AdminReview
                 approveLabel="Ocultar a avaliação"
                 rejectLabel="Manter a avaliação"
                 onDecide={async (body) => {
-                  await api.request(
-                    `/admin/review-reports/${row.id}/decision`,
-                    reviewActionSchema,
-                    { method: 'POST', body },
-                  );
+                  await api.request(`/admin/review-reports/${row.id}/decision`, affectedIdSchema, {
+                    method: 'POST',
+                    body,
+                  });
                   // Ocultar encerra as outras denúncias da mesma avaliação; a recarga as remove.
                   setRows((current) => current.filter((item) => item.id !== row.id));
                   setSelected(null);
