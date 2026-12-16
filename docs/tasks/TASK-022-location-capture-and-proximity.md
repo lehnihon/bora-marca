@@ -1,7 +1,7 @@
 ---
 task_id: TASK-022
 title: Location capture and proximity calculation
-status: ready
+status: in_progress
 phase: PHASE-004C
 depends_on:
   - TASK-002
@@ -16,7 +16,7 @@ requirements:
   - FR-LOCATION-006
   - AC-MVP-038
   - NFR-LGPD-007
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-022-location-capture-and-proximity
 ---
 
@@ -65,7 +65,7 @@ Os campos de localização já existem, mas faltam fluxo de captura, metadados d
 2. - [ ] `LOCATION-02` — Implementar `GeocodingPort`, cache e carga administrativa de bairros/centroides de Socorro-SP com fonte e baixa confiança revisável.
 3. - [ ] `LOCATION-03` — Implementar onboarding do profissional: CEP/endereço, GPS opcional, pin/confirmação, fallback bairro/cidade e distinção `exact`/`neighborhood_only`.
 4. - [ ] `LOCATION-04` — Implementar localização do cliente na busca (bairro/GPS efêmero com consentimento) e endereço protegido no pedido.
-5. - [ ] `LOCATION-05` — Implementar bounding box + Haversine, cobertura por raio/município, distância aproximada e tratamento de precisão/ausência.
+5. - [x] `LOCATION-05` — Implementar bounding box + Haversine, cobertura por raio/município, distância aproximada e tratamento de precisão/ausência.
 6. - [ ] `LOCATION-06` — Exibir distância em faixas aproximadas, sem coordenadas/endereço antes do aceite, e integrar `proximity_score` ao ranking.
 7. - [ ] `LOCATION-07` — Testar precisão, bairro rural, coordenadas inválidas, sem localização, privacidade, concorrência e quality gates.
 
@@ -92,11 +92,22 @@ Os campos de localização já existem, mas faltam fluxo de captura, metadados d
 - Centroides rurais/baixa precisão podem distorcer distância: score neutro e faixa explícita.
 - Geocoding externo pode falhar ou mudar termos: cache, fonte persistida e fallback manual/bairro.
 - Privacidade de GPS/endereço: testes negativos em DTO, log, página e exportação.
+- **Score com precisão de bairro:** decidido em `2026-12-16` pelo [ADR 0016](../adr/0016-neighborhood-proximity-in-ranking.md): o centroide de bairro conta; dado ausente ou precisão de cidade continuam neutros.
+- **Base de bairros:** 14 bairros de Socorro-SP vêm do OpenStreetMap (ODbL). A atribuição precisa aparecer nas telas que os exibirem (`LOCATION-04`), e a lista precisa de revisão local, sobretudo na zona rural.
 
 ## Progress log
 
 - `2026-12-14` — Task criada em `backlog`; nenhuma captura/cálculo implementado.
 - `2026-12-14` — `TASK-003` concluída (CI verde); todas as dependências atendidas e task liberada para `ready`, sem iniciar implementação.
+
+- `2026-12-16` — Task iniciada (`in_progress`) na workstream `location`, com o núcleo sem dependência de negócios. `cities` (prevista para `TASK-005`) nasceu aqui porque `neighborhoods` exige a FK; `audit_logs.city_id` ganhou a FK na mesma migration. Por item:
+  - `LOCATION-01`: parcial. Migration `0003_task022_geography` com `cities`, `neighborhoods`, enums, checks e índices. Precisão/fonte/visibilidade de `business_locations` e requests chegam com essas tabelas (`TASK-005`/`TASK-009`).
+  - `LOCATION-02`: parcial. `GeocodingPort` com adapter local por nome de bairro (sem chamada externa), carga idempotente por `(city_id, slug)` e seed de desenvolvimento com cidade e três bairros **fictícios**. Faltam CEP/endereço, cache de provedor externo e a base real de Socorro-SP.
+  - `LOCATION-05`: concluído como regras puras em `modules/businesses/location`: Haversine, bounding box, cobertura por raio/município (`covered`, `uncertain`, `not_covered`) e distância em faixas (até 1, 1–2, 2–5, 5–10, 10–20 e acima de 20 km; sem faixa quando falta dado ou a precisão é de cidade). Ainda sem consumidor.
+  - `GET /api/v1/cities/:citySlug/neighborhoods`: público, paginado por cursor, só cidade e bairro ativos, sem coordenadas.
+  - Evidências: `location.test.ts` (15 casos, sem banco) e `test/locations.test.ts` (5, PostgreSQL real); `make validate` verde.
+
+- `2026-12-16` — ADR 0016 aceito e aplicado na busca da `TASK-005`: `LOCATION-06` parcial (faixa de distância e `proximity_score` na API; falta a UI). `business_locations` nasceu com precisão, fonte e visibilidade (`LOCATION-01` segue parcial pelos requests). O usuário autorizou o download dos bairros no OpenStreetMap; a lista foi confirmada e gravada em `apps/api/src/database/data/socorro-neighborhoods.ts`, com `source_reference` por item, e substituiu os três bairros fictícios no seed de desenvolvimento. Ainda não há carga para staging/produção.
 
 ## Evidências de conclusão
 

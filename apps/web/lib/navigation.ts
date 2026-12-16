@@ -1,6 +1,7 @@
 /** Rotas do web app (inglês, ARCHITECTURE §5.3). */
 export const routes = {
   home: '/',
+  search: '/search',
   business: '/business',
   signIn: '/sign-in',
   signUp: '/sign-up',

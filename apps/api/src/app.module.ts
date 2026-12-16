@@ -9,6 +9,22 @@ import { DatabaseHealth } from './database/health.js';
 import { AdminRolesController } from './modules/admin/admin-roles.controller.js';
 import { AdminRolesService } from './modules/admin/admin-roles.service.js';
 import { SessionGuard } from './modules/auth/session.guard.js';
+import { CitiesController } from './modules/businesses/location/cities.controller.js';
+import { NeighborhoodsController } from './modules/businesses/location/neighborhoods.controller.js';
+import { ManagementController } from './modules/businesses/management/management.controller.js';
+import { ManagementRepository } from './modules/businesses/management/management.repository.js';
+import { ManagementService } from './modules/businesses/management/management.service.js';
+import { NeighborhoodsService } from './modules/businesses/location/neighborhoods.service.js';
+import { CategoriesController } from './modules/catalog/discovery/categories.controller.js';
+import { DiscoveryController } from './modules/catalog/discovery/discovery.controller.js';
+import { DiscoveryRepository } from './modules/catalog/discovery/discovery.repository.js';
+import { DiscoveryService } from './modules/catalog/discovery/discovery.service.js';
+import { ProductsController } from './modules/catalog/products/products.controller.js';
+import { ProductsRepository } from './modules/catalog/products/products.repository.js';
+import { ProductsService } from './modules/catalog/products/products.service.js';
+import { ServicesController } from './modules/catalog/services/services.controller.js';
+import { ServicesRepository } from './modules/catalog/services/services.repository.js';
+import { ServicesService } from './modules/catalog/services/services.service.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { MediaController } from './modules/media/media.controller.js';
 import { UsersController } from './modules/users/users.controller.js';
@@ -21,9 +37,30 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [CoreModule.forRoot(config, overrides)],
-      controllers: [HealthController, UsersController, AdminRolesController, MediaController],
+      controllers: [
+        HealthController,
+        UsersController,
+        AdminRolesController,
+        MediaController,
+        CitiesController,
+        NeighborhoodsController,
+        CategoriesController,
+        DiscoveryController,
+        ManagementController,
+        ProductsController,
+        ServicesController,
+      ],
       providers: [
         AdminRolesService,
+        NeighborhoodsService,
+        DiscoveryRepository,
+        DiscoveryService,
+        ManagementRepository,
+        ManagementService,
+        ProductsRepository,
+        ServicesRepository,
+        ProductsService,
+        ServicesService,
         UsersService,
         DatabaseHealth,
         { provide: APP_GUARD, useClass: SessionGuard },

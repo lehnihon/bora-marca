@@ -11,7 +11,13 @@ import { inject } from 'vitest';
 
 import { loadConfig, type AppConfig } from '../src/config/env.js';
 import { DATABASE, type Database } from '../src/database/client.js';
-import { adminRoleAssignments, session, user } from '../src/database/schema/index.js';
+import {
+  adminRoleAssignments,
+  businesses,
+  cities,
+  session,
+  user,
+} from '../src/database/schema/index.js';
 import { createHttpApp } from '../src/http-app.js';
 import { MemoryMailer } from '../src/modules/mail/memory-mailer.js';
 import type { MediaContextResolver } from '../src/modules/media/media-context.port.js';
@@ -163,4 +169,20 @@ export async function ageSessions(t: TestApp, userId: string, seconds: number) {
     .update(session)
     .set({ createdAt: new Date(Date.now() - seconds * 1000) })
     .where(eq(session.userId, userId));
+}
+
+/** Negócio mínimo (com cidade própria) para testes que só precisam de uma FK válida. */
+export async function createBusiness(db: Database): Promise<string> {
+  const suffix = randomUUID();
+  const [city] = await db
+    .insert(cities)
+    .values({ name: `Cidade ${suffix}`, slug: `cidade-${suffix}` })
+    .returning({ id: cities.id });
+  if (!city) throw new Error('city not created');
+  const [business] = await db
+    .insert(businesses)
+    .values({ cityId: city.id, name: 'Negócio de Teste', slug: `negocio-${suffix}` })
+    .returning({ id: businesses.id });
+  if (!business) throw new Error('business not created');
+  return business.id;
 }

@@ -17,6 +17,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth.generated.js';
+import { cities } from './geography.js';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
@@ -114,7 +115,7 @@ export const adminRoleAssignments = pgTable(
 
 /**
  * Append-only. `target_type`/`target_id` são referência histórica genérica, sem FK (DATABASE_SCHEMA §4.13).
- * `city_id` ganha FK quando `cities` existir (TASK-005).
+ * `city_id` referencia `cities` (TASK-022).
  */
 export const auditLogs = pgTable(
   'audit_logs',
@@ -126,7 +127,7 @@ export const auditLogs = pgTable(
     targetType: text('target_type').notNull(),
     targetId: text('target_id').notNull(),
     requestId: text('request_id'),
-    cityId: uuid('city_id'),
+    cityId: uuid('city_id').references(() => cities.id, { onDelete: 'restrict' }),
     beforeData: jsonb('before_data'),
     afterData: jsonb('after_data'),
     reason: text('reason'),

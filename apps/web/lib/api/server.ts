@@ -10,7 +10,7 @@ import { ApiRequestError } from './errors';
 const { apiInternalUrl } = resolveServerEnv(process.env);
 
 /** Cliente para Server Components: chama a API interna repassando só o cookie da requisição. */
-async function serverClient() {
+export async function serverClient() {
   const cookieHeader = (await cookies()).toString();
   return createApiClient({
     baseUrl: `${apiInternalUrl}/api/v1`,

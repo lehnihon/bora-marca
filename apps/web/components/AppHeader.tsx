@@ -5,8 +5,8 @@ import { Logo } from './Logo';
 import { NavLink } from './NavLink';
 
 /**
- * Cabeçalho do web app: marca + navegação principal sempre visível (três destinos cabem
- * em 320px), sem menu escondido para as jornadas centrais.
+ * Cabeçalho do web app: marca + navegação principal sempre visível (os destinos ficam
+ * visíveis em 320px), sem menu escondido para as jornadas centrais.
  */
 export function AppHeader() {
   return (
@@ -17,7 +17,7 @@ export function AppHeader() {
       >
         Pular para o conteúdo
       </a>
-      <div className="mx-auto flex w-full max-w-site items-center justify-between gap-3 px-4 py-2 sm:px-6">
+      <div className="mx-auto flex w-full max-w-site flex-wrap items-center justify-between gap-x-3 px-4 py-2 sm:px-6">
         <Link
           href={routes.home}
           className="flex shrink-0 items-center rounded-sm no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -25,9 +25,12 @@ export function AppHeader() {
           <Logo preload />
         </Link>
         <nav aria-label="Principal">
-          <ul className="flex items-center gap-1 sm:gap-2">
+          <ul className="flex flex-wrap items-center sm:gap-2">
             <li>
               <NavLink href={routes.home}>Início</NavLink>
+            </li>
+            <li>
+              <NavLink href={routes.search}>Buscar</NavLink>
             </li>
             <li>
               <NavLink href={routes.business}>Negócios</NavLink>

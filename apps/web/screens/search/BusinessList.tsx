@@ -1,0 +1,58 @@
+import type { BusinessSummary, DistanceBucket, ServiceHighlight } from '@bora-marca/contracts';
+
+import { formatPrice } from '../../lib/price';
+
+const DISTANCE: Record<DistanceBucket, string> = {
+  under_1km: 'menos de 1 km',
+  '1_to_2km': 'de 1 a 2 km',
+  '2_to_5km': 'de 2 a 5 km',
+  '5_to_10km': 'de 5 a 10 km',
+  '10_to_20km': 'de 10 a 20 km',
+  over_20km: 'mais de 20 km',
+};
+
+function Highlights({
+  label,
+  items,
+}: {
+  readonly label: string;
+  readonly items: readonly ServiceHighlight[];
+}) {
+  if (items.length === 0) return null;
+  return (
+    <ul aria-label={label} className="text-ink">
+      {items.map((item) => (
+        <li key={item.name} className="break-words">
+          {item.name}: {formatPrice(item)}
+          {item.priceNote ? ` (${item.priceNote})` : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Lista simples, sem cards clicáveis: o perfil e o contato ainda não existem. */
+export function BusinessList({ items }: { readonly items: readonly BusinessSummary[] }) {
+  return (
+    <ul className="divide-y divide-border-subtle border-y border-border-subtle">
+      {items.map((business) => (
+        <li key={business.id} className="flex flex-col gap-1 py-4">
+          <h3 className="font-brand text-lg font-semibold break-words text-ink">{business.name}</h3>
+          {business.description ? (
+            <p className="max-w-prose break-words text-ink-secondary">{business.description}</p>
+          ) : null}
+          <Highlights label={`Serviços de ${business.name}`} items={business.services} />
+          <Highlights label={`Produtos de ${business.name}`} items={business.products} />
+          {business.services.length + business.products.length === 0 ? (
+            <p className="text-ink-secondary">Atende sob consulta</p>
+          ) : null}
+          {business.distanceBucket ? (
+            <p className="text-ink-secondary">
+              Distância aproximada: {DISTANCE[business.distanceBucket]}
+            </p>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}

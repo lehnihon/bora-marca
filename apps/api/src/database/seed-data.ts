@@ -2,7 +2,7 @@ import type { AdminRole } from '@bora-marca/contracts';
 
 /**
  * Usuários sintéticos de desenvolvimento (DATABASE_SCHEMA §10.2). Domínio `.test` é reservado e não entrega
- * e-mail. Negócios, cidades e catálogo entram com a TASK-005.
+ * e-mail. Negócios sintéticos ficam em `SEED_BUSINESSES`.
  */
 export const SEED_USERS: readonly {
   email: string;
@@ -14,3 +14,48 @@ export const SEED_USERS: readonly {
   { email: 'moderacao@bora-marca.test', name: 'Moderação Exemplo', adminRoles: ['moderator'] },
   { email: 'admin@bora-marca.test', name: 'Admin Exemplo', adminRoles: ['admin'] },
 ];
+
+/** Dono dos negócios sintéticos. */
+export const SEED_OWNER_EMAIL = 'cliente@bora-marca.test';
+
+export const SEED_CITY = { name: 'Socorro', slug: 'socorro', stateCode: 'SP' } as const;
+
+/** Segunda cidade sintética, para ver o isolamento entre cidades no desenvolvimento. */
+export const SEED_OTHER_CITY = {
+  name: 'Cidade de Teste',
+  slug: 'cidade-de-teste',
+  stateCode: 'SP',
+} as const;
+
+export const SEED_PRODUCT_CATEGORIES = [
+  { slug: 'alimentos', name: 'Alimentos' },
+  { slug: 'materiais-eletricos', name: 'Materiais elétricos' },
+];
+
+export const SEED_CATEGORIES = [
+  { slug: 'reformas', name: 'Reformas', parent: null },
+  { slug: 'eletrica', name: 'Elétrica', parent: 'reformas' },
+  { slug: 'encanamento', name: 'Encanamento', parent: 'reformas' },
+] as const;
+
+/** Negócios **fictícios**, sem telefone nem endereço, posicionados no centroide de bairros reais. */
+export const SEED_BUSINESSES = [
+  {
+    slug: 'eletrica-exemplo-central',
+    name: 'Elétrica Exemplo Central',
+    category: 'eletrica',
+    neighborhood: 'centro',
+  },
+  {
+    slug: 'eletrica-exemplo-norte',
+    name: 'Elétrica Exemplo Norte',
+    category: 'eletrica',
+    neighborhood: 'lavras-de-baixo',
+  },
+  {
+    slug: 'hidraulica-exemplo-rural',
+    name: 'Hidráulica Exemplo Rural',
+    category: 'encanamento',
+    neighborhood: 'lavras-de-cima',
+  },
+] as const;

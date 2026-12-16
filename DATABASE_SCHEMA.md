@@ -196,6 +196,8 @@ Possui `id`, `city_id`, `name`, `slug`, `centroid_latitude`, `centroid_longitude
 - `source` registra base pública/administrativa e referencia para revalidação; revisão admin pode corrigir centroide.
 - Busca por bairro usa centroide sem API externa; dados rurais/amplos permanecem aproximados.
 
+- Migration `0003_task022_geography` cria `cities` e `neighborhoods` (e a FK de `audit_logs.city_id`). Em `neighborhoods`, `precision` é restrita a `neighborhood`/`city`. As demais tabelas de negócio desta seção, exceto `business_lead_preferences`, `business_sources`, supressões e claims, vêm em `0004_task005_businesses`; o `kind` das categorias é garantido por trigger (`0005_task005_category_guards`).
+
 #### `businesses`
 
 | Coluna | Tipo lógico e regras |
@@ -381,7 +383,7 @@ A constraint `claim_verification_shape_check` exige, para `otp`, canal, destino,
 
 #### Estado de implementação (`TASK-021`, núcleo)
 
-- Migration `0002_task021_media` cria `media_assets` e `media_variants` com os enums desta seção. `business_id` ainda não tem FK, porque `businesses` só nasce em `TASK-005`: a FK entra na migration de `businesses`, como em `audit_logs.city_id`. Os vínculos acima também chegam com as tasks donas de negócio, catálogo, solicitação e claim.
+- Migration `0002_task021_media` cria `media_assets` e `media_variants` com os enums desta seção. A FK de `business_id` entrou em `0004_task005_businesses`. Os vínculos acima também chegam com as tasks donas de negócio, catálogo, solicitação e claim.
 - Checks no banco: chave do master sempre em `private/`; `media_kind` coerente com `purpose`; `business_id` obrigatório nas finalidades de negócio/catálogo; `public_profile` só para logo, capa e galeria; `ready` exige MIME, tamanho, checksum e `processed_at`; tamanhos e dimensões positivos; checksum SHA-256 hex; `status = 'deleted'` se e só se `deleted_at` preenchido. Variantes: chave `^[a-z]+_[0-9]+$` e prefixo coerente com o escopo (`private/media/` ou `public/profiles/`).
 - Chaves de objeto: upload bruto em `private/uploads/<media_id>/<aleatório>`, apagado após o processamento; master normalizado em `private/media/<media_id>/master.webp` (ou `master.pdf`) e derivados em `private/media/<media_id>/<variant_key>.webp`.
 - Limites iniciais: imagens JPEG/PNG/WebP de até 10 MB (anexo de solicitação até 5 MB); PDF só em `claim_evidence`; até 40 MP decodificados; menor lado de 64 px; master com maior lado de até 2560 px; imagem animada rejeitada; até 20 uploads pendentes por usuário; URL de upload válida por 15 min e de leitura por 5 min. Variante extra `evidence_1600` para evidência de claim.
@@ -922,7 +924,7 @@ Enum `admin_role`: `support_agent`, `moderator`, `admin`. Suporte não recebe au
 | `before_data`, `after_data` | `jsonb` redactado/minimizado; nunca OTP, sessão, tokens ou coordenadas brutas. |
 | `reason`, `created_at` | Justificativa e timestamp; append-only. |
 
-O alvo genérico é exceção restrita à auditoria, não padrão de relacionamento de domínio. Triggers recusam `UPDATE`, `DELETE` e `TRUNCATE`. `city_id` ainda não tem FK porque `cities` chega com a `TASK-005`, que deve adicioná-la.
+O alvo genérico é exceção restrita à auditoria, não padrão de relacionamento de domínio. Triggers recusam `UPDATE`, `DELETE` e `TRUNCATE`. `city_id` tem FK para `cities` desde a `TASK-022`.
 
 #### `privacy_requests`
 

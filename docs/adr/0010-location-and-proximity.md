@@ -20,6 +20,8 @@ O schema já possuía latitude/longitude em locais, áreas e solicitações, mas
 - `GeocodingPort` permite adapter local/base pública com cache e self-host futuro. Nominatim/OSM pode ser usado de forma controlada; API paga de autocomplete/mapa é opcional e nunca requisito para busca, matching ou booking.
 - Endereço completo, coordenadas e metadados de GPS de pedido aberto permanecem protegidos; convidados não escolhidos recebem somente bairro e distância aproximada quando aplicável.
 
+> Clarificação: o [ADR 0016](0016-neighborhood-proximity-in-ranking.md) faz o centroide de bairro contar no `proximity_score`; o valor neutro fica para dado ausente ou precisão de cidade.
+
 ## Alternativas consideradas
 
 ### Exigir API paga de mapas desde o MVP

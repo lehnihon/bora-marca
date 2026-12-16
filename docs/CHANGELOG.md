@@ -4,7 +4,26 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
-## [Unreleased] — 2026-12-15
+## [Unreleased] — 2026-12-16
+
+### Negócios e descoberta — `TASK-005` (em andamento)
+
+- Catálogo de serviços com preço de referência (API, web e busca); migrations `0006`/`0007`.
+- Gestão do próprio negócio por `owner`/`manager` (API e web): apresentação, telefone comercial e categorias de orçamento, com controle de versão e auditoria.
+- Web: tela de busca `/search` por cidade, serviço e bairro, com atribuição ao OpenStreetMap; cabeçalho com “Buscar” e início com acesso à busca.
+- API: `GET /api/v1/cities` e `GET /api/v1/categories` públicos.
+- Migrations `0004`/`0005`: categorias, negócios, unidades, membros, capabilities, categorias de orçamento e áreas de atendimento; FK de `media_assets.business_id`.
+- `GET /api/v1/cities/:citySlug/businesses` (autenticado) com filtros obrigatórios, categoria, bairro, score orgânico e faixa de distância.
+- [ADR 0016](adr/0016-neighborhood-proximity-in-ranking.md): o centroide de bairro conta na distância do ranking.
+- `make db-seed` cria uma segunda cidade, categorias e três negócios fictícios.
+- Catálogo de produtos: pronta entrega ou encomenda, retirada ou entrega, preço de referência e disponibilidade, com até três produtos na busca.
+
+### Localização — `TASK-022` (em andamento, núcleo)
+
+- Migration `0003_task022_geography`: `cities` e `neighborhoods`, com a FK de `audit_logs.city_id`.
+- `GET /api/v1/cities/:citySlug/neighborhoods` público, sem coordenadas; `packages/contracts` ganha `location.ts`.
+- `GeocodingPort` com adapter local por bairro, Haversine, bounding box, cobertura raio/município e distância em faixas.
+- `make db-seed` cria Socorro com 14 bairros do OpenStreetMap (© Contribuidores do OpenStreetMap, ODbL); ainda falta atribuição nas telas e carga para produção.
 
 ### Mídia — `TASK-021` (em andamento, núcleo com armazenamento local)
 

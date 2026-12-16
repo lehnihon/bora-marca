@@ -13,6 +13,9 @@ import { createDatabase, createPool, DATABASE, type Database, PG_POOL } from './
 import { AdminRolesRepository } from './modules/admin/admin-roles.repository.js';
 import { AuditLogRepository } from './modules/audit/audit-log.repository.js';
 import { AUTH, createAuth } from './modules/auth/auth.factory.js';
+import { GEOCODING } from './modules/businesses/location/geocoding.port.js';
+import { NeighborhoodGeocoder } from './modules/businesses/location/neighborhood-geocoder.js';
+import { NeighborhoodsRepository } from './modules/businesses/location/neighborhoods.repository.js';
 import { FileMailer } from './modules/mail/file-mailer.js';
 import { MAILER, type MailerPort } from './modules/mail/mailer.port.js';
 import { MemoryMailer } from './modules/mail/memory-mailer.js';
@@ -84,6 +87,9 @@ export class CoreModule {
         UserConsentsRepository,
         AdminRolesRepository,
         AuditLogRepository,
+        NeighborhoodsRepository,
+        NeighborhoodGeocoder,
+        { provide: GEOCODING, useExisting: NeighborhoodGeocoder },
         {
           provide: OBJECT_STORAGE,
           useFactory: (): ObjectStoragePort =>
@@ -126,6 +132,9 @@ export class CoreModule {
         UserConsentsRepository,
         AdminRolesRepository,
         AuditLogRepository,
+        NeighborhoodsRepository,
+        NeighborhoodGeocoder,
+        GEOCODING,
         OBJECT_STORAGE,
         MEDIA_PROCESSING_QUEUE,
         MediaAssetsRepository,

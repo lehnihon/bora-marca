@@ -22,7 +22,13 @@ import {
   OBJECT_STORAGE,
   type ObjectStoragePort,
 } from '../src/modules/media/storage/object-storage.port.js';
-import { type Agent, signUpVerified, startTestApp, type TestApp } from './helpers.js';
+import {
+  type Agent,
+  createBusiness,
+  signUpVerified,
+  startTestApp,
+  type TestApp,
+} from './helpers.js';
 
 /** Contexto que o resolvedor falso nega, como um negócio de que o usuário não é membro. */
 const DENIED_CONTEXT = '00000000-0000-4000-8000-000000000000';
@@ -34,17 +40,19 @@ const fakeResolver: MediaContextResolver = {
   purposes: ['business_logo', 'business_gallery', 'request_attachment', 'claim_evidence'],
   authorizeUpload: (_actor: Actor, purpose: MediaPurpose, contextId: string) => {
     if (contextId === DENIED_CONTEXT) return Promise.reject(forbidden());
-    return Promise.resolve({ businessId: purpose.startsWith('business_') ? contextId : null });
+    return Promise.resolve({ businessId: purpose.startsWith('business_') ? businessId : null });
   },
   canView: (actor: Actor) => Promise.resolve(sharedViewers.has(actor.userId)),
 };
 
 let t: TestApp;
+let businessId: string;
 let owner: { agent: Agent; userId: string };
 let stranger: { agent: Agent; userId: string };
 
 beforeAll(async () => {
   t = await startTestApp({}, { mediaContextResolvers: [fakeResolver] });
+  businessId = await createBusiness(t.db);
   owner = await signUpVerified(t);
   stranger = await signUpVerified(t);
 });

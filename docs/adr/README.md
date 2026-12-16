@@ -109,3 +109,4 @@ A data usa ISO 8601 (`YYYY-MM-DD`) e representa a data da decisão, não a data 
 | [0013](0013-unified-credits-and-professional-promotions.md) | Saldo único de créditos, recarga +3/mês, teto 5 e promoções profissionais na home pública | `Accepted` | 2026-12-14 |
 | [0014](0014-api-layering-and-domain-errors.md) | Camadas da API (controller/service/repository) e `DomainError` sem HTTP mapeado pelo filter | `Accepted` | 2026-12-15 |
 | [0015](0015-api-response-envelope.md) | Envelope de respostas `{ data, meta }`, paginação por cursor em `meta.page` e erro `{ error }` | `Accepted` | 2026-12-15 |
+| [0016](0016-neighborhood-proximity-in-ranking.md) | Centroide de bairro conta na distância do ranking; amplia o ADR 0010 | `Accepted` | 2026-12-16 |

@@ -1,7 +1,7 @@
 ---
 task_id: TASK-005
 title: Business catalog and discovery
-status: backlog
+status: in_progress
 phase: PHASE-005
 depends_on:
   - TASK-003
@@ -24,7 +24,7 @@ requirements:
   - BR-CATALOG-001
   - BR-PRICE-001
   - BR-RANKING-001
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-005-business-catalog-discovery
 ---
 
@@ -142,6 +142,35 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 
 - `2026-12-11` — Task criada em `backlog` com `implementation_status: not_started`; nenhum catálogo, tabela ou descoberta foi implementado.
 - `2026-12-14` — Escopo ampliado por `TASK-020`: catálogo opcional, categorias públicas de orçamento e preços `fixed`/`from`/`range`/`on_request`.
+
+- `2026-12-16` — Task iniciada (`in_progress`, workstream `catalog`) **antes de `TASK-004`, `TASK-021` e `TASK-022` estarem `done`**, por decisão do usuário: o que falta em mídia e localização depende das tabelas desta task, e as pendências de `TASK-004` (iOS, leitores de tela) não a afetam. Os critérios de aceite não mudam. Primeira etapa, só API:
+  - `CATALOG-01`: parcial. Migrations `0004_task005_businesses` (categorias, negócios, unidades, membros, capabilities, categorias de negócio e de orçamento, áreas de atendimento, FK de `media_assets.business_id`) e `0005_task005_category_guards` (o `kind` da categoria por trigger). Há só o repository de leitura da busca; os de gestão vêm com `CATALOG-07`. Ciclos de categoria e o último `owner` ativo ficam para os services de escrita.
+  - `CATALOG-02`: parcial. Seed idempotente com Socorro, cidade de teste, três categorias e três negócios fictícios sob demanda. Faltam variações (produtos, agendados, sem local) e negócios na segunda cidade.
+  - `CATALOG-06`: parcial. `GET /api/v1/cities/:citySlug/businesses` (exige sessão) com cidade ativa, somente `claimed`/`approved` sem exclusão nem opt-out, categoria com descendentes, área atendida, score 30/25/15/15/10/5 (ADR 0016), faixa de distância e cursor. Faltam busca textual, tipo, preço, disponibilidade e apresentação de `unclaimed` (depende de `CATALOG-05`). A ordenação é em memória, suficiente para o volume do piloto.
+  - Evidências: `ranking.test.ts`, `test/discovery.test.ts` (PostgreSQL real; escolher outro bairro inverte a ordem) e `make validate` verde.
+  - Segunda etapa, mesma data, tela de busca no web:
+    - `CATALOG-08`: parcial. `apps/web` `/search` (exige sessão) com cidade, serviço e bairro na URL, filtros pelo kit Bit Form, faixa de distância aproximada, “Atende sob consulta”, paginação por cursor, estados de vazio/filtro inválido/indisponível e atribuição ao OpenStreetMap. Faltam CTAs de orçamento/WhatsApp (dependem do perfil e de `TASK-006`/`TASK-007`), preços, mobile, gestão e admin.
+    - `CATALOG-06`: `GET /api/v1/cities` e `GET /api/v1/categories` públicos, por cursor, para montar os filtros.
+    - O cabeçalho do web passou a quebrar linha para caber o quarto destino em 320px.
+    - Evidências: `test/search.test.ts` (web), casos novos em `test/discovery.test.ts`, `make validate` verde e conferência no navegador (login com usuário de desenvolvimento, filtros, cidade sem resultados, 320px sem rolagem horizontal). Sem revisão com leitor de tela.
+  - Terceira etapa, mesma data, gestão do próprio negócio:
+    - `CATALOG-07`: parcial. `GET /api/v1/me/businesses`, `GET /api/v1/businesses/:businessId/management` e `PATCH /api/v1/businesses/:businessId` (nome, descrição, telefone comercial e categorias de orçamento), só para `owner`/`manager` ativos (`staff`, vínculo suspenso e terceiros recebem `404`), com `version` contra edição concorrente e auditoria `business_updated`. No web, “Meus negócios” e a edição em `/business/:id`. Faltam equipe, áreas, unidades, itens, preços, disponibilidade, outros contatos e mobile.
+    - Editar um negócio `approved` não o devolve à moderação; a moderação continua posterior. Rever com `TASK-006`.
+    - O último `owner` ativo segue sem regra, porque ainda não há edição de vínculos.
+    - Evidências: `test/business-management.test.ts`, `test/business-form.test.ts`, `make validate` verde e conferência no navegador (editar, salvar, ver o efeito na busca, 320px).
+  - Quarta etapa, mesma data, catálogo de serviços:
+    - `CATALOG-03`: parcial. Migrations `0006_task005_services` e `0007_task005_service_category_guard`; CRUD em `/api/v1/businesses/:businessId/services` (`owner`/`manager`), preço `fixed`/`from`/`range`/`on_request` em centavos, nota sem contato, duração obrigatória no agendado, rascunho/publicado e arquivamento. Faltam produtos e opções, equipe, disponibilidade, `buffer_minutes` e política de cancelamento na interface.
+    - Publicar ou salvar um serviço declara a capability correspondente (`scheduled_services`/`on_demand_services`); não há tela própria de capabilities.
+    - Serviço agendado já pode ser cadastrado, mas não há reserva: staff e disponibilidade continuam pendentes (`FR-CATALOG-003`).
+    - `CATALOG-06`: a categoria do filtro considera também serviços publicados; a busca mostra até três com o preço de referência.
+    - `AC-09` segue aberto: faltam produtos e o filtro por preço.
+    - Evidências: `test/services.test.ts`, `test/service-form.test.ts`, `make validate` verde e conferência no navegador (cadastrar, ver na lista e na busca, reabrir, remover, 320px).
+  - Quinta etapa, mesma data, catálogo de produtos:
+    - `CATALOG-03`: parcial. Migrations `0008_task005_products` e `0009_task005_product_category_guard`; CRUD em `/api/v1/businesses/:businessId/products` (`owner`/`manager`), pronta entrega ou encomenda (antecedência obrigatória), retirada/entrega, preço de referência, “disponível agora”, rascunho/publicado e arquivamento. Salvar declara a capability `products`. Faltam grupos de opções (variação simples de `FR-CATALOG-004`), foto, horário de corte e capacidade diária na interface, equipe e disponibilidade.
+    - `CATALOG-06`: a busca mostra até três produtos publicados e disponíveis. `GET /api/v1/categories` aceita `kind=product`; o filtro da busca segue só por serviço.
+    - `CATALOG-02`: seed com duas categorias de produto, ainda sem produtos.
+    - `AC-09` segue aberto: falta o filtro por preço.
+    - Evidências: `test/products.test.ts`, `test/product-form.test.ts`, `make validate` verde e conferência no navegador (validação de valor e antecedência, cadastrar, ver na lista e na busca, reabrir, remover, 320px). Sem revisão com leitor de tela.
 
 ## Evidências de conclusão
 

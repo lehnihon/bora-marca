@@ -116,6 +116,7 @@ describe('configuração de storage', () => {
 describe('constraints de mídia no PostgreSQL', () => {
   let client: pg.Client;
   const userId = `media-${randomUUID()}`;
+  const businessId = randomUUID();
 
   beforeAll(async () => {
     client = new pg.Client({ connectionString: inject('databaseUrl') });
@@ -123,6 +124,13 @@ describe('constraints de mídia no PostgreSQL', () => {
     await client.query(
       `INSERT INTO "user" (id, name, email, email_verified, updated_at) VALUES ($1, 'Mídia', $2, true, now())`,
       [userId, `${userId}@exemplo.test`],
+    );
+    await client.query(
+      `WITH city AS (
+         INSERT INTO cities (name, slug) VALUES ($1::text, $1::text) RETURNING id
+       )
+       INSERT INTO businesses (id, city_id, name, slug) SELECT $2, id, 'Mídia', $1::text FROM city`,
+      [`midia-${businessId}`, businessId],
     );
   });
   afterAll(async () => {
@@ -134,7 +142,7 @@ describe('constraints de mídia no PostgreSQL', () => {
   const insert = (overrides: Record<string, unknown> = {}) => {
     const row: Record<string, unknown> = {
       owner_user_id: userId,
-      business_id: randomUUID(),
+      business_id: businessId,
       purpose: 'business_gallery',
       media_kind: 'image',
       storage_provider: 'local',

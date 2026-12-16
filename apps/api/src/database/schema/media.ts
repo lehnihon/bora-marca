@@ -1,6 +1,6 @@
 /**
  * Mídia central da TASK-021 (DATABASE_SCHEMA §4.3, ADR 0008). Metadados e derivados ficam aqui; os binários ficam
- * no `ObjectStoragePort`. `business_id` ganha FK quando `businesses` existir (TASK-005), como `audit_logs.city_id`;
+ * no `ObjectStoragePort`. `business_id` referencia `businesses` (TASK-005);
  * os vínculos tipados (`business_media`, `service_media` etc.) nascem nas tasks donas de cada contexto.
  */
 import { sql } from 'drizzle-orm';
@@ -18,6 +18,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth.generated.js';
+import { businesses } from './businesses.js';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
@@ -49,7 +50,7 @@ export const mediaAssets = pgTable(
     ownerUserId: text('owner_user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'restrict' }),
-    businessId: uuid('business_id'),
+    businessId: uuid('business_id').references(() => businesses.id, { onDelete: 'restrict' }),
     purpose: mediaPurpose('purpose').notNull(),
     mediaKind: mediaKind('media_kind').notNull(),
     storageProvider: text('storage_provider').notNull(),

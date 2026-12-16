@@ -81,3 +81,75 @@ export type {
   MediaUploadIntent,
   MediaVariant,
 } from './media.js';
+
+export {
+  citySchema,
+  distanceBucketSchema,
+  locationPrecisionSchema,
+  neighborhoodSchema,
+  slugSchema,
+} from './location.js';
+export type { City, DistanceBucket, LocationPrecision, Neighborhood } from './location.js';
+
+export {
+  businessSearchQuerySchema,
+  businessSummarySchema,
+  serviceCategorySchema,
+  categoryListQuerySchema,
+} from './discovery.js';
+export type {
+  BusinessSearchQuery,
+  BusinessSummary,
+  ServiceCategory,
+  CategoryListQuery,
+} from './discovery.js';
+
+export {
+  businessManagerRoleSchema,
+  businessModerationStatusSchema,
+  managedBusinessSchema,
+  managedBusinessSummarySchema,
+  updateBusinessRequestSchema,
+} from './business.js';
+export type {
+  BusinessManagerRole,
+  BusinessModerationStatus,
+  ManagedBusiness,
+  ManagedBusinessSummary,
+  UpdateBusinessRequest,
+} from './business.js';
+
+export {
+  managedServiceSchema,
+  priceTypeSchema,
+  referencePriceSchema,
+  serviceBookingModeSchema,
+  serviceFulfillmentModeSchema,
+  serviceHighlightSchema,
+  serviceInputSchema,
+  refineReferencePrice,
+} from './service.js';
+export type {
+  ManagedService,
+  PriceType,
+  ReferencePrice,
+  ServiceBookingMode,
+  ServiceFulfillmentMode,
+  ServiceHighlight,
+  ServiceInput,
+} from './service.js';
+
+export {
+  managedProductSchema,
+  productFulfillmentModeSchema,
+  productHighlightSchema,
+  productInputSchema,
+  productKindSchema,
+} from './product.js';
+export type {
+  ManagedProduct,
+  ProductFulfillmentMode,
+  ProductHighlight,
+  ProductInput,
+  ProductKind,
+} from './product.js';

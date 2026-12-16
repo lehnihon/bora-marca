@@ -14,7 +14,8 @@ import { MemoryMailer } from '../modules/mail/memory-mailer.js';
 import { UserProfilesRepository } from '../modules/users/user-profiles.repository.js';
 import { createDatabase, createPool } from './client.js';
 import { user } from './schema/index.js';
-import { SEED_USERS } from './seed-data.js';
+import { SEED_OWNER_EMAIL, SEED_USERS } from './seed-data.js';
+import { seedDirectory } from './seed-directory.js';
 
 const config = loadConfig();
 const host = new URL(config.databaseUrl).hostname;
@@ -75,6 +76,13 @@ try {
       });
     }
   }
+  const [owner] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, SEED_OWNER_EMAIL));
+  if (!owner) throw new Error('seed owner not created');
+  await seedDirectory(db, owner.id);
+
   console.log(
     `Seed concluído: ${String(SEED_USERS.length)} usuários sintéticos (${String(created)} novos). Senha: SEED_USER_PASSWORD do .env.`,
   );

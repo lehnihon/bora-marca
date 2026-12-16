@@ -63,7 +63,7 @@ Implementar pipeline central de mídia com upload direto ao DigitalOcean Spaces 
 
 ## Passos de implementação
 
-1. - [ ] `MEDIA-01` — Criar migrations para `media_assets` evoluído, `media_variants`, `media_purpose`, estados, `retention_until`, ownership/FKs e índice de retenção.
+1. - [x] `MEDIA-01` — Criar migrations para `media_assets` evoluído, `media_variants`, `media_purpose`, estados, `retention_until`, ownership/FKs e índice de retenção.
 2. - [ ] `MEDIA-02` — Implementar `ObjectStoragePort` com adapter local/test double e `SpacesObjectStorageAdapter` S3, `forcePathStyle:false`, prefixos privado/público, URL assinada e lifecycle.
 3. - [x] `MEDIA-03` — Implementar `POST media/uploads` com purpose, quotas, key imprevisível e URL pré-assinada; `complete` valida objeto e enfileira processamento idempotente.
 4. - [ ] `MEDIA-04` — Implementar worker Sharp: magic bytes, limites de pixels, orientação, remoção universal de EXIF/GPS, WebP normalizado, checksum e variantes por purpose.
@@ -111,6 +111,8 @@ Implementar pipeline central de mídia com upload direto ao DigitalOcean Spaces 
   - `MEDIA-04`: parcial. `MediaProcessor` (Sharp 0.35.6) confere o formato real contra o `content-type` assinado; limita pixels pelo cabeçalho antes de decodificar; rejeita imagem pequena, animada ou corrompida; aplica a orientação; remove todo metadado; gera master e variantes WebP sem upscale, com SHA-256; valida PDF pelos magic bytes. Roda pela fila inline; o consumer BullMQ no worker fica para `TASK-007`.
   - Lifecycle de uploads abandonados: `expirePendingUploads` apaga o objeto bruto e marca a mídia como `deleted`. O agendamento periódico fica para o worker.
   - Evidências: `test/media.test.ts` (13 testes HTTP com PostgreSQL real: URL assinada, 422/403/401, EXIF/GPS e orientação, variantes sem upscale, MIME falso, decompression bomb, PDF falso, complete repetido, acesso cruzado 404, tokens fora dos logs, expiração) e `test/media-storage.test.ts` (16 testes: token adulterado/expirado/de outra chave, escape de chave, limite de leitura, config recusando o driver local fora de ambiente local e as constraints do banco). API: typecheck, lint, 115 testes em 18 arquivos, `db:check` e `auth:check` verdes.
+
+- `2026-12-16` — `MEDIA-01` concluído: a migration `0004_task005_businesses` adicionou a FK de `media_assets.business_id`.
 
 ## Evidências de conclusão
 

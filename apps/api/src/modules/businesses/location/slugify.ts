@@ -1,0 +1,9 @@
+/** Normaliza nome de cidade/bairro para o slug persistido ("Jardim São José" → "jardim-sao-jose"). */
+export function slugify(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
