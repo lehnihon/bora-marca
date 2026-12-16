@@ -17,6 +17,7 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 - [ADR 0016](adr/0016-neighborhood-proximity-in-ranking.md): o centroide de bairro conta na distância do ranking.
 - `make db-seed` cria uma segunda cidade, categorias e três negócios fictícios.
 - Catálogo de produtos: pronta entrega ou encomenda, retirada ou entrega, preço de referência e disponibilidade, com até três produtos na busca.
+- Busca por texto, sem acento, no nome, serviços, produtos, categorias e descrição.
 
 ### Localização — `TASK-022` (em andamento, núcleo)
 

@@ -172,6 +172,10 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
     - `AC-09` segue aberto: falta o filtro por preço.
     - Evidências: `test/products.test.ts`, `test/product-form.test.ts`, `make validate` verde e conferência no navegador (validação de valor e antecedência, cadastrar, ver na lista e na busca, reabrir, remover, 320px). Sem revisão com leitor de tela.
 
+  - Sexta etapa, mesma data, busca por texto:
+    - `CATALOG-06`: parcial. `q` (2–80 caracteres) em `GET /api/v1/cities/:citySlug/businesses` e campo na tela `/search`. Procura no nome, itens publicados, categorias (e mães) e descrição, sem acento, exigindo todos os termos pelo começo da palavra; a correspondência pesa 1 no nome, 0,8 na oferta e 0,6 na descrição. Não reduz plural nem corrige digitação; como o ranking, roda em memória. Faltam filtros por tipo, preço e disponibilidade.
+    - Evidências: `text-match.test.ts`, casos novos em `test/discovery.test.ts` e `test/search.test.ts`, `make validate` verde e conferência no navegador (buscar sem acento, 320px).
+
 ## Evidências de conclusão
 
 Não preenchida. Serão necessários migrations, seeds, resultados de isolamento por cidade, testes de publicação/ownership/mídia, telas e quality gates. Nada disso está sendo declarado como existente.

@@ -12,6 +12,7 @@ import { unknownCategory, unknownNeighborhood } from './discovery.errors.js';
 import { type BusinessRow, DiscoveryRepository } from './discovery.repository.js';
 import { decodeRankCursor, encodeRankCursor } from './rank-cursor.js';
 import { byRank, organicScore, proximityScore } from './ranking.js';
+import { mentions, searchTerms, textMatch } from './text-match.js';
 
 type Details = Awaited<ReturnType<DiscoveryRepository['details']>>;
 
@@ -19,6 +20,49 @@ interface Candidate {
   readonly id: string;
   readonly score: number;
   readonly summary: BusinessSummary;
+}
+
+type Category = Awaited<ReturnType<DiscoveryRepository['activeCategories']>>[number];
+
+interface Filters {
+  readonly cityId: string;
+  readonly origin: LocatedPoint | null;
+  readonly wanted: ReadonlySet<string> | null;
+  readonly terms: readonly string[] | null;
+  readonly categories: readonly Category[];
+}
+
+/** Nomes das categorias usadas e das suas mães: procurar “reformas” acha quem faz elétrica. */
+function categoryNames(
+  all: readonly Category[],
+  used: readonly { readonly categoryId: string }[],
+): string[] {
+  const byId = new Map(all.map((category) => [category.id, category]));
+  const names = new Set<string>();
+  for (const { categoryId } of used) {
+    let next = byId.get(categoryId);
+    while (next && !names.has(next.name)) {
+      names.add(next.name);
+      next = next.parentId ? byId.get(next.parentId) : undefined;
+    }
+  }
+  return [...names];
+}
+
+type Item = Details['services'][number] | Details['products'][number];
+
+/** Até três itens, os procurados antes. */
+function highlights<T extends Item>(items: readonly T[], sought: (item: T) => boolean) {
+  return [...items]
+    .sort((a, b) => Number(sought(b)) - Number(sought(a)))
+    .slice(0, 3)
+    .map(({ name, priceType, priceMinMinor, priceMaxMinor, priceNote }) => ({
+      name,
+      priceType,
+      priceMinMinor,
+      priceMaxMinor,
+      priceNote,
+    }));
 }
 
 /**
@@ -52,12 +96,16 @@ export class DiscoveryService {
     if (!cityId) throw cityNotFound();
 
     const origin = await this.originOf(cityId, query.neighborhood);
-    const wanted = query.category ? await this.categoryTree(query.category) : null;
+    const terms = query.q === undefined ? null : searchTerms(query.q);
+    const all = query.category || terms ? await this.repo.activeCategories() : [];
+    const wanted = query.category ? this.categoryTree(all, query.category) : null;
     const rows = await this.repo.listPublishable(cityId);
     const details = await this.repo.details(rows.map((row) => row.id));
 
     const ranked = rows
-      .map((row) => this.candidate(row, details, cityId, origin, wanted))
+      .map((row) =>
+        this.candidate(row, details, { cityId, origin, wanted, terms, categories: all }),
+      )
       .filter((candidate) => candidate !== null)
       .sort(byRank);
     const remaining = after ? ranked.filter((c) => byRank(c, after) > 0) : ranked;
@@ -84,9 +132,8 @@ export class DiscoveryService {
     };
   }
 
-  private async categoryTree(slug: string): Promise<ReadonlySet<string>> {
-    const all = await this.repo.activeServiceCategories();
-    const root = all.find((category) => category.slug === slug);
+  private categoryTree(all: readonly Category[], slug: string): ReadonlySet<string> {
+    const root = all.find((category) => category.kind === 'service' && category.slug === slug);
     if (!root) throw unknownCategory();
     const ids = new Set([root.id]);
     for (let size = 0; size !== ids.size;) {
@@ -101,9 +148,7 @@ export class DiscoveryService {
   private candidate(
     row: BusinessRow,
     details: Details,
-    cityId: string,
-    origin: LocatedPoint | null,
-    wanted: ReadonlySet<string> | null,
+    { cityId, origin, wanted, terms, categories }: Filters,
   ): Candidate | null {
     const offered = details.quoteCategories.filter((item) => item.businessId === row.id);
     const published = details.services.filter((item) => item.businessId === row.id);
@@ -111,6 +156,19 @@ export class DiscoveryService {
     if (wanted && ![...offered, ...published].some((item) => wanted.has(item.categoryId))) {
       return null;
     }
+
+    const items = [...published, ...goods];
+    const match = terms
+      ? textMatch(terms, {
+          name: row.name,
+          offer: [
+            ...items.flatMap((item) => [item.name, item.description ?? '']),
+            ...categoryNames(categories, [...offered, ...items]),
+          ],
+          description: row.description,
+        })
+      : 1;
+    if (match === 0) return null;
 
     const areas: ServiceArea[] = details.areas.flatMap((area): ServiceArea[] => {
       if (area.businessId !== row.id) return [];
@@ -155,7 +213,7 @@ export class DiscoveryService {
       offered.length + published.length + goods.length > 0,
     ];
     const score = organicScore({
-      match: 1,
+      match,
       proximity: proximityScore(origin, points),
       completeness: filled.filter(Boolean).length / filled.length,
     });
@@ -168,30 +226,12 @@ export class DiscoveryService {
         slug: row.slug,
         description: row.description,
         distanceBucket: distanceBucket(origin, nearest),
-        // Com filtro de categoria, a amostra mostra primeiro o que foi procurado.
-        services: [...published]
-          .sort(
-            (a, b) =>
-              Number(wanted?.has(b.categoryId) ?? false) -
-              Number(wanted?.has(a.categoryId) ?? false),
-          )
-          .slice(0, 3)
-          .map(({ name, priceType, priceMinMinor, priceMaxMinor, priceNote }) => ({
-            name,
-            priceType,
-            priceMinMinor,
-            priceMaxMinor,
-            priceNote,
-          })),
-        products: goods
-          .slice(0, 3)
-          .map(({ name, priceType, priceMinMinor, priceMaxMinor, priceNote }) => ({
-            name,
-            priceType,
-            priceMinMinor,
-            priceMaxMinor,
-            priceNote,
-          })),
+        // A amostra mostra primeiro o que foi procurado.
+        services: highlights(
+          published,
+          (item) => (wanted?.has(item.categoryId) ?? false) || mentions(terms ?? [], item.name),
+        ),
+        products: highlights(goods, (item) => mentions(terms ?? [], item.name)),
       },
     };
   }

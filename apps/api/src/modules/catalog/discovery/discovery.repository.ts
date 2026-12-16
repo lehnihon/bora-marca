@@ -20,17 +20,18 @@ export type BusinessRow = typeof businesses.$inferSelect;
 export class DiscoveryRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  activeServiceCategories() {
+  /** De serviço e de produto; os `id`s não colidem entre os tipos. */
+  activeCategories() {
     return this.db
-      .select({ id: categories.id, parentId: categories.parentId, slug: categories.slug })
+      .select({
+        id: categories.id,
+        parentId: categories.parentId,
+        kind: categories.kind,
+        slug: categories.slug,
+        name: categories.name,
+      })
       .from(categories)
-      .where(
-        and(
-          eq(categories.kind, 'service'),
-          eq(categories.isActive, true),
-          isNull(categories.deletedAt),
-        ),
-      );
+      .where(and(eq(categories.isActive, true), isNull(categories.deletedAt)));
   }
 
   /** Devolve `limit + 1` linhas, na ordem de cadastro. */

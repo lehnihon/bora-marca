@@ -11,6 +11,8 @@ export const businessSearchQuerySchema = cursorPageQuerySchema.extend({
   category: slugSchema.optional(),
   /** Bairro escolhido pelo cliente: pesa na distância (ADR 0016) e filtra a área atendida. */
   neighborhood: slugSchema.optional(),
+  /** Texto livre: nome, itens publicados, categorias e descrição. */
+  q: z.string().trim().min(2).max(80).optional(),
 });
 export type BusinessSearchQuery = z.infer<typeof businessSearchQuerySchema>;
 

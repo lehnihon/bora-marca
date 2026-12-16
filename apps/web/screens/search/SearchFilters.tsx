@@ -6,21 +6,37 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { z } from 'zod';
 
-import { ComboboxField, type FieldOption, Form, SelectField } from '../../components/form';
+import {
+  ComboboxField,
+  type FieldOption,
+  Form,
+  SelectField,
+  TextField,
+} from '../../components/form';
 import { searchHref } from './search-params';
 
 const ANY = 'any';
-const schema = z.object({ category: z.string(), neighborhood: z.string() });
+const schema = z.object({
+  q: z
+    .string()
+    .trim()
+    .max(80, 'Use no máximo 80 caracteres.')
+    .refine((value) => value.length !== 1, 'Digite pelo menos 2 letras.'),
+  category: z.string(),
+  neighborhood: z.string(),
+});
 type Values = z.infer<typeof schema>;
 
 export function SearchFilters({
   city,
+  q,
   category,
   neighborhood,
   categoryOptions,
   neighborhoodOptions,
 }: {
   readonly city: string;
+  readonly q: string | undefined;
   readonly category: string | undefined;
   readonly neighborhood: string | undefined;
   readonly categoryOptions: readonly FieldOption[];
@@ -29,7 +45,7 @@ export function SearchFilters({
   const router = useRouter();
   const [store] = useState(() =>
     createBitStore<Values>({
-      initialValues: { category: category ?? ANY, neighborhood: neighborhood ?? ANY },
+      initialValues: { q: q ?? '', category: category ?? ANY, neighborhood: neighborhood ?? ANY },
       validation: { resolver: zodResolver(schema) },
     }),
   );
@@ -39,6 +55,7 @@ export function SearchFilters({
     router.push(
       searchHref({
         city,
+        q: values.q.trim() || undefined,
         category: chosen(values.category),
         neighborhood: chosen(values.neighborhood),
       }),
@@ -54,6 +71,7 @@ export function SearchFilters({
       submitLabel="Buscar"
       pendingLabel="Buscando…"
     >
+      <TextField name="q" label="Nome, serviço ou produto" optional />
       <SelectField
         name="category"
         label="Serviço"

@@ -11,10 +11,17 @@ describe('estado da busca na URL', () => {
       parseSearchParams({ city: 'socorro', category: '../admin', neighborhood: ['centro', 'x'] }),
     ).toEqual({
       city: 'socorro',
+      q: undefined,
       category: undefined,
       neighborhood: 'centro',
       cursor: undefined,
     });
+  });
+
+  it('mantém o texto buscado e ignora o curto demais', () => {
+    expect(parseSearchParams({ q: '  troca de disjuntor ' }).q).toBe('troca de disjuntor');
+    expect(parseSearchParams({ q: 'a' }).q).toBeUndefined();
+    expect(searchHref({ q: 'ar condicionado' })).toBe('/search?q=ar+condicionado');
   });
 
   it('monta a URL só com o que foi escolhido', () => {

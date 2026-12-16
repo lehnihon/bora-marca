@@ -56,6 +56,18 @@ describe('GET /api/v1/cities/:citySlug/businesses', () => {
     expect(res.status).toBe(401);
   });
 
+  it('busca por texto no nome e nas categorias, sem acento', async () => {
+    await expect(slugs('?q=hidraulica')).resolves.toEqual([RURAL]);
+    await expect(slugs('?q=ENCANAMENTO')).resolves.toEqual([RURAL]);
+    expect((await slugs('?q=reformas')).sort()).toEqual([CENTRAL, NORTH, RURAL]);
+    await expect(slugs('?q=jardinagem')).resolves.toEqual([]);
+    await expect(slugs('?q=eletrica&neighborhood=lavras-de-baixo')).resolves.toEqual([
+      NORTH,
+      CENTRAL,
+    ]);
+    expect((await search('?q=a')).status).toBe(422);
+  });
+
   it('o bairro escolhido muda a ordem e mostra a faixa de distância', async () => {
     const central = await search('?category=eletrica&neighborhood=centro');
     expect(central.body.data.map((item) => [item.slug, item.distanceBucket])).toEqual([

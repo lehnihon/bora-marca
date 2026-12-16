@@ -39,7 +39,7 @@ export function SearchScreen({
         <PageHeading
           id="search-title"
           title={`Buscar em ${city.name}`}
-          lead="Escolha o serviço e o seu bairro. Sua localização não é pedida."
+          lead="Procure pelo que precisa e escolha o seu bairro. Sua localização não é pedida."
         />
         {cities.length > 1 ? (
           <nav aria-label="Cidade">
@@ -64,6 +64,7 @@ export function SearchScreen({
           <SearchFilters
             key={searchHref({ ...params, city: city.slug, cursor: undefined })}
             city={city.slug}
+            q={params.q}
             category={data.status === 'ok' ? params.category : undefined}
             neighborhood={data.status === 'ok' ? params.neighborhood : undefined}
             categoryOptions={categoryOptions(data.categories)}
