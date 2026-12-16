@@ -66,4 +66,6 @@ export const SEED_UNCLAIMED = {
   name: 'Pintor Exemplo',
   category: 'reformas',
   district: 'Centro',
+  phoneE164: '+5519900000000',
+  email: 'contato@pintor-exemplo.test',
 } as const;

@@ -115,6 +115,8 @@ export async function seedDirectory(db: Database, ownerUserId: string): Promise<
         cityId: city.id,
         slug: SEED_UNCLAIMED.slug,
         name: SEED_UNCLAIMED.name,
+        phoneE164: SEED_UNCLAIMED.phoneE164,
+        email: SEED_UNCLAIMED.email,
         moderationStatus: 'approved',
       })
       .onConflictDoNothing()

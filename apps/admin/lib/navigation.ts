@@ -4,6 +4,8 @@ import type { AdminRole } from '@bora-marca/contracts';
 export const routes = {
   overview: '/',
   access: '/access',
+  claims: '/claims',
+  profileRequests: '/profile-requests',
   signIn: '/sign-in',
 } as const;
 
@@ -14,9 +16,11 @@ export interface AdminModule {
   readonly roles: readonly AdminRole[];
 }
 
-/** Módulos existentes. Filas de claims, moderação e privacidade entram com suas tasks. */
+/** Módulos existentes. As filas de moderação e de dados pessoais entram com suas tasks. */
 export const adminModules: readonly AdminModule[] = [
   { href: routes.overview, label: 'Visão geral', roles: ['support_agent', 'moderator', 'admin'] },
+  { href: routes.claims, label: 'Reivindicações', roles: ['moderator', 'admin'] },
+  { href: routes.profileRequests, label: 'Correções e remoções', roles: ['moderator', 'admin'] },
   { href: routes.access, label: 'Acessos administrativos', roles: ['admin'] },
 ];
 

@@ -1,5 +1,7 @@
 import type { UnclaimedProfile } from '@bora-marca/contracts';
+import Link from 'next/link';
 
+import { ButtonLink } from '../../components/ButtonLink';
 import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 
@@ -39,6 +41,15 @@ export function UnclaimedProfileScreen({ profile }: { readonly profile: Unclaime
           <dd>{date.format(new Date(profile.source.collectedAt))}</dd>
         </div>
       </dl>
+      <div className="flex flex-col gap-2">
+        <ButtonLink href={`/profiles/${profile.slug}/claim`}>É o meu negócio</ButtonLink>
+        <Link
+          href={`/profiles/${profile.slug}/request`}
+          className="inline-flex min-h-11 items-center text-brand-blue underline"
+        >
+          Corrigir ou remover este perfil
+        </Link>
+      </div>
     </div>
   );
 }

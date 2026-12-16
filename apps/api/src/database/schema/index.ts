@@ -4,3 +4,4 @@ export * from './app.js';
 export * from './geography.js';
 export * from './businesses.js';
 export * from './media.js';
+export * from './claims.js';

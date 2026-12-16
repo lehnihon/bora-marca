@@ -20,6 +20,17 @@ import { FileMailer } from './modules/mail/file-mailer.js';
 import { MAILER, type MailerPort } from './modules/mail/mailer.port.js';
 import { MemoryMailer } from './modules/mail/memory-mailer.js';
 import { MediaAssetsRepository } from './modules/media/media-assets.repository.js';
+import { ClaimDecision } from './modules/claims/claim-decision.js';
+import { ClaimEvidenceResolver } from './modules/claims/claim-evidence.resolver.js';
+import { ClaimsRepository } from './modules/claims/claims.repository.js';
+import {
+  VERIFICATION_SENDER,
+  type VerificationSender,
+} from './modules/claims/verification.port.js';
+import {
+  FileVerificationSender,
+  MemoryVerificationSender,
+} from './modules/claims/verification-senders.js';
 import {
   MEDIA_CONTEXT_RESOLVERS,
   type MediaContextResolver,
@@ -43,6 +54,8 @@ export interface CoreOverrides {
   readonly mailer?: MailerPort;
   /** Resolvedores de contexto de mídia; as tasks donas de negócio, solicitação e claim registram os reais. */
   readonly mediaContextResolvers?: readonly MediaContextResolver[];
+  /** Testes leem o código de reivindicação pelo `MemoryVerificationSender`. */
+  readonly verificationSender?: VerificationSender;
 }
 
 class PoolCloser implements OnApplicationShutdown {
@@ -95,7 +108,26 @@ export class CoreModule {
           useFactory: (): ObjectStoragePort =>
             new LocalObjectStorage(config.storage.localDir, config.authSecret, config.publicUrl),
         },
-        { provide: MEDIA_CONTEXT_RESOLVERS, useValue: overrides.mediaContextResolvers ?? [] },
+        ClaimsRepository,
+        ClaimDecision,
+        ClaimEvidenceResolver,
+        {
+          provide: MEDIA_CONTEXT_RESOLVERS,
+          inject: [ClaimEvidenceResolver],
+          // Os dos testes vêm primeiro e vencem para a mesma finalidade.
+          useFactory: (claims: ClaimEvidenceResolver): readonly MediaContextResolver[] => [
+            ...(overrides.mediaContextResolvers ?? []),
+            claims,
+          ],
+        },
+        {
+          provide: VERIFICATION_SENDER,
+          useFactory: (): VerificationSender =>
+            overrides.verificationSender ??
+            (config.mail.transport === 'memory'
+              ? new MemoryVerificationSender()
+              : new FileVerificationSender(config.mail.fileDir)),
+        },
         MediaAssetsRepository,
         MediaProcessor,
         {
@@ -128,6 +160,9 @@ export class CoreModule {
         DATABASE,
         MAILER,
         AUTH,
+        ClaimsRepository,
+        ClaimDecision,
+        VERIFICATION_SENDER,
         UserProfilesRepository,
         UserConsentsRepository,
         AdminRolesRepository,

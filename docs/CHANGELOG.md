@@ -20,6 +20,7 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 - Busca por texto, sem acento, no nome, serviços, produtos, categorias e descrição.
 - Equipe, expediente semanal e bloqueios de agenda (API e web); migrations `0010`/`0011`.
 - Proveniência dos perfis e página mínima pública de perfil não reivindicado; migration `0012`.
+- Reivindicação de perfil (código ou CNPJ com revisão), pedidos de correção e remoção e filas no backoffice; migration `0013` (TASK-006).
 
 ### Localização — `TASK-022` (em andamento, núcleo)
 

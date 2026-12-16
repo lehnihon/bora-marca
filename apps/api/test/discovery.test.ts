@@ -206,7 +206,11 @@ describe('referências da busca', () => {
   it('lista cidades ativas na ordem de cadastro, sem sessão', async () => {
     const res = await list('/api/v1/cities');
     expect(res.status).toBe(200);
-    expect(res.body.data.map((city) => city['slug'])).toEqual(['socorro', 'cidade-de-teste']);
+    // `claims.test.ts` cria uma cidade ativa própria no mesmo banco.
+    const seeded = res.body.data
+      .map((city) => String(city['slug']))
+      .filter((slug) => !slug.startsWith('claims-'));
+    expect(seeded).toEqual(['socorro', 'cidade-de-teste']);
   });
 
   it('lista categorias de serviço com a categoria-mãe', async () => {

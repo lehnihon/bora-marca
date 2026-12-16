@@ -7,6 +7,7 @@ import {
 } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -136,6 +137,12 @@ export function AccountScreen({ me }: { readonly me: MeResponse }) {
             Verifique sua conexão e tente novamente.
           </Notice>
         ) : null}
+        <Link
+          href={routes.claims}
+          className="inline-flex min-h-11 items-center text-brand-blue underline"
+        >
+          Minhas reivindicações
+        </Link>
         <button
           type="button"
           onClick={() => void signOut()}

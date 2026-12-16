@@ -9,6 +9,16 @@ import { DatabaseHealth } from './database/health.js';
 import { AdminRolesController } from './modules/admin/admin-roles.controller.js';
 import { AdminRolesService } from './modules/admin/admin-roles.service.js';
 import { SessionGuard } from './modules/auth/session.guard.js';
+import { AdminClaimsController } from './modules/claims/admin-claims.controller.js';
+import { ClaimReviewService } from './modules/claims/claim-review.service.js';
+import { ClaimsController } from './modules/claims/claims.controller.js';
+import { ClaimsService } from './modules/claims/claims.service.js';
+import {
+  AdminProfileRequestsController,
+  ProfileRequestsController,
+} from './modules/privacy/privacy.controller.js';
+import { PrivacyRepository } from './modules/privacy/privacy.repository.js';
+import { PrivacyService } from './modules/privacy/privacy.service.js';
 import { CitiesController } from './modules/businesses/location/cities.controller.js';
 import { NeighborhoodsController } from './modules/businesses/location/neighborhoods.controller.js';
 import { ManagementController } from './modules/businesses/management/management.controller.js';
@@ -60,9 +70,17 @@ export class AppModule {
         StaffController,
         AvailabilityController,
         ServicesController,
+        ClaimsController,
+        AdminClaimsController,
+        ProfileRequestsController,
+        AdminProfileRequestsController,
       ],
       providers: [
         AdminRolesService,
+        ClaimsService,
+        ClaimReviewService,
+        PrivacyRepository,
+        PrivacyService,
         NeighborhoodsService,
         DiscoveryRepository,
         DiscoveryService,

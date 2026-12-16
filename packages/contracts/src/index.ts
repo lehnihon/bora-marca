@@ -178,3 +178,36 @@ export type {
 
 export { unclaimedProfileSchema } from './profile-page.js';
 export type { UnclaimedProfile } from './profile-page.js';
+
+export {
+  adminClaimSchema,
+  adminProfileRequestSchema,
+  claimAppealSchema,
+  claimSchema,
+  claimStatusSchema,
+  isCnpj,
+  manualEvidenceSchema,
+  privacyRequestStatusSchema,
+  profileRequestReceiptSchema,
+  profileRequestSchema,
+  profileRequestTypeSchema,
+  reviewDecisionSchema,
+  sendClaimCodeSchema,
+  verificationChannelSchema,
+  verifyClaimCodeSchema,
+} from './claims.js';
+export type {
+  AdminClaim,
+  AdminProfileRequest,
+  Claim,
+  ClaimAppeal,
+  ClaimStatus,
+  ManualEvidence,
+  ProfileRequest,
+  ProfileRequestReceipt,
+  ProfileRequestType,
+  ReviewDecision,
+  SendClaimCode,
+  VerificationChannel,
+  VerifyClaimCode,
+} from './claims.js';
