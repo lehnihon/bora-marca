@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Site p\u00fablico institucional (static-first). Sem autentica\u00e7\u00e3o, backoffice, dados privilegiados ou segredos.",
+  "description": "Site público institucional (static-first). Sem autenticação, backoffice, dados privilegiados ou segredos.",
   "scripts": {
     "dev": "next dev --port 3001",
     "build": "next build",
@@ -20,6 +20,8 @@
   },
   "devDependencies": {
     "@bora-marca/config": "workspace:*",
+    "@fontsource/manrope": "5.3.2",
+    "@fontsource/sora": "5.3.1",
     "@next/eslint-plugin-next": "16.5.1",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "24.19.5",

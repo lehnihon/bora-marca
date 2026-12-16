@@ -79,7 +79,7 @@ export function AccountScreen({ me }: { readonly me: MeResponse }) {
   }
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
       <section aria-labelledby="profile-title" className="flex max-w-xl flex-col gap-6">
         <PageHeading
           id="profile-title"
@@ -114,7 +114,7 @@ export function AccountScreen({ me }: { readonly me: MeResponse }) {
             <p className="-mt-2 text-ink-secondary">
               Nesse intervalo não enviamos lembretes nem avisos que possam esperar.
             </p>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TimeField name="quietHoursStartLocal" label="Início" description="Exemplo: 22:00." />
               <TimeField name="quietHoursEndLocal" label="Fim" description="Exemplo: 08:00." />
             </div>

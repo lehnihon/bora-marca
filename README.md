@@ -148,6 +148,8 @@ pnpm --filter @bora-marca/api auth:generate  # regenera o schema de auth após u
 
 Com `make dev`, a API responde em `http://localhost:3000`: negócio em `/api/v1`, autenticação em `/api/auth/*` e Swagger em `/api/docs` (só ligado por padrão em development). E-mails de verificação e de reset ficam em `.dev-mailbox/` (`MAIL_TRANSPORT=file`), nunca são enviados.
 
+Mídia (`TASK-021` em andamento): no ambiente local, `STORAGE_DRIVER=local` grava os objetos em `.dev-storage/` (configurável com `STORAGE_LOCAL_DIR`, fora do Git). A própria API serve as URLs assinadas em `/local-storage/*`, no papel do storage externo. Fora de development/test/ci o driver local é recusado, e o adapter DigitalOcean Spaces ainda não existe. As rotas `POST /api/v1/media/uploads`, `POST /api/v1/media/{mediaId}/complete` e `GET /api/v1/media/{mediaId}` já existem, mas cada finalidade só abre quando a task dona do contexto (negócio, solicitação, claim) registrar seu resolvedor; até lá respondem `422` com o erro de campo `purpose_unavailable`.
+
 Site institucional (`apps/site`, `TASK-004` em andamento) e pacote de marca (`packages/brand`), executados com sucesso:
 
 ```bash
@@ -161,7 +163,7 @@ Web app (`apps/web`, `TASK-004` em andamento), executados com sucesso:
 
 ```bash
 pnpm --filter @bora-marca/web build      # next build; contas em /sign-in, /sign-up e /account
-pnpm --filter @bora-marca/web test       # cliente HTTP, mapper 422, máscaras → DTO, kit de formulário com axe
+pnpm --filter @bora-marca/web test       # cliente HTTP, mapper 422, máscaras → DTO, kit com axe; bundle e cabeçalhos do build
 pnpm --filter @bora-marca/web start      # serve o build em http://localhost:3002
 ```
 
@@ -169,7 +171,7 @@ Backoffice (`apps/admin`, `TASK-004` em andamento), executados com sucesso:
 
 ```bash
 pnpm --filter @bora-marca/admin build    # next build; /, /access e /sign-in com guard server-side
-pnpm --filter @bora-marca/admin test     # papéis, guards, tela de acessos com axe, kit e cliente HTTP
+pnpm --filter @bora-marca/admin test     # papéis, guards, tela de acessos com axe, kit, cliente HTTP; bundle e cabeçalhos
 pnpm --filter @bora-marca/admin start    # serve o build em http://localhost:3003
 ```
 

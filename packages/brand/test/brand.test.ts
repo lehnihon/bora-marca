@@ -75,6 +75,14 @@ describe('theme.css', () => {
   it('não contém gradientes, blur ou glow', () => {
     expect(css).not.toMatch(/gradient|blur|backdrop|glow/i);
   });
+
+  it('emite texto, espaçamento e breakpoints em rem para respeitar a fonte do navegador', () => {
+    expect(css).toContain('--text-md: 1rem;');
+    expect(css).toContain('--text-md--line-height: 1.5rem;');
+    expect(css).toContain('--spacing: 0.25rem;');
+    expect(css).toContain('--breakpoint-md: 48rem;');
+    expect(css).not.toMatch(/--(text|spacing|breakpoint)[^:]*: [0-9.]+px;/);
+  });
 });
 
 describe('assets de logo', () => {

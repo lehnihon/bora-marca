@@ -378,6 +378,14 @@ A constraint `claim_verification_shape_check` exige, para `otp`, canal, destino,
 - `service_request_attachments`: até 3 imagens e 1 áudio privados; `retention_until` conforme encerramento.
 - `claim_verifications.manual_evidence_media_id`: FK para mídia `claim_evidence` privada, `image` ou `document` PDF; ownership pelo claimant/negócio e retenção de até 180 dias.
 - Perfil: cota inicial 5 mídias de apresentação no `free` e 30 no `professional_plus`, incluindo única logo, capa e galeria, com extensão temporária conforme gamificação.
+
+#### Estado de implementação (`TASK-021`, núcleo)
+
+- Migration `0002_task021_media` cria `media_assets` e `media_variants` com os enums desta seção. `business_id` ainda não tem FK, porque `businesses` só nasce em `TASK-005`: a FK entra na migration de `businesses`, como em `audit_logs.city_id`. Os vínculos acima também chegam com as tasks donas de negócio, catálogo, solicitação e claim.
+- Checks no banco: chave do master sempre em `private/`; `media_kind` coerente com `purpose`; `business_id` obrigatório nas finalidades de negócio/catálogo; `public_profile` só para logo, capa e galeria; `ready` exige MIME, tamanho, checksum e `processed_at`; tamanhos e dimensões positivos; checksum SHA-256 hex; `status = 'deleted'` se e só se `deleted_at` preenchido. Variantes: chave `^[a-z]+_[0-9]+$` e prefixo coerente com o escopo (`private/media/` ou `public/profiles/`).
+- Chaves de objeto: upload bruto em `private/uploads/<media_id>/<aleatório>`, apagado após o processamento; master normalizado em `private/media/<media_id>/master.webp` (ou `master.pdf`) e derivados em `private/media/<media_id>/<variant_key>.webp`.
+- Limites iniciais: imagens JPEG/PNG/WebP de até 10 MB (anexo de solicitação até 5 MB); PDF só em `claim_evidence`; até 40 MP decodificados; menor lado de 64 px; master com maior lado de até 2560 px; imagem animada rejeitada; até 20 uploads pendentes por usuário; URL de upload válida por 15 min e de leitura por 5 min. Variante extra `evidence_1600` para evidência de claim.
+- Ainda não implementados: áudio de anexo, `scan_status` (antimalware), `placeholder_hash`, publicação `public_profile` e purge por `retention_until`.
 - `media_purpose = business_logo` é a única imagem de identidade do negócio, podendo ser foto do profissional ou logo. Não existe avatar de usuário/staff, `review_media` ou mídia de comprovante de pagamento.
 
 #### Upload, publicação e ownership

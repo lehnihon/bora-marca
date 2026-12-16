@@ -4,6 +4,11 @@
  * (o Tailwind emite as do `@theme`; `@theme static` garante que todas sejam emitidas).
  */
 const px = (value) => `${String(value)}px`;
+/**
+ * Medidas que acompanham o tamanho de fonte escolhido pela pessoa no navegador saem em `rem`
+ * (base de 16px: idêntico ao `px` no padrão). Bordas e raios seguem em `px`.
+ */
+const rem = (value) => `${String(value / 16)}rem`;
 const family = (list) => list.map((name) => (name.includes(' ') ? `'${name}'` : name)).join(', ');
 
 /** @param {import("../tokens/index.js").BrandTokens} t */
@@ -44,12 +49,12 @@ export function renderThemeCss(t) {
   );
   for (const [name, token] of Object.entries(t.fontSize)) {
     lines.push(
-      `--text-${name}: ${px(token.size)};`,
-      `--text-${name}--line-height: ${px(token.lineHeight)};`,
+      `--text-${name}: ${rem(token.size)};`,
+      `--text-${name}--line-height: ${rem(token.lineHeight)};`,
     );
   }
 
-  lines.push(`--spacing: ${px(t.spaceUnit)};`, '--radius-*: initial;');
+  lines.push(`--spacing: ${rem(t.spaceUnit)};`, '--radius-*: initial;');
   for (const [name, value] of Object.entries(t.radius))
     lines.push(`--radius-${name}: ${px(value)};`);
 
@@ -58,10 +63,10 @@ export function renderThemeCss(t) {
 
   lines.push('--breakpoint-*: initial;');
   for (const [name, value] of Object.entries(t.breakpoint))
-    lines.push(`--breakpoint-${name}: ${px(value)};`);
+    lines.push(`--breakpoint-${name}: ${rem(value)};`);
 
   lines.push(
-    `--container-site: ${px(t.layout.siteMaxWidth)};`,
+    `--container-site: ${rem(t.layout.siteMaxWidth)};`,
     `--container-prose: ${String(t.layout.readingMeasureCh)}ch;`,
     '--ease-*: initial;',
     `--ease-standard: ${t.motion.easing.standard};`,
@@ -69,7 +74,7 @@ export function renderThemeCss(t) {
   for (const [name, value] of Object.entries(t.motion.duration))
     lines.push(`--duration-${name}: ${String(value)}ms;`);
   lines.push(
-    `--target-min: ${px(t.target.minSize)};`,
+    `--target-min: ${rem(t.target.minSize)};`,
     `--border-default: ${px(t.borderWidth.default)};`,
     `--border-emphasis: ${px(t.borderWidth.emphasis)};`,
   );

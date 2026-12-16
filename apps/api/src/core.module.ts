@@ -2,6 +2,7 @@ import {
   type DynamicModule,
   Global,
   Inject,
+  Logger,
   Module,
   type OnApplicationShutdown,
 } from '@nestjs/common';
@@ -15,12 +16,30 @@ import { AUTH, createAuth } from './modules/auth/auth.factory.js';
 import { FileMailer } from './modules/mail/file-mailer.js';
 import { MAILER, type MailerPort } from './modules/mail/mailer.port.js';
 import { MemoryMailer } from './modules/mail/memory-mailer.js';
+import { MediaAssetsRepository } from './modules/media/media-assets.repository.js';
+import {
+  MEDIA_CONTEXT_RESOLVERS,
+  type MediaContextResolver,
+} from './modules/media/media-context.port.js';
+import { MediaProcessor } from './modules/media/media-processor.js';
+import {
+  InlineMediaProcessingQueue,
+  MEDIA_PROCESSING_QUEUE,
+} from './modules/media/media-queue.port.js';
+import { MediaService } from './modules/media/media.service.js';
+import { LocalObjectStorage } from './modules/media/storage/local-object-storage.js';
+import {
+  OBJECT_STORAGE,
+  type ObjectStoragePort,
+} from './modules/media/storage/object-storage.port.js';
 import { UserConsentsRepository } from './modules/users/user-consents.repository.js';
 import { UserProfilesRepository } from './modules/users/user-profiles.repository.js';
 
 export interface CoreOverrides {
   /** Testes injetam o MemoryMailer para ler links de verificação/recuperação. */
   readonly mailer?: MailerPort;
+  /** Resolvedores de contexto de mídia; as tasks donas de negócio, solicitação e claim registram os reais. */
+  readonly mediaContextResolvers?: readonly MediaContextResolver[];
 }
 
 class PoolCloser implements OnApplicationShutdown {
@@ -66,6 +85,30 @@ export class CoreModule {
         AdminRolesRepository,
         AuditLogRepository,
         {
+          provide: OBJECT_STORAGE,
+          useFactory: (): ObjectStoragePort =>
+            new LocalObjectStorage(config.storage.localDir, config.authSecret, config.publicUrl),
+        },
+        { provide: MEDIA_CONTEXT_RESOLVERS, useValue: overrides.mediaContextResolvers ?? [] },
+        MediaAssetsRepository,
+        MediaProcessor,
+        {
+          provide: MEDIA_PROCESSING_QUEUE,
+          inject: [MediaProcessor],
+          useFactory: (processor: MediaProcessor) => {
+            const logger = new Logger('MediaQueue');
+            return new InlineMediaProcessingQueue(
+              (mediaId) => processor.process(mediaId),
+              (mediaId, error) => {
+                logger.error(
+                  `media ${mediaId} job failed: ${error instanceof Error ? error.name : 'unknown'}`,
+                );
+              },
+            );
+          },
+        },
+        MediaService,
+        {
           provide: AUTH,
           inject: [DATABASE, MAILER, UserProfilesRepository],
           useFactory: (db: Database, mailer: MailerPort, profiles: UserProfilesRepository) =>
@@ -83,6 +126,11 @@ export class CoreModule {
         UserConsentsRepository,
         AdminRolesRepository,
         AuditLogRepository,
+        OBJECT_STORAGE,
+        MEDIA_PROCESSING_QUEUE,
+        MediaAssetsRepository,
+        MediaProcessor,
+        MediaService,
       ],
     };
   }

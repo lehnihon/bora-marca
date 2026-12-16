@@ -55,7 +55,7 @@ export function AccessScreen({
       <div role="status" aria-live="polite">
         {status ? <Notice tone="success" title={status} /> : null}
       </div>
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <section aria-labelledby="assignments-title" className="flex min-w-0 flex-col gap-3">
           <h2 id="assignments-title" className="text-lg font-semibold text-ink">
             Concessões
@@ -64,7 +64,7 @@ export function AccessScreen({
             <p className="text-ink-secondary">Nenhuma concessão registrada.</p>
           ) : (
             <div
-              className="overflow-x-auto rounded-sm border border-border-subtle"
+              className="relative overflow-x-auto rounded-sm border border-border-subtle"
               tabIndex={0}
               role="region"
               aria-label="Tabela de concessões"

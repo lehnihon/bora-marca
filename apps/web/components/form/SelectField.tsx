@@ -48,13 +48,14 @@ export function SelectField({
           if (!open) field.setBlur();
         }}
       >
+        {/* O valor quebra linha em vez de truncar: rótulos longos em PT-BR seguem legíveis em 320px. */}
         <Select.Trigger
           id={fieldId(name)}
           aria-required={!optional}
           className={cn(controlClass, 'flex items-center justify-between gap-2 text-left')}
         >
           <Select.Value
-            className="truncate data-[placeholder]:text-ink-secondary"
+            className="min-w-0 flex-1 break-words data-[placeholder]:text-ink-secondary"
             placeholder={placeholder}
           />
           <Select.Icon>

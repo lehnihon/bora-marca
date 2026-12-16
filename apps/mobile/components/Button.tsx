@@ -39,6 +39,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: theme.radius.md,
     paddingHorizontal: theme.space[5],
+    // Folga vertical para a fonte ampliada do sistema; no tamanho padrão o minHeight prevalece.
+    paddingVertical: theme.space[2],
   },
   primary: { backgroundColor: theme.color.action },
   primaryPressed: { backgroundColor: theme.color.ink },

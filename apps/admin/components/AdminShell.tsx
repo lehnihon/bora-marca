@@ -57,7 +57,7 @@ export function AdminShell({
           aria-label="Módulos"
           className="border-b border-border-subtle bg-raised px-2 py-2 lg:w-60 lg:shrink-0 lg:border-r lg:border-b-0 lg:py-4"
         >
-          <ul className="flex gap-1 overflow-x-auto lg:flex-col">
+          <ul className="relative flex gap-1 overflow-x-auto lg:flex-col">
             {modules.map((module) => (
               <li key={module.href} className="shrink-0">
                 <SidebarLink href={module.href}>{module.label}</SidebarLink>

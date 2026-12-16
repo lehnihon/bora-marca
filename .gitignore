@@ -21,4 +21,5 @@ coverage/
 .vscode/
 *.log
 .dev-mailbox/
+.dev-storage/
 next-env.d.ts

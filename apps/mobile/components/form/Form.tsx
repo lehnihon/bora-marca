@@ -123,6 +123,8 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
     backgroundColor: theme.color.action,
     paddingHorizontal: theme.space[5],
+    // Folga vertical para a fonte ampliada do sistema; no tamanho padrão o minHeight prevalece.
+    paddingVertical: theme.space[2],
   },
   submitPressed: { backgroundColor: theme.color.ink },
   submitText: {

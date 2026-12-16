@@ -55,6 +55,8 @@ const envSchema = z
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
     MAIL_TRANSPORT: z.enum(['file', 'memory']).default('file'),
     MAIL_FILE_DIR: z.string().default('.dev-mailbox'),
+    STORAGE_DRIVER: z.enum(['local']).default('local'),
+    STORAGE_LOCAL_DIR: z.string().default('.dev-storage'),
     ADMIN_SESSION_MAX_AGE_SECONDS: z.coerce
       .number()
       .int()
@@ -70,6 +72,14 @@ const envSchema = z
         code: 'custom',
         path: ['MAIL_TRANSPORT'],
         message: `transporte "${env.MAIL_TRANSPORT}" só é permitido em development/test/ci; o adapter real chega com a TASK-007`,
+      });
+    }
+    if (!local) {
+      // O driver local de mídia não protege objetos como o Spaces: fora do ambiente local a API não sobe.
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STORAGE_DRIVER'],
+        message: `driver "${env.STORAGE_DRIVER}" só é permitido em development/test/ci; o adapter Spaces chega com credenciais de um Space`,
       });
     }
     if (!local && !env.API_PUBLIC_URL.startsWith('https://')) {
@@ -100,6 +110,7 @@ export interface AppConfig {
   readonly swaggerEnabled: boolean;
   readonly trustProxyHops: number;
   readonly mail: { readonly transport: 'file' | 'memory'; readonly fileDir: string };
+  readonly storage: { readonly driver: 'local'; readonly localDir: string };
   readonly adminSessionMaxAgeSeconds: number;
 }
 
@@ -132,6 +143,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     swaggerEnabled: e.SWAGGER_ENABLED ?? e.APP_ENV === 'development',
     trustProxyHops: e.TRUST_PROXY_HOPS,
     mail: { transport: e.MAIL_TRANSPORT, fileDir: e.MAIL_FILE_DIR },
+    storage: { driver: e.STORAGE_DRIVER, localDir: e.STORAGE_LOCAL_DIR },
     adminSessionMaxAgeSeconds: e.ADMIN_SESSION_MAX_AGE_SECONDS,
   };
 }

@@ -1,7 +1,7 @@
 ---
 task_id: TASK-021
 title: Media storage and optimization pipeline
-status: ready
+status: in_progress
 phase: PHASE-004B
 depends_on:
   - TASK-002
@@ -18,7 +18,7 @@ requirements:
   - AC-MVP-034
   - NFR-SECURITY-006
   - NFR-PERFORMANCE-004
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-021-media-pipeline
 ---
 
@@ -65,7 +65,7 @@ Implementar pipeline central de mídia com upload direto ao DigitalOcean Spaces 
 
 1. - [ ] `MEDIA-01` — Criar migrations para `media_assets` evoluído, `media_variants`, `media_purpose`, estados, `retention_until`, ownership/FKs e índice de retenção.
 2. - [ ] `MEDIA-02` — Implementar `ObjectStoragePort` com adapter local/test double e `SpacesObjectStorageAdapter` S3, `forcePathStyle:false`, prefixos privado/público, URL assinada e lifecycle.
-3. - [ ] `MEDIA-03` — Implementar `POST media/uploads` com purpose, quotas, key imprevisível e URL pré-assinada; `complete` valida objeto e enfileira processamento idempotente.
+3. - [x] `MEDIA-03` — Implementar `POST media/uploads` com purpose, quotas, key imprevisível e URL pré-assinada; `complete` valida objeto e enfileira processamento idempotente.
 4. - [ ] `MEDIA-04` — Implementar worker Sharp: magic bytes, limites de pixels, orientação, remoção universal de EXIF/GPS, WebP normalizado, checksum e variantes por purpose.
 5. - [ ] `MEDIA-05` — Integrar `expo-image-manipulator`/`expo-image`: resize/compressão WebP, fallback JPEG/WebP Safari, HEIC no cliente, progresso, retry e preview.
 6. - [ ] `MEDIA-06` — Integrar vínculos por negócio/serviço/produto/request/claim, única logo principal por negócio, privacidade e bloqueio de vínculo cruzado.
@@ -101,6 +101,16 @@ Implementar pipeline central de mídia com upload direto ao DigitalOcean Spaces 
 
 - `2026-12-14` — Task criada em `backlog`; nenhum pipeline implementado.
 - `2026-12-14` — `TASK-003` concluída (CI verde); todas as dependências atendidas e task liberada para `ready`, sem iniciar implementação.
+
+- `2026-12-15` — Task iniciada (`in_progress`) na workstream `media`, com o núcleo do pipeline primeiro, por decisão do usuário. As tabelas de negócio, serviço, produto, solicitação e claim só nascem em `TASK-005`, `TASK-006` e `TASK-009`, que dependem desta task. Por isso, esta etapa: (1) cria `media_assets` e `media_variants` com `business_id` ainda sem FK; a FK entra na migration de `businesses` (`TASK-005`), como já acontece com `audit_logs.city_id`; (2) deixa os vínculos (`MEDIA-06`) e a publicação Pro (`MEDIA-07`) para as tasks consumidoras, como prevê o ADR 0008; (3) autoriza cada `purpose` por um resolvedor registrado pela task dona do contexto; sem resolvedor, a finalidade responde como indisponível; (4) processa atrás de uma porta de fila com execução inline, deixando o consumer BullMQ para `TASK-007`, que já é dona dos consumers do worker. O armazenamento começa no driver `local` (filesystem fora do Git, com URLs assinadas por HMAC servidas pela própria API, só em ambiente local). O adapter DigitalOcean Spaces entra quando houver credenciais de um Space para teste; trocar o driver não muda domínio, banco nem clientes.
+
+- `2026-12-15` — Núcleo implementado em `apps/api/src/modules/media` com armazenamento local. Por item:
+  - `MEDIA-01`: parcial. Migration `0002_task021_media` com tabelas, enums, checks e índices; falta a FK de `business_id`, que entra com `businesses` (`TASK-005`).
+  - `MEDIA-02`: parcial. `ObjectStoragePort` e `LocalObjectStorage` com URLs assinadas por HMAC (chave derivada por HKDF do segredo da aplicação), `content-type` e tamanho máximo assinados, chaves só em prefixos conhecidos e arquivos com modo 600. Falta o `SpacesObjectStorageAdapter`, que depende de credenciais de um Space.
+  - `MEDIA-03`: concluído. Intenção de upload com finalidade, contexto, formato e tamanho validados pelo contrato, autorização pelo resolvedor do contexto, limite de 20 uploads pendentes por usuário, chave imprevisível e URL curta. O `complete` confere o objeto e enfileira; repetir, inclusive em paralelo, não duplica variantes.
+  - `MEDIA-04`: parcial. `MediaProcessor` (Sharp 0.35.6) confere o formato real contra o `content-type` assinado; limita pixels pelo cabeçalho antes de decodificar; rejeita imagem pequena, animada ou corrompida; aplica a orientação; remove todo metadado; gera master e variantes WebP sem upscale, com SHA-256; valida PDF pelos magic bytes. Roda pela fila inline; o consumer BullMQ no worker fica para `TASK-007`.
+  - Lifecycle de uploads abandonados: `expirePendingUploads` apaga o objeto bruto e marca a mídia como `deleted`. O agendamento periódico fica para o worker.
+  - Evidências: `test/media.test.ts` (13 testes HTTP com PostgreSQL real: URL assinada, 422/403/401, EXIF/GPS e orientação, variantes sem upscale, MIME falso, decompression bomb, PDF falso, complete repetido, acesso cruzado 404, tokens fora dos logs, expiração) e `test/media-storage.test.ts` (16 testes: token adulterado/expirado/de outra chave, escape de chave, limite de leitura, config recusando o driver local fora de ambiente local e as constraints do banco). API: typecheck, lint, 115 testes em 18 arquivos, `db:check` e `auth:check` verdes.
 
 ## Evidências de conclusão
 

@@ -17,6 +17,15 @@ import {
 import type { AppConfig } from './config/env.js';
 import type { CoreOverrides } from './core.module.js';
 import { AUTH, type Auth } from './modules/auth/auth.factory.js';
+import {
+  LOCAL_STORAGE_PATH,
+  LocalObjectStorage,
+} from './modules/media/storage/local-object-storage.js';
+import { localStorageHandler } from './modules/media/storage/local-storage.handler.js';
+import {
+  OBJECT_STORAGE,
+  type ObjectStoragePort,
+} from './modules/media/storage/object-storage.port.js';
 
 export interface HttpAppOptions extends CoreOverrides {
   readonly logger?: LoggerService | false;
@@ -66,6 +75,13 @@ export async function createHttpApp(
     authOriginCheck([...config.trustedOrigins, new URL(config.publicUrl).origin]),
   );
   http.all('/api/auth/{*splat}', toNodeHandler(auth));
+
+  // URLs assinadas do driver local de mídia: fora de /api/v1, como um host de storage externo (sem sessão,
+  // sem parser JSON e sem CSRF; o token assinado é a única autorização).
+  const storage = app.get<ObjectStoragePort>(OBJECT_STORAGE);
+  if (storage instanceof LocalObjectStorage) {
+    http.use(LOCAL_STORAGE_PATH, localStorageHandler(storage));
+  }
 
   http.use('/api/v1', jsonBodyParser());
   http.use('/api/v1', originCheck(config.trustedOrigins));

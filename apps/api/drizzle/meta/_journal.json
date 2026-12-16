@@ -15,6 +15,13 @@
       "when": 1797298153689,
       "tag": "0001_task003_append_only_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797383409190,
+      "tag": "0002_task021_media",
+      "breakpoints": true
     }
   ]
 }

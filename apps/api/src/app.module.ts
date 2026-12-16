@@ -10,6 +10,7 @@ import { AdminRolesController } from './modules/admin/admin-roles.controller.js'
 import { AdminRolesService } from './modules/admin/admin-roles.service.js';
 import { SessionGuard } from './modules/auth/session.guard.js';
 import { HealthController } from './modules/health/health.controller.js';
+import { MediaController } from './modules/media/media.controller.js';
 import { UsersController } from './modules/users/users.controller.js';
 import { UsersService } from './modules/users/users.service.js';
 
@@ -20,7 +21,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [CoreModule.forRoot(config, overrides)],
-      controllers: [HealthController, UsersController, AdminRolesController],
+      controllers: [HealthController, UsersController, AdminRolesController, MediaController],
       providers: [
         AdminRolesService,
         UsersService,

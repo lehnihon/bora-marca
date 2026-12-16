@@ -58,3 +58,26 @@ export type {
   GrantAdminRoleRequest,
   RevokeAdminRoleRequest,
 } from './admin.js';
+
+export {
+  MEDIA_PURPOSE_LIMITS,
+  createMediaUploadRequestSchema,
+  mediaAssetSchema,
+  mediaKindSchema,
+  mediaPurposeSchema,
+  mediaStatusSchema,
+  mediaUploadContentTypeSchema,
+  mediaUploadIntentSchema,
+  mediaVariantSchema,
+} from './media.js';
+export type {
+  CreateMediaUploadRequest,
+  MediaAsset,
+  MediaKind,
+  MediaPurpose,
+  MediaPurposeLimits,
+  MediaStatus,
+  MediaUploadContentType,
+  MediaUploadIntent,
+  MediaVariant,
+} from './media.js';

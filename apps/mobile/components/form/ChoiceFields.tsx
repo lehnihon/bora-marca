@@ -169,10 +169,14 @@ function PickerField({
                         }}
                         style={[styles.option, checked ? styles.optionChecked : null]}
                       >
-                        <Text style={checked ? [text.body, styles.optionCheckedText] : text.body}>
+                        <Text style={[text.body, checked ? styles.optionCheckedText : null]}>
                           {item.label}
                         </Text>
-                        {checked ? <Text style={styles.optionCheckedText}>Selecionado</Text> : null}
+                        {checked ? (
+                          <Text style={[styles.optionCheckedText, styles.optionMark]}>
+                            Selecionado
+                          </Text>
+                        ) : null}
                       </Pressable>
                     );
                   }}
@@ -319,16 +323,18 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: theme.radius.lg,
     borderTopRightRadius: theme.radius.lg,
   },
+  // Coluna: rótulo longo (fuso horário) ou fonte ampliada nunca espreme nem corta a marca
+  // "Selecionado", que fica abaixo do rótulo.
   option: {
     minHeight: theme.target.minSize,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     paddingHorizontal: theme.space[3],
+    paddingVertical: theme.space[2],
     borderRadius: theme.radius.sm,
   },
   optionChecked: { backgroundColor: theme.color.subtle },
   optionCheckedText: { fontFamily: fonts.bodySemibold, color: theme.color.brandBlue },
+  optionMark: { fontSize: theme.fontSize.sm.size, lineHeight: theme.fontSize.sm.lineHeight },
   cancel: {
     minHeight: theme.target.minSize,
     alignItems: 'center',

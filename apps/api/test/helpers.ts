@@ -1,4 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import type { LoggerService } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -11,6 +14,7 @@ import { DATABASE, type Database } from '../src/database/client.js';
 import { adminRoleAssignments, session, user } from '../src/database/schema/index.js';
 import { createHttpApp } from '../src/http-app.js';
 import { MemoryMailer } from '../src/modules/mail/memory-mailer.js';
+import type { MediaContextResolver } from '../src/modules/media/media-context.port.js';
 
 export const WEB_ORIGIN = 'http://localhost:3001';
 export const EVIL_ORIGIN = 'https://evil.example';
@@ -68,12 +72,33 @@ export interface TestApp {
   close(): Promise<void>;
 }
 
-export async function startTestApp(overrides: Record<string, string> = {}): Promise<TestApp> {
-  const config = testConfig(overrides);
+export async function startTestApp(
+  overrides: Record<string, string> = {},
+  options: { mediaContextResolvers?: readonly MediaContextResolver[] } = {},
+): Promise<TestApp> {
+  // Cada app de teste grava mídia numa pasta temporária própria, apagada no close.
+  const storageDir = mkdtempSync(join(tmpdir(), 'bora-media-'));
+  const config = testConfig({ STORAGE_LOCAL_DIR: storageDir, ...overrides });
   const mailer = new MemoryMailer();
   const logger = new CapturingLogger();
-  const app = await createHttpApp(config, { mailer, logger });
-  return { app, db: app.get<Database>(DATABASE), mailer, logger, config, close: () => app.close() };
+  const app = await createHttpApp(config, {
+    mailer,
+    logger,
+    ...(options.mediaContextResolvers
+      ? { mediaContextResolvers: options.mediaContextResolvers }
+      : {}),
+  });
+  return {
+    app,
+    db: app.get<Database>(DATABASE),
+    mailer,
+    logger,
+    config,
+    close: async () => {
+      await app.close();
+      rmSync(storageDir, { recursive: true, force: true });
+    },
+  };
 }
 
 /** IP sintético único por cliente de teste, para isolar os buckets de rate limit. */
