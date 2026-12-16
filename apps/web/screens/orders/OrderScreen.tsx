@@ -12,6 +12,7 @@ import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { PAYMENT_LABEL } from '../appointments/labels';
+import { ReviewSection } from '../reviews/ReviewSection';
 import { formatAmount } from './cart';
 import { formatWhen, ORDER_BUTTONS, ORDER_STATUS } from './labels';
 import { disputeSchema, reasonSchema } from './order-forms';
@@ -61,6 +62,9 @@ export function OrderScreen({ initial }: { readonly initial: Order }) {
       </p>
       {error ? <Notice tone="error" role="alert" title={error} /> : null}
       <Details order={order} />
+      {order.status === 'completed' && order.role === 'customer' ? (
+        <ReviewSection sourceType="order" sourceId={order.id} />
+      ) : null}
       <div className="flex flex-wrap gap-3">
         {order.actions.map((action) =>
           ORDER_BUTTONS[action] ? (

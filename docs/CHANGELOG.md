@@ -6,6 +6,11 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Avaliações — `TASK-011` (em andamento)
+
+- Só quem concluiu uma contratação avalia, uma vez, com edição por 7 dias; contestação tira a nota da média.
+- Denúncia com moderação auditada no admin, que oculta sem alterar nota ou texto. Pontos e níveis ainda não existem.
+
 ### Reserva imediata — `TASK-023` (em andamento)
 
 - O horário reservado nasce confirmado, sem aprovação do profissional.

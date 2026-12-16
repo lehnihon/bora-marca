@@ -343,3 +343,26 @@ export type {
   Shop,
   ShopProduct,
 } from './orders.js';
+
+export {
+  reviewSourceSchema,
+  reviewStatusSchema,
+  reviewContentSchema,
+  createReviewSchema,
+  ownReviewSchema,
+  publicReviewsSchema,
+  reviewReportReasonSchema,
+  reportReviewSchema,
+  adminReviewReportSchema,
+  reviewActionSchema,
+} from './reviews.js';
+export type {
+  ReviewSource,
+  ReviewContent,
+  CreateReview,
+  OwnReview,
+  PublicReviews,
+  ReviewReportReason,
+  ReportReview,
+  AdminReviewReport,
+} from './reviews.js';

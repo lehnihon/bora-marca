@@ -38,6 +38,9 @@ import { BusinessLogoService } from './modules/businesses/media/business-logo.se
 import { BusinessMediaRepository } from './modules/businesses/media/business-media.repository.js';
 import { OrderController } from './modules/orders/order.controller.js';
 import { OrderService } from './modules/orders/order.service.js';
+import { AdminReviewsController, ReviewController } from './modules/reviews/review.controller.js';
+import { ReviewRepository } from './modules/reviews/review.repository.js';
+import { ReviewService } from './modules/reviews/review.service.js';
 import { RequestController } from './modules/quotes/request.controller.js';
 import { RequestService } from './modules/quotes/request.service.js';
 import { ManagementController } from './modules/businesses/management/management.controller.js';
@@ -89,6 +92,8 @@ export class AppModule {
         BusinessLogoController,
         RequestController,
         OrderController,
+        ReviewController,
+        AdminReviewsController,
         ProductsController,
         StaffController,
         AvailabilityController,
@@ -108,6 +113,8 @@ export class AppModule {
         BookingService,
         RequestService,
         OrderService,
+        ReviewRepository,
+        ReviewService,
         ClaimsService,
         ClaimReviewService,
         PrivacyRepository,

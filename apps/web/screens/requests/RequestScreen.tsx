@@ -7,6 +7,7 @@ import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { describeApiError } from '../../lib/api/errors';
 import { PAYMENT_LABEL } from '../appointments/labels';
+import { ReviewSection } from '../reviews/ReviewSection';
 import { formatAmount, formatDate, REQUEST_STATUS, URGENCY } from './labels';
 import { AcceptForm, QuoteForm, ReasonForm, send } from './RequestForms';
 
@@ -68,6 +69,9 @@ export function RequestScreen({ initial }: { readonly initial: ServiceRequest })
       {error ? <Notice tone="error" role="alert" title={error} /> : null}
       <Details item={item} />
       {item.quotes.length > 0 ? <Quotes item={item} /> : null}
+      {item.status === 'completed' && item.role === 'customer' ? (
+        <ReviewSection sourceType="service_request" sourceId={item.id} />
+      ) : null}
       {item.actions.includes('accept') && current ? (
         <AcceptForm key={current.id} requestId={item.id} quoteId={current.id} onDone={done} />
       ) : null}

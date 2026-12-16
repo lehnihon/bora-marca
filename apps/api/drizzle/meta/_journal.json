@@ -169,6 +169,13 @@
       "when": 1797463028605,
       "tag": "0023_task010_product_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797463967936,
+      "tag": "0024_task011_reviews",
+      "breakpoints": true
     }
   ]
 }

@@ -102,6 +102,15 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
               Agendar horário
             </Link>
           ) : null}
+          {!business.unclaimed ? (
+            <Link
+              href={`/profiles/${business.slug}/reviews`}
+              aria-label={`Ver avaliações de ${business.name}`}
+              className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+            >
+              Avaliações
+            </Link>
+          ) : null}
           {business.hasWhatsapp ? (
             <Link
               href={`/profiles/${business.slug}/contact`}

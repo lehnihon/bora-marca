@@ -9,6 +9,7 @@ import { PageHeading } from '../../components/PageHeading';
 import { describeApiError } from '../../lib/api/errors';
 import { routes } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
+import { ReviewSection } from '../reviews/ReviewSection';
 import { DisputeForm, ReasonForm, ReassignForm, RescheduleForm, sender } from './ActionForms';
 import { formatWhen, PAYMENT_LABEL, shareUrl, statusText } from './labels';
 
@@ -97,6 +98,9 @@ export function AppointmentScreen({
         {item.cancellationPolicy ? <Row term="Cancelamento">{item.cancellationPolicy}</Row> : null}
         {item.statusReason ? <Row term="Motivo">{item.statusReason}</Row> : null}
       </dl>
+      {item.status === 'completed' && item.role === 'customer' ? (
+        <ReviewSection sourceType="appointment" sourceId={item.id} />
+      ) : null}
       {item.status === 'confirmed' && item.role === 'customer' ? (
         <a
           href={shareUrl(item)}

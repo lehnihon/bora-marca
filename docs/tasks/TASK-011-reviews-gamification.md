@@ -1,7 +1,7 @@
 ---
 task_id: TASK-011
 title: Reviews and gamification
-status: backlog
+status: in_progress
 phase: PHASE-011
 depends_on:
   - TASK-008
@@ -30,7 +30,7 @@ requirements:
   - FR-SEARCH-002
   - AC-MVP-036
   - AC-MVP-039
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-011-reviews-gamification
 ---
 
@@ -117,7 +117,7 @@ Todos os caminhos são planejados:
 ## Critérios de aceite
 
 - [ ] `AC-01` — Somente cliente de origem real `completed`, elegível e dentro de 30 dias cria uma review; cancelados, contatos externos, autoavaliação e conclusões revertidas são rejeitados.
-- [ ] `AC-02` — Rating é inteiro de 1 a 5, comentário é opcional e edição por 7 dias mantém histórico; média sempre aparece com quantidade e usa somente revisão publicada atual elegível.
+- [x] `AC-02` — Rating é inteiro de 1 a 5, comentário é opcional e edição por 7 dias mantém histórico; média sempre aparece com quantidade e usa somente revisão publicada atual elegível.
 - [ ] `AC-03` — Denúncia, ocultação, recurso e restauração são auditados; moderação não favorece uma parte nem remove conteúdo apenas por nota negativa.
 - [ ] `AC-04` — Reprocessar evento não duplica pontos/badges/grants, `entitlement_grants` contém somente capacidades temporárias da plataforma, e limites/regras versionadas seguem os valores e frequências do PRD.
 - [ ] `AC-05` — Reversão cria lançamento compensatório e nunca apaga ledger; somente reversão pode gerar saldo negativo, sem dívida ou cobrança.
@@ -151,6 +151,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 
 - `2026-12-11` — Task criada em `backlog` com `implementation_status: not_started`; nenhuma review, pontuação ou gamificação foi implementada.
 - `2026-12-14` — `TASK-026` definiu `levels.credit_bonus = 1` nos níveis 2–4, evento idempotente de +1 crédito permanente e remoção de cupons/benefícios de parceiros/early access; implementação permanece `backlog`.
+- `2026-12-16` — Avaliações entregues na API, web e admin (migration `0024`): criação só de agendamento, orçamento ou pedido `completed` em até 30 dias, edição por 7 dias com revisões, média com quantidade no perfil, denúncia e ocultação auditada. Evidências: `apps/api/test/reviews.test.ts` e `make validate`. Em aberto: recurso e restauração (`AC-03`), bloqueio de origem com conclusão revertida além da contestação, convite/aviso para avaliar, fator de reputação no ranking, mobile e **toda a gamificação** (pontos, níveis, selos, grants e o fato de level-up).
 
 ## Evidências de conclusão
 

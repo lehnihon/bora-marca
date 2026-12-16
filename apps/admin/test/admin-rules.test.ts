@@ -20,7 +20,7 @@ describe('papéis e navegação do backoffice', () => {
       routes.overview,
       routes.deliveries,
     ]);
-    const review = [routes.overview, routes.claims, routes.profileRequests];
+    const review = [routes.overview, routes.claims, routes.profileRequests, routes.reviewReports];
     expect(modulesFor(['moderator']).map((m) => m.href)).toEqual(review);
     expect(modulesFor(['admin']).map((m) => m.href)).toEqual([
       ...review,
