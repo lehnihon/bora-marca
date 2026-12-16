@@ -28,7 +28,7 @@ const CODE_TTL_MS = 10 * 60_000;
 const HOUR_MS = 3_600_000;
 const STALE_MS = 24 * HOUR_MS;
 /** FR-CLAIM-006. */
-const LIMITS = { destination: 3, account: 5, network: 10 };
+const LIMITS = { destination: 3, account: 5, device: 5, network: 10 };
 
 const isActive = (claim: ClaimRow) => (ACTIVE_STATUSES as readonly string[]).includes(claim.status);
 
@@ -81,6 +81,7 @@ export class ClaimsService {
     claimId: string,
     channel: VerificationChannel,
     ip: string,
+    deviceId: string,
   ): Promise<Claim> {
     const code = this.crypto.newCode();
     const { claim, destination } = await this.repo.transaction(async (tx) => {
@@ -92,15 +93,17 @@ export class ClaimsService {
 
       const destinationHash = this.crypto.hash('destination', chosen.destination);
       const ipHash = this.crypto.hash('ip', ip);
+      const deviceHash = this.crypto.hash('device', deviceId);
       await this.repo.lockDestination(destinationHash, tx);
       const recent = await this.repo.recentCodes(
-        { destinationHash, ipHash, userId: actor.userId },
+        { destinationHash, ipHash, deviceHash, userId: actor.userId },
         new Date(Date.now() - HOUR_MS),
         tx,
       );
       if (
         recent.destination >= LIMITS.destination ||
         recent.account >= LIMITS.account ||
+        recent.device >= LIMITS.device ||
         recent.network >= LIMITS.network
       ) {
         throw tooManyCodes();
@@ -116,6 +119,7 @@ export class ClaimsService {
           destinationMasked: chosen.destinationMasked,
           destinationHash,
           requesterIpHash: ipHash,
+          requesterDeviceHash: deviceHash,
           otpHash: this.crypto.hash(`otp:${current.id}`, code),
           expiresAt: new Date(Date.now() + CODE_TTL_MS),
         },

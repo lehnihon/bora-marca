@@ -76,9 +76,9 @@ OTP usa código aleatório seguro, válido por 10 minutos, somente hash/keyed di
 1. - [ ] `CLAIM-01` — Criar migrations/repositories para `business_claims`, `claim_verifications`, `public_data_suppressions` e `privacy_requests`, incluindo unique parcial de claim ativo, checks de forma, versionamento e índices de expiração.
 2. - [x] `CLAIM-02` — Implementar início elegível de claim e desafios por `whatsapp` ou `corporate_email`, validando contato comercial/domínio e usando portas com adapters locais/doubles sem fornecedor presumido.
 3. - [x] `CLAIM-03` — Implementar OTP seguro com HMAC/segredo fora do banco ou equivalente, validade de 10 minutos, comparação em tempo constante, uso único, reemissão cancelando a pendente e resposta sem enumeração de contato.
-4. - [ ] `CLAIM-04` — Aplicar atomicamente no máximo 5 tentativas por código, 3 envios/hora por destino e limites adicionais por conta, dispositivo e rede, registrando somente metadados mínimos e erros sanitizados.
+4. - [x] `CLAIM-04` — Aplicar atomicamente no máximo 5 tentativas por código, 3 envios/hora por destino e limites adicionais por conta, dispositivo e rede, registrando somente metadados mínimos e erros sanitizados.
 5. - [ ] `CLAIM-05` — Implementar revisão manual com CNPJ protegido, evidência complementar privada via `media_assets` (`document`/imagem, tipo/tamanho/pixels validados e EXIF/GPS removido), decisão/motivo/revisor, recurso, segregação para alto risco e retenção restrita; nunca gerar URL pública/CDN.
-6. - [ ] `CLAIM-06` — Implementar aprovação/rejeição idempotente em transação, vinculando ou reativando `owner`, atualizando claim/business, gravando `audit_logs` e emitindo fatos para posterior outbox sem duplicar efeitos.
+6. - [x] `CLAIM-06` — Implementar aprovação/rejeição idempotente em transação, vinculando ou reativando `owner`, atualizando claim/business, gravando `audit_logs` e emitindo fatos para posterior outbox sem duplicar efeitos.
 7. - [ ] `CLAIM-07` — Implementar correção e `opt_out` acessível com verificação proporcional, despublicação em até 2 dias úteis, supressão mínima por hash e consulta obrigatória antes de reimportação/republicação.
 8. - [ ] `CLAIM-08` — Criar telas de solicitação/verificação/recurso e fila admin com menor privilégio, Bit Form/Zod, mensagens claras e acesso temporário a evidências sem dados em notificações.
 9. - [ ] `CLAIM-09` — Testar todos os canais por contrato, OTP expirado/reutilizado/sexta tentativa, rate limits, dois claims concorrentes, recurso, opt-out/reimportação, retenção e ausência de plaintext em banco/logs; executar quality gates e atualizar docs.
@@ -100,9 +100,9 @@ Todos os caminhos são planejados:
 ## Critérios de aceite
 
 - [x] `AC-01` — OTP não aparece em texto puro no banco/logs, expira em 10 minutos, não pode ser reutilizado e bloqueia a sexta tentativa.
-- [ ] `AC-02` — Limites por destino, conta, dispositivo e rede são demonstrados sem revelar existência de contato; reemissão invalida o desafio anterior.
+- [x] `AC-02` — Limites por destino, conta, dispositivo e rede são demonstrados sem revelar existência de contato; reemissão invalida o desafio anterior.
 - [x] `AC-03` — WhatsApp e e-mail corporativo têm contratos testados; e-mail gratuito genérico e CNPJ isolado são rejeitados como prova suficiente.
-- [ ] `AC-04` — Revisão manual exige evidência complementar privada (imagem/PDF via `TASK-021`, sem EXIF/GPS nem URL pública), revisor autorizado, motivo e recurso, com auditoria e retenção restrita.
+- [x] `AC-04` — Revisão manual exige evidência complementar privada (imagem/PDF via `TASK-021`, sem EXIF/GPS nem URL pública), revisor autorizado, motivo e recurso, com auditoria e retenção restrita.
 - [x] `AC-05` — Duas aprovações concorrentes não duplicam ownership; verificação, claim, membership, business, auditoria e evento ficam atomicamente consistentes.
 - [ ] `AC-06` — `opt_out` concluído despublica no prazo e impede reimportação, sem armazenar uma cópia integral do perfil removido.
 - [ ] `AC-07` — Quality gates e testes de segurança/retenção passam; documentação não afirma entrega externa real sem fornecedor escolhido.
@@ -139,6 +139,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-16` — Fornecedores escolhidos pelo usuário ([ADR 0017](../adr/0017-brevo-and-whatsapp-cloud-api-without-sms.md)): adapters Brevo e Cloud API da Meta, SMS removido (migration `0017`). Só são oferecidos canais que o ambiente entrega. Testados com respostas simuladas; **nenhum envio real**, porque ainda não há contas.
 
 - `2026-12-16` — `AC-05`: `test/claims.test.ts` prova duas aprovações simultâneas (um `200`, um `409`, um responsável, um evento e uma auditoria) e duas contas reivindicando juntas.
+
+- `2026-12-16` — `AC-02`: limite por aparelho (cookie aleatório, migration `0019`) somado a destino, conta e rede, cada um com teste. `AC-04`: comprovante e CNPJ saem 180 dias após a decisão (`test/retention.test.ts`); acesso auditado, mídia privada sem EXIF (`TASK-021`). Abertos: segregação de alto risco (`CLAIM-05`), supressão sem consumidor por não haver importador (`AC-06`) e revisão com leitor de tela.
 
 ## Evidências de conclusão
 

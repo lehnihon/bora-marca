@@ -45,7 +45,8 @@ export class DeliveryProcessor {
   private async deliver(delivery: DeliveryRow, now: Date): Promise<void> {
     const notification = await this.repo.notification(delivery.notificationId);
     if (!notification) return;
-    if (!(await this.stillValid(notification, now))) {
+    const optedOut = await this.optedOut(notification, delivery.channel);
+    if (optedOut || !(await this.stillValid(notification, now))) {
       await this.repo.updateDelivery(delivery.id, { status: 'suppressed' });
       await this.summarize(notification.id);
       return;
@@ -77,6 +78,21 @@ export class DeliveryProcessor {
       if (!retry) this.logger.error(`delivery ${delivery.id} failed: ${failure.code}`);
     }
     await this.summarize(notification.id);
+  }
+
+  /** A preferência vale na hora do envio, não só quando o aviso foi programado. Crítico sempre sai. */
+  private async optedOut(
+    notification: NotificationRow,
+    channel: DeliveryRow['channel'],
+  ): Promise<boolean> {
+    if (notification.isCritical) return false;
+    const preferences = await this.repo.preferences(notification.userId);
+    return preferences.some(
+      (item) =>
+        item.notificationType === notification.notificationType &&
+        item.channel === channel &&
+        !item.enabled,
+    );
   }
 
   private async stillValid(notification: NotificationRow, now: Date): Promise<boolean> {

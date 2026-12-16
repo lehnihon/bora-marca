@@ -104,6 +104,7 @@ export const claimVerifications = pgTable(
     /** Para o limite por destino sem guardar o contato. */
     destinationHash: text('destination_hash'),
     requesterIpHash: text('requester_ip_hash'),
+    requesterDeviceHash: text('requester_device_hash'),
     otpHash: text('otp_hash'),
     status: claimVerificationStatus('status').notNull().default('pending'),
     expiresAt: timestamptz('expires_at'),

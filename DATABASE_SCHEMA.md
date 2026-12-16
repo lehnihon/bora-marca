@@ -329,6 +329,7 @@ No máximo um claim ativo (`started`, `pending_contact_verification` ou `pending
 |---|---|
 | `id`, `claim_id` | PK e FK obrigatória. |
 | `method` | Enum `claim_verification_method`: `otp`, `manual_evidence`. |
+| `requester_ip_hash`, `requester_device_hash` | Resumos usados só para limitar pedidos por rede e por aparelho. |
 | `channel` | Enum `verification_channel`: `whatsapp`, `corporate_email`; obrigatório para OTP e nulo para evidência manual. |
 | `destination_masked`, `destination_ciphertext` | Destino mascarado para suporte e, se necessário ao envio, cifrado com acesso restrito. |
 | `otp_hash` | Somente hash/keyed digest do OTP; **nunca OTP em claro**. Nulo para evidência manual. |

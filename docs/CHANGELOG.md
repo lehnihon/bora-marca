@@ -10,6 +10,7 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 - [ADR 0017](adr/0017-brevo-and-whatsapp-cloud-api-without-sms.md): e-mail pela Brevo e código de verificação pela Cloud API da Meta, ainda sem contas reais.
 - SMS removido do produto; migration `0017`.
+- Limite de códigos também por aparelho; preferência de aviso relida no envio; purga por prazo de códigos, comprovantes, avisos, tokens e outbox ([runbook](runbooks/notifications.md)).
 - Agenda com filtro por serviço e unidade; `owner`/`manager` pode receber os lembretes da equipe (migration `0018`).
 - O cliente é avisado quando o profissional sai para o atendimento e quando o inicia (`TASK-008`).
 

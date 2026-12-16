@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Ip, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Ip, Param, Post, Req, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type Claim,
@@ -14,13 +14,16 @@ import {
   type VerifyClaimCode,
   verifyClaimCodeSchema,
 } from '@bora-marca/contracts';
+import type { Request, Response } from 'express';
 import { z } from 'zod';
 
 import { ApiErrors, ApiJsonBody, ApiJsonResponse } from '../../common/openapi.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
+import { APP_CONFIG, type AppConfig } from '../../config/env.js';
 import { CurrentActor } from '../auth/auth.decorators.js';
 import type { Actor } from '../authz/actor.js';
 import { ClaimsService } from './claims.service.js';
+import { deviceId } from './device-id.js';
 
 const id = new ZodPipe(uuidSchema);
 
@@ -28,7 +31,10 @@ const id = new ZodPipe(uuidSchema);
 @Controller()
 @ApiErrors(401, 404)
 export class ClaimsController {
-  constructor(@Inject(ClaimsService) private readonly service: ClaimsService) {}
+  constructor(
+    @Inject(ClaimsService) private readonly service: ClaimsService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+  ) {}
 
   @Post('profiles/:slug/claims')
   @HttpCode(201)
@@ -67,8 +73,11 @@ export class ClaimsController {
     @Param('claimId', id) claimId: string,
     @Body(new ZodPipe(sendClaimCodeSchema)) body: SendClaimCode,
     @Ip() ip: string,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<Claim> {
-    return this.service.sendCode(actor, claimId, body.channel, ip);
+    const device = deviceId(req, res, !this.config.isLocal);
+    return this.service.sendCode(actor, claimId, body.channel, ip, device);
   }
 
   @Post('claims/:claimId/verify')

@@ -1,0 +1,69 @@
+import { Inject, Injectable } from '@nestjs/common';
+
+import { AuditLogRepository } from '../audit/audit-log.repository.js';
+import { OBJECT_STORAGE, type ObjectStoragePort } from '../media/storage/object-storage.port.js';
+import type { Sweep } from '../notifications/sweep.js';
+import { RetentionRepository } from './retention.repository.js';
+
+const DAY = 86_400_000;
+const INTERVAL_MS = 3_600_000;
+
+/** Prazos de DATABASE_SCHEMA §9.2, em dias. */
+export const RETENTION_DAYS = {
+  otp: 30,
+  claimEvidence: 180,
+  revokedDeviceToken: 30,
+  notification: 90,
+  publishedOutbox: 30,
+} as const;
+
+/** Apaga o que passou do prazo. Repetir não tem efeito. */
+@Injectable()
+export class RetentionService implements Sweep {
+  private lastRun = 0;
+
+  constructor(
+    @Inject(RetentionRepository) private readonly repo: RetentionRepository,
+    @Inject(OBJECT_STORAGE) private readonly storage: ObjectStoragePort,
+    @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
+  ) {}
+
+  /** As tarefas de tempo rodam a cada passada da fila; a purga não precisa mais que uma por hora. */
+  async run(now: Date): Promise<void> {
+    if (now.getTime() - this.lastRun < INTERVAL_MS) return;
+    this.lastRun = now.getTime();
+    await this.purge(now);
+  }
+
+  async purge(now: Date): Promise<void> {
+    const before = (days: number) => new Date(now.getTime() - days * DAY);
+    await this.repo.otpChallenges(before(RETENTION_DAYS.otp));
+    await this.claimEvidence(before(RETENTION_DAYS.claimEvidence), now);
+    await this.repo.notices(before(RETENTION_DAYS.notification));
+    await this.repo.revokedTokens(before(RETENTION_DAYS.revokedDeviceToken));
+    await this.repo.publishedOutbox(before(RETENTION_DAYS.publishedOutbox));
+  }
+
+  /** CNPJ, nota e comprovante saem depois da decisão; a decisão e o motivo permanecem no claim. */
+  private async claimEvidence(limit: Date, now: Date): Promise<void> {
+    for (const item of await this.repo.expiredEvidence(limit)) {
+      // Os objetos saem antes do registro: se a remoção falhar, a próxima passada tenta de novo.
+      if (item.mediaId) {
+        for (const key of await this.repo.mediaKeys(item.mediaId)) await this.storage.delete(key);
+      }
+      await this.repo.transaction(async (tx) => {
+        await this.repo.removeEvidence(item, now, tx);
+        await this.audit.record(
+          {
+            actorUserId: null,
+            actorType: 'system',
+            action: 'claim_evidence_purged',
+            targetType: 'business_claim',
+            targetId: item.claimId,
+          },
+          tx,
+        );
+      });
+    }
+  }
+}

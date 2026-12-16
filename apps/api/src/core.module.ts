@@ -73,6 +73,8 @@ import { type Sweep, SWEEPS } from './modules/notifications/sweep.js';
 import { AppointmentNotices } from './modules/scheduling/bookings/appointment-notices.js';
 import { BookingRepository } from './modules/scheduling/bookings/booking.repository.js';
 import { ExpirySweep } from './modules/scheduling/bookings/expiry.sweep.js';
+import { RetentionRepository } from './modules/retention/retention.repository.js';
+import { RetentionService } from './modules/retention/retention.service.js';
 import { ReminderRevalidator } from './modules/scheduling/bookings/reminder.revalidator.js';
 import { UserConsentsRepository } from './modules/users/user-consents.repository.js';
 import { UserProfilesRepository } from './modules/users/user-profiles.repository.js';
@@ -156,6 +158,8 @@ export class CoreModule {
         AppointmentNotices,
         ReminderRevalidator,
         ExpirySweep,
+        RetentionRepository,
+        RetentionService,
         {
           provide: NOTIFICATION_REVALIDATORS,
           inject: [ReminderRevalidator],
@@ -174,8 +178,9 @@ export class CoreModule {
         QueueConsumer,
         {
           provide: SWEEPS,
-          inject: [ExpirySweep],
-          useFactory: (expiry: ExpirySweep) => overrides.sweeps ?? [expiry],
+          inject: [ExpirySweep, RetentionService],
+          useFactory: (expiry: ExpirySweep, retention: RetentionService) =>
+            overrides.sweeps ?? [expiry, retention],
         },
         OutboxDispatcher,
         DeliveryProcessor,
@@ -238,6 +243,7 @@ export class CoreModule {
         PoolCloser,
       ],
       exports: [
+        RetentionService,
         APP_CONFIG,
         PG_POOL,
         DATABASE,

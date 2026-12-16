@@ -88,11 +88,11 @@ Para pedidos abertos, esta task fornece `quote_request_opportunity`, jobs delaye
 
 1. - [ ] `NOTIFY-01` — Definir contratos versionados de eventos, `event_id`, finalidade, criticidade, deduplicação e payloads mínimos para a matriz do PRD, separando gatilhos já disponíveis dos que serão conectados pelas tasks futuras.
 2. - [ ] `NOTIFY-02` — Criar migrations/repositories para `outbox_events`, `notifications`, `notification_deliveries`, `notification_preferences` e `device_tokens`, com uniques, estados, índices, criptografia/hash e retenção; incluir `appointment_reminder`, `reminder_offsets_minutes` com sua constraint e os campos de quiet hours em `user_profiles`.
-3. - [ ] `NOTIFY-03` — Implementar gravação transacional de outbox nos casos de uso existentes e dispatcher com claim/lease, recuperação de processing expirado, backoff e replay manual auditado.
+3. - [x] `NOTIFY-03` — Implementar gravação transacional de outbox nos casos de uso existentes e dispatcher com claim/lease, recuperação de processing expirado, backoff e replay manual auditado.
 4. - [x] `NOTIFY-04` — Implementar portas de fila/notificação, adapter `inline` exclusivamente local e adapter BullMQ com `worker.ts` separado para CI/staging/produção, sem Redis local e sem condicionais de infraestrutura no domínio; incluir retries, delays/due jobs duráveis, isolamento de falhas, idempotência e inspeção operacional exigidos para release de produção.
 5. - [ ] `NOTIFY-05` — Implementar adapters push/email, gestão/revogação de tokens, preferências e seleção de canais para críticos/não críticos, com marketing subordinado a consentimento e destinos protegidos; suportar `appointment_reminder`, `quote_request_opportunity`, agendamento por `scheduled_for`, offsets/quiet hours configuráveis, caixa interna e hooks de revalidação/cancelamento antes do envio para `TASK-008`/`TASK-017`/`TASK-018`.
-6. - [ ] `NOTIFY-06` — Implementar retries somente transitórios com jitter, até 5 tentativas/30 minutos para críticos e 3/15 para demais, dead letter/alerta, estados `sent`/`delivered` distintos e reprocessamento idempotente no admin.
-7. - [ ] `NOTIFY-07` — Integrar `claim.approved` e `claim.rejected` à outbox e manter `claim.verification_requested` restrito ao canal escolhido, sem OTP em templates comuns, payloads, traces ou push.
+6. - [x] `NOTIFY-06` — Implementar retries somente transitórios com jitter, até 5 tentativas/30 minutos para críticos e 3/15 para demais, dead letter/alerta, estados `sent`/`delivered` distintos e reprocessamento idempotente no admin.
+7. - [x] `NOTIFY-07` — Integrar `claim.approved` e `claim.rejected` à outbox e manter `claim.verification_requested` restrito ao canal escolhido, sem OTP em templates comuns, payloads, traces ou push.
 8. - [ ] `NOTIFY-08` — Implementar geração de `https://wa.me/{phone_e164}?text={encoded_message}` com telefone autorizado e resumo não sensível, ação web/mobile e registro máximo de `whatsapp_shortcut_opened` sem mutar contratação.
 9. - [ ] `NOTIFY-09` — Criar testes locais de comportamento com `inline` e integração CI/staging com PostgreSQL/Redis reais para retry, backoff, leases, concorrência, crash/replay, deduplicação, dead letter, preferências, quiet hours, agendamento/cancelamento genérico e opportunity delayed sem transição indevida a `sent`; deixar cenários específicos de appointment/open quotes para `TASK-008`/`TASK-017`/`TASK-018`.
 10. - [ ] `NOTIFY-10` — Executar quality gates, revisar retenção/redaction/métricas e atualizar runbooks de falha/reprocessamento e documentação de comandos apenas com evidências reais.
@@ -114,11 +114,11 @@ Todos os caminhos são planejados:
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — Alteração de domínio e outbox compartilham commit; crash/replay não duplica notification/delivery nem efeito comercial.
-- [ ] `AC-02` — Eventos críticos usam push e email quando ambos estão disponíveis e verificados; ausência/falha de um canal é observável e não bloqueia a ação.
+- [x] `AC-01` — Alteração de domínio e outbox compartilham commit; crash/replay não duplica notification/delivery nem efeito comercial.
+- [x] `AC-02` — Eventos críticos usam push e email quando ambos estão disponíveis e verificados; ausência/falha de um canal é observável e não bloqueia a ação.
 - [x] `AC-03` — Reprocessamento com a mesma identidade não duplica envio; retries respeitam classe de erro, limite, backoff e jitter.
 - [ ] `AC-04` — `FR-NOTIFICATION-008` é atendido: a configuração de produção usa Redis/BullMQ real e worker separado; testes em CI/staging comprovam retries, concorrência, lease/recuperação, isolamento de falhas, idempotência, dead letter e inspeção operacional exigidos para release, enquanto `inline` é usado apenas em testes locais adequados e sem Redis local.
-- [ ] `AC-05` — `sent`, `delivered` e `failed` não são apresentados como leitura; tokens inválidos são revogados e preferências/opt-outs são reavaliados.
+- [x] `AC-05` — `sent`, `delivered` e `failed` não são apresentados como leitura; tokens inválidos são revogados e preferências/opt-outs são reavaliados.
 - [x] `AC-06` — OTP aparece somente no canal de verificação escolhido e nunca em push, logs, traces ou payload outbox.
 - [x] `AC-07` — Abrir `wa.me` não altera estados nem indica envio/entrega/leitura; ações estruturadas continuam disponíveis sem WhatsApp.
 - [ ] `AC-08` — Runbooks, retenção, métricas e quality gates foram validados sem dados sensíveis.
@@ -156,6 +156,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-16` — Adapter BullMQ com `bullmq` e `ioredis` (instalação autorizada pelo usuário): o PostgreSQL segue como fonte de verdade e lease, a fila distribui uma varredura e um job por entrega, e o `worker.ts` consome. `make test-queue` passa com Redis real (dois consumidores sem duplicar, recuo e nova tentativa, erro de job refeito pelo BullMQ, entrega presa recuperada, aviso futuro e cancelado, expiração e lembretes de agendamento). A dead letter é a entrega `failed` no banco, listada e reenviada pelo backoffice; jobs que esgotam tentativas ficam retidos no Redis. Falta para `AC-04`: ver o job `queue` do CI passar e validar em staging; métricas e runbooks.
 
 - `2026-12-16` — `AC-03`: `retry-policy.test.ts`, `verification-providers.test.ts` (classe do erro), `test/notifications.test.ts` e `make test-queue`. `AC-09`: horário silencioso, cancelamento e preferência em `test/notifications.test.ts`; lembrete obsoleto descartado em `make test-queue`. `AC-10` segue aberto: liberação futura, não duplicação, falha de push e revalidação têm teste (`quote_request_opportunity`), mas agrupamento não existe.
+
+- `2026-12-16` — A preferência passa a ser relida na hora do envio (`AC-05`). `AC-01`: teste de falha após gravar o evento desfaz a decisão. `AC-02`: falha de push com e-mail entregue e aviso só por push sem e-mail verificado. Retenção de avisos, outbox e tokens (`RetentionService`) e [runbook](../runbooks/notifications.md). `AC-08` segue aberto: faltam métricas e validação fora do ambiente local.
 
 ## Evidências de conclusão
 

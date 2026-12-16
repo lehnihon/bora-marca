@@ -1,0 +1,1 @@
+ALTER TABLE "claim_verifications" ADD COLUMN "requester_device_hash" text;

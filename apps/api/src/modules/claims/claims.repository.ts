@@ -197,7 +197,7 @@ export class ClaimsRepository {
 
   /** Códigos emitidos desde `since` por destino, por endereço de rede e pela conta. */
   async recentCodes(
-    keys: { destinationHash: string; ipHash: string; userId: string },
+    keys: { destinationHash: string; ipHash: string; deviceHash: string; userId: string },
     since: Date,
     tx: DbOrTx,
   ) {
@@ -211,6 +211,10 @@ export class ClaimsRepository {
       .select({ total: count() })
       .from(claimVerifications)
       .where(and(otp, eq(claimVerifications.requesterIpHash, keys.ipHash)));
+    const [device] = await tx
+      .select({ total: count() })
+      .from(claimVerifications)
+      .where(and(otp, eq(claimVerifications.requesterDeviceHash, keys.deviceHash)));
     const [account] = await tx
       .select({ total: count() })
       .from(claimVerifications)
@@ -219,6 +223,7 @@ export class ClaimsRepository {
     return {
       destination: destination?.total ?? 0,
       network: network?.total ?? 0,
+      device: device?.total ?? 0,
       account: account?.total ?? 0,
     };
   }

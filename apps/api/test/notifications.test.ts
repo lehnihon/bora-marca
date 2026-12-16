@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 
 import {
   businesses,
@@ -10,8 +10,10 @@ import {
   cities,
   deviceTokens,
   notificationDeliveries,
+  notificationPreferences,
   notifications,
   outboxEvents,
+  user as userTable,
 } from '../src/database/schema/index.js';
 import {
   DeliveryError,
@@ -21,10 +23,13 @@ import {
 import { NotificationPipeline } from '../src/modules/notifications/notification-pipeline.js';
 import { NotificationsRepository } from '../src/modules/notifications/notifications.repository.js';
 import { OutboxDispatcher } from '../src/modules/notifications/outbox-dispatcher.js';
+import { OutboxRepository } from '../src/modules/notifications/outbox.repository.js';
+import { createTestDatabase } from './global-setup.js';
 import { grantRoleDirect, signUpVerified, startTestApp, type TestApp } from './helpers.js';
 
 const later = (minutes: number) => new Date(Date.now() + minutes * 60_000);
 
+let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let t: TestApp;
 let push: MemoryPushSender;
 let pipeline: NotificationPipeline;
@@ -34,8 +39,10 @@ const closedRequests = new Set<string>();
 
 beforeAll(async () => {
   // Este arquivo adianta o relógio da fila: sem isto ele expiraria pedidos de outros testes.
+  // Banco próprio: o processamento de outro arquivo pegaria estes avisos, e o deste adianta o relógio.
+  database = await createTestDatabase(inject('adminDatabaseUrl'));
   t = await startTestApp(
-    {},
+    { DATABASE_URL: database.url },
     {
       sweeps: [],
       // O que `TASK-017`/`TASK-018` farão: conferir o pedido e a elegibilidade antes do envio.
@@ -61,6 +68,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await t.close();
+  await database.drop();
 });
 
 async function person() {
@@ -241,6 +249,85 @@ describe('primitives de agendamento', () => {
     await pipeline.run(day(2, '12'));
     expect(push.sent.filter((message) => message.token === user.token)).toHaveLength(0);
     expect((await noticesOf(user.userId))[0]?.status).toBe('cancelled');
+  });
+
+  it('quem desliga o canal depois de programado não recebe', async () => {
+    const user = await person();
+    const repo = t.app.get(NotificationsRepository);
+    const dispatcher = t.app.get(OutboxDispatcher);
+    const subject = `request:${randomUUID()}`;
+    const noon = new Date(
+      `${new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10)}T15:00:00Z`,
+    );
+    const type = 'quote_request_opportunity';
+    await repo.transaction((tx) =>
+      dispatcher.notify(
+        { ...draft(user.userId, subject), type, scheduledFor: noon },
+        new Date(),
+        tx,
+      ),
+    );
+    await t.db
+      .insert(notificationPreferences)
+      .values({ userId: user.userId, notificationType: type, channel: 'push', enabled: false });
+    await pipeline.run(new Date(noon.getTime() + 60_000));
+
+    expect(push.sent.filter((message) => message.token === user.token)).toHaveLength(0);
+    expect(mailsTo(user.email)).toHaveLength(1);
+    const [notice] = await noticesOf(user.userId);
+    const deliveries = await deliveriesOf(notice?.id ?? '');
+    expect(Object.fromEntries(deliveries.map((item) => [item.channel, item.status]))).toEqual({
+      push: 'suppressed',
+      email: 'sent',
+    });
+  });
+
+  it('sem e-mail verificado o aviso crítico sai só por push', async () => {
+    const user = await person();
+    await t.db.update(userTable).set({ emailVerified: false }).where(eq(userTable.id, user.userId));
+    await rejectClaim(user.userId);
+    const [notice] = await noticesOf(user.userId);
+    expect((await deliveriesOf(notice?.id ?? '')).map((item) => item.channel)).toEqual(['push']);
+    expect(notice?.status).toBe('sent');
+  });
+
+  it('o fato só é publicado se a mudança de domínio também for', async () => {
+    const user = await person();
+    const outbox = t.app.get(OutboxRepository);
+    const append = outbox.append.bind(outbox);
+    // O evento chega a ser inserido e a transação falha logo depois.
+    const spy = vi.spyOn(outbox, 'append').mockImplementationOnce(async (event, tx) => {
+      await append(event, tx);
+      throw new Error('falha depois de gravar');
+    });
+    const [business] = await t.db
+      .insert(businesses)
+      .values({ cityId, slug: `aviso-${randomUUID()}`, name: 'Perfil Atômico' })
+      .returning({ id: businesses.id });
+    const [claim] = await t.db
+      .insert(businessClaims)
+      .values({
+        businessId: business?.id ?? '',
+        claimantUserId: user.userId,
+        status: 'pending_manual_review',
+      })
+      .returning({ id: businessClaims.id });
+    const res = await moderator.agent
+      .post(`/api/v1/admin/claims/${claim?.id ?? ''}/decision`)
+      .send({ decision: 'reject', reason: 'Comprovante de outro negócio.' });
+    expect(res.status).toBe(500);
+    spy.mockRestore();
+    const [after] = await t.db
+      .select()
+      .from(businessClaims)
+      .where(eq(businessClaims.id, claim?.id ?? ''));
+    expect(after?.status).toBe('pending_manual_review');
+    expect(
+      await t.db
+        .select()
+        .from(outboxEvents)
+        .where(eq(outboxEvents.aggregateId, claim?.id ?? '')),
+    ).toEqual([]);
   });
 
   it('só o dono revoga o aparelho', async () => {

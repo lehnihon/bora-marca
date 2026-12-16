@@ -153,6 +153,57 @@ describe('reivindicação por código', () => {
     expect(limited.status).toBe(429);
   });
 
+  it('o mesmo aparelho não multiplica o limite trocando de conta', async () => {
+    const device = `bm_device=${randomUUID()}`;
+    const send = async () => {
+      const business = await profile();
+      const account = await signUpVerified(t);
+      const { id } = claimOf(await account.agent.post(`/api/v1/profiles/${business.slug}/claims`));
+      return account.agent
+        .post(`/api/v1/claims/${id}/codes`)
+        .set('Cookie', device)
+        .set('X-Forwarded-For', uniqueIp())
+        .send({ channel: 'whatsapp' });
+    };
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 6; attempt += 1) statuses.push((await send()).status);
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+  });
+
+  /** Pede um código para um perfil novo, com a conta, o aparelho e a rede escolhidos. */
+  async function requestCode(
+    account: Awaited<ReturnType<typeof signUpVerified>>,
+    device: string,
+    ip: string,
+  ) {
+    const business = await profile();
+    const { id } = claimOf(await account.agent.post(`/api/v1/profiles/${business.slug}/claims`));
+    const res = await account.agent
+      .post(`/api/v1/claims/${id}/codes`)
+      .set('Cookie', `bm_device=${device}`)
+      .set('X-Forwarded-For', ip)
+      .send({ channel: 'whatsapp' });
+    return res.status;
+  }
+
+  it('a mesma conta não passa de 5 por hora, mesmo trocando aparelho e rede', async () => {
+    const account = await signUpVerified(t);
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      statuses.push(await requestCode(account, randomUUID(), uniqueIp()));
+    }
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+  });
+
+  it('a mesma rede não passa de 10 por hora, mesmo com contas e aparelhos diferentes', async () => {
+    const ip = uniqueIp();
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 11; attempt += 1) {
+      statuses.push(await requestCode(await signUpVerified(t), randomUUID(), ip));
+    }
+    expect(statuses).toEqual([...Array.from({ length: 10 }, () => 200), 429]);
+  });
+
   it('código vencido não vale e canal indisponível é recusado', async () => {
     const business = await profile({ email: 'negocio@gmail.com' });
     const claimant = await signUpVerified(t);
