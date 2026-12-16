@@ -1,6 +1,8 @@
 import 'server-only';
 
 import {
+  businessLocationSchema,
+  neighborhoodSchema,
   type ManagedBusiness,
   type ManagedProduct,
   managedProductSchema,
@@ -129,5 +131,20 @@ export function loadProductForm(businessId: string, productId: string | null) {
       api.requestPage(`/categories${all}&kind=product`, serviceCategorySchema),
     ]);
     return { product: 'items' in product ? null : product, categories };
+  });
+}
+
+export function loadBusinessLocation(businessId: string) {
+  return guarded(async () => {
+    const api = await serverClient();
+    const location = await api.request(
+      `/businesses/${encodeURIComponent(businessId)}/location`,
+      businessLocationSchema,
+    );
+    const { items: neighborhoods } = await api.requestPage(
+      `/cities/${location.citySlug}/neighborhoods${all}`,
+      neighborhoodSchema,
+    );
+    return { location, neighborhoods };
   });
 }

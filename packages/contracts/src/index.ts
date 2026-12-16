@@ -88,8 +88,21 @@ export {
   locationPrecisionSchema,
   neighborhoodSchema,
   slugSchema,
+  coordinatesSourceSchema,
+  locationVisibilitySchema,
+  businessLocationSchema,
+  updateBusinessLocationSchema,
 } from './location.js';
-export type { City, DistanceBucket, LocationPrecision, Neighborhood } from './location.js';
+export type {
+  BusinessLocation,
+  City,
+  CoordinatesSource,
+  DistanceBucket,
+  LocationPrecision,
+  LocationVisibility,
+  Neighborhood,
+  UpdateBusinessLocation,
+} from './location.js';
 
 export {
   offerKindSchema,

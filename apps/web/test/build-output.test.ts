@@ -66,6 +66,9 @@ describe('cabeçalhos de segurança no build', () => {
     expect(header('X-Content-Type-Options')).toBe('nosniff');
     expect(header('X-Frame-Options')).toBe('DENY');
     expect(header('Referrer-Policy')).toBe('strict-origin-when-cross-origin');
-    expect(header('Permissions-Policy')).toContain('geolocation=()');
+    // Só a própria origem pede a posição (tela “Onde você atende”); câmera, microfone e pagamento seguem negados.
+    expect(header('Permissions-Policy')).toBe(
+      'camera=(), microphone=(), geolocation=(self), payment=()',
+    );
   });
 });

@@ -30,6 +30,9 @@ import {
 import { NotificationsService } from './modules/notifications/notifications.service.js';
 import { CitiesController } from './modules/businesses/location/cities.controller.js';
 import { NeighborhoodsController } from './modules/businesses/location/neighborhoods.controller.js';
+import { BusinessLocationController } from './modules/businesses/location/business-location.controller.js';
+import { BusinessLocationRepository } from './modules/businesses/location/business-location.repository.js';
+import { BusinessLocationService } from './modules/businesses/location/business-location.service.js';
 import { ManagementController } from './modules/businesses/management/management.controller.js';
 import { ManagementRepository } from './modules/businesses/management/management.repository.js';
 import { ManagementService } from './modules/businesses/management/management.service.js';
@@ -75,6 +78,7 @@ export class AppModule {
         ProfilesController,
         DiscoveryController,
         ManagementController,
+        BusinessLocationController,
         ProductsController,
         StaffController,
         AvailabilityController,
@@ -104,6 +108,8 @@ export class AppModule {
         ManagementService,
         ProductsRepository,
         BusinessAccess,
+        BusinessLocationRepository,
+        BusinessLocationService,
         StaffRepository,
         AvailabilityRepository,
         ServicesRepository,

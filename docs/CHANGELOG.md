@@ -6,6 +6,11 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Localização do negócio — `TASK-022` (em andamento)
+
+- `owner`/`manager` informa bairro, endereço e, se quiser, a posição do aparelho (API e web), sem serviço pago.
+- Web: `Permissions-Policy` passa a permitir geolocalização na própria origem.
+
 ### App móvel — `TASK-005`/`TASK-008`
 
 - Busca de profissionais, marcação de horário, “Meus horários” e detalhe com as ações do cliente.

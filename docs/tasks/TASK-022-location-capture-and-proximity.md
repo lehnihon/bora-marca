@@ -108,6 +108,7 @@ Os campos de localização já existem, mas faltam fluxo de captura, metadados d
   - Evidências: `location.test.ts` (15 casos, sem banco) e `test/locations.test.ts` (5, PostgreSQL real); `make validate` verde.
 
 - `2026-12-16` — ADR 0016 aceito e aplicado na busca da `TASK-005`: `LOCATION-06` parcial (faixa de distância e `proximity_score` na API; falta a UI). `business_locations` nasceu com precisão, fonte e visibilidade (`LOCATION-01` segue parcial pelos requests). O usuário autorizou o download dos bairros no OpenStreetMap; a lista foi confirmada e gravada em `apps/api/src/database/data/socorro-neighborhoods.ts`, com `source_reference` por item, e substituiu os três bairros fictícios no seed de desenvolvimento. Ainda não há carga para staging/produção.
+- `2026-12-16` — `LOCATION-03` parcial: `GET`/`PUT /api/v1/businesses/:businessId/location` e tela web “Onde você atende” (bairro da base local, CEP e endereço, GPS opcional do navegador a pedido, visibilidade). Leitura com precisão pior que 500 m ou a mais de 15 km do bairro é recusada; coordenadas não voltam na resposta nem entram na auditoria (`test/business-location.test.ts`). Faltam busca por CEP, pin no mapa, tela no app e a localização do cliente por GPS (`LOCATION-04`).
 
 ## Evidências de conclusão
 
