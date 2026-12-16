@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import { AuditLogRepository } from '../audit/audit-log.repository.js';
+import { MediaService } from '../media/media.service.js';
 import { OBJECT_STORAGE, type ObjectStoragePort } from '../media/storage/object-storage.port.js';
 import type { Sweep } from '../notifications/sweep.js';
 import { RetentionRepository } from './retention.repository.js';
@@ -26,6 +27,7 @@ export class RetentionService implements Sweep {
     @Inject(RetentionRepository) private readonly repo: RetentionRepository,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStoragePort,
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
+    @Inject(MediaService) private readonly media: MediaService,
   ) {}
 
   /** As tarefas de tempo rodam a cada passada da fila; a purga não precisa mais que uma por hora. */
@@ -42,6 +44,8 @@ export class RetentionService implements Sweep {
     await this.repo.notices(before(RETENTION_DAYS.notification));
     await this.repo.revokedTokens(before(RETENTION_DAYS.revokedDeviceToken));
     await this.repo.publishedOutbox(before(RETENTION_DAYS.publishedOutbox));
+    // Upload que venceu sem ser concluído: o arquivo bruto não fica guardado (MEDIA-07).
+    await this.media.expirePendingUploads(now);
   }
 
   /** CNPJ, nota e comprovante saem depois da decisão; a decisão e o motivo permanecem no claim. */

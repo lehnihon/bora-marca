@@ -1,0 +1,164 @@
+import { type Appointment, type AppointmentAction, appointmentSchema } from '@bora-marca/contracts';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { Button } from '../../components/Button';
+import { Heading } from '../../components/Heading';
+import { Notice } from '../../components/Notice';
+import { ResourceView } from '../../components/ResourceView';
+import { Screen } from '../../components/Screen';
+import { useResource } from '../../hooks/useResource';
+import { api } from '../../lib/api/client';
+import { describeApiError } from '../../lib/api/errors';
+import { formatWhen, PAYMENT_LABEL, statusText } from '../../lib/appointments';
+import { formatPrice } from '../../lib/price';
+import { text, theme } from '../../lib/theme';
+import { ReasonForm, RescheduleForm, send } from './ActionForms';
+
+const BUTTONS: Partial<Record<AppointmentAction, string>> = {
+  confirm: 'Confirmar horário',
+  on_the_way: 'Estou a caminho',
+  start: 'Iniciar atendimento',
+  complete: 'Concluir atendimento',
+  no_show: 'Registrar ausência',
+  report_paid: 'Declarar pagamento feito',
+};
+
+/** Trocar profissional fica na agenda do web, que o app ainda não tem. */
+const SECTIONS: Partial<Record<AppointmentAction, string>> = {
+  reschedule: 'Propor outro horário',
+  reject: 'Recusar',
+  cancel: 'Cancelar',
+  dispute: 'Contestar',
+};
+
+export function AppointmentScreen({ appointmentId }: { readonly appointmentId: string }) {
+  const { resource, reload } = useResource(appointmentId, () =>
+    api.request(`/appointments/${encodeURIComponent(appointmentId)}`, appointmentSchema),
+  );
+  return (
+    <Screen>
+      <ResourceView resource={resource} loading="Carregando o horário…" onRetry={reload}>
+        {(appointment) => <Details key={appointment.id} initial={appointment} />}
+      </ResourceView>
+    </Screen>
+  );
+}
+
+function Details({ initial }: { readonly initial: Appointment }) {
+  const [item, setItem] = useState(initial);
+  const [open, setOpen] = useState<AppointmentAction | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function done(next: Appointment) {
+    setItem(next);
+    setOpen(null);
+    setError(null);
+  }
+
+  async function run(path: string, body?: unknown) {
+    if (pending) return;
+    setPending(true);
+    setError(null);
+    try {
+      done(await send(item.id, path, body));
+    } catch (caught) {
+      setError(describeApiError(caught));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const rows: [string, string | null][] = [
+    [
+      item.role === 'provider' ? 'Cliente' : 'Negócio',
+      item.role === 'provider'
+        ? [item.customerName, item.customerPhone].filter(Boolean).join(' · ')
+        : item.businessName,
+    ],
+    ['Profissional', item.staffName],
+    ['Duração', `${String(item.durationMinutes)} minutos`],
+    ['Valor de referência', formatPrice(item)],
+    [
+      'Pagamento direto',
+      item.paymentStatus === 'reported_paid'
+        ? `${PAYMENT_LABEL[item.paymentMethod]} · declarado como pago (sem verificação)`
+        : PAYMENT_LABEL[item.paymentMethod],
+    ],
+    ['Endereço', item.address],
+    ['Observações', item.notes],
+    ['Cancelamento', item.cancellationPolicy],
+    ['Motivo', item.statusReason],
+  ];
+
+  return (
+    <View style={{ gap: theme.space[5] }}>
+      <Heading title={item.serviceName} lead={formatWhen(item.startsAt, item.timezone)} />
+      <Text style={text.label} accessibilityLiveRegion="polite">
+        {statusText(item)}
+      </Text>
+      {error ? <Notice tone="error" live="assertive" title={error} /> : null}
+      {rows.map(([term, value]) =>
+        value ? (
+          <View key={term} accessible>
+            <Text style={text.small}>{term}</Text>
+            <Text style={text.body}>{value}</Text>
+          </View>
+        ) : null,
+      )}
+      {item.proposal ? (
+        <View style={{ gap: theme.space[3] }}>
+          <Text style={text.body}>
+            {item.proposal.byMe ? 'Você propôs' : 'Foi proposto'} o horário{' '}
+            {formatWhen(item.proposal.startsAt, item.timezone)}. O horário atual continua valendo
+            até a resposta.
+          </Text>
+          {item.actions.includes('decide_reschedule') ? (
+            <>
+              <Button
+                label="Aceitar novo horário"
+                onPress={() => void run('reschedule/decision', { decision: 'accept' })}
+              />
+              <Button
+                label="Manter o atual"
+                variant="secondary"
+                onPress={() => void run('reschedule/decision', { decision: 'reject' })}
+              />
+            </>
+          ) : null}
+        </View>
+      ) : null}
+      {item.actions.map((action) =>
+        BUTTONS[action] ? (
+          <Button
+            key={action}
+            label={BUTTONS[action]}
+            onPress={() =>
+              void (action === 'report_paid'
+                ? run('payment-report')
+                : run('transitions', { action, reason: null }))
+            }
+          />
+        ) : null,
+      )}
+      {item.actions.map((action) =>
+        SECTIONS[action] ? (
+          <Button
+            key={action}
+            variant="secondary"
+            label={SECTIONS[action]}
+            hint={open === action ? 'Fecha o formulário' : 'Abre o formulário'}
+            onPress={() => {
+              setOpen(open === action ? null : action);
+            }}
+          />
+        ) : null,
+      )}
+      {open === 'cancel' || open === 'reject' || open === 'dispute' ? (
+        <ReasonForm key={open} action={open} appointmentId={item.id} onDone={done} />
+      ) : null}
+      {open === 'reschedule' ? <RescheduleForm appointmentId={item.id} onDone={done} /> : null}
+    </View>
+  );
+}

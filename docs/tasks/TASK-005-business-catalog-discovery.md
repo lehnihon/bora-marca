@@ -189,6 +189,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-16` — Nona etapa: variação de produto (`product_option_groups`/`product_options`, migration `0020`) na API e no web; filtros `offer` e `price` na busca; um perfil na segunda cidade no seed.
   - `AC-01`: `test/discovery.test.ts` (cidades sem perfil em comum; bairro de outra cidade recusado; nenhuma outra ação recebe cidade). `AC-02`: busca sem item nem contato e atalho `404`; correção, claim e oposição em `test/claims.test.ts`. `AC-03` e `AC-04`: `test/services.test.ts`, `test/products.test.ts`; o total calculável só terá uso com carrinho. `AC-05`: `ranking.test.ts`. `AC-09`: `offer-match.test.ts` e conferência no navegador (variação salva e reaberta, filtro, 320px).
   - Abertos: `AC-06` (foto de serviço e produto e CDN para Pro não estão ligados ao catálogo) e `AC-08` (não há CTA de orçamento, que depende de pedidos).
+- `2026-12-16` — Busca no app (cidade, texto, categoria, bairro, tipo e preço, paginação, WhatsApp e atalho para agendar), conferida no emulador Android API 33 com a API local; `test/journeys.test.tsx`. iOS não verificado.
 
 ## Evidências de conclusão
 

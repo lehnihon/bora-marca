@@ -1,0 +1,179 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { useRouter } from 'expo-router';
+
+import { AppointmentScreen } from '../screens/appointments/AppointmentScreen';
+import { BookingScreen } from '../screens/appointments/BookingScreen';
+import { SearchScreen } from '../screens/search/SearchScreen';
+import { initialSearch, searchQuery } from '../screens/search/search-form';
+
+jest.mock('expo-router', () => ({ useRouter: jest.fn(), useFocusEffect: jest.fn() }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'chave-fixa-123' }));
+const mockRequest = jest.fn();
+const mockRequestPage = jest.fn();
+jest.mock('../lib/api/client', () => ({
+  api: {
+    request: (...args: unknown[]): unknown => mockRequest(...args),
+    requestPage: (...args: unknown[]): unknown => mockRequestPage(...args),
+  },
+}));
+
+const replace = jest.fn();
+const push = jest.fn();
+const page = (items: unknown[]) =>
+  Promise.resolve({ items, page: { limit: 50, hasMore: false, nextCursor: null } });
+
+const service = {
+  id: 'b0e4c7a2-1111-4a11-8a11-000000000001',
+  name: 'Instalação',
+  durationMinutes: 60,
+  priceType: 'on_request' as const,
+  priceMinMinor: null,
+  priceMaxMinor: null,
+  priceNote: null,
+  currency: 'BRL',
+  cancellationPolicy: null,
+  fulfillment: 'at_business' as const,
+  staff: [],
+};
+
+const appointment = {
+  id: 'b0e4c7a2-1111-4a11-8a11-0000000000a1',
+  businessName: 'Elétrica Exemplo',
+  businessSlug: 'eletrica-exemplo',
+  serviceName: 'Instalação',
+  staffName: null,
+  status: 'confirmed',
+  startsAt: '2030-01-10T13:00:00.000Z',
+  timezone: 'America/Sao_Paulo',
+  durationMinutes: 60,
+  priceType: 'on_request',
+  priceMinMinor: null,
+  priceMaxMinor: null,
+  priceNote: null,
+  currency: 'BRL',
+  cancellationPolicy: null,
+  address: null,
+  paymentMethod: 'pix',
+  paymentStatus: 'pending',
+  role: 'customer',
+  notes: null,
+  statusReason: null,
+  disputed: false,
+  awaitingUpdate: false,
+  conflict: false,
+  proposal: null,
+  actions: ['cancel'],
+};
+
+beforeEach(() => {
+  (useRouter as jest.Mock).mockReturnValue({ replace, push });
+  mockRequest.mockReset();
+  mockRequestPage.mockReset();
+  replace.mockReset();
+});
+
+describe('busca no app', () => {
+  it('só envia os filtros escolhidos', () => {
+    expect(searchQuery(initialSearch('socorro'))).toBe('');
+    expect(
+      searchQuery({ ...initialSearch('socorro'), q: ' fio ', price: 'on_request' }, 'abc'),
+    ).toBe('q=fio&price=on_request&cursor=abc');
+  });
+
+  it('lista quem atende e não oferece contratação a perfil sem responsável', async () => {
+    mockRequestPage.mockImplementation((path: string) => {
+      if (path.startsWith('/cities?')) {
+        return page([{ id: 'c1', slug: 'socorro', name: 'Socorro' }]);
+      }
+      if (path.startsWith('/categories') || path.includes('/neighborhoods')) return page([]);
+      return page([
+        {
+          id: 'n1',
+          name: 'Pintor Exemplo',
+          slug: 'pintor-exemplo',
+          description: null,
+          unclaimed: true,
+          hasWhatsapp: false,
+          distanceBucket: null,
+          services: [],
+          products: [],
+        },
+      ]);
+    });
+    await render(<SearchScreen />);
+    expect(await screen.findByText('Pintor Exemplo')).toBeOnTheScreen();
+    expect(screen.getByText(/Perfil não verificado/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Agendar horário' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Falar no WhatsApp' })).toBeNull();
+  });
+});
+
+describe('marcação no app', () => {
+  it('pede o horário escolhido com chave de idempotência e abre o detalhe', async () => {
+    mockRequest.mockImplementation((path: string) => {
+      if (path.endsWith('/booking')) {
+        return Promise.resolve({
+          businessSlug: 'eletrica-exemplo',
+          businessName: 'Elétrica Exemplo',
+          timezone: 'America/Sao_Paulo',
+          services: [service],
+        });
+      }
+      if (path.includes('/slots?')) {
+        return Promise.resolve([
+          { startsAt: '2030-01-10T13:00:00.000Z', localStart: '2030-01-10T10:00' },
+        ]);
+      }
+      return Promise.resolve(appointment);
+    });
+    await render(<BookingScreen slug="eletrica-exemplo" />);
+    await fireEvent.changeText(await screen.findByLabelText('Data'), '10012030');
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver horários' }));
+    await fireEvent.press(await screen.findByRole('radio', { name: '10:00' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Pix' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pedir este horário' }));
+
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith({
+        pathname: '/appointments/[appointmentId]',
+        params: { appointmentId: appointment.id },
+      });
+    });
+    expect(mockRequest).toHaveBeenCalledWith('/appointments', expect.anything(), {
+      method: 'POST',
+      idempotencyKey: 'chave-fixa-123',
+      body: {
+        businessSlug: 'eletrica-exemplo',
+        serviceId: service.id,
+        staffId: null,
+        startsAt: '2030-01-10T13:00:00.000Z',
+        paymentMethod: 'pix',
+        notes: null,
+      },
+    });
+  });
+});
+
+describe('horário no app', () => {
+  it('cancelar exige motivo e envia a transição', async () => {
+    mockRequest.mockResolvedValueOnce(appointment);
+    await render(<AppointmentScreen appointmentId={appointment.id} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar horário' }));
+    expect(await screen.findByText('Há 1 problema para corrigir')).toBeOnTheScreen();
+    expect(mockRequest).toHaveBeenCalledTimes(1);
+
+    mockRequest.mockResolvedValueOnce({ ...appointment, status: 'cancelled', actions: [] });
+    await fireEvent.changeText(
+      screen.getByLabelText('Motivo do cancelamento'),
+      'Não vou conseguir ir',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar horário' }));
+    expect(await screen.findByText('Cancelado')).toBeOnTheScreen();
+    expect(mockRequest).toHaveBeenLastCalledWith(
+      `/appointments/${appointment.id}/transitions`,
+      expect.anything(),
+      { method: 'POST', body: { action: 'cancel', reason: 'Não vou conseguir ir' } },
+    );
+  });
+});

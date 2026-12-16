@@ -1,6 +1,8 @@
 /** Rotas do app (inglês, ARCHITECTURE §5.3), espelhando as jornadas do web. */
 export const routes = {
   home: '/',
+  search: '/search',
+  appointments: '/appointments',
   business: '/business',
   account: '/account',
   signIn: '/sign-in',
@@ -8,7 +10,13 @@ export const routes = {
 } as const;
 
 /** Destinos aceitos após login: lista fechada, sem URL externa nem parâmetros arbitrários. */
-const NEXT_ALLOWED: readonly string[] = [routes.home, routes.business, routes.account];
+const NEXT_ALLOWED: readonly string[] = [
+  routes.home,
+  routes.search,
+  routes.appointments,
+  routes.business,
+  routes.account,
+];
 
 /**
  * `next` vem de deep link ou de parâmetro de rota, portanto não é confiável: só destinos internos

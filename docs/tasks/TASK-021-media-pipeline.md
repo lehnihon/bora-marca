@@ -113,6 +113,7 @@ Implementar pipeline central de mídia com upload direto ao DigitalOcean Spaces 
   - Evidências: `test/media.test.ts` (13 testes HTTP com PostgreSQL real: URL assinada, 422/403/401, EXIF/GPS e orientação, variantes sem upscale, MIME falso, decompression bomb, PDF falso, complete repetido, acesso cruzado 404, tokens fora dos logs, expiração) e `test/media-storage.test.ts` (16 testes: token adulterado/expirado/de outra chave, escape de chave, limite de leitura, config recusando o driver local fora de ambiente local e as constraints do banco). API: typecheck, lint, 115 testes em 18 arquivos, `db:check` e `auth:check` verdes.
 
 - `2026-12-16` — `MEDIA-01` concluído: a migration `0004_task005_businesses` adicionou a FK de `media_assets.business_id`.
+- `2026-12-16` — A varredura de retenção passou a chamar `expirePendingUploads`: upload vencido e não concluído tem o arquivo apagado (`test/retention.test.ts`).
 
 ## Evidências de conclusão
 

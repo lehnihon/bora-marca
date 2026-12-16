@@ -197,4 +197,30 @@ describe('purga por prazo', () => {
     ).toEqual([]);
     expect(await t.db.select().from(outboxEvents)).toEqual([]);
   });
+
+  it('apaga o arquivo de um upload que venceu sem ser concluído', async () => {
+    const storage = t.app.get<ObjectStoragePort>(OBJECT_STORAGE);
+    const key = `private/uploads/${randomUUID()}`;
+    await storage.write(key, Buffer.from('bruto'), 'image/jpeg');
+    const [media] = await t.db
+      .insert(mediaAssets)
+      .values({
+        ownerUserId: userId,
+        purpose: 'claim_evidence',
+        mediaKind: 'document',
+        storageProvider: 'local',
+        storageKey: key,
+        uploadExpiresAt: ago(1),
+      })
+      .returning({ id: mediaAssets.id });
+
+    await t.app.get(RetentionService).purge(new Date());
+
+    expect(await storage.head(key)).toBeNull();
+    const [after] = await t.db
+      .select()
+      .from(mediaAssets)
+      .where(eq(mediaAssets.id, media?.id ?? ''));
+    expect(after?.status).toBe('deleted');
+  });
 });

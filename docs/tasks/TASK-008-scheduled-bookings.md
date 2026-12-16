@@ -177,6 +177,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
   - `AC-10`: `make test-queue` com Redis real (11 casos): cancelamento sem `sent`, descarte após início, troca de profissional, `immediate` único, silêncio que passa do início e fallback por e-mail.
   - Corrigido: o evento de expiração podia esperar a rodada seguinte quando o relógio do banco estava à frente.
   - Abertos: `BOOKING-05`/`AC-08` (fila no CI), `BOOKING-08`/`AC-09` (mobile e leitor de tela), `BOOKING-10` (retries HTTP e WCAG).
+- `2026-12-16` — Cliente no app: marcação, lista, detalhe, cancelar, propor e decidir novo horário, declarar pagamento e contestar. No emulador Android: marcação confirmada e cancelamento com motivo; as demais ações só por código e testes do web/API. Agenda do profissional segue só no web. A tela passou a recuar com o teclado também no Android. Sem leitor de tela (`AC-09` segue aberto).
 
 ## Evidências de conclusão
 

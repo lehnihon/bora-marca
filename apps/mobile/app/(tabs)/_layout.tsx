@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 
 import { fonts, theme } from '../../lib/theme';
 
-/** Navegação nativa por abas com os mesmos destinos do web: Início, Negócios e Conta. */
+/** Navegação nativa por abas com os mesmos destinos do web. */
 export default function TabsLayout() {
   return (
     <Tabs
@@ -23,6 +23,14 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Início', tabBarAccessibilityLabel: 'Início' }} />
+      <Tabs.Screen
+        name="search"
+        options={{ title: 'Buscar', tabBarAccessibilityLabel: 'Buscar' }}
+      />
+      <Tabs.Screen
+        name="appointments"
+        options={{ title: 'Horários', tabBarAccessibilityLabel: 'Meus horários' }}
+      />
       <Tabs.Screen
         name="business"
         options={{ title: 'Negócios', tabBarAccessibilityLabel: 'Negócios' }}

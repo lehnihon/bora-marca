@@ -6,6 +6,12 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### App móvel — `TASK-005`/`TASK-008`
+
+- Busca de profissionais, marcação de horário, “Meus horários” e detalhe com as ações do cliente.
+- Correção: no Android o teclado cobria o campo em edição.
+- Upload de mídia vencido e não concluído passa a ser apagado pela varredura de retenção (`TASK-021`).
+
 ### Envio de e-mail e WhatsApp — `TASK-006`/`TASK-007`
 
 - [ADR 0017](adr/0017-brevo-and-whatsapp-cloud-api-without-sms.md): e-mail pela Brevo e código de verificação pela Cloud API da Meta, ainda sem contas reais.
