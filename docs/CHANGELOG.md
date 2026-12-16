@@ -4,7 +4,17 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
-## [Unreleased] — 2026-12-14
+## [Unreleased] — 2026-12-15
+
+### Marca, site institucional, web app e backoffice — `TASK-004` (em andamento)
+
+- `packages/brand`: tokens de `BRAND.md`/`DESIGN_SYSTEM.md` em TypeScript (px numéricos, consumíveis por web e React Native) e `theme.css` gerado para Tailwind CSS v4, com as paletas padrão desativadas; masters SVG de logo distribuídos sem alteração. Sem componentes, hooks ou dependências de runtime.
+- `apps/site`: Next.js 16 independente com homepage institucional static-first em `/` (`app/page.tsx` → `screens/MarketingHomeScreen.tsx`), sem JavaScript de aplicação no cliente, metadata/canonical/Open Graph gerado no build, `sitemap`, `robots` indexável só em produção e cabeçalhos de segurança. Conteúdo derivado do PRD, sem métricas, depoimentos, parceiros, anúncios ou badges de loja sem link real.
+- `apps/web`: Next.js 16 com shell acessível e rotas `/`, `/business`, `/sign-in`, `/sign-up` e `/account`. A sessão usa o Better Auth client com cookie HttpOnly via proxy same-origin para a API, e há guard server-side em `/account`. Inclui o cliente HTTP único (`lib/api`, envelope ADR 0015, `ApiRequestError` por `error.code`, `Idempotency-Key`), o mapper `422 → Bit Form` e o kit `components/form/` sobre Base UI + `@lehnihon/bit-form` 2.2.35, com máscaras do Bit Form e DTO canônico. Formulários de login, cadastro e perfil. O lint bloqueia outras bibliotecas de formulário/máscara.
+- `apps/admin`: backoffice Next.js 16 separado, nunca indexado e sem cadastro público. Tem guard server-side por papel (a API continua sendo a fronteira), shell de estação operacional com ambiente visível e módulos por papel, e visão geral sem KPIs inventados. A gestão de papéis administrativos lista por cursor, concede e revoga com motivo obrigatório, confirmação e mensagens por `error.code`. Kit de formulários, cliente HTTP e mapper `422` são próprios do admin.
+- `apps/mobile`: Expo SDK 58 (React Native 0.88, Expo Router) com abas Início/Negócios/Conta e telas de login, cadastro e conta. A sessão usa `@better-auth/expo` com `expo-secure-store` (sem AsyncStorage nem cookie jar nativo); destino pós-login de deep link passa por lista fechada de rotas; logout e `401` limpam o SecureStore pelo `sign-out` do plugin. Inclui cliente HTTP próprio (`Cookie` + `expo-origin`, `Idempotency-Key` via `expo-crypto`), kit nativo Bit Form em `components/form/` e fontes Sora/Manrope só nos pesos usados. Smoke no emulador Android contra a API local; o iOS segue pendente.
+- `apps/api`: `TRUSTED_ORIGINS` aceita o scheme exato do app (`boramarca://`); os origin checks de `/api/auth` e `/api/v1` usam o header `expo-origin` quando não há `Origin`, aceitando o scheme do app como o Better Auth, e o repassam como `Origin` ao Better Auth.
+
 
 ### Envelope de respostas da API — `TASK-032`
 

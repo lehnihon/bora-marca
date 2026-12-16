@@ -1,0 +1,35 @@
+{
+  "name": "@bora-marca/brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Somente tokens de marca e assets est\u00e1ticos de logo. Sem componentes, hooks, regras de neg\u00f3cio ou segredos.",
+  "exports": {
+    ".": {
+      "types": "./dist/tokens/index.d.ts",
+      "default": "./dist/tokens/index.js"
+    },
+    "./theme.css": {
+      "style": "./dist/theme.css",
+      "default": "./dist/theme.css"
+    },
+    "./assets/*": "./assets/*"
+  },
+  "files": [
+    "dist",
+    "assets"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/build-theme.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@bora-marca/config": "workspace:*",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

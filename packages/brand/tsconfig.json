@@ -1,0 +1,10 @@
+{
+  "extends": "@bora-marca/config/typescript/library.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true,
+    "outDir": "dist",
+    "types": ["node"]
+  },
+  "include": ["tokens", "test", "vitest.config.ts", "eslint.config.js", "scripts"]
+}

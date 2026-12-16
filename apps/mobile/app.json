@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Bora Marca",
+    "slug": "bora-marca",
+    "scheme": "boramarca",
+    "version": "0.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FAF8F3",
+    "ios": {
+      "bundleIdentifier": "app.boramarca.mobile",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "app.boramarca.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#FAF8F3"
+      }
+    },
+    "plugins": ["expo-router", "expo-secure-store", "expo-font"],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

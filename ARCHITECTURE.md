@@ -6,7 +6,7 @@
 
 ## 1. Propósito, estado atual e fontes relacionadas
 
-Este documento descreve a **arquitetura-alvo** do Bora Marca e os limites técnicos para sua implementação. O que já existe: workspace pnpm/Turborepo, `packages/config`, `packages/contracts`, `Makefile`, `compose.yaml`, CI (`TASK-002`) e a fundação de `apps/api` com PostgreSQL/Drizzle, Better Auth, perfil, consentimentos, papéis administrativos e auditoria (`TASK-003`). Não existem ainda site, web, admin, mobile, domínios comerciais, filas reais nem Dockerfiles.
+Este documento descreve a **arquitetura-alvo** do Bora Marca e os limites técnicos para sua implementação. O que já existe: workspace pnpm/Turborepo, `packages/config`, `packages/contracts`, `Makefile`, `compose.yaml`, CI (`TASK-002`) a fundação de `apps/api` com PostgreSQL/Drizzle, Better Auth, perfil, consentimentos, papéis administrativos e auditoria (`TASK-003`), além de `packages/brand`, do site institucional static-first `apps/site` do shell de `apps/web` com contas, cliente HTTP e kit de formulários do backoffice `apps/admin` com gestão de papéis e da fundação de `apps/mobile` em Expo com sessão em SecureStore (`TASK-004`, em andamento). Não existem ainda mobile, domínios comerciais, filas reais nem Dockerfiles.
 
 Consequentemente:
 
@@ -217,12 +217,12 @@ Aplicação **separada e restrita** de `apps/site` e `apps/web`, também com Nex
 
 As mesmas regras de organização de `apps/web` aplicam-se integralmente a `apps/admin`: `app/` apenas para rotas, telas completas em `screens/` na raiz, separação de `components/`, `hooks/` e `lib/`, Server Components por padrão e `'use client'` somente nas fronteiras necessárias.
 
-O módulo `admin` e os guards da API verificam o papel `admin` e o escopo de cada recurso. O frontend administrativo nunca é considerado uma fronteira de segurança por si só.
+O módulo `admin` e os guards da API verificam o papel `admin` e o escopo de cada recurso. O frontend administrativo nunca é considerado uma fronteira de segurança por si só: o guard server-side do admin (`requireStaff`) só escolhe o que renderizar, e toda chamada a `/api/v1/admin/*` é revalidada pela API. Como em `apps/web`, o admin acessa a API por proxy same-origin, nunca é indexado e não oferece cadastro público.
 
 ### 4.5 `apps/mobile`
 
 - React Native com Expo e Expo Router.
-- A versão do Expo SDK e as versões alinhadas das bibliotecas nativas serão fixadas durante a fundação, sem escolher um número neste documento.
+- Expo SDK 58 (React Native 0.88, Expo Router), com as bibliotecas nativas nas versões de `expo/bundledNativeModules.json`; versões exatas no `package.json` do app e na lockfile.
 - `@better-auth/expo` no cliente de autenticação e `expo-secure-store` para material sensível de sessão.
 - Deep links com scheme e domínios explicitamente configurados; origins usadas pelo aplicativo devem constar em `trustedOrigins` por ambiente.
 - Expo Push para notificações, com device tokens associados ao usuário e sujeitos a consentimento, revogação e limpeza de tokens inválidos.
@@ -447,20 +447,20 @@ A arquitetura adota Better Auth de ponta a ponta, conforme o [ADR 0004](docs/adr
 - O processo de migrations da API aplica mudanças de forma controlada. Atualizações do Better Auth exigem regeneração, revisão do diff e teste de migration.
 - Composição fixada na `TASK-003`, só com APIs oficiais e sem pacote comunitário: o handler `toNodeHandler(auth)` do Better Auth é montado no Express do Nest em `/api/auth/{*splat}`, antes do body parser JSON; um guard global do Nest lê a sessão com `auth.api.getSession` e monta o ator (usuário, sessão e papéis administrativos ativos). Rotas são protegidas por padrão; `@Public()` é exceção explícita.
 - Cookies `httpOnly`, `SameSite=Lax`, `Secure` fora de HTTP local e prefixo `bora_marca`; cadastro exige e-mail verificado antes do login; reset de senha revoga sessões; sessão de 7 dias, renovada a cada 1 dia.
-- CSRF: em `/api/v1`, toda mutação com cookie exige `Origin`/`Referer` da allowlist; em `/api/auth/*`, mutação com `Origin` fora da allowlist ou com cookie sem `Origin` é recusada (cliente nativo sem cookie nem `Origin` continua aceito). CORS só para `TRUSTED_ORIGINS`, com credenciais.
+- CSRF: em `/api/v1`, toda mutação com cookie exige `Origin`/`Referer` da allowlist; em `/api/auth/*`, mutação com `Origin` fora da allowlist ou com cookie sem `Origin` é recusada (cliente nativo sem cookie nem `Origin` continua aceito). O app Expo, que não envia `Origin`, se identifica pelo header `expo-origin` (só considerado na ausência de `Origin`): é aceito quando o scheme do app (`boramarca://`) está em `TRUSTED_ORIGINS`, como no Better Auth, e repassado como `Origin` à checagem do Better Auth. Um site não envia esse header cross-origin sem preflight, recusado pelo CORS. CORS só para `TRUSTED_ORIGINS`, com credenciais.
 - Rate limits do Better Auth persistidos em `rate_limit` (PostgreSQL), por IP. O IP vem de `req.ip` com `trust proxy = TRUST_PROXY_HOPS` e é repassado num header definido pelo servidor, de modo que `X-Forwarded-For` forjado não troca o balde.
 - Funções administrativas exigem sessão criada há no máximo `ADMIN_SESSION_MAX_AGE_SECONDS` (padrão 12h); é a "autenticação reforçada" do MVP até existir segundo fator.
 - `/api/auth/*` é a fronteira de autenticação; `/api/v1` contém os recursos de negócio protegidos por guards e políticas.
 
 ### 8.2 Web e admin
 
-`apps/web` e `apps/admin` usam Better Auth client e sessões por cookies. Cookies devem usar `HttpOnly`, `Secure` fora de HTTP local, política `SameSite` compatível com os fluxos e escopo mínimo de domínio/path. Tokens de sessão não devem ser persistidos em `localStorage`. `apps/site` não participa desse fluxo por padrão: seu conteúdo institucional é público e não possui layout autenticado ou dados privilegiados.
+`apps/web` e `apps/admin` usam Better Auth client e sessões por cookies. Cookies devem usar `HttpOnly`, `Secure` fora de HTTP local, política `SameSite` compatível com os fluxos e escopo mínimo de domínio/path. Tokens de sessão não devem ser persistidos em `localStorage`. Em `apps/web`, o Next faz proxy same-origin de `/api/auth/*` e `/api/v1/*` para `API_INTERNAL_URL` (somente a origem da API, obrigatória fora de development/ci): o cookie fica first-party no domínio do web app e a API continua validando o `Origin` do web app pela allowlist; o guard de páginas autenticadas consulta `/api/v1/me` no servidor repassando apenas o cookie da requisição. Antes do release, staging precisa comprovar que o IP do cliente chega à API pelo proxy (`X-Forwarded-For` + `TRUST_PROXY_HOPS`), para que os rate limits por IP não agrupem todos os usuários no IP do servidor web. `apps/site` não participa desse fluxo por padrão: seu conteúdo institucional é público e não possui layout autenticado ou dados privilegiados.
 
 CORS usa allowlist explícita por ambiente, sem curinga com credenciais. Proteções CSRF incluem validação de origem e os mecanismos suportados pelo Better Auth para métodos mutáveis. Login, recuperação, reautenticação e endpoints sensíveis recebem rate limiting por combinações adequadas de IP, conta e dispositivo.
 
 ### 8.3 Mobile
 
-`apps/mobile` usa `@better-auth/expo` e `expo-secure-store`. Não reutiliza cookies do navegador como mecanismo genérico de sessão nativa. Deep links de retorno possuem schemes/domínios registrados e origins exatas em `trustedOrigins`; entradas arbitrárias de redirect não são aceitas.
+`apps/mobile` usa `@better-auth/expo` e `expo-secure-store`. Não reutiliza cookies do navegador como mecanismo genérico de sessão nativa: a sessão fica no SecureStore e segue como header `Cookie` + `expo-origin` nas chamadas a `/api/auth` e `/api/v1`, com `credentials: 'omit'`. Deep links de retorno usam o scheme registrado `boramarca`, cuja origem `boramarca://` consta em `trustedOrigins`; o destino pós-login vindo de deep link passa por lista fechada de rotas internas, e entradas arbitrárias de redirect não são aceitas. Logout e `401` usam o `sign-out` do plugin, que limpa o SecureStore antes da chamada (inclusive sem rede).
 
 Logout, revogação, expiração e troca de dispositivo devem invalidar o estado local sem deixar tokens em logs ou analytics. Permissões de push são independentes da sessão e podem ser revogadas pelo usuário.
 

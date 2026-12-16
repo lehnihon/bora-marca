@@ -1,0 +1,46 @@
+import type { Metadata, Viewport } from 'next';
+import { Manrope, Sora } from 'next/font/google';
+import type { ReactNode } from 'react';
+
+import { AppHeader } from '../components/AppHeader';
+import { resolveServerEnv } from '../lib/server-env';
+import '../styles/globals.css';
+
+// Fontes self-hosted no build (next/font), sob SIL Open Font License 1.1.
+const sora = Sora({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-sora' });
+const manrope = Manrope({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-manrope',
+});
+
+const { indexable } = resolveServerEnv(process.env);
+
+export const metadata: Metadata = {
+  applicationName: 'Bora Marca',
+  title: { default: 'Bora Marca', template: '%s · Bora Marca' },
+  // O app autenticado não é indexado; páginas públicas indexáveis ficam no site institucional.
+  robots: { index: false, follow: indexable },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#FAF8F3',
+  colorScheme: 'light',
+};
+
+export default function RootLayout({ children }: { readonly children: ReactNode }) {
+  return (
+    <html lang="pt-BR" className={`${sora.variable} ${manrope.variable}`}>
+      <body className="flex min-h-dvh flex-col">
+        <AppHeader />
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-site flex-1 px-4 py-8 outline-none sm:px-6 sm:py-12"
+        >
+          {children}
+        </main>
+      </body>
+    </html>
+  );
+}

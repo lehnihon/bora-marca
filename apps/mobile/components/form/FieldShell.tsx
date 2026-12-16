@@ -1,0 +1,70 @@
+import { useEffect, type ReactNode } from 'react';
+import { Text, View } from 'react-native';
+
+import { useFormUi } from './form-context';
+import { fieldStyles } from './styles';
+
+export interface FieldShellProps {
+  readonly name: string;
+  readonly label: string;
+  readonly description?: string | undefined;
+  readonly optional?: boolean | undefined;
+  readonly error: string | undefined;
+  readonly touched: boolean;
+  readonly focus?: (() => void) | undefined;
+  readonly children: (state: {
+    visibleError: string | undefined;
+    hint: string | undefined;
+  }) => ReactNode;
+}
+
+/**
+ * Estrutura comum: rótulo sempre visível, "(opcional)", descrição antes do erro e erro em texto
+ * com prefixo "Erro:" (não só cor). O leitor de tela recebe descrição + erro como `accessibilityHint`.
+ */
+export function FieldShell({
+  name,
+  label,
+  description,
+  optional,
+  error,
+  touched,
+  focus,
+  children,
+}: FieldShellProps) {
+  const { submitted, registerField } = useFormUi();
+  useEffect(() => {
+    registerField(name, label, focus);
+  }, [name, label, focus, registerField]);
+  const visibleError = error && (touched || submitted) ? error : undefined;
+  const hint = [visibleError ? `Erro: ${visibleError}` : undefined, description]
+    .filter(Boolean)
+    .join('. ');
+  return (
+    <View style={fieldStyles.field}>
+      <Text style={fieldStyles.label} accessibilityElementsHidden importantForAccessibility="no">
+        {label}
+        {optional ? <Text style={fieldStyles.optional}> (opcional)</Text> : null}
+      </Text>
+      {description ? (
+        <Text
+          style={fieldStyles.description}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        >
+          {description}
+        </Text>
+      ) : null}
+      {children({ visibleError, hint: hint || undefined })}
+      {visibleError ? (
+        <Text style={fieldStyles.error} accessibilityElementsHidden importantForAccessibility="no">
+          Erro: {visibleError}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+export function accessibleName(label: string, optional?: boolean): string {
+  return optional ? `${label}, opcional` : label;
+}

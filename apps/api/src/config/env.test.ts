@@ -28,6 +28,22 @@ describe('loadConfig', () => {
       ConfigError,
     );
     expect(() => loadConfig({ ...base, TRUSTED_ORIGINS: '*' })).toThrow(ConfigError);
+    for (const invalid of [
+      'http://',
+      'javascript://',
+      'boramarca://callback',
+      'Bora Marca://',
+      'exp://*',
+    ]) {
+      expect(() => loadConfig({ ...base, TRUSTED_ORIGINS: invalid }), invalid).toThrow(ConfigError);
+    }
+  });
+
+  it('aceita scheme exato de app nativo (expo-origin e deep links)', () => {
+    expect(
+      loadConfig({ ...base, TRUSTED_ORIGINS: 'http://localhost:3002, boramarca://' })
+        .trustedOrigins,
+    ).toEqual(['http://localhost:3002', 'boramarca://']);
   });
 
   it('recusa segredo curto e não ecoa valores nas mensagens', () => {

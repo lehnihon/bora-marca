@@ -6,6 +6,7 @@ import { session, user, userProfiles } from '../src/database/schema/index.js';
 import { AUTH_RATE_LIMITS } from '../src/modules/auth/auth.factory.js';
 import {
   browser,
+  APP_ORIGIN,
   EVIL_ORIGIN,
   PASSWORD,
   signUpVerified,
@@ -248,6 +249,41 @@ describe('CSRF, CORS e origens', () => {
 
     const ok = await agent.patch('/api/v1/me/profile').send({ displayName: 'Legítimo' });
     expect(ok.status).toBe(200);
+  });
+
+  it('app nativo: sessão por header Cookie + expo-origin confiável; outro scheme é recusado', async () => {
+    const { email } = await signUpVerified(t);
+    const server = t.app.getHttpServer();
+    const signIn = await request(server)
+      .post('/api/auth/sign-in/email')
+      .set('X-Forwarded-For', uniqueIp())
+      .send({ email, password: PASSWORD });
+    expect(signIn.status).toBe(200);
+    const setCookie = signIn.headers['set-cookie'] as unknown as string[];
+    const cookie = setCookie.map((value) => value.split(';')[0]).join('; ');
+
+    const evil = await request(server)
+      .patch('/api/v1/me/profile')
+      .set('Cookie', cookie)
+      .set('expo-origin', 'evil://')
+      .send({ displayName: 'Hack' });
+    expect(evil.status).toBe(403);
+
+    const ok = await request(server)
+      .patch('/api/v1/me/profile')
+      .set('Cookie', cookie)
+      .set('expo-origin', APP_ORIGIN)
+      .send({ displayName: 'Pelo app' });
+    expect(ok.status).toBe(200);
+
+    const signOut = await request(server)
+      .post('/api/auth/sign-out')
+      .set('Cookie', cookie)
+      .set('expo-origin', APP_ORIGIN)
+      .send({});
+    expect(signOut.status).toBe(200);
+    const after = await request(server).get('/api/v1/me').set('Cookie', cookie);
+    expect(after.status).toBe(401);
   });
 
   it('CORS só responde a origens da allowlist, com credenciais', async () => {
