@@ -87,7 +87,7 @@ export function BookingScreen({ options }: { readonly options: BookingOptions })
       <div className="flex flex-col gap-4">
         <PageHeading
           title={`Agendar com ${options.businessName}`}
-          lead="O profissional confirma o pedido. Valor e pagamento são combinados direto com ele."
+          lead="O horário é confirmado na hora. Valor e pagamento são combinados direto com o profissional."
         />
         <Form store={store} onSubmit={find} submitLabel="Ver horários" pendingLabel="Buscando…">
           <SelectField
@@ -206,7 +206,7 @@ function ConfirmSlot({
         store={store}
         onSubmit={submit}
         aria-labelledby="slots-title"
-        submitLabel="Pedir este horário"
+        submitLabel="Reservar este horário"
         pendingLabel="Enviando…"
         footer={
           <button

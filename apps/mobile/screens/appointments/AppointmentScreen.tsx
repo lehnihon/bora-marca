@@ -1,6 +1,6 @@
 import { type Appointment, type AppointmentAction, appointmentSchema } from '@bora-marca/contracts';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
 import { Heading } from '../../components/Heading';
@@ -10,7 +10,7 @@ import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
-import { formatWhen, PAYMENT_LABEL, statusText } from '../../lib/appointments';
+import { formatWhen, PAYMENT_LABEL, shareUrl, statusText } from '../../lib/appointments';
 import { formatPrice } from '../../lib/price';
 import { text, theme } from '../../lib/theme';
 import { ReasonForm, RescheduleForm, send } from './ActionForms';
@@ -107,6 +107,13 @@ function Details({ initial }: { readonly initial: Appointment }) {
           </View>
         ) : null,
       )}
+      {item.status === 'confirmed' && item.role === 'customer' ? (
+        <Button
+          label="Compartilhar no WhatsApp"
+          variant="secondary"
+          onPress={() => void Linking.openURL(shareUrl(item))}
+        />
+      ) : null}
       {item.proposal ? (
         <View style={{ gap: theme.space[3] }}>
           <Text style={text.body}>

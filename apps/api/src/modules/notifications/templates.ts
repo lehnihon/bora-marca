@@ -2,6 +2,7 @@ import type { DomainEvent, NotificationDraft } from './events.js';
 
 const appointmentTitles = {
   requested: 'Novo pedido de horário',
+  booked: 'Novo horário reservado',
   confirmed: 'Horário confirmado',
   rejected: 'Pedido de horário recusado',
   cancelled: 'Horário cancelado',

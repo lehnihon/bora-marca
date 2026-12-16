@@ -6,3 +6,9 @@ export const actionNotAllowed = () => conflict('Esta ação não vale mais para 
 export const staffUnavailable = () =>
   fieldInvalid('staffId', 'unavailable_staff', 'Este profissional não faz o serviço.');
 export const unbookable = () => conflict('Este serviço não está aceitando agendamentos.');
+
+/** Limites anti-abuso (TASK-023): só contam horários que ainda não terminaram. */
+export const sameProviderLimit = () =>
+  conflict('Você já tem um horário marcado com este profissional. Cancele para marcar outro.');
+export const futureLimit = () =>
+  conflict('Você já tem 3 horários marcados. Cancele um para marcar outro.');

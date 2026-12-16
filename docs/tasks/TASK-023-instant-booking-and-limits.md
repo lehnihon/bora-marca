@@ -1,7 +1,7 @@
 ---
 task_id: TASK-023
 title: Instant booking and anti-abuse limits
-status: backlog
+status: in_progress
 phase: PHASE-008B
 depends_on:
   - TASK-004
@@ -14,7 +14,7 @@ requirements:
   - FR-CONTACT-007
   - BR-BOOKING-001
   - AC-MVP-037
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-023-instant-booking-and-limits
 ---
 
@@ -71,8 +71,8 @@ A agenda pública não deve criar fila de aprovação. O cliente autenticado esc
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — Reserva autenticada nasce `confirmed`, bloqueia slot sem aprovação do profissional e impede double booking.
-- [ ] `AC-02` — Limites 1 por profissional/negócio e 3 global ignoram `ends_at <= now()`; cancelar libera e permite rebook.
+- [x] `AC-01` — Reserva autenticada nasce `confirmed`, bloqueia slot sem aprovação do profissional e impede double booking.
+- [x] `AC-02` — Limites 1 por profissional/negócio e 3 global ignoram `ends_at <= now()`; cancelar libera e permite rebook.
 - [ ] `AC-03` — Cliente passado não fica preso; serviço antigo permanece em atualização sem review/pontos automáticos.
 - [ ] `AC-04` — WhatsApp apenas compartilha agendamento confirmado, sem estado falso; UI/testes passam.
 
@@ -97,6 +97,7 @@ A agenda pública não deve criar fila de aprovação. O cliente autenticado esc
 ## Progress log
 
 - `2026-12-14` — Task criada em `backlog`; nenhum booking instantâneo implementado.
+- `2026-12-16` — Reserva nasce `confirmed` (`booking_mode = instant`), com lembretes e avisos na criação; limites de 1 por profissional (ou negócio sem profissional) e 3 futuros, sob trava por cliente; compartilhamento no WhatsApp na web e no mobile. Evidências: `apps/api/test/booking.test.ts` (limites, concorrência, horário passado) e `make validate`. Em aberto: verificação de contato, rate limit e cooldown por no-show, desligar booking pelo profissional, `AC-03`/`AC-04` sem teste de UI. As linhas `pending_provider` antigas continuam podendo ser confirmadas, recusadas ou expirar.
 
 ## Evidências de conclusão
 

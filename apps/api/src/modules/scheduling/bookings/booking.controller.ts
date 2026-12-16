@@ -75,7 +75,7 @@ export class BookingController {
 
   @Post('appointments')
   @HttpCode(201)
-  @ApiOperation({ summary: 'Pede um horário; quem atende precisa confirmar.' })
+  @ApiOperation({ summary: 'Reserva um horário livre; nasce confirmado.' })
   @ApiIdempotencyKey()
   @ApiJsonBody(createAppointmentSchema)
   @ApiJsonResponse(201, appointmentSchema)

@@ -2,6 +2,7 @@ import type { notificationType } from '../../database/schema/index.js';
 
 export type AppointmentNotice =
   | 'requested'
+  | 'booked'
   | 'confirmed'
   | 'on_the_way'
   | 'started'

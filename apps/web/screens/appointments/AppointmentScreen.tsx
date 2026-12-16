@@ -10,7 +10,7 @@ import { describeApiError } from '../../lib/api/errors';
 import { routes } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
 import { DisputeForm, ReasonForm, ReassignForm, RescheduleForm, sender } from './ActionForms';
-import { formatWhen, PAYMENT_LABEL, statusText } from './labels';
+import { formatWhen, PAYMENT_LABEL, shareUrl, statusText } from './labels';
 
 const BUTTONS: Partial<Record<AppointmentAction, string>> = {
   confirm: 'Confirmar horário',
@@ -97,6 +97,16 @@ export function AppointmentScreen({
         {item.cancellationPolicy ? <Row term="Cancelamento">{item.cancellationPolicy}</Row> : null}
         {item.statusReason ? <Row term="Motivo">{item.statusReason}</Row> : null}
       </dl>
+      {item.status === 'confirmed' && item.role === 'customer' ? (
+        <a
+          href={shareUrl(item)}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+        >
+          Compartilhar no WhatsApp
+        </a>
+      ) : null}
       {item.proposal ? (
         <section className="flex flex-col gap-3 rounded-md border border-border-subtle p-4">
           <p className="text-ink">

@@ -132,7 +132,7 @@ describe('marcação no app', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Ver horários' }));
     await fireEvent.press(await screen.findByRole('radio', { name: '10:00' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Pix' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Pedir este horário' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reservar este horário' }));
 
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith({

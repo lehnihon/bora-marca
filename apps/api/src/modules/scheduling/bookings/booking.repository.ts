@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 
 import { DATABASE, type Database, type DbOrTx } from '../../../database/client.js';
 import {
@@ -163,6 +163,24 @@ export class BookingRepository {
   }
 
   /** Serializa escritas na agenda do profissional ou, sem ele, do negócio. */
+  /** Horários que ainda contam para o limite; a trava por cliente serializa reservas paralelas. */
+  async activeFor(customerUserId: string, now: Date, tx: DbOrTx) {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`booking:${customerUserId}`}))`);
+    return tx
+      .select({
+        businessId: appointments.businessId,
+        staffMemberId: appointments.staffMemberId,
+      })
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.customerUserId, customerUserId),
+          inArray(appointments.status, ['confirmed', 'on_the_way', 'in_progress']),
+          gt(appointments.endsAt, now),
+        ),
+      );
+  }
+
   async lockCapacity(businessId: string, staffId: string | null, tx: DbOrTx): Promise<void> {
     if (staffId) {
       await tx

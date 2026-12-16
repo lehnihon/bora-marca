@@ -18,7 +18,14 @@ import { toLocalDateTime, zonedToUtc } from '../zoned-time.js';
 import { AppointmentNotices } from './appointment-notices.js';
 import { addDays, BookingAvailability } from './booking-availability.js';
 import { BookingViews } from './booking-views.js';
-import { actionNotAllowed, slotTaken, staffUnavailable, unbookable } from './booking.errors.js';
+import {
+  actionNotAllowed,
+  futureLimit,
+  sameProviderLimit,
+  slotTaken,
+  staffUnavailable,
+  unbookable,
+} from './booking.errors.js';
 import { type AppointmentRow, BookingRepository, type ServiceRow } from './booking.repository.js';
 import { allowedActions, type Role, TRANSITIONS, type TransitionAction } from './lifecycle.js';
 
@@ -31,6 +38,9 @@ function pgCode(error: unknown): unknown {
   const found = error as { code?: unknown; cause?: { code?: unknown } } | null;
   return found?.cause?.code ?? found?.code;
 }
+
+/** Reservas futuras que um cliente pode ter ao mesmo tempo. */
+const FUTURE_LIMIT = 3;
 
 @Injectable()
 export class BookingService {
@@ -419,8 +429,23 @@ export class BookingService {
         throw slotTaken();
       }
 
+      // Depois desta trava, outra reserva do mesmo cliente já está visível.
+      const active = await this.repo.activeFor(actor.userId, new Date(), tx);
+      if (active.length >= FUTURE_LIMIT) throw futureLimit();
+      const holds = (staffId: string | null) =>
+        active.some((item) =>
+          staffId
+            ? item.staffMemberId === staffId
+            : item.businessId === business.id && item.staffMemberId === null,
+        );
+
       let chosen: string | null | undefined;
+      let held = false;
       for (const staffId of await this.candidates(service.id, input.staffId, tx)) {
+        if (holds(staffId)) {
+          held = true;
+          continue;
+        }
         await this.repo.lockCapacity(business.id, staffId, tx);
         const slots = await this.availability.slots(
           { businessId: business.id, timezone, staffId },
@@ -433,7 +458,7 @@ export class BookingService {
           break;
         }
       }
-      if (chosen === undefined) throw slotTaken();
+      if (chosen === undefined) throw held ? sameProviderLimit() : slotTaken();
 
       const customer = await this.repo.customer(actor.userId, tx);
       const location =
@@ -450,9 +475,9 @@ export class BookingService {
           serviceId: service.id,
           customerUserId: actor.userId,
           staffMemberId: chosen,
-          status: 'pending_provider',
-          bookingMode: 'manual_optional',
-          expiresAt: earliest(new Date(Date.now() + DAY), startsAt),
+          status: 'confirmed',
+          bookingMode: 'instant',
+          confirmedAt: new Date(),
           startsAt,
           endsAt: new Date(startsAt.getTime() + this.length(service) * 60_000),
           businessTimezone: timezone,
@@ -485,7 +510,9 @@ export class BookingService {
         { appointmentId: row.id, toStatus: row.status, changedByUserId: actor.userId },
         tx,
       );
-      await this.notices.critical('requested', row, await this.notices.providers(row, tx), tx);
+      await this.notices.scheduleReminders(row, tx);
+      await this.notices.critical('booked', row, await this.notices.providers(row, tx), tx);
+      await this.notices.critical('confirmed', row, [row.customerUserId], tx);
       return row;
     });
   }

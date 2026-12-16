@@ -106,7 +106,7 @@ function Booking({ options }: { readonly options: BookingOptions }) {
       <View style={{ gap: theme.space[5] }}>
         <Heading
           title={`Agendar com ${options.businessName}`}
-          lead="O profissional confirma o pedido. Valor e pagamento são combinados direto com ele."
+          lead="O horário é confirmado na hora. Valor e pagamento são combinados direto com o profissional."
         />
         <Form store={store} onSubmit={find} submitLabel="Ver horários" pendingLabel="Buscando…">
           <SelectField
@@ -221,7 +221,7 @@ function ConfirmSlot({
       <Form
         store={store}
         onSubmit={submit}
-        submitLabel="Pedir este horário"
+        submitLabel="Reservar este horário"
         pendingLabel="Enviando…"
       >
         <RadioGroupField

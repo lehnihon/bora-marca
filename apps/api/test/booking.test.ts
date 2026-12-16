@@ -200,11 +200,42 @@ describe('pedido de horário', () => {
   });
 });
 
+describe('limites de reservas', () => {
+  it('um por profissional e três no total; cancelar libera e o passado não conta', async () => {
+    const shops = [await shop(), await shop(), await shop(), await shop()];
+    const customer = await signUpVerified(t);
+    const reserve = (index: number, time = '09:00') =>
+      post(customer, 'appointments', order(must(shops[index]), at(dateIn(3), time)));
+
+    const first = await reserve(0);
+    expect(first.status).toBe(201);
+    expect((await reserve(0, '11:00')).status).toBe(409);
+    expect((await reserve(1, '11:00')).status).toBe(201);
+
+    // Reservas simultâneas disputam a última vaga: só uma entra.
+    const last = await Promise.all([reserve(2, '13:00'), reserve(3, '15:00')]);
+    expect(last.map((res) => res.status).sort()).toEqual([201, 409]);
+
+    await move(customer, data(first).id, 'cancel', 'Vou remarcar');
+    expect((await reserve(0, '11:00')).status).toBe(201);
+
+    // Horário que já terminou não prende o cliente, mesmo sem baixa do profissional.
+    await t.db
+      .update(appointments)
+      .set({
+        startsAt: new Date(Date.now() - 7_200_000),
+        endsAt: new Date(Date.now() - 3_600_000),
+      })
+      .where(eq(appointments.customerUserId, customer.userId));
+    expect((await reserve(1, '09:00')).status).toBe(201);
+  });
+});
+
 describe('confirmação, lembretes e cancelamento', () => {
   it('avisa quem atende, confirma, programa os lembretes e cancela junto', async () => {
     const s = await shop();
     const { customer, appointment } = await book(s, at(dateIn(5), '11:00'));
-    expect(appointment).toMatchObject({ status: 'pending_provider', address: null });
+    expect(appointment).toMatchObject({ status: 'confirmed' });
     // A fila é compartilhada com outros arquivos de teste: o aviso pode sair por outro processo.
     await expect
       .poll(async () => {
@@ -230,11 +261,12 @@ describe('confirmação, lembretes e cancelamento', () => {
   });
 
   it('expira sem resposta e libera a agenda uma única vez', async () => {
+    // Só linhas antigas, de antes da confirmação imediata, ainda ficam aguardando resposta.
     const s = await shop();
     const { customer, appointment } = await book(s, at(dateIn(2), '16:00'));
     await t.db
       .update(appointments)
-      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .set({ status: 'pending_provider', expiresAt: new Date(Date.now() - 1000) })
       .where(eq(appointments.id, appointment.id));
     await Promise.all([pipeline.run(), pipeline.run()]);
     const current = await customer.agent.get(`/api/v1/appointments/${appointment.id}`);
@@ -245,7 +277,7 @@ describe('confirmação, lembretes e cancelamento', () => {
         const notices = await noticesOf(customer.userId, 'appointment_update');
         return notices.map((item) => item.title);
       }, SHARED_QUEUE)
-      .toEqual(['Pedido de horário expirou sem resposta']);
+      .toContain('Pedido de horário expirou sem resposta');
     expect((await move(s.owner, appointment.id, 'confirm')).status).toBe(409);
     await book(s, at(dateIn(2), '16:00'));
   });
@@ -380,9 +412,11 @@ describe('escopos, filtros e alertas de quem administra', () => {
   it('o profissional vê só o que é dele e não mexe nos alertas', async () => {
     const s = await shop({ staff: 2 });
     const date = dateIn(8);
-    const first = await book(s, at(date, '09:00'));
-    await book(s, at(date, '09:00'));
     const staff = await signUpVerified(t);
+    const [linked] = await t.db
+      .select({ id: staffMembers.id })
+      .from(staffMembers)
+      .where(eq(staffMembers.businessId, s.businessId));
     await t.db.insert(businessMembers).values({
       businessId: s.businessId,
       userId: staff.userId,
@@ -392,7 +426,10 @@ describe('escopos, filtros e alertas de quem administra', () => {
     await t.db
       .update(staffMembers)
       .set({ userId: staff.userId })
-      .where(eq(staffMembers.id, must(first.appointment.staffId ?? undefined)));
+      .where(eq(staffMembers.id, must(linked).id));
+    // Os dois profissionais ficam ocupados no mesmo horário; o do vínculo é um deles.
+    const both = [await book(s, at(date, '09:00')), await book(s, at(date, '09:00'))];
+    const first = must(both.find((item) => item.appointment.staffId === must(linked).id));
 
     const mine = await agendaOf(staff, s.businessId, `from=${date}&days=1`);
     expect(appointmentIds(mine)).toEqual([first.appointment.id]);
@@ -405,7 +442,9 @@ describe('escopos, filtros e alertas de quem administra', () => {
     const remindersTo = async (userId: string) =>
       (await noticesOf(userId, 'appointment_reminder')).filter((item) => item.status === 'queued');
     expect((await remindersTo(staff.userId)).length).toBeGreaterThan(0);
-    expect(await remindersTo(s.owner.userId)).toHaveLength(0);
+    // O gestor só tem lembretes do atendimento do profissional sem conta.
+    const ownerReminders = await remindersTo(s.owner.userId);
+    expect(JSON.stringify(ownerReminders)).not.toContain(first.appointment.id);
 
     expect((await s.owner.agent.put(path).send({ enabled: true })).status).toBe(200);
     const third = await book(s, at(dateIn(9), '09:00'));
@@ -500,8 +539,10 @@ describe('escopos, filtros e alertas de quem administra', () => {
         notices.scheduleReminders(must(row), tx, ['customer'], now),
       );
     }
-    const reminders = await noticesOf(customer.userId, 'appointment_reminder');
+    // Além dos programados na reserva, só um aviso imediato.
+    const reminders = (await noticesOf(customer.userId, 'appointment_reminder')).filter(
+      (item) => item.scheduledFor.getTime() === now.getTime(),
+    );
     expect(reminders).toHaveLength(1);
-    expect(reminders[0]?.scheduledFor.toISOString()).toBe(now.toISOString());
   });
 });

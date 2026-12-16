@@ -6,6 +6,12 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Reserva imediata — `TASK-023` (em andamento)
+
+- O horário reservado nasce confirmado, sem aprovação do profissional.
+- Limite de 1 horário por profissional e 3 futuros por cliente; atendimentos já encerrados não contam e cancelar libera na hora.
+- Compartilhamento do horário no WhatsApp, sem mudar o estado.
+
 ### Pedidos de produtos — `TASK-010` (em andamento)
 
 - Carrinho por negócio na web, com mensagem pronta para WhatsApp ou cópia; abrir o WhatsApp não cria pedido.
