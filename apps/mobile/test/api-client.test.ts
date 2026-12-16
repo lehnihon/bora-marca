@@ -92,6 +92,14 @@ describe('cliente HTTP único do app (lib/api)', () => {
     ]);
   });
 
+  it('resposta fora do envelope vira internal_error, no sucesso ou no erro', async () => {
+    for (const status of [200, 409]) {
+      const { client } = clientWith(jsonResponse(status, { id: 'a1' }));
+      const error = await captureError(client.request('/things/a1', item));
+      expect(error.code).toBe('internal_error');
+    }
+  });
+
   it('401 limpa a sessão local (onUnauthenticated) e rejeita', async () => {
     const { client, onUnauthenticated } = clientWith(
       jsonResponse(401, {

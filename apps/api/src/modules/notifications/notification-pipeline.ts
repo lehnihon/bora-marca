@@ -26,14 +26,12 @@ export class NotificationPipeline implements OnApplicationShutdown {
 
   /** Tudo neste processo. */
   async run(now = new Date()): Promise<void> {
-    await this.prepare(now);
-    await this.processor.process(now);
+    await this.processor.process(await this.prepare(now));
   }
 
   /** Um job `scan`: tarefas de tempo, outbox e um job por entrega vencida. */
   async scan(now = new Date()): Promise<void> {
-    await this.prepare(now);
-    const due = await this.repo.dueDeliveryIds(now);
+    const due = await this.repo.dueDeliveryIds(await this.prepare(now));
     if (due.length > 0) await this.queue?.enqueueDeliveries(due);
   }
 
@@ -51,10 +49,15 @@ export class NotificationPipeline implements OnApplicationShutdown {
     this.running.add(job);
   }
 
-  private async prepare(now: Date): Promise<void> {
+  /**
+   * Devolve a hora em que o outbox foi lido, que também vale para o envio: as tarefas acabaram de gravar fatos e
+   * a hora de antes delas os deixaria, ou deixaria as entregas criadas agora, para a próxima rodada.
+   */
+  private async prepare(now: Date): Promise<Date> {
     for (const sweep of this.sweeps) await sweep.run(now);
-    // As tarefas acabaram de gravar fatos: a hora de antes delas os deixaria para a próxima rodada.
-    await this.dispatcher.dispatch(new Date(Math.max(now.getTime(), Date.now())));
+    const at = new Date(Math.max(now.getTime(), Date.now()));
+    await this.dispatcher.dispatch(at);
+    return at;
   }
 
   async drain(): Promise<void> {

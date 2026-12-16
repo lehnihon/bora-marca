@@ -127,6 +127,23 @@ describe('sessão por cookie', () => {
     });
   });
 
+  it('sob HTTPS o cookie de sessão só trafega cifrado', async () => {
+    const secure = await startTestApp({ API_PUBLIC_URL: 'https://api.example.test' });
+    try {
+      const email = uniqueEmail();
+      const agent = browser(secure);
+      await agent.post('/api/auth/sign-up/email').send({ email, password: PASSWORD, name: 'Tls' });
+      const mail = secure.mailer.lastTo(email, 'email_verification');
+      await agent.get(`/api/auth/verify-email?token=${tokenFromUrl(mail?.actionUrl ?? '')}`);
+      const res = await agent.post('/api/auth/sign-in/email').send({ email, password: PASSWORD });
+      const sessionCookie = cookiesOf(res).find((c) => c.includes('bora_marca.session_token='));
+      expect(sessionCookie).toMatch(/^__Secure-/);
+      expect(sessionCookie).toMatch(/;\s*Secure/i);
+    } finally {
+      await secure.close();
+    }
+  });
+
   it('logout invalida a sessão', async () => {
     const { agent } = await signUpVerified(t);
     expect((await agent.post('/api/auth/sign-out').send({})).status).toBe(200);

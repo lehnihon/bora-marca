@@ -24,6 +24,7 @@ import { NotificationPipeline } from '../src/modules/notifications/notification-
 import { NotificationsRepository } from '../src/modules/notifications/notifications.repository.js';
 import { OutboxDispatcher } from '../src/modules/notifications/outbox-dispatcher.js';
 import { OutboxRepository } from '../src/modules/notifications/outbox.repository.js';
+import { type Sweep, SWEEPS } from '../src/modules/notifications/sweep.js';
 import { createTestDatabase } from './global-setup.js';
 import { grantRoleDirect, signUpVerified, startTestApp, type TestApp } from './helpers.js';
 
@@ -328,6 +329,39 @@ describe('primitives de agendamento', () => {
         .from(outboxEvents)
         .where(eq(outboxEvents.aggregateId, claim?.id ?? '')),
     ).toEqual([]);
+  });
+
+  it('envia na mesma rodada o que uma tarefa de tempo lenta deixou na outbox', async () => {
+    const user = await person();
+    const outbox = t.app.get(OutboxRepository);
+    const sweeps = t.app.get<Sweep[]>(SWEEPS);
+    const claimId = randomUUID();
+    // A tarefa demora: o fato nasce depois da hora com que a rodada começou.
+    sweeps.push({
+      run: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+        await t.app.get(NotificationsRepository).transaction((tx) =>
+          outbox.append(
+            {
+              type: 'claim.rejected',
+              recipientUserId: user.userId,
+              cityId,
+              claimId,
+              businessName: 'Perfil Lento',
+              version: 1,
+            },
+            tx,
+          ),
+        );
+      },
+    });
+    try {
+      await pipeline.run();
+    } finally {
+      sweeps.pop();
+    }
+    const [notice] = await noticesOf(user.userId);
+    expect(notice?.status).toBe('sent');
   });
 
   it('só o dono revoga o aparelho', async () => {
