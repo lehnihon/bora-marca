@@ -1,7 +1,7 @@
 ---
 task_id: TASK-007
 title: Notifications and WhatsApp
-status: backlog
+status: in_progress
 phase: PHASE-007
 depends_on:
   - TASK-005
@@ -26,7 +26,7 @@ requirements:
   - FR-CONTACT-002
   - FR-CONTACT-003
   - FR-CONTACT-004
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-007-notifications-whatsapp
 ---
 
@@ -119,8 +119,8 @@ Todos os caminhos são planejados:
 - [ ] `AC-03` — Reprocessamento com a mesma identidade não duplica envio; retries respeitam classe de erro, limite, backoff e jitter.
 - [ ] `AC-04` — `FR-NOTIFICATION-008` é atendido: a configuração de produção usa Redis/BullMQ real e worker separado; testes em CI/staging comprovam retries, concorrência, lease/recuperação, isolamento de falhas, idempotência, dead letter e inspeção operacional exigidos para release, enquanto `inline` é usado apenas em testes locais adequados e sem Redis local.
 - [ ] `AC-05` — `sent`, `delivered` e `failed` não são apresentados como leitura; tokens inválidos são revogados e preferências/opt-outs são reavaliados.
-- [ ] `AC-06` — OTP aparece somente no canal de verificação escolhido e nunca em push, logs, traces ou payload outbox.
-- [ ] `AC-07` — Abrir `wa.me` não altera estados nem indica envio/entrega/leitura; ações estruturadas continuam disponíveis sem WhatsApp.
+- [x] `AC-06` — OTP aparece somente no canal de verificação escolhido e nunca em push, logs, traces ou payload outbox.
+- [x] `AC-07` — Abrir `wa.me` não altera estados nem indica envio/entrega/leitura; ações estruturadas continuam disponíveis sem WhatsApp.
 - [ ] `AC-08` — Runbooks, retenção, métricas e quality gates foram validados sem dados sensíveis.
 - [ ] `AC-09` — O suporte genérico persiste e aplica `appointment_reminder`, offsets e quiet hours; uma notificação cancelada antes do envio não transiciona a `sent`, e os hooks de revalidação permitem que `TASK-008` descarte jobs obsoletos sem duplicar entregas.
 - [ ] `AC-10` — `quote_request_opportunity` é durável, delayed e idempotente; permanece na caixa interna quando push/e-mail falham ou são agrupados, e oferece hooks para `TASK-017`/`TASK-018` revalidarem pedido/elegibilidade antes do envio.
@@ -148,6 +148,11 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 
 - `2026-12-11` — Task criada em `backlog` com `implementation_status: not_started`; nenhuma fila, notificação ou integração externa foi implementada.
 - `2026-12-11` — `TASK-015` delimitou o suporte genérico a lembretes nesta task: preferências, offsets, quiet hours, agendamento/cancelamento e hooks de worker. A lógica específica de appointments permanece em `TASK-008`.
+
+- `2026-12-16` — núcleo de notificações entregue, fora das dependências por decisão do usuário.
+  - Entregue: migration `0014_task007_notifications`; outbox gravada na transação da decisão de reivindicação, com lease e retomada; avisos e entregas idempotentes por push e e-mail (adapters locais); repetição com espera crescente, limite, revogação de token inválido e reenvio auditado; horário silencioso, cancelamento por assunto e porta de revalidação; caixa de avisos, preferências de lembrete e registro de aparelho; atalho `wa.me` para perfil com responsável; telas web e lista de falhas no backoffice; `worker.ts` despacha em intervalo.
+  - Evidências: `test/notifications.test.ts` (6 casos) em PostgreSQL real, testes de horário silencioso e política de repetição, `make validate` e conferência no navegador.
+  - Pendente para concluir: adapter BullMQ com Redis real e a suíte distribuída (exige instalar o pacote `bullmq`); fornecedores reais (`DEP-COMMS-001`); contratos de eventos dos fluxos futuros; `quote_request_opportunity` sem caso próprio; evento de clique do WhatsApp; registro de aparelho no app mobile; retenção e runbooks; o adapter local não agenda envio futuro sem nova execução.
 
 ## Evidências de conclusão
 

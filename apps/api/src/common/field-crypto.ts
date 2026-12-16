@@ -11,7 +11,7 @@ import {
  * Chaves derivadas do segredo do servidor, uma por finalidade, fora do banco. HMAC impede reverter um código curto
  * ou um contato a partir de um vazamento só do banco (FR-CLAIM-005).
  */
-export class ClaimCrypto {
+export class FieldCrypto {
   private readonly hashKey: Buffer;
   private readonly cipherKey: Buffer;
 

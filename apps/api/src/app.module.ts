@@ -19,6 +19,11 @@ import {
 } from './modules/privacy/privacy.controller.js';
 import { PrivacyRepository } from './modules/privacy/privacy.repository.js';
 import { PrivacyService } from './modules/privacy/privacy.service.js';
+import {
+  AdminDeliveriesController,
+  NotificationsController,
+} from './modules/notifications/notifications.controller.js';
+import { NotificationsService } from './modules/notifications/notifications.service.js';
 import { CitiesController } from './modules/businesses/location/cities.controller.js';
 import { NeighborhoodsController } from './modules/businesses/location/neighborhoods.controller.js';
 import { ManagementController } from './modules/businesses/management/management.controller.js';
@@ -74,6 +79,8 @@ export class AppModule {
         AdminClaimsController,
         ProfileRequestsController,
         AdminProfileRequestsController,
+        NotificationsController,
+        AdminDeliveriesController,
       ],
       providers: [
         AdminRolesService,
@@ -81,6 +88,7 @@ export class AppModule {
         ClaimReviewService,
         PrivacyRepository,
         PrivacyService,
+        NotificationsService,
         NeighborhoodsService,
         DiscoveryRepository,
         DiscoveryService,

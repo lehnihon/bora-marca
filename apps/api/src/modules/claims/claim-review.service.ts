@@ -2,13 +2,14 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { AdminClaim, ReviewDecision } from '@bora-marca/contracts';
 
 import { decodeCursor } from '../../common/cursor.js';
+import { FieldCrypto } from '../../common/field-crypto.js';
 import { notFound } from '../../common/errors.js';
 import { PageResult, toPage } from '../../common/page.js';
 import { APP_CONFIG, type AppConfig } from '../../config/env.js';
 import { AuditLogRepository } from '../audit/audit-log.repository.js';
 import type { Actor } from '../authz/actor.js';
+import { NotificationPipeline } from '../notifications/notification-pipeline.js';
 import { invalidCursor } from '../businesses/location/neighborhoods.errors.js';
-import { ClaimCrypto } from './claim-crypto.js';
 import { ClaimDecision } from './claim-decision.js';
 import { claimNotActive, ownClaim } from './claims.errors.js';
 import { type ClaimRow, ClaimsRepository } from './claims.repository.js';
@@ -16,15 +17,16 @@ import { type ClaimRow, ClaimsRepository } from './claims.repository.js';
 /** Fila e decisão do revisor (FR-CLAIM-008/009). */
 @Injectable()
 export class ClaimReviewService {
-  private readonly crypto: ClaimCrypto;
+  private readonly crypto: FieldCrypto;
 
   constructor(
     @Inject(ClaimsRepository) private readonly repo: ClaimsRepository,
     @Inject(ClaimDecision) private readonly decision: ClaimDecision,
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
+    @Inject(NotificationPipeline) private readonly notifications: NotificationPipeline,
     @Inject(APP_CONFIG) config: AppConfig,
   ) {
-    this.crypto = new ClaimCrypto(config.authSecret);
+    this.crypto = new FieldCrypto(config.authSecret);
   }
 
   async queue(limit: number, cursor: string | undefined): Promise<PageResult<AdminClaim>> {
@@ -61,6 +63,7 @@ export class ClaimReviewService {
         ? this.decision.approve(current, by, tx)
         : this.decision.reject(current, by, tx);
     });
+    this.notifications.kick();
     return this.toDto(claim, false);
   }
 

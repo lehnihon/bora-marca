@@ -53,6 +53,8 @@ const envSchema = z
       .pipe(z.array(originSchema)),
     SWAGGER_ENABLED: booleanFromString.optional(),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+    /** Base dos links enviados por aviso. */
+    WEB_PUBLIC_URL: z.url().default('http://localhost:3002'),
     MAIL_TRANSPORT: z.enum(['file', 'memory']).default('file'),
     MAIL_FILE_DIR: z.string().default('.dev-mailbox'),
     STORAGE_DRIVER: z.enum(['local']).default('local'),
@@ -103,6 +105,7 @@ export interface AppConfig {
   readonly isLocal: boolean;
   readonly port: number;
   readonly publicUrl: string;
+  readonly webUrl: string;
   readonly databaseUrl: string;
   readonly databasePoolMax: number;
   readonly authSecret: string;
@@ -136,6 +139,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     isLocal,
     port: e.API_PORT,
     publicUrl: e.API_PUBLIC_URL.replace(/\/$/, ''),
+    webUrl: e.WEB_PUBLIC_URL.replace(/\/$/, ''),
     databaseUrl: e.DATABASE_URL,
     databasePoolMax: e.DATABASE_POOL_MAX,
     authSecret: e.BETTER_AUTH_SECRET,

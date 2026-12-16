@@ -6,6 +6,7 @@ export const routes = {
   access: '/access',
   claims: '/claims',
   profileRequests: '/profile-requests',
+  deliveries: '/deliveries',
   signIn: '/sign-in',
 } as const;
 
@@ -21,6 +22,7 @@ export const adminModules: readonly AdminModule[] = [
   { href: routes.overview, label: 'Visão geral', roles: ['support_agent', 'moderator', 'admin'] },
   { href: routes.claims, label: 'Reivindicações', roles: ['moderator', 'admin'] },
   { href: routes.profileRequests, label: 'Correções e remoções', roles: ['moderator', 'admin'] },
+  { href: routes.deliveries, label: 'Avisos com falha', roles: ['support_agent', 'admin'] },
   { href: routes.access, label: 'Acessos administrativos', roles: ['admin'] },
 ];
 

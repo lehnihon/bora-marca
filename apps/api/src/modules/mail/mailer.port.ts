@@ -1,6 +1,6 @@
 /** Mensagem transacional. `actionUrl` contém token de uso único: nunca vai para logs. */
 export interface TransactionalMail {
-  readonly kind: 'email_verification' | 'password_reset';
+  readonly kind: 'email_verification' | 'password_reset' | 'notification';
   readonly to: string;
   readonly subject: string;
   readonly text: string;

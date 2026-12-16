@@ -196,7 +196,7 @@ Possui `id`, `city_id`, `name`, `slug`, `centroid_latitude`, `centroid_longitude
 - `source` registra base pública/administrativa e referencia para revalidação; revisão admin pode corrigir centroide.
 - Busca por bairro usa centroide sem API externa; dados rurais/amplos permanecem aproximados.
 
-- Migration `0003_task022_geography` cria `cities` e `neighborhoods` (e a FK de `audit_logs.city_id`). Em `neighborhoods`, `precision` é restrita a `neighborhood`/`city`. As demais tabelas de negócio desta seção, exceto `business_lead_preferences`, supressões e claims, vêm em `0004_task005_businesses` (`business_sources` em `0012_task005_business_sources`; claims, `privacy_requests` e supressões em `0013_task006_claims`); o `kind` das categorias é garantido por trigger (`0005_task005_category_guards`).
+- Migration `0003_task022_geography` cria `cities` e `neighborhoods` (e a FK de `audit_logs.city_id`). Em `neighborhoods`, `precision` é restrita a `neighborhood`/`city`. As demais tabelas de negócio desta seção, exceto `business_lead_preferences`, supressões e claims, vêm em `0004_task005_businesses` (`business_sources` em `0012_task005_business_sources`; claims, `privacy_requests` e supressões em `0013_task006_claims`; outbox e notificações em `0014_task007_notifications`); o `kind` das categorias é garantido por trigger (`0005_task005_category_guards`).
 
 #### `businesses`
 

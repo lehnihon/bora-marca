@@ -7,13 +7,13 @@ import type {
 } from '@bora-marca/contracts';
 
 import { decodeCursor } from '../../common/cursor.js';
+import { FieldCrypto } from '../../common/field-crypto.js';
 import { notFound } from '../../common/errors.js';
 import { PageResult, toPage } from '../../common/page.js';
 import { APP_CONFIG, type AppConfig } from '../../config/env.js';
 import { AuditLogRepository } from '../audit/audit-log.repository.js';
 import type { Actor } from '../authz/actor.js';
 import { invalidCursor } from '../businesses/location/neighborhoods.errors.js';
-import { ClaimCrypto } from '../claims/claim-crypto.js';
 import { claimNotActive, profileHasOwner, tooManyRequests } from '../claims/claims.errors.js';
 import { addBusinessDays } from './business-days.js';
 import { PrivacyRepository, type PrivacyRow } from './privacy.repository.js';
@@ -24,14 +24,14 @@ const MAX_PER_HOUR = 5;
 /** Correção e oposição a dado público, sem exigir conta (FR-CATALOG-008, FR-CLAIM-003). */
 @Injectable()
 export class PrivacyService {
-  private readonly crypto: ClaimCrypto;
+  private readonly crypto: FieldCrypto;
 
   constructor(
     @Inject(PrivacyRepository) private readonly repo: PrivacyRepository,
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
     @Inject(APP_CONFIG) config: AppConfig,
   ) {
-    this.crypto = new ClaimCrypto(config.authSecret);
+    this.crypto = new FieldCrypto(config.authSecret);
   }
 
   async open(slug: string, input: ProfileRequest, ip: string): Promise<ProfileRequestReceipt> {

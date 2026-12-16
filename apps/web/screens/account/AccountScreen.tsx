@@ -138,6 +138,12 @@ export function AccountScreen({ me }: { readonly me: MeResponse }) {
           </Notice>
         ) : null}
         <Link
+          href={routes.notifications}
+          className="inline-flex min-h-11 items-center text-brand-blue underline"
+        >
+          Avisos e lembretes
+        </Link>
+        <Link
           href={routes.claims}
           className="inline-flex min-h-11 items-center text-brand-blue underline"
         >

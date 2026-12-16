@@ -16,10 +16,17 @@ const assignment = {
 
 describe('papéis e navegação do backoffice', () => {
   it('cada papel vê só os módulos permitidos', () => {
-    expect(modulesFor(['support_agent']).map((m) => m.href)).toEqual([routes.overview]);
+    expect(modulesFor(['support_agent']).map((m) => m.href)).toEqual([
+      routes.overview,
+      routes.deliveries,
+    ]);
     const review = [routes.overview, routes.claims, routes.profileRequests];
     expect(modulesFor(['moderator']).map((m) => m.href)).toEqual(review);
-    expect(modulesFor(['admin']).map((m) => m.href)).toEqual([...review, routes.access]);
+    expect(modulesFor(['admin']).map((m) => m.href)).toEqual([
+      ...review,
+      routes.deliveries,
+      routes.access,
+    ]);
     expect(modulesFor([])).toEqual([]);
   });
 

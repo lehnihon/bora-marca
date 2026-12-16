@@ -5,12 +5,13 @@ import { NestFactory } from '@nestjs/core';
 
 import { ConfigError, loadConfig } from './config/env.js';
 import { CoreModule } from './core.module.js';
+import { NotificationPipeline } from './modules/notifications/notification-pipeline.js';
 
 const logger = new Logger('Worker');
 
 /**
- * Entrypoint do worker (sem servidor HTTP). Compartilha o CoreModule com a API; consumers BullMQ, outbox e
- * retries chegam com a TASK-007. Até lá, sobe o contexto, valida a configuração e aguarda sinal de término.
+ * Entrypoint do worker (sem servidor HTTP). Compartilha o CoreModule com a API e despacha a outbox e as entregas
+ * em intervalo, com lease no banco. O adapter BullMQ exigido para release ainda não existe (TASK-007).
  */
 try {
   const config = loadConfig();
@@ -20,9 +21,11 @@ try {
 
   const app = await NestFactory.createApplicationContext(WorkerModule, { abortOnError: false });
   app.enableShutdownHooks();
-  logger.log(
-    `Worker pronto (APP_ENV=${config.appEnv}); nenhum consumer registrado até a TASK-007.`,
-  );
+  const pipeline = app.get(NotificationPipeline);
+  setInterval(() => {
+    pipeline.kick();
+  }, 5000);
+  logger.log(`Worker pronto (APP_ENV=${config.appEnv}).`);
 } catch (error) {
   logger.error(
     error instanceof ConfigError

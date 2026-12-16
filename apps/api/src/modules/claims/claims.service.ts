@@ -1,13 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Claim, ManualEvidence, VerificationChannel } from '@bora-marca/contracts';
 
+import { FieldCrypto } from '../../common/field-crypto.js';
 import { notFound } from '../../common/errors.js';
 import { APP_CONFIG, type AppConfig } from '../../config/env.js';
 import type { DbOrTx } from '../../database/client.js';
 import { AuditLogRepository } from '../audit/audit-log.repository.js';
 import type { Actor } from '../authz/actor.js';
+import { NotificationPipeline } from '../notifications/notification-pipeline.js';
 import { contactChannels } from './claim-channels.js';
-import { ClaimCrypto } from './claim-crypto.js';
 import { ClaimDecision } from './claim-decision.js';
 import {
   alreadyClaimed,
@@ -31,16 +32,17 @@ const isActive = (claim: ClaimRow) => (ACTIVE_STATUSES as readonly string[]).inc
 
 @Injectable()
 export class ClaimsService {
-  private readonly crypto: ClaimCrypto;
+  private readonly crypto: FieldCrypto;
 
   constructor(
     @Inject(ClaimsRepository) private readonly repo: ClaimsRepository,
     @Inject(ClaimDecision) private readonly decision: ClaimDecision,
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
+    @Inject(NotificationPipeline) private readonly notifications: NotificationPipeline,
     @Inject(VERIFICATION_SENDER) private readonly sender: VerificationSender,
     @Inject(APP_CONFIG) config: AppConfig,
   ) {
-    this.crypto = new ClaimCrypto(config.authSecret);
+    this.crypto = new FieldCrypto(config.authSecret);
   }
 
   /** Repetir devolve a reivindicação em andamento da própria conta. */
@@ -161,6 +163,7 @@ export class ClaimsService {
       };
     });
     if (!result.ok) throw invalidCode();
+    this.notifications.kick();
     return this.toDto(result.claim);
   }
 

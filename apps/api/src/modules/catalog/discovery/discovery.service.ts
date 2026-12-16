@@ -4,6 +4,7 @@ import type {
   BusinessSummary,
   ServiceCategory,
   UnclaimedProfile,
+  WhatsappLink,
 } from '@bora-marca/contracts';
 
 import { decodeCursor } from '../../../common/cursor.js';
@@ -19,6 +20,7 @@ import { type BusinessRow, DiscoveryRepository } from './discovery.repository.js
 import { decodeRankCursor, encodeRankCursor } from './rank-cursor.js';
 import { byRank, organicScore, proximityScore } from './ranking.js';
 import { mentions, searchTerms, textMatch } from './text-match.js';
+import { whatsappUrl } from './whatsapp.js';
 
 type Details = Awaited<ReturnType<DiscoveryRepository['details']>>;
 
@@ -120,6 +122,12 @@ export class DiscoveryService {
         collectedAt: source.collectedAt.toISOString(),
       },
     };
+  }
+
+  async whatsappLink(slug: string): Promise<WhatsappLink> {
+    const business = await this.repo.findContactable(slug);
+    if (!business?.phoneE164) throw notFound();
+    return { businessName: business.name, url: whatsappUrl(business.phoneE164, business.slug) };
   }
 
   async search(citySlug: string, query: BusinessSearchQuery): Promise<PageResult<BusinessSummary>> {
@@ -264,6 +272,7 @@ export class DiscoveryService {
         slug: row.slug,
         description: unclaimed ? null : row.description,
         unclaimed,
+        hasWhatsapp: !unclaimed && row.phoneE164 !== null,
         distanceBucket: distanceBucket(origin, nearest),
         // A amostra mostra primeiro o que foi procurado.
         services: highlights(

@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import type { DbOrTx } from '../../database/client.js';
 import { AuditLogRepository } from '../audit/audit-log.repository.js';
+import { OutboxRepository } from '../notifications/outbox.repository.js';
 import { type ClaimRow, ClaimsRepository } from './claims.repository.js';
 
 interface Decider {
@@ -19,6 +20,7 @@ export class ClaimDecision {
   constructor(
     @Inject(ClaimsRepository) private readonly repo: ClaimsRepository,
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
+    @Inject(OutboxRepository) private readonly outbox: OutboxRepository,
   ) {}
 
   async approve(claim: ClaimRow, by: Decider, tx: DbOrTx): Promise<ClaimRow> {
@@ -65,6 +67,20 @@ export class ClaimDecision {
       },
       tx,
     );
+    const business = await this.repo.business(claim.businessId, tx);
+    if (business) {
+      await this.outbox.append(
+        {
+          type: `claim.${status}`,
+          claimId: claim.id,
+          recipientUserId: claim.claimantUserId,
+          businessName: business.name,
+          cityId: business.cityId,
+          version: after.version,
+        },
+        tx,
+      );
+    }
     return after;
   }
 }

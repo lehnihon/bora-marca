@@ -211,3 +211,22 @@ export type {
   VerificationChannel,
   VerifyClaimCode,
 } from './claims.js';
+
+export {
+  deviceTokenInputSchema,
+  deviceTokenSchema,
+  failedDeliverySchema,
+  notificationChannelSchema,
+  notificationItemSchema,
+  notificationPreferencesSchema,
+  reminderOffsets,
+  whatsappLinkSchema,
+} from './notifications.js';
+export type {
+  DeviceTokenInput,
+  FailedDelivery,
+  NotificationChannel,
+  NotificationItem,
+  NotificationPreferences,
+  WhatsappLink,
+} from './notifications.js';

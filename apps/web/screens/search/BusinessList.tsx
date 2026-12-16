@@ -64,6 +64,15 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
               Distância aproximada: {DISTANCE[business.distanceBucket]}
             </p>
           ) : null}
+          {business.hasWhatsapp ? (
+            <Link
+              href={`/profiles/${business.slug}/contact`}
+              aria-label={`Falar no WhatsApp com ${business.name}`}
+              className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+            >
+              Falar no WhatsApp
+            </Link>
+          ) : null}
         </li>
       ))}
     </ul>

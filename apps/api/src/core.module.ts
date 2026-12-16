@@ -46,6 +46,21 @@ import {
   OBJECT_STORAGE,
   type ObjectStoragePort,
 } from './modules/media/storage/object-storage.port.js';
+import {
+  FilePushSender,
+  MemoryPushSender,
+  PUSH_SENDER,
+  type PushSender,
+} from './modules/notifications/channels.js';
+import { DeliveryProcessor } from './modules/notifications/delivery-processor.js';
+import { NotificationPipeline } from './modules/notifications/notification-pipeline.js';
+import { NotificationsRepository } from './modules/notifications/notifications.repository.js';
+import { OutboxDispatcher } from './modules/notifications/outbox-dispatcher.js';
+import { OutboxRepository } from './modules/notifications/outbox.repository.js';
+import {
+  NOTIFICATION_REVALIDATORS,
+  type NotificationRevalidator,
+} from './modules/notifications/revalidator.js';
 import { UserConsentsRepository } from './modules/users/user-consents.repository.js';
 import { UserProfilesRepository } from './modules/users/user-profiles.repository.js';
 
@@ -56,6 +71,8 @@ export interface CoreOverrides {
   readonly mediaContextResolvers?: readonly MediaContextResolver[];
   /** Testes leem o código de reivindicação pelo `MemoryVerificationSender`. */
   readonly verificationSender?: VerificationSender;
+  readonly pushSender?: PushSender;
+  readonly revalidators?: readonly NotificationRevalidator[];
 }
 
 class PoolCloser implements OnApplicationShutdown {
@@ -108,6 +125,20 @@ export class CoreModule {
           useFactory: (): ObjectStoragePort =>
             new LocalObjectStorage(config.storage.localDir, config.authSecret, config.publicUrl),
         },
+        OutboxRepository,
+        NotificationsRepository,
+        {
+          provide: PUSH_SENDER,
+          useFactory: (): PushSender =>
+            overrides.pushSender ??
+            (config.mail.transport === 'memory'
+              ? new MemoryPushSender()
+              : new FilePushSender(config.mail.fileDir)),
+        },
+        { provide: NOTIFICATION_REVALIDATORS, useValue: overrides.revalidators ?? [] },
+        OutboxDispatcher,
+        DeliveryProcessor,
+        NotificationPipeline,
         ClaimsRepository,
         ClaimDecision,
         ClaimEvidenceResolver,
@@ -160,6 +191,12 @@ export class CoreModule {
         DATABASE,
         MAILER,
         AUTH,
+        OutboxRepository,
+        NotificationsRepository,
+        PUSH_SENDER,
+        OutboxDispatcher,
+        DeliveryProcessor,
+        NotificationPipeline,
         ClaimsRepository,
         ClaimDecision,
         VERIFICATION_SENDER,
