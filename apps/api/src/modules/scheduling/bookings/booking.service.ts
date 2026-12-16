@@ -157,6 +157,8 @@ export class BookingService {
       if (action === 'confirm') await this.notices.critical('confirmed', updated, other, tx);
       if (action === 'reject') await this.notices.critical('rejected', updated, other, tx);
       if (action === 'cancel') await this.notices.critical('cancelled', updated, other, tx);
+      if (target === 'on_the_way') await this.notices.critical('on_the_way', updated, other, tx);
+      if (target === 'in_progress') await this.notices.critical('started', updated, other, tx);
       if (action === 'complete') await this.notices.critical('completed', updated, other, tx);
       if (action === 'no_show') await this.notices.critical('no_show', updated, other, tx);
       return updated;

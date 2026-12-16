@@ -12,6 +12,7 @@ import {
   businessSources,
   cities,
   claimVerifications,
+  outboxEvents,
   privacyRequests,
   publicDataSuppressions,
 } from '../src/database/schema/index.js';
@@ -241,6 +242,47 @@ describe('revisão manual', () => {
     expect(actions.map((item) => item.action)).toEqual(
       expect.arrayContaining(['claim_rejected', 'claim_appealed', 'claim_approved']),
     );
+  });
+
+  it('duas aprovações ao mesmo tempo criam um único responsável e um único evento', async () => {
+    const { business, id } = await underReview();
+    const other = await signUpVerified(t);
+    await grantRoleDirect(t, other.userId, 'admin');
+    const approve = (reviewer: typeof moderator) =>
+      reviewer.agent
+        .post(`/api/v1/admin/claims/${id}/decision`)
+        .send({ decision: 'approve', reason: 'Comprovante conferido.' });
+    const results = await Promise.all([approve(moderator), approve(other)]);
+    expect(results.map((res) => res.status).sort()).toEqual([200, 409]);
+
+    const members = await t.db
+      .select()
+      .from(businessMembers)
+      .where(eq(businessMembers.businessId, business.id));
+    expect(members).toHaveLength(1);
+    const events = await t.db.select().from(outboxEvents).where(eq(outboxEvents.aggregateId, id));
+    expect(events).toHaveLength(1);
+    const approvals = await t.db
+      .select()
+      .from(auditLogs)
+      .where(and(eq(auditLogs.targetId, id), eq(auditLogs.action, 'claim_approved')));
+    expect(approvals).toHaveLength(1);
+  });
+
+  it('duas contas reivindicando juntas: só uma fica em andamento', async () => {
+    const business = await profile();
+    const [first, second] = [await signUpVerified(t), await signUpVerified(t)];
+    const results = await Promise.all(
+      [first, second].map((account) =>
+        account.agent.post(`/api/v1/profiles/${business.slug}/claims`),
+      ),
+    );
+    expect(results.filter((res) => res.status === 409)).toHaveLength(1);
+    const claims = await t.db
+      .select()
+      .from(businessClaims)
+      .where(eq(businessClaims.businessId, business.id));
+    expect(claims).toHaveLength(1);
   });
 
   it('o revisor não decide a própria reivindicação', async () => {

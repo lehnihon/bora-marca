@@ -3,6 +3,8 @@ import type { notificationType } from '../../database/schema/index.js';
 export type AppointmentNotice =
   | 'requested'
   | 'confirmed'
+  | 'on_the_way'
+  | 'started'
   | 'rejected'
   | 'cancelled'
   | 'expired'

@@ -116,13 +116,13 @@ Todos os caminhos são planejados:
 
 - [ ] `AC-01` — Alteração de domínio e outbox compartilham commit; crash/replay não duplica notification/delivery nem efeito comercial.
 - [ ] `AC-02` — Eventos críticos usam push e email quando ambos estão disponíveis e verificados; ausência/falha de um canal é observável e não bloqueia a ação.
-- [ ] `AC-03` — Reprocessamento com a mesma identidade não duplica envio; retries respeitam classe de erro, limite, backoff e jitter.
+- [x] `AC-03` — Reprocessamento com a mesma identidade não duplica envio; retries respeitam classe de erro, limite, backoff e jitter.
 - [ ] `AC-04` — `FR-NOTIFICATION-008` é atendido: a configuração de produção usa Redis/BullMQ real e worker separado; testes em CI/staging comprovam retries, concorrência, lease/recuperação, isolamento de falhas, idempotência, dead letter e inspeção operacional exigidos para release, enquanto `inline` é usado apenas em testes locais adequados e sem Redis local.
 - [ ] `AC-05` — `sent`, `delivered` e `failed` não são apresentados como leitura; tokens inválidos são revogados e preferências/opt-outs são reavaliados.
 - [x] `AC-06` — OTP aparece somente no canal de verificação escolhido e nunca em push, logs, traces ou payload outbox.
 - [x] `AC-07` — Abrir `wa.me` não altera estados nem indica envio/entrega/leitura; ações estruturadas continuam disponíveis sem WhatsApp.
 - [ ] `AC-08` — Runbooks, retenção, métricas e quality gates foram validados sem dados sensíveis.
-- [ ] `AC-09` — O suporte genérico persiste e aplica `appointment_reminder`, offsets e quiet hours; uma notificação cancelada antes do envio não transiciona a `sent`, e os hooks de revalidação permitem que `TASK-008` descarte jobs obsoletos sem duplicar entregas.
+- [x] `AC-09` — O suporte genérico persiste e aplica `appointment_reminder`, offsets e quiet hours; uma notificação cancelada antes do envio não transiciona a `sent`, e os hooks de revalidação permitem que `TASK-008` descarte jobs obsoletos sem duplicar entregas.
 - [ ] `AC-10` — `quote_request_opportunity` é durável, delayed e idempotente; permanece na caixa interna quando push/e-mail falham ou são agrupados, e oferece hooks para `TASK-017`/`TASK-018` revalidarem pedido/elegibilidade antes do envio.
 
 ## Comandos de validação planejados
@@ -154,6 +154,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
   - Evidências: `test/notifications.test.ts` (6 casos) em PostgreSQL real, testes de horário silencioso e política de repetição, `make validate` e conferência no navegador.
   - Pendente para concluir: adapter BullMQ com Redis real e a suíte distribuída (exige instalar o pacote `bullmq`); fornecedores reais (`DEP-COMMS-001`); contratos de eventos dos fluxos futuros; `quote_request_opportunity` sem caso próprio; evento de clique do WhatsApp; registro de aparelho no app mobile; retenção e runbooks; o adapter local não agenda envio futuro sem nova execução.
 - `2026-12-16` — Adapter BullMQ com `bullmq` e `ioredis` (instalação autorizada pelo usuário): o PostgreSQL segue como fonte de verdade e lease, a fila distribui uma varredura e um job por entrega, e o `worker.ts` consome. `make test-queue` passa com Redis real (dois consumidores sem duplicar, recuo e nova tentativa, erro de job refeito pelo BullMQ, entrega presa recuperada, aviso futuro e cancelado, expiração e lembretes de agendamento). A dead letter é a entrega `failed` no banco, listada e reenviada pelo backoffice; jobs que esgotam tentativas ficam retidos no Redis. Falta para `AC-04`: ver o job `queue` do CI passar e validar em staging; métricas e runbooks.
+
+- `2026-12-16` — `AC-03`: `retry-policy.test.ts`, `verification-providers.test.ts` (classe do erro), `test/notifications.test.ts` e `make test-queue`. `AC-09`: horário silencioso, cancelamento e preferência em `test/notifications.test.ts`; lembrete obsoleto descartado em `make test-queue`. `AC-10` segue aberto: liberação futura, não duplicação, falha de push e revalidação têm teste (`quote_request_opportunity`), mas agrupamento não existe.
 
 ## Evidências de conclusão
 

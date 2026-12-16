@@ -30,10 +30,24 @@ let push: MemoryPushSender;
 let pipeline: NotificationPipeline;
 let cityId: string;
 let moderator: Awaited<ReturnType<typeof signUpVerified>>;
+const closedRequests = new Set<string>();
 
 beforeAll(async () => {
   // Este arquivo adianta o relógio da fila: sem isto ele expiraria pedidos de outros testes.
-  t = await startTestApp({}, { sweeps: [] });
+  t = await startTestApp(
+    {},
+    {
+      sweeps: [],
+      // O que `TASK-017`/`TASK-018` farão: conferir o pedido e a elegibilidade antes do envio.
+      revalidators: [
+        {
+          types: ['quote_request_opportunity'],
+          isStillValid: (notice) =>
+            Promise.resolve(!closedRequests.has(notice.data['subject'] ?? '')),
+        },
+      ],
+    },
+  );
   push = t.app.get<MemoryPushSender>(PUSH_SENDER);
   pipeline = t.app.get(NotificationPipeline);
   const [city] = await t.db
@@ -235,6 +249,72 @@ describe('primitives de agendamento', () => {
     const path = `/api/v1/me/device-tokens/${user.deviceId}`;
     expect((await other.agent.delete(path)).status).toBe(404);
     expect((await user.agent.delete(path)).status).toBe(200);
+  });
+});
+
+describe('oportunidade de orçamento', () => {
+  // Meio-dia de depois de amanhã em São Paulo, fora do horário silencioso.
+  const release = () =>
+    new Date(`${new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10)}T15:00:00Z`);
+
+  async function publish(userId: string, subject: string, at: Date) {
+    const repo = t.app.get(NotificationsRepository);
+    const dispatcher = t.app.get(OutboxDispatcher);
+    await repo.transaction((tx) =>
+      dispatcher.notify(
+        {
+          userId,
+          type: 'quote_request_opportunity',
+          critical: false,
+          title: 'Novo pedido de orçamento',
+          body: 'Há um pedido na sua área.',
+          data: { subject, route: '/' },
+          cityId: null,
+          deduplicationKey: `${subject}|${userId}`,
+          scheduledFor: at,
+        },
+        new Date(),
+        tx,
+      ),
+    );
+  }
+
+  it('espera a liberação, não duplica e continua na caixa se o envio falhar', async () => {
+    const user = await person();
+    const subject = `request:${randomUUID()}`;
+    const at = release();
+    await publish(user.userId, subject, at);
+    await publish(user.userId, subject, at);
+    expect(await noticesOf(user.userId)).toHaveLength(1);
+
+    await pipeline.run(new Date(at.getTime() - 60_000));
+    expect(push.sent.filter((message) => message.token === user.token)).toHaveLength(0);
+
+    push.failures.push(new DeliveryError('rejected', false));
+    await pipeline.run(new Date(at.getTime() + 60_000));
+    const [notice] = await noticesOf(user.userId);
+    const deliveries = await deliveriesOf(notice?.id ?? '');
+    expect(deliveries.find((item) => item.channel === 'push')?.status).toBe('failed');
+    // Antes da liberação a caixa não antecipa o pedido; depois dela o aviso está lá mesmo sem o push.
+    const early = await user.agent.get('/api/v1/me/notifications');
+    expect(early.body).toMatchObject({ data: [] });
+    const inbox = await t.app
+      .get(NotificationsRepository)
+      .inbox(user.userId, new Date(at.getTime() + 60_000), 10, null);
+    expect(inbox.map((item) => item.title)).toEqual(['Novo pedido de orçamento']);
+  });
+
+  it('pedido que deixou de valer não é enviado', async () => {
+    const user = await person();
+    const subject = `request:${randomUUID()}`;
+    const at = release();
+    await publish(user.userId, subject, at);
+    closedRequests.add(subject);
+    await pipeline.run(new Date(at.getTime() + 60_000));
+    expect(push.sent.filter((message) => message.token === user.token)).toHaveLength(0);
+    const [notice] = await noticesOf(user.userId);
+    const deliveries = await deliveriesOf(notice?.id ?? '');
+    expect(deliveries.map((item) => item.status)).toEqual(deliveries.map(() => 'suppressed'));
   });
 });
 

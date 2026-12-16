@@ -103,7 +103,7 @@ Todos os caminhos são planejados:
 - [ ] `AC-02` — Limites por destino, conta, dispositivo e rede são demonstrados sem revelar existência de contato; reemissão invalida o desafio anterior.
 - [x] `AC-03` — WhatsApp e e-mail corporativo têm contratos testados; e-mail gratuito genérico e CNPJ isolado são rejeitados como prova suficiente.
 - [ ] `AC-04` — Revisão manual exige evidência complementar privada (imagem/PDF via `TASK-021`, sem EXIF/GPS nem URL pública), revisor autorizado, motivo e recurso, com auditoria e retenção restrita.
-- [ ] `AC-05` — Duas aprovações concorrentes não duplicam ownership; verificação, claim, membership, business, auditoria e evento ficam atomicamente consistentes.
+- [x] `AC-05` — Duas aprovações concorrentes não duplicam ownership; verificação, claim, membership, business, auditoria e evento ficam atomicamente consistentes.
 - [ ] `AC-06` — `opt_out` concluído despublica no prazo e impede reimportação, sem armazenar uma cópia integral do perfil removido.
 - [ ] `AC-07` — Quality gates e testes de segurança/retenção passam; documentação não afirma entrega externa real sem fornecedor escolhido.
 
@@ -137,6 +137,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
   - Decisão a revisar antes de produção: as chaves de cifra e HMAC derivam de `BETTER_AUTH_SECRET`; trocar o segredo invalida códigos pendentes e torna ilegíveis CNPJ e contatos guardados.
 
 - `2026-12-16` — Fornecedores escolhidos pelo usuário ([ADR 0017](../adr/0017-brevo-and-whatsapp-cloud-api-without-sms.md)): adapters Brevo e Cloud API da Meta, SMS removido (migration `0017`). Só são oferecidos canais que o ambiente entrega. Testados com respostas simuladas; **nenhum envio real**, porque ainda não há contas.
+
+- `2026-12-16` — `AC-05`: `test/claims.test.ts` prova duas aprovações simultâneas (um `200`, um `409`, um responsável, um evento e uma auditoria) e duas contas reivindicando juntas.
 
 ## Evidências de conclusão
 

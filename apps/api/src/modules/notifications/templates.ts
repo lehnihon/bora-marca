@@ -9,6 +9,8 @@ const appointmentTitles = {
   reschedule_proposed: 'Proposta de novo horário',
   rescheduled: 'Horário remarcado',
   reschedule_rejected: 'Novo horário não aceito',
+  on_the_way: 'Profissional a caminho',
+  started: 'Atendimento iniciado',
   reassigned: 'Profissional do horário mudou',
   completed: 'Atendimento concluído',
   no_show: 'Ausência registrada',

@@ -288,6 +288,17 @@ describe('remarcação, equipe e agenda', () => {
     expect((await move(s.owner, appointment.id, 'no_show')).status).toBe(409);
     expect((await move(s.owner, appointment.id, 'complete')).status).toBe(409);
     await move(s.owner, appointment.id, 'start');
+    // O cliente é avisado do início, uma única vez.
+    await move(s.owner, appointment.id, 'start');
+    await expect
+      .poll(
+        async () =>
+          (await t.db.select().from(notifications).where(eq(notifications.userId, customer.userId)))
+            .map((notice) => notice.title)
+            .filter((title) => title === 'Atendimento iniciado'),
+        { timeout: 15_000, interval: 250 },
+      )
+      .toHaveLength(1);
     const done = await move(s.owner, appointment.id, 'complete');
     expect(data(done).status).toBe('completed');
     const disputed = await post(customer, `appointments/${appointment.id}/dispute`, {
