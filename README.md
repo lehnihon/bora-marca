@@ -2,7 +2,7 @@
 
 Marketplace hiperlocal para descoberta de negócios, agendamento de serviços, solicitação de orçamentos e encomenda de produtos. O piloto será em **Socorro-SP**, com modelo preparado para operar em múltiplas cidades.
 
-> **Estado atual:** fundação do monorepo e da API concluídas (`TASK-002`, `TASK-003`); `TASK-004` em andamento, com `packages/brand`, o site institucional `apps/site` o shell de `apps/web` (contas, cliente HTTP e kit de formulários), o backoffice `apps/admin` e a fundação de `apps/mobile` (Expo, sessão em SecureStore) entregues. Ainda não existem funcionalidades de produto.
+> **Estado atual:** fundação do monorepo e da API concluídas (`TASK-002`, `TASK-003`); `TASK-004` em andamento, com `packages/brand`, o site institucional `apps/site` o shell de `apps/web` (contas, cliente HTTP e kit de formulários), o backoffice `apps/admin` e a fundação de `apps/mobile` (Expo, sessão em SecureStore) entregues. Catálogo e busca, reivindicação de perfil, avisos e agendamento (`TASK-005` a `TASK-008`) estão parcialmente implementados em API e web, sem ambiente publicado; os critérios abertos de cada task mostram o que falta.
 
 ## 1. Documentação
 
