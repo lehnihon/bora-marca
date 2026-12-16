@@ -37,6 +37,39 @@ function appointmentDraft(
   };
 }
 
+const requestTitles = {
+  created: 'Novo pedido de orçamento',
+  quoted: 'Você recebeu um orçamento',
+  accepted: 'Orçamento aceito',
+  declined: 'Pedido recusado',
+  cancelled: 'Pedido cancelado',
+  expired: 'Pedido expirou sem contratação',
+  on_the_way: 'Profissional a caminho',
+  started: 'Atendimento iniciado',
+  completed: 'Atendimento concluído',
+  disputed: 'Conclusão contestada',
+} as const;
+
+function requestDraft(
+  event: Extract<DomainEvent, { requestId: string }>,
+  cityName: string,
+): NotificationDraft {
+  const kind = event.type.slice('quote_request.'.length) as keyof typeof requestTitles;
+  return {
+    userId: event.recipientUserId,
+    type: kind === 'quoted' || kind === 'accepted' ? 'quote_update' : 'service_request_update',
+    critical: true,
+    title: requestTitles[kind],
+    body: `${event.businessName} (${cityName}): ${event.categoryName}.`,
+    data: {
+      route: `/requests/${event.requestId}`,
+      subject: `service_request:${event.requestId}`,
+    },
+    cityId: event.cityId,
+    deduplicationKey: `${event.type}:${event.requestId}:${String(event.version)}`,
+  };
+}
+
 /**
  * Texto de cada evento: compreensível, com cidade, horário local e caminho do registro, sem conteúdo privado na
  * tela bloqueada (FR-NOTIFICATION-003).
@@ -46,6 +79,7 @@ export function draftsFor(
   context: { readonly cityName: string; readonly localTime: string },
 ): NotificationDraft[] {
   if ('appointmentId' in event) return [appointmentDraft(event, context.cityName)];
+  if ('requestId' in event) return [requestDraft(event, context.cityName)];
   const approved = event.type === 'claim.approved';
   return [
     {

@@ -1,7 +1,7 @@
 ---
 task_id: TASK-009
 title: On-demand quotes
-status: backlog
+status: in_progress
 phase: PHASE-009
 depends_on:
   - TASK-005
@@ -27,7 +27,7 @@ requirements:
   - FR-PAYMENT-002
   - FR-PAYMENT-003
   - FR-PAYMENT-004
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-009-on-demand-quotes
 ---
 
@@ -85,11 +85,11 @@ Depois do aceite, início, `on_the_way`, conclusão e cancelamento seguem a máq
 ## Passos de implementação
 
 1. - [ ] `QUOTE-01` — Criar migrations/repositories para `service_requests`, attachments, `quotes` e históricos, com exactly-one/coerência de negócio, FK composta de quote aceita, uniques, `version`, snapshots e idempotency keys; usar nos contratos e no enum canônico `direct_payment_method` somente `pix`, `cash`, `provider_card_machine` e `other_direct`.
-2. - [ ] `QUOTE-02` — Implementar criação de request para fornecedor elegível com categoria, descrição textual, local/urgência e janela/timezone; aceitar serviço `on_demand` ativo ou `business_quote_categories` do perfil sem catálogo; validar contexto `general`/`home_service`/`ride_like` sem expor endereço publicamente.
+2. - [x] `QUOTE-02` — Implementar criação de request para fornecedor elegível com categoria, descrição textual, local/urgência e janela/timezone; aceitar serviço `on_demand` ativo ou `business_quote_categories` do perfil sem catálogo; validar contexto `general`/`home_service`/`ride_like` sem expor endereço publicamente.
 3. - [ ] `QUOTE-03` — Integrar `TASK-021` para upload/remoção de até 3 fotos (320/720/1280 WebP) e um áudio de 2 minutos por solicitação, todos opcionais e privados, com URL assinada curta, MIME/magic bytes/tamanho/duração/propriedade, EXIF/GPS removido, retry idempotente e alternativa textual obrigatória; nunca CDN público.
-4. - [ ] `QUOTE-04` — Implementar `submitted`, `viewed`, recusa fundamentada e proposta com escopo, valor em minor units, condições, deslocamento, disponibilidade e `valid_until`, mantendo autorização de membership e histórico.
-5. - [ ] `QUOTE-05` — Implementar revisões como novas `quote_version` imutáveis, superseding da anterior, expiração e regras de cancelamento antes/depois do aceite sem reescrever o combinado histórico.
-6. - [ ] `QUOTE-06` — Implementar aceite transacional com lock de request/quote, validação de cliente/status/validade, unique de aceite, `accepted_quote_id`, snapshots, fechamento das demais propostas, histórico e outbox idempotentes.
+4. - [x] `QUOTE-04` — Implementar `submitted`, `viewed`, recusa fundamentada e proposta com escopo, valor em minor units, condições, deslocamento, disponibilidade e `valid_until`, mantendo autorização de membership e histórico.
+5. - [x] `QUOTE-05` — Implementar revisões como novas `quote_version` imutáveis, superseding da anterior, expiração e regras de cancelamento antes/depois do aceite sem reescrever o combinado histórico.
+6. - [x] `QUOTE-06` — Implementar aceite transacional com lock de request/quote, validação de cliente/status/validade, unique de aceite, `accepted_quote_id`, snapshots, fechamento das demais propostas, histórico e outbox idempotentes.
 7. - [ ] `QUOTE-07` — Implementar início, `on_the_way_at`, chegada manual, conclusão, cancelamento, disputa e reversão; registrar método/status direto declarado sem acoplar pagamento à execução ou criar tracking antes de `TASK-012`.
 8. - [ ] `QUOTE-08` — Criar telas de briefing, anexos, propostas e acompanhamento com Bit Form/Zod/`422`, visibilidade por parte e eventos `quote_request.*`; falha de notificação não bloqueia estados.
 9. - [ ] `QUOTE-09` — Testar requests com/sem mídia, limites, acesso cruzado, duas propostas/aceites concorrentes, validade, retries, retenção e transições; executar quality gates e atualizar documentação com evidências.
@@ -110,12 +110,12 @@ Todos os caminhos são planejados:
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — Request exige fornecedor/categoria/descrição/local/urgência, aceita contextos previstos e mantém endereço detalhado restrito às partes autorizadas.
+- [x] `AC-01` — Request exige fornecedor/categoria/descrição/local/urgência, aceita contextos previstos e mantém endereço detalhado restrito às partes autorizadas.
 - [ ] `AC-02` — Fotos/áudio obedecem quantidade, tamanho e duração via pipeline privado `TASK-021`; descrição textual permanece obrigatória, EXIF/GPS é removido, URL assinada curta/ownership é exigida e anexos nunca aparecem em CDN/galerias públicas.
-- [ ] `AC-03` — Cada revisão cria versão imutável e somente quote `sent`, do request e dentro de `valid_until`, pode ser aceita.
-- [ ] `AC-04` — Dois aceites concorrentes não produzem duas quotes aceitas nem estados divergentes; retry retorna o mesmo resultado idempotente.
-- [ ] `AC-05` — Recusa, cancelamento, expiração, início, conclusão e disputa seguem as máquinas de estado com ator/motivo/data.
-- [ ] `AC-06` — Pagamento direto é apenas declarativo; migrations e contracts usam o mesmo enum canônico `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct`, sem qualquer instrumento financeiro persistido.
+- [x] `AC-03` — Cada revisão cria versão imutável e somente quote `sent`, do request e dentro de `valid_until`, pode ser aceita.
+- [x] `AC-04` — Dois aceites concorrentes não produzem duas quotes aceitas nem estados divergentes; retry retorna o mesmo resultado idempotente.
+- [x] `AC-05` — Recusa, cancelamento, expiração, início, conclusão e disputa seguem as máquinas de estado com ator/motivo/data.
+- [x] `AC-06` — Pagamento direto é apenas declarativo; migrations e contracts usam o mesmo enum canônico `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct`, sem qualquer instrumento financeiro persistido.
 - [ ] `AC-07` — Eventos críticos são deduplicados e a tela preserva o estado atual quando push/email/WhatsApp falham.
 - [ ] `AC-08` — Testes de mídia, segurança, concorrência, retenção e quality gates passam com evidências.
 
@@ -146,6 +146,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-14` — `TASK-028`/ADR 0013 substituíram o modelo por saldo único de créditos de ação (+3/mês pago, teto 5); o request direto continua consumindo 1 crédito via `TASK-027`.
 - `2026-12-14` — Escopo delimitado ao modo direto; pedido aberto e waves foram separados em `TASK-017`/`TASK-018`.
 - `2026-12-14` — `TASK-020` permitiu fornecedor direto sem catálogo via `business_quote_categories`.
+- `2026-12-16` — Modo direto entregue na API e na web: migration `0022`, módulo `apps/api/src/modules/quotes/`, varredura de validade/expiração, eventos `quote_request.*` e telas de pedido, caixa do negócio e acompanhamento. Evidências: `apps/api/test/service-requests.test.ts` (PostgreSQL real, inclui aceites concorrentes e visibilidade), `request-lifecycle.test.ts`, `apps/web/test/request-forms.test.ts`, `make validate` e percurso manual no navegador (pedir, propor, aceitar; 320 px sem rolagem horizontal). Decisões: pedido sem contratação vence em 14 dias; a proposta vale até 23h59 da data informada, no fuso da cidade. Em aberto: anexos (fotos e áudio, `QUOTE-03`/`AC-02`; o pipeline de mídia ainda não aceita áudio), reversão de conclusão pelo admin, telas mobile, consumo de crédito (`TASK-027`), retenção/anonimização de endereço e telefone do pedido, data proposta/duração nas telas (a API já aceita) e teste de fila com Redis.
 
 ## Evidências de conclusão
 

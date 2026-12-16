@@ -9,19 +9,24 @@ export type OutboxRow = typeof outboxEvents.$inferSelect;
 
 const LEASE_MS = 60_000;
 
+function aggregateOf(event: DomainEvent): [type: string, id: string] {
+  if ('claimId' in event) return ['business_claim', event.claimId];
+  if ('requestId' in event) return ['service_request', event.requestId];
+  return ['appointment', event.appointmentId];
+}
+
 @Injectable()
 export class OutboxRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
   /** Grava na transação da mudança de domínio; repetir o mesmo fato não cria outro evento. */
   async append(event: DomainEvent, tx: DbOrTx): Promise<void> {
-    const claim = 'claimId' in event;
-    const aggregateId = claim ? event.claimId : event.appointmentId;
+    const [aggregateType, aggregateId] = aggregateOf(event);
     await tx
       .insert(outboxEvents)
       .values({
         eventType: event.type,
-        aggregateType: claim ? 'business_claim' : 'appointment',
+        aggregateType,
         aggregateId,
         cityId: event.cityId,
         // Relógio da aplicação, o mesmo que decide o que já venceu; o do banco pode estar adiantado.

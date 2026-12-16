@@ -516,6 +516,8 @@ Implementado em `0015`/`0016` (TASK-008), ainda sem `business_notes`, `dispute_s
 
 ### 4.6 Pedidos sob demanda e orçamentos — MVP
 
+Implementado em `2026-12-16` somente o modo direto (migration `0022`): `business_id` obrigatório, contexto e endereços como snapshots, `expires_at` de 14 dias, `payment_method`/`payment_status` (mesmos enums de agendamento) no pedido e `quotes` com no máximo uma `accepted` por índice único parcial. `service_request_attachments`, localização estruturada e o modo aberto das tabelas abaixo ainda não existem.
+
 #### `service_requests`
 
 | Coluna | Tipo lógico e regras |

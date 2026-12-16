@@ -5,6 +5,7 @@ export const routes = {
   business: '/business',
   claims: '/claims',
   appointments: '/appointments',
+  requests: '/requests',
   notifications: '/notifications',
   signIn: '/sign-in',
   signUp: '/sign-up',

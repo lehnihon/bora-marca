@@ -25,6 +25,9 @@ import { ClaimDecision } from './modules/claims/claim-decision.js';
 import { BusinessLogoResolver } from './modules/businesses/media/business-logo.resolver.js';
 import { BusinessAccess } from './modules/businesses/management/business-access.js';
 import { ManagementRepository } from './modules/businesses/management/management.repository.js';
+import { RequestExpirySweep } from './modules/quotes/request-expiry.sweep.js';
+import { RequestNotices } from './modules/quotes/request-notices.js';
+import { RequestRepository } from './modules/quotes/request.repository.js';
 import { ClaimEvidenceResolver } from './modules/claims/claim-evidence.resolver.js';
 import { ClaimsRepository } from './modules/claims/claims.repository.js';
 import {
@@ -161,6 +164,9 @@ export class CoreModule {
         AppointmentNotices,
         ReminderRevalidator,
         ExpirySweep,
+        RequestRepository,
+        RequestNotices,
+        RequestExpirySweep,
         RetentionRepository,
         RetentionService,
         {
@@ -181,9 +187,12 @@ export class CoreModule {
         QueueConsumer,
         {
           provide: SWEEPS,
-          inject: [ExpirySweep, RetentionService],
-          useFactory: (expiry: ExpirySweep, retention: RetentionService) =>
-            overrides.sweeps ?? [expiry, retention],
+          inject: [ExpirySweep, RequestExpirySweep, RetentionService],
+          useFactory: (
+            expiry: ExpirySweep,
+            requests: RequestExpirySweep,
+            retention: RetentionService,
+          ) => overrides.sweeps ?? [expiry, requests, retention],
         },
         OutboxDispatcher,
         DeliveryProcessor,
@@ -261,6 +270,8 @@ export class CoreModule {
         AUTH,
         BookingRepository,
         AppointmentNotices,
+        RequestRepository,
+        RequestNotices,
         PIPELINE_QUEUE,
         QueueConsumer,
         OutboxRepository,

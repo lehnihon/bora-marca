@@ -16,6 +16,18 @@ export type AppointmentNotice =
   | 'no_show'
   | 'disputed';
 
+export type RequestNotice =
+  | 'created'
+  | 'quoted'
+  | 'accepted'
+  | 'declined'
+  | 'cancelled'
+  | 'expired'
+  | 'on_the_way'
+  | 'started'
+  | 'completed'
+  | 'disputed';
+
 /** Fatos de domínio publicados na outbox. O payload leva só identificadores. */
 export type DomainEvent =
   | {
@@ -27,6 +39,15 @@ export type DomainEvent =
       readonly cityId: string;
       /** Horário local do negócio. */
       readonly when: string;
+      readonly version: number;
+    }
+  | {
+      readonly type: `quote_request.${RequestNotice}`;
+      readonly requestId: string;
+      readonly recipientUserId: string;
+      readonly businessName: string;
+      readonly categoryName: string;
+      readonly cityId: string;
       readonly version: number;
     }
   | {

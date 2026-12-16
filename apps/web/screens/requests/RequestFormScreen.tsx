@@ -1,0 +1,167 @@
+'use client';
+
+import { type RequestOptions, serviceRequestSchema } from '@bora-marca/contracts';
+import { createBitStore } from '@lehnihon/bit-form';
+import { useBitField } from '@lehnihon/bit-form/react';
+import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+
+import {
+  DateField,
+  Form,
+  formMasks,
+  RadioGroupField,
+  SelectField,
+  TextareaField,
+  TextField,
+} from '../../components/form';
+import { PageHeading } from '../../components/PageHeading';
+import { api } from '../../lib/api/client';
+import { mapSubmitError } from '../../lib/forms/server-errors';
+import { routes } from '../../lib/navigation';
+import { URGENCY } from './labels';
+import {
+  NO_SERVICE,
+  requestFormSchema,
+  type RequestFormValues,
+  toCreateRequest,
+} from './request-forms';
+
+export function RequestFormScreen({ options }: { readonly options: RequestOptions }) {
+  const router = useRouter();
+  const [store] = useState(() =>
+    createBitStore<RequestFormValues>({
+      initialValues: {
+        categorySlug: options.categories[0]?.slug ?? '',
+        serviceId: NO_SERVICE,
+        description: '',
+        urgency: 'standard',
+        context: 'home_service',
+        addressLine: '',
+        district: '',
+        destinationLine: '',
+        destinationDistrict: '',
+        preferredDate: '',
+      },
+      fields: { preferredDate: { mask: formMasks.date } },
+      validation: { resolver: zodResolver(requestFormSchema) },
+    }),
+  );
+  // A mesma chave vale enquanto o conteúdo não muda: reenviar não cria dois pedidos.
+  const [attempts] = useState(() => new Map<string, string>());
+
+  if (options.categories.length === 0) {
+    return (
+      <div className="flex max-w-xl flex-col gap-4">
+        <PageHeading title={`Orçamento com ${options.businessName}`} />
+        <p>Este negócio não está recebendo pedidos de orçamento pela Bora Marca.</p>
+      </div>
+    );
+  }
+
+  async function submit(values: RequestFormValues) {
+    const body = toCreateRequest(options.businessSlug, values);
+    const content = JSON.stringify(body);
+    const key = attempts.get(content) ?? crypto.randomUUID();
+    attempts.set(content, key);
+    try {
+      const created = await api.request('/service-requests', serviceRequestSchema, {
+        method: 'POST',
+        body,
+        idempotencyKey: key,
+      });
+      router.push(`${routes.requests}/${created.id}`);
+      return undefined;
+    } catch (error) {
+      return mapSubmitError(error, {
+        fields: ['categorySlug', 'serviceId', 'description', 'preferredDate'],
+      });
+    }
+  }
+
+  return (
+    <div className="flex max-w-xl flex-col gap-6">
+      <PageHeading
+        id="request-title"
+        title={`Orçamento com ${options.businessName}`}
+        lead="O negócio vê o bairro agora. Rua, número e telefone só depois que você aceitar a proposta."
+      />
+      <Form
+        store={store}
+        onSubmit={submit}
+        aria-labelledby="request-title"
+        submitLabel="Enviar pedido"
+        pendingLabel="Enviando…"
+      >
+        <SelectField
+          name="categorySlug"
+          label="Tipo de serviço"
+          options={options.categories.map((item) => ({ value: item.slug, label: item.name }))}
+        />
+        <Services options={options} />
+        <TextareaField
+          name="description"
+          label="O que você precisa"
+          maxLength={1000}
+          description="Não informe telefone, endereço completo nem dados de saúde."
+        />
+        <RadioGroupField
+          name="urgency"
+          label="Urgência"
+          options={Object.entries(URGENCY).map(([value, label]) => ({ value, label }))}
+        />
+        <RadioGroupField
+          name="context"
+          label="Onde será"
+          options={[
+            { value: 'home_service', label: 'No meu endereço' },
+            { value: 'general', label: 'No local do negócio ou a distância' },
+            { value: 'ride_like', label: 'Um deslocamento entre dois endereços' },
+          ]}
+        />
+        <Addresses />
+        <DateField name="preferredDate" label="Data de preferência" optional />
+      </Form>
+    </div>
+  );
+}
+
+function Services({ options }: { readonly options: RequestOptions }) {
+  const category: unknown = useBitField('categorySlug').value;
+  const services = options.services.filter((item) => item.categorySlug === category);
+  if (services.length === 0) return null;
+  return (
+    <SelectField
+      name="serviceId"
+      label="Serviço"
+      optional
+      options={[
+        { value: NO_SERVICE, label: 'Outro, descrito abaixo' },
+        ...services.map((item) => ({ value: item.id, label: item.name })),
+      ]}
+    />
+  );
+}
+
+function Addresses() {
+  const context: unknown = useBitField('context').value;
+  if (context === 'general') return null;
+  const ride = context === 'ride_like';
+  return (
+    <>
+      <TextField
+        name="addressLine"
+        label={ride ? 'Origem: rua e número' : 'Rua e número'}
+        autoComplete="address-line1"
+      />
+      <TextField name="district" label={ride ? 'Bairro de origem' : 'Bairro'} />
+      {ride ? (
+        <>
+          <TextField name="destinationLine" label="Destino: rua e número" />
+          <TextField name="destinationDistrict" label="Bairro de destino" />
+        </>
+      ) : null}
+    </>
+  );
+}

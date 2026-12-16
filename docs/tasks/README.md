@@ -4,7 +4,7 @@
 
 Este diretório decompõe o [ROADMAP](../ROADMAP.md) em unidades pequenas, rastreáveis e verificáveis. As fontes de comportamento são o [PRD](../../PRD.md), a [arquitetura](../../ARCHITECTURE.md), o [schema](../../DATABASE_SCHEMA.md) e os [ADRs](../adr/README.md).
 
-Em `2026-12-16`, o repositório tem a fundação do monorepo e a fundação de `apps/api` (banco, autenticação e autorização-base) concluídas, sem funcionalidades de produto. `TASK-001`, `TASK-002`, `TASK-003`, `TASK-015`, `TASK-016`, `TASK-019`, `TASK-020`, `TASK-025`, `TASK-026`, `TASK-028` e `TASK-030` estão `done`; `TASK-031` (refactor de camadas e erros de domínio da API) está `done`; `TASK-032` (envelope de respostas da API) está `done`; `TASK-004`, `TASK-005`, `TASK-006`, `TASK-007`, `TASK-008`, `TASK-021` e `TASK-022` estão `in_progress`; `TASK-009` a `TASK-014`, `TASK-017`, `TASK-018`, `TASK-023`, `TASK-024`, `TASK-027` e `TASK-029` estão `backlog`, com `implementation_status: not_started`. Comandos Make/package citados nas tasks só estão disponíveis quando listados no [README](../../README.md#7-automação).
+Em `2026-12-16`, o repositório tem a fundação do monorepo e a fundação de `apps/api` (banco, autenticação e autorização-base) concluídas, sem funcionalidades de produto. `TASK-001`, `TASK-002`, `TASK-003`, `TASK-015`, `TASK-016`, `TASK-019`, `TASK-020`, `TASK-025`, `TASK-026`, `TASK-028` e `TASK-030` estão `done`; `TASK-031` (refactor de camadas e erros de domínio da API) está `done`; `TASK-032` (envelope de respostas da API) está `done`; `TASK-004`, `TASK-005`, `TASK-006`, `TASK-007`, `TASK-008`, `TASK-009`, `TASK-021` e `TASK-022` estão `in_progress`; `TASK-010` a `TASK-014`, `TASK-017`, `TASK-018`, `TASK-023`, `TASK-024`, `TASK-027` e `TASK-029` estão `backlog`, com `implementation_status: not_started`. Comandos Make/package citados nas tasks só estão disponíveis quando listados no [README](../../README.md#7-automação).
 
 ## 2. Índice
 
@@ -18,7 +18,7 @@ Em `2026-12-16`, o repositório tem a fundação do monorepo e a fundação de `
 | [TASK-006](TASK-006-claimable-profiles.md) | Claimable profiles | `in_progress` | `TASK-005`, `TASK-021` | `in_progress` |
 | [TASK-007](TASK-007-notifications-whatsapp.md) | Notifications and WhatsApp | `in_progress` | `TASK-005`, `TASK-006` | `in_progress` |
 | [TASK-008](TASK-008-scheduled-bookings.md) | Scheduled bookings | `in_progress` | `TASK-005`, `TASK-007`, `TASK-020`, `TASK-025` | `in_progress` |
-| [TASK-009](TASK-009-on-demand-quotes.md) | On-demand quotes | `backlog` | `TASK-005`, `TASK-007`, `TASK-020`, `TASK-021`, `TASK-022`, `TASK-026`, `TASK-028` | `not_started` |
+| [TASK-009](TASK-009-on-demand-quotes.md) | On-demand quotes | `in_progress` | `TASK-005`, `TASK-007`, `TASK-020`, `TASK-021`, `TASK-022`, `TASK-026`, `TASK-028` | `in_progress` |
 | [TASK-010](TASK-010-product-orders.md) | Product orders | `backlog` | `TASK-005`, `TASK-007`, `TASK-020` | `not_started` |
 | [TASK-011](TASK-011-reviews-gamification.md) | Reviews and gamification | `backlog` | `TASK-008`, `TASK-009`, `TASK-010`, `TASK-026`, `TASK-028` | `not_started` |
 | [TASK-012](TASK-012-real-time-tracking.md) | Real-time tracking | `backlog` | `TASK-008`, `TASK-009`, `TASK-010` | `not_started` |

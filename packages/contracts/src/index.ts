@@ -292,3 +292,35 @@ export type {
   SlotQuery,
   OperationalAlerts,
 } from './booking.js';
+
+export {
+  serviceRequestStatusSchema,
+  requestUrgencySchema,
+  requestContextSchema,
+  quoteStatusSchema,
+  requestAddressSchema,
+  createServiceRequestSchema,
+  createQuoteSchema,
+  acceptQuoteSchema,
+  requestActionSchema,
+  requestTransitionSchema,
+  requestDisputeSchema,
+  quoteSchema,
+  serviceRequestSchema,
+  requestOptionsSchema,
+} from './service-requests.js';
+export type {
+  ServiceRequestStatus,
+  RequestUrgency,
+  RequestContext,
+  QuoteStatus,
+  RequestAddress,
+  CreateServiceRequest,
+  CreateQuote,
+  AcceptQuote,
+  RequestAction,
+  RequestTransition,
+  Quote,
+  ServiceRequest,
+  RequestOptions,
+} from './service-requests.js';

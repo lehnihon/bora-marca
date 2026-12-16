@@ -75,6 +75,15 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
               Distância aproximada: {DISTANCE[business.distanceBucket]}
             </p>
           ) : null}
+          {!business.unclaimed ? (
+            <Link
+              href={`/profiles/${business.slug}/quote`}
+              aria-label={`Pedir orçamento a ${business.name}`}
+              className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+            >
+              Pedir orçamento
+            </Link>
+          ) : null}
           {!business.unclaimed && business.services.length > 0 ? (
             <Link
               href={`/profiles/${business.slug}/book`}

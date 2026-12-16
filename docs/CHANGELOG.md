@@ -6,6 +6,12 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Orçamentos sob demanda — `TASK-009` (em andamento)
+
+- Cliente pede orçamento a um negócio; o negócio propõe em versões, e o cliente aceita uma só.
+- O negócio vê apenas o bairro até o aceite; rua, número e telefone ficam liberados depois.
+- Migration `0022`; pedidos sem contratação vencem em 14 dias. Anexos e telas móveis ainda não existem.
+
 ### Logo do negócio — `TASK-021` (em andamento)
 
 - Envio da logo ou foto na edição web e exibição na busca (web e app); migration `0021`.
