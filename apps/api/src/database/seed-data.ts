@@ -59,3 +59,11 @@ export const SEED_BUSINESSES = [
     neighborhood: 'lavras-de-cima',
   },
 ] as const;
+
+/** Perfil fictício de fonte pública, para exercitar a página não reivindicada. */
+export const SEED_UNCLAIMED = {
+  slug: 'pintor-exemplo-sem-dono',
+  name: 'Pintor Exemplo',
+  category: 'reformas',
+  district: 'Centro',
+} as const;

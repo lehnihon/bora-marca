@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { CursorKey } from '../../../common/cursor.js';
@@ -9,12 +9,20 @@ import {
   businessLocations,
   businessQuoteCategories,
   businessServiceAreas,
+  businessSources,
   categories,
+  cities,
   products,
   services,
 } from '../../../database/schema/index.js';
 
 export type BusinessRow = typeof businesses.$inferSelect;
+
+const hasFreshSource = sql`exists (
+  select 1 from ${businessSources}
+  where ${businessSources.businessId} = ${businesses.id}
+    and coalesce(${businessSources.lastVerifiedAt}, ${businessSources.collectedAt}) > now() - interval '180 days'
+)`;
 
 @Injectable()
 export class DiscoveryRepository {
@@ -69,7 +77,10 @@ export class DiscoveryRepository {
       .limit(limit + 1);
   }
 
-  /** Publicáveis da cidade: reivindicados, aprovados, sem exclusão nem oposição. */
+  /**
+   * Publicáveis da cidade: aprovados, sem exclusão nem oposição. Quem não tem responsável só entra com origem
+   * revalidada há menos de 180 dias.
+   */
   listPublishable(cityId: string): Promise<BusinessRow[]> {
     return this.db
       .select()
@@ -77,12 +88,42 @@ export class DiscoveryRepository {
       .where(
         and(
           eq(businesses.cityId, cityId),
-          eq(businesses.claimState, 'claimed'),
           eq(businesses.moderationStatus, 'approved'),
           isNull(businesses.deletedAt),
           isNull(businesses.publicSourceOptOutAt),
+          or(eq(businesses.claimState, 'claimed'), hasFreshSource),
         ),
       );
+  }
+
+  /** Perfil sem responsável que pode ter página mínima. */
+  async findUnclaimed(slug: string) {
+    const [row] = await this.db
+      .select({ business: businesses, cityName: cities.name })
+      .from(businesses)
+      .innerJoin(cities, eq(cities.id, businesses.cityId))
+      .where(
+        and(
+          eq(businesses.slug, slug),
+          eq(businesses.moderationStatus, 'approved'),
+          eq(cities.status, 'active'),
+          isNull(businesses.deletedAt),
+          isNull(businesses.publicSourceOptOutAt),
+          ne(businesses.claimState, 'claimed'),
+          hasFreshSource,
+        ),
+      );
+    return row;
+  }
+
+  async latestSource(businessId: string) {
+    const [row] = await this.db
+      .select()
+      .from(businessSources)
+      .where(eq(businessSources.businessId, businessId))
+      .orderBy(desc(businessSources.collectedAt))
+      .limit(1);
+    return row;
   }
 
   async details(businessIds: string[]) {

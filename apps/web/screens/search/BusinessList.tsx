@@ -1,5 +1,7 @@
 import type { BusinessSummary, DistanceBucket, ServiceHighlight } from '@bora-marca/contracts';
 
+import Link from 'next/link';
+
 import { formatPrice } from '../../lib/price';
 
 const DISTANCE: Record<DistanceBucket, string> = {
@@ -43,7 +45,18 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
           ) : null}
           <Highlights label={`Serviços de ${business.name}`} items={business.services} />
           <Highlights label={`Produtos de ${business.name}`} items={business.products} />
-          {business.services.length + business.products.length === 0 ? (
+          {business.unclaimed ? (
+            <p className="text-ink-secondary">
+              Perfil não verificado ·{' '}
+              <Link
+                href={`/profiles/${business.slug}`}
+                aria-label={`Ver origem de ${business.name}`}
+                className="text-brand-blue underline"
+              >
+                Ver origem
+              </Link>
+            </p>
+          ) : business.services.length + business.products.length === 0 ? (
             <p className="text-ink-secondary">Atende sob consulta</p>
           ) : null}
           {business.distanceBucket ? (

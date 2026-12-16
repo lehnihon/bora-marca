@@ -511,3 +511,40 @@ export const availabilityExceptions = pgTable(
     check('availability_exceptions_range_check', sql`${t.endsAt} > ${t.startsAt}`),
   ],
 );
+
+export const businessSourceKind = pgEnum('business_source_kind', [
+  'manual',
+  'owner_submission',
+  'public_source',
+]);
+
+/** Proveniência de cada perfil (FR-CLAIM-001): finalidade e base legal são obrigatórias. */
+export const businessSources = pgTable(
+  'business_sources',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'restrict' }),
+    sourceKind: businessSourceKind('source_kind').notNull(),
+    sourceName: text('source_name'),
+    sourceUrl: text('source_url'),
+    externalRecordKey: text('external_record_key'),
+    collectedAt: timestamptz('collected_at').notNull(),
+    lastVerifiedAt: timestamptz('last_verified_at'),
+    purpose: text('purpose').notNull(),
+    lawfulBasis: text('lawful_basis').notNull(),
+    attributionText: text('attribution_text'),
+    ...timestamps(),
+  },
+  (t) => [
+    index('business_sources_business_idx').on(t.businessId),
+    uniqueIndex('business_sources_external_key')
+      .on(t.sourceName, t.externalRecordKey)
+      .where(sql`${t.externalRecordKey} IS NOT NULL`),
+    check(
+      'business_sources_public_name_check',
+      sql`${t.sourceKind} <> 'public_source' OR ${t.sourceName} IS NOT NULL`,
+    ),
+  ],
+);

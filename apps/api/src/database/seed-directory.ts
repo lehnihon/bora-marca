@@ -10,6 +10,7 @@ import {
   businessLocations,
   businessMembers,
   businessQuoteCategories,
+  businessSources,
   categories,
   cities,
 } from './schema/index.js';
@@ -19,6 +20,7 @@ import {
   SEED_CITY,
   SEED_OTHER_CITY,
   SEED_PRODUCT_CATEGORIES,
+  SEED_UNCLAIMED,
 } from './seed-data.js';
 
 export async function seedDirectory(db: Database, ownerUserId: string): Promise<void> {
@@ -105,4 +107,32 @@ export async function seedDirectory(db: Database, ownerUserId: string): Promise<
       });
     });
   }
+
+  await db.transaction(async (tx) => {
+    const [business] = await tx
+      .insert(businesses)
+      .values({
+        cityId: city.id,
+        slug: SEED_UNCLAIMED.slug,
+        name: SEED_UNCLAIMED.name,
+        moderationStatus: 'approved',
+      })
+      .onConflictDoNothing()
+      .returning({ id: businesses.id });
+    if (!business) return;
+    const categoryId = categoryIds.get(SEED_UNCLAIMED.category);
+    if (!categoryId) throw new Error('seed category missing');
+    await tx.insert(businessQuoteCategories).values({ businessId: business.id, categoryId });
+    await tx
+      .insert(businessLocations)
+      .values({ businessId: business.id, name: 'Referência', district: SEED_UNCLAIMED.district });
+    await tx.insert(businessSources).values({
+      businessId: business.id,
+      sourceKind: 'public_source',
+      sourceName: 'Lista fictícia de desenvolvimento',
+      collectedAt: new Date(),
+      purpose: 'Dado sintético para desenvolvimento',
+      lawfulBasis: 'Não se aplica: dado fictício',
+    });
+  });
 }

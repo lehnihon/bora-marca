@@ -182,6 +182,10 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
     - `agendamento` ainda não consome esses dados (`TASK-008`).
     - Evidências: `test/staff-availability.test.ts`, `zoned-time.test.ts` (horário de verão), `test/hours-form.test.ts`, `make validate` verde e conferência no navegador (cadastrar profissional, salvar semana, bloquear período, 320px). Sem revisão com leitor de tela.
 
+  - Oitava etapa, mesma data, proveniência e perfil não reivindicado:
+    - `CATALOG-05`: parcial. Migration `0012_task005_business_sources`; perfil sem responsável só aparece com origem revalidada há menos de 180 dias, em busca por categoria ou texto, sem catálogo, e tem página mínima pública (`GET /api/v1/profiles/:slug`, `/profiles/:slug`, sem indexação). Correção, oposição e reivindicação entram com `TASK-006`.
+    - Evidências: caso novo em `test/discovery.test.ts`, `make validate` verde e conferência no navegador com perfil fictício.
+
 ## Evidências de conclusão
 
 Não preenchida. Serão necessários migrations, seeds, resultados de isolamento por cidade, testes de publicação/ownership/mídia, telas e quality gates. Nada disso está sendo declarado como existente.

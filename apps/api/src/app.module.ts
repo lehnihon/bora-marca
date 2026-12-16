@@ -22,6 +22,7 @@ import { AvailabilityService } from './modules/scheduling/availability.service.j
 import { StaffController } from './modules/scheduling/staff.controller.js';
 import { StaffRepository } from './modules/scheduling/staff.repository.js';
 import { StaffService } from './modules/scheduling/staff.service.js';
+import { ProfilesController } from './modules/catalog/discovery/profiles.controller.js';
 import { CategoriesController } from './modules/catalog/discovery/categories.controller.js';
 import { DiscoveryController } from './modules/catalog/discovery/discovery.controller.js';
 import { DiscoveryRepository } from './modules/catalog/discovery/discovery.repository.js';
@@ -52,6 +53,7 @@ export class AppModule {
         CitiesController,
         NeighborhoodsController,
         CategoriesController,
+        ProfilesController,
         DiscoveryController,
         ManagementController,
         ProductsController,

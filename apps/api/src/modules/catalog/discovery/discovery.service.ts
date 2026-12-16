@@ -1,7 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { BusinessSearchQuery, BusinessSummary, ServiceCategory } from '@bora-marca/contracts';
+import type {
+  BusinessSearchQuery,
+  BusinessSummary,
+  ServiceCategory,
+  UnclaimedProfile,
+} from '@bora-marca/contracts';
 
 import { decodeCursor } from '../../../common/cursor.js';
+import { notFound } from '../../../common/errors.js';
 import { PageResult, toPage } from '../../../common/page.js';
 import { evaluateCoverage, type ServiceArea } from '../../businesses/location/coverage.js';
 import { distanceBucket, type LocatedPoint } from '../../businesses/location/distance.js';
@@ -89,6 +95,33 @@ export class DiscoveryService {
     );
   }
 
+  async unclaimedProfile(slug: string): Promise<UnclaimedProfile> {
+    const found = await this.repo.findUnclaimed(slug);
+    if (!found) throw notFound();
+    const { business, cityName } = found;
+    const [source, details, categories] = await Promise.all([
+      this.repo.latestSource(business.id),
+      this.repo.details([business.id]),
+      this.repo.activeCategories(),
+    ]);
+    if (!source) throw notFound();
+    return {
+      slug: business.slug,
+      name: business.name,
+      cityName,
+      neighborhood: details.locations.find((item) => item.district)?.district ?? null,
+      categories: details.quoteCategories.flatMap(
+        ({ categoryId }) => categories.find((item) => item.id === categoryId)?.name ?? [],
+      ),
+      source: {
+        name: source.sourceName,
+        url: source.sourceUrl,
+        attribution: source.attributionText,
+        collectedAt: source.collectedAt.toISOString(),
+      },
+    };
+  }
+
   async search(citySlug: string, query: BusinessSearchQuery): Promise<PageResult<BusinessSummary>> {
     const after = query.cursor ? decodeRankCursor(query.cursor) : null;
     if (query.cursor && !after) throw invalidCursor();
@@ -150,9 +183,14 @@ export class DiscoveryService {
     details: Details,
     { cityId, origin, wanted, terms, categories }: Filters,
   ): Candidate | null {
+    const unclaimed = row.claimState !== 'claimed';
+    // Sem responsável só aparece a quem procura uma categoria ou um nome, e sem catálogo (FR-PROFILE-001).
+    if (unclaimed && !wanted && !terms) return null;
     const offered = details.quoteCategories.filter((item) => item.businessId === row.id);
-    const published = details.services.filter((item) => item.businessId === row.id);
-    const goods = details.products.filter((item) => item.businessId === row.id);
+    const published = unclaimed
+      ? []
+      : details.services.filter((item) => item.businessId === row.id);
+    const goods = unclaimed ? [] : details.products.filter((item) => item.businessId === row.id);
     if (wanted && ![...offered, ...published].some((item) => wanted.has(item.categoryId))) {
       return null;
     }
@@ -165,7 +203,7 @@ export class DiscoveryService {
             ...items.flatMap((item) => [item.name, item.description ?? '']),
             ...categoryNames(categories, [...offered, ...items]),
           ],
-          description: row.description,
+          description: unclaimed ? null : row.description,
         })
       : 1;
     if (match === 0) return null;
@@ -207,8 +245,8 @@ export class DiscoveryService {
           )[0] ?? null)
       : null;
     const filled = [
-      row.description,
-      row.phoneE164,
+      unclaimed ? null : row.description,
+      unclaimed ? null : row.phoneE164,
       points.length > 0,
       offered.length + published.length + goods.length > 0,
     ];
@@ -224,7 +262,8 @@ export class DiscoveryService {
         id: row.id,
         name: row.name,
         slug: row.slug,
-        description: row.description,
+        description: unclaimed ? null : row.description,
+        unclaimed,
         distanceBucket: distanceBucket(origin, nearest),
         // A amostra mostra primeiro o que foi procurado.
         services: highlights(

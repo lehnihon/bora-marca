@@ -175,3 +175,6 @@ export type {
   WeeklyHoursInput,
   WeeklyInterval,
 } from './scheduling.js';
+
+export { unclaimedProfileSchema } from './profile-page.js';
+export type { UnclaimedProfile } from './profile-page.js';

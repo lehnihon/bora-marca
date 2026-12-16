@@ -37,6 +37,7 @@ async function idOf(slug: string): Promise<string> {
 const CENTRAL = 'eletrica-exemplo-central';
 const NORTH = 'eletrica-exemplo-norte';
 const RURAL = 'hidraulica-exemplo-rural';
+const UNCLAIMED = 'pintor-exemplo-sem-dono';
 
 beforeAll(async () => {
   t = await startTestApp();
@@ -59,13 +60,24 @@ describe('GET /api/v1/cities/:citySlug/businesses', () => {
   it('busca por texto no nome e nas categorias, sem acento', async () => {
     await expect(slugs('?q=hidraulica')).resolves.toEqual([RURAL]);
     await expect(slugs('?q=ENCANAMENTO')).resolves.toEqual([RURAL]);
-    expect((await slugs('?q=reformas')).sort()).toEqual([CENTRAL, NORTH, RURAL]);
+    expect((await slugs('?q=reformas')).sort()).toEqual([CENTRAL, NORTH, RURAL, UNCLAIMED]);
     await expect(slugs('?q=jardinagem')).resolves.toEqual([]);
     await expect(slugs('?q=eletrica&neighborhood=lavras-de-baixo')).resolves.toEqual([
       NORTH,
       CENTRAL,
     ]);
     expect((await search('?q=a')).status).toBe(422);
+  });
+
+  it('perfil sem responsável só aparece na busca por categoria e tem página mínima', async () => {
+    await expect(slugs()).resolves.not.toContain(UNCLAIMED);
+    await expect(slugs('?category=reformas')).resolves.toContain(UNCLAIMED);
+
+    const page = await request(t.app.getHttpServer()).get(`/api/v1/profiles/${UNCLAIMED}`);
+    expect(page.status).toBe(200);
+    expect(JSON.stringify(page.body)).not.toMatch(/phone|latitude|services/);
+    const claimed = await request(t.app.getHttpServer()).get(`/api/v1/profiles/${CENTRAL}`);
+    expect(claimed.status).toBe(404);
   });
 
   it('o bairro escolhido muda a ordem e mostra a faixa de distância', async () => {
@@ -88,7 +100,7 @@ describe('GET /api/v1/cities/:citySlug/businesses', () => {
   });
 
   it('inclui subcategorias, pagina por cursor e isola a cidade', async () => {
-    await expect(slugs('?category=reformas')).resolves.toHaveLength(3);
+    await expect(slugs('?category=reformas')).resolves.toHaveLength(4);
     await expect(slugs('?category=encanamento')).resolves.toEqual([RURAL]);
 
     const seen: string[] = [];
