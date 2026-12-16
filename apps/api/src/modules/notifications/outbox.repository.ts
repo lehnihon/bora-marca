@@ -15,15 +15,17 @@ export class OutboxRepository {
 
   /** Grava na transação da mudança de domínio; repetir o mesmo fato não cria outro evento. */
   async append(event: DomainEvent, tx: DbOrTx): Promise<void> {
+    const claim = 'claimId' in event;
+    const aggregateId = claim ? event.claimId : event.appointmentId;
     await tx
       .insert(outboxEvents)
       .values({
         eventType: event.type,
-        aggregateType: 'business_claim',
-        aggregateId: event.claimId,
+        aggregateType: claim ? 'business_claim' : 'appointment',
+        aggregateId,
         cityId: event.cityId,
         payload: { version: 1, event },
-        idempotencyKey: `${event.type}:${event.claimId}:${String(event.version)}`,
+        idempotencyKey: `${event.type}:${aggregateId}:${String(event.version)}:${event.recipientUserId}`,
       })
       .onConflictDoNothing();
   }

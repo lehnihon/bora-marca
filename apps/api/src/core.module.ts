@@ -61,6 +61,11 @@ import {
   NOTIFICATION_REVALIDATORS,
   type NotificationRevalidator,
 } from './modules/notifications/revalidator.js';
+import { type Sweep, SWEEPS } from './modules/notifications/sweep.js';
+import { AppointmentNotices } from './modules/scheduling/bookings/appointment-notices.js';
+import { BookingRepository } from './modules/scheduling/bookings/booking.repository.js';
+import { ExpirySweep } from './modules/scheduling/bookings/expiry.sweep.js';
+import { ReminderRevalidator } from './modules/scheduling/bookings/reminder.revalidator.js';
 import { UserConsentsRepository } from './modules/users/user-consents.repository.js';
 import { UserProfilesRepository } from './modules/users/user-profiles.repository.js';
 
@@ -73,6 +78,8 @@ export interface CoreOverrides {
   readonly verificationSender?: VerificationSender;
   readonly pushSender?: PushSender;
   readonly revalidators?: readonly NotificationRevalidator[];
+  /** Substitui as tarefas de tempo (testes que adiantam o relógio). */
+  readonly sweeps?: readonly Sweep[] | undefined;
 }
 
 class PoolCloser implements OnApplicationShutdown {
@@ -135,7 +142,23 @@ export class CoreModule {
               ? new MemoryPushSender()
               : new FilePushSender(config.mail.fileDir)),
         },
-        { provide: NOTIFICATION_REVALIDATORS, useValue: overrides.revalidators ?? [] },
+        BookingRepository,
+        AppointmentNotices,
+        ReminderRevalidator,
+        ExpirySweep,
+        {
+          provide: NOTIFICATION_REVALIDATORS,
+          inject: [ReminderRevalidator],
+          useFactory: (reminders: ReminderRevalidator): readonly NotificationRevalidator[] => [
+            ...(overrides.revalidators ?? []),
+            reminders,
+          ],
+        },
+        {
+          provide: SWEEPS,
+          inject: [ExpirySweep],
+          useFactory: (expiry: ExpirySweep) => overrides.sweeps ?? [expiry],
+        },
         OutboxDispatcher,
         DeliveryProcessor,
         NotificationPipeline,
@@ -191,6 +214,8 @@ export class CoreModule {
         DATABASE,
         MAILER,
         AUTH,
+        BookingRepository,
+        AppointmentNotices,
         OutboxRepository,
         NotificationsRepository,
         PUSH_SENDER,

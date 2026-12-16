@@ -11,6 +11,10 @@ import { AdminRolesService } from './modules/admin/admin-roles.service.js';
 import { SessionGuard } from './modules/auth/session.guard.js';
 import { AdminClaimsController } from './modules/claims/admin-claims.controller.js';
 import { ClaimReviewService } from './modules/claims/claim-review.service.js';
+import { BookingAvailability } from './modules/scheduling/bookings/booking-availability.js';
+import { BookingViews } from './modules/scheduling/bookings/booking-views.js';
+import { BookingController } from './modules/scheduling/bookings/booking.controller.js';
+import { BookingService } from './modules/scheduling/bookings/booking.service.js';
 import { ClaimsController } from './modules/claims/claims.controller.js';
 import { ClaimsService } from './modules/claims/claims.service.js';
 import {
@@ -81,9 +85,13 @@ export class AppModule {
         AdminProfileRequestsController,
         NotificationsController,
         AdminDeliveriesController,
+        BookingController,
       ],
       providers: [
         AdminRolesService,
+        BookingAvailability,
+        BookingViews,
+        BookingService,
         ClaimsService,
         ClaimReviewService,
         PrivacyRepository,

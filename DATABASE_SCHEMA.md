@@ -510,6 +510,8 @@ Enum `reschedule_proposal_status`: `pending`, `accepted`, `rejected`, `cancelled
 
 Possui `id`, `appointment_id`, `from_status` nullable apenas na criação, `to_status`, `changed_by_user_id` nullable para sistema, `reason`, `metadata` redactado e `created_at`. É append-only e toda transição segue a seção 5.
 
+Implementado em `0015`/`0016` (TASK-008), ainda sem `business_notes`, `dispute_status`, `completion_reversed_at`, `metadata` do histórico e `version` da proposta; `appointment_reschedule_proposals` ganhou `proposed_by_role` (`customer`/`provider`).
+
 ### 4.6 Pedidos sob demanda e orçamentos — MVP
 
 #### `service_requests`

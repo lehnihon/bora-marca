@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import {
   businesses,
@@ -10,6 +10,7 @@ import {
   categories,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
+import { createTestDatabase } from './global-setup.js';
 import { type Agent, signUpVerified, startTestApp, type TestApp } from './helpers.js';
 
 interface Body {
@@ -39,8 +40,12 @@ const NORTH = 'eletrica-exemplo-norte';
 const RURAL = 'hidraulica-exemplo-rural';
 const UNCLAIMED = 'pintor-exemplo-sem-dono';
 
+let database: Awaited<ReturnType<typeof createTestDatabase>>;
+
 beforeAll(async () => {
-  t = await startTestApp();
+  // Banco próprio: estes casos conferem listas exatas dos dados de exemplo, que outros testes alteram.
+  database = await createTestDatabase(inject('adminDatabaseUrl'));
+  t = await startTestApp({ DATABASE_URL: database.url });
   ({ agent, userId: ownerId } = await signUpVerified(t));
   await seedDirectory(t.db, ownerId);
   // Reexecutar não duplica nada.
@@ -49,6 +54,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await t.close();
+  await database.drop();
 });
 
 describe('GET /api/v1/cities/:citySlug/businesses', () => {

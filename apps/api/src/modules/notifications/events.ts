@@ -1,15 +1,41 @@
 import type { notificationType } from '../../database/schema/index.js';
 
+export type AppointmentNotice =
+  | 'requested'
+  | 'confirmed'
+  | 'rejected'
+  | 'cancelled'
+  | 'expired'
+  | 'reschedule_proposed'
+  | 'rescheduled'
+  | 'reschedule_rejected'
+  | 'reassigned'
+  | 'completed'
+  | 'no_show'
+  | 'disputed';
+
 /** Fatos de domínio publicados na outbox. O payload leva só identificadores. */
-export type DomainEvent = {
-  readonly type: 'claim.approved' | 'claim.rejected';
-  readonly claimId: string;
-  readonly recipientUserId: string;
-  readonly businessName: string;
-  readonly cityId: string;
-  /** Distingue decisões repetidas sobre o mesmo claim (recurso). */
-  readonly version: number;
-};
+export type DomainEvent =
+  | {
+      readonly type: `appointment.${AppointmentNotice}`;
+      readonly appointmentId: string;
+      readonly recipientUserId: string;
+      readonly audience: 'customer' | 'provider';
+      readonly businessName: string;
+      readonly cityId: string;
+      /** Horário local do negócio. */
+      readonly when: string;
+      readonly version: number;
+    }
+  | {
+      readonly type: 'claim.approved' | 'claim.rejected';
+      readonly claimId: string;
+      readonly recipientUserId: string;
+      readonly businessName: string;
+      readonly cityId: string;
+      /** Distingue decisões repetidas sobre o mesmo claim (recurso). */
+      readonly version: number;
+    };
 
 export type NotificationType = (typeof notificationType.enumValues)[number];
 
@@ -24,4 +50,8 @@ export interface NotificationDraft {
   readonly deduplicationKey: string;
   /** Não enviar antes; ausente é agora. */
   readonly scheduledFor?: Date;
+  /** Se o envio só puder ocorrer depois disto, o aviso não é criado. */
+  readonly expiresAt?: Date;
+  /** Restringe os canais; ausente usa as preferências. */
+  readonly channels?: readonly ('push' | 'email')[];
 }

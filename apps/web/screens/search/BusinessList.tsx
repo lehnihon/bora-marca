@@ -64,6 +64,15 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
               Distância aproximada: {DISTANCE[business.distanceBucket]}
             </p>
           ) : null}
+          {!business.unclaimed && business.services.length > 0 ? (
+            <Link
+              href={`/profiles/${business.slug}/book`}
+              aria-label={`Agendar horário com ${business.name}`}
+              className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+            >
+              Agendar horário
+            </Link>
+          ) : null}
           {business.hasWhatsapp ? (
             <Link
               href={`/profiles/${business.slug}/contact`}

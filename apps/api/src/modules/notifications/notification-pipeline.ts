@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, type OnApplicationShutdown } from '@nestjs/
 
 import { DeliveryProcessor } from './delivery-processor.js';
 import { OutboxDispatcher } from './outbox-dispatcher.js';
+import { type Sweep, SWEEPS } from './sweep.js';
 
 /**
  * Executa outbox e entregas. Local: `kick` roda logo após o commit, na própria instância, sem Redis (não
@@ -15,9 +16,11 @@ export class NotificationPipeline implements OnApplicationShutdown {
   constructor(
     @Inject(OutboxDispatcher) private readonly dispatcher: OutboxDispatcher,
     @Inject(DeliveryProcessor) private readonly processor: DeliveryProcessor,
+    @Inject(SWEEPS) private readonly sweeps: readonly Sweep[],
   ) {}
 
   async run(now = new Date()): Promise<void> {
+    for (const sweep of this.sweeps) await sweep.run(now);
     await this.dispatcher.dispatch(now);
     await this.processor.process(now);
   }

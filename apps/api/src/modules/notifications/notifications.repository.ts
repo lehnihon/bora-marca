@@ -156,13 +156,19 @@ export class NotificationsRepository {
   }
 
   /** Cancela o que ainda não saiu; o que já foi aceito pelo canal não muda. */
-  async cancelBySubject(subject: string, types: NotificationRow['notificationType'][], tx: DbOrTx) {
+  async cancelBySubject(
+    subject: string,
+    types: NotificationRow['notificationType'][],
+    tx: DbOrTx,
+    audience?: string,
+  ) {
     const open = await tx
       .select({ id: notifications.id })
       .from(notifications)
       .where(
         and(
           sql`${notifications.data} ->> 'subject' = ${subject}`,
+          audience ? sql`${notifications.data} ->> 'audience' = ${audience}` : undefined,
           inArray(notifications.notificationType, types),
           inArray(notifications.status, ['queued', 'processing']),
         ),
@@ -179,9 +185,14 @@ export class NotificationsRepository {
           inArray(notificationDeliveries.status, ['pending', 'retrying']),
         ),
       );
+    // Como nada saiu, a identidade fica livre para um novo agendamento no mesmo horário.
     await tx
       .update(notifications)
-      .set({ status: 'cancelled', updatedAt: new Date() })
+      .set({
+        status: 'cancelled',
+        deduplicationKey: sql`${notifications.deduplicationKey} || '|cancelled|' || ${notifications.id}::text`,
+        updatedAt: new Date(),
+      })
       .where(inArray(notifications.id, ids));
     return ids.length;
   }

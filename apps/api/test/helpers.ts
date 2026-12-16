@@ -20,6 +20,7 @@ import {
 } from '../src/database/schema/index.js';
 import { createHttpApp } from '../src/http-app.js';
 import { MemoryMailer } from '../src/modules/mail/memory-mailer.js';
+import type { Sweep } from '../src/modules/notifications/sweep.js';
 import type { MediaContextResolver } from '../src/modules/media/media-context.port.js';
 
 export const WEB_ORIGIN = 'http://localhost:3001';
@@ -80,7 +81,10 @@ export interface TestApp {
 
 export async function startTestApp(
   overrides: Record<string, string> = {},
-  options: { mediaContextResolvers?: readonly MediaContextResolver[] } = {},
+  options: {
+    mediaContextResolvers?: readonly MediaContextResolver[];
+    sweeps?: readonly Sweep[];
+  } = {},
 ): Promise<TestApp> {
   // Cada app de teste grava mídia numa pasta temporária própria, apagada no close.
   const storageDir = mkdtempSync(join(tmpdir(), 'bora-media-'));
@@ -93,6 +97,7 @@ export async function startTestApp(
     ...(options.mediaContextResolvers
       ? { mediaContextResolvers: options.mediaContextResolvers }
       : {}),
+    ...(options.sweeps ? { sweeps: options.sweeps } : {}),
   });
   return {
     app,

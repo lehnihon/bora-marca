@@ -230,3 +230,38 @@ export type {
   NotificationPreferences,
   WhatsappLink,
 } from './notifications.js';
+
+export {
+  agendaQuerySchema,
+  agendaSchema,
+  appointmentActionSchema,
+  appointmentSchema,
+  appointmentStatusSchema,
+  appointmentTransitionSchema,
+  bookingOptionsSchema,
+  createAppointmentSchema,
+  directPaymentMethodSchema,
+  disputeSchema,
+  reassignSchema,
+  rescheduleDecisionSchema,
+  rescheduleSchema,
+  slotQuerySchema,
+  slotSchema,
+} from './booking.js';
+export type {
+  Agenda,
+  AgendaQuery,
+  Appointment,
+  AppointmentAction,
+  AppointmentStatus,
+  AppointmentTransition,
+  BookingOptions,
+  CreateAppointment,
+  DirectPaymentMethod,
+  Dispute,
+  Reassign,
+  Reschedule,
+  RescheduleDecision,
+  Slot,
+  SlotQuery,
+} from './booking.js';

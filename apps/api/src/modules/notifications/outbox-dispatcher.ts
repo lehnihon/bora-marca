@@ -79,15 +79,19 @@ export class OutboxDispatcher {
         recipient.quietEnd ?? '08:00',
       );
     }
+    if (draft.expiresAt && when >= draft.expiresAt) return;
     const notification = await this.repo.insert(draft, when, tx);
     if (!notification) return;
 
     const preferences = await this.repo.preferences(draft.userId, tx);
     const enabled = (channel: 'push' | 'email') =>
-      draft.critical ||
-      (preferences.find((item) => item.notificationType === draft.type && item.channel === channel)
-        ?.enabled ??
-        draft.type !== 'marketing');
+      draft.channels
+        ? draft.channels.includes(channel)
+        : draft.critical ||
+          (preferences.find(
+            (item) => item.notificationType === draft.type && item.channel === channel,
+          )?.enabled ??
+            draft.type !== 'marketing');
     const common = {
       notificationId: notification.id,
       maxAttempts: maxAttempts(draft.critical),

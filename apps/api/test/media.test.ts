@@ -228,7 +228,8 @@ describe('URL assinada do driver local', () => {
         .status,
     ).toBe(403);
     expect(await declaredTooBig(path, upload.headers['content-type'] ?? '')).toBe(413);
-    const tampered = path.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A'));
+    // O último caractere de um base64url tem bits sem uso; o penúltimo sempre muda a assinatura.
+    const tampered = path.replace(/.(?=.$)/, (c) => (c === 'A' ? 'B' : 'A'));
     expect(
       (await storageClient().put(tampered).set(upload.headers).send(Buffer.from('x'))).status,
     ).toBe(403);

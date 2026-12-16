@@ -1,0 +1,121 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { Appointment } from '@bora-marca/contracts';
+
+import { notFound } from '../../../common/errors.js';
+import type { DbOrTx } from '../../../database/client.js';
+import type { Actor } from '../../authz/actor.js';
+import { type AppointmentRow, BookingRepository } from './booking.repository.js';
+import { allowedActions, BUSY, type Role } from './lifecycle.js';
+
+const CONFIRMED = new Set(['confirmed', 'on_the_way', 'in_progress']);
+
+@Injectable()
+export class BookingViews {
+  constructor(@Inject(BookingRepository) private readonly repo: BookingRepository) {}
+
+  /** Quem a conta é neste agendamento; quem não participa recebe `404`. */
+  async roleOf(actor: Actor, row: AppointmentRow, db?: DbOrTx): Promise<Role> {
+    if (row.customerUserId === actor.userId) return 'customer';
+    const member = await this.repo.membership(actor.userId, row.businessId, db);
+    if (member?.role === 'owner' || member?.role === 'manager') return 'provider';
+    if (member && row.staffMemberId) {
+      const staff = await this.repo.staff(row.businessId, db);
+      if (staff.some((item) => item.id === row.staffMemberId && item.userId === actor.userId)) {
+        return 'provider';
+      }
+    }
+    throw notFound();
+  }
+
+  async one(row: AppointmentRow, role: Role, now = new Date()): Promise<Appointment> {
+    const [view] = await this.many([row], role, now);
+    if (!view) throw notFound();
+    return view;
+  }
+
+  async many(rows: AppointmentRow[], role: Role, now = new Date()): Promise<Appointment[]> {
+    const businesses = new Map<string, { slug: string; role: string }>();
+    return Promise.all(
+      rows.map(async (row) => {
+        let business = businesses.get(row.businessId);
+        if (!business) {
+          const found = await this.repo.business(row.businessId);
+          if (!found) throw notFound();
+          business = { slug: found.business.slug, role };
+          businesses.set(row.businessId, business);
+        }
+        return this.view(row, role, business.slug, now);
+      }),
+    );
+  }
+
+  private async view(
+    row: AppointmentRow,
+    role: Role,
+    businessSlug: string,
+    now: Date,
+  ): Promise<Appointment> {
+    const proposal = await this.repo.pendingProposal(row.id);
+    const busy = BUSY.includes(row.status);
+    const blocks = busy ? await this.repo.exceptions(row.businessId, row.startsAt, row.endsAt) : [];
+    const provider = role === 'provider';
+    return {
+      id: row.id,
+      businessId: row.businessId,
+      businessSlug,
+      businessName: row.businessNameSnapshot,
+      serviceId: row.serviceId,
+      serviceName: row.serviceNameSnapshot,
+      staffId: row.staffMemberId,
+      staffName: row.staffNameSnapshot,
+      status: row.status,
+      startsAt: row.startsAt.toISOString(),
+      endsAt: row.endsAt.toISOString(),
+      timezone: row.businessTimezone,
+      durationMinutes: row.durationMinutesSnapshot,
+      priceType: row.priceTypeSnapshot,
+      priceMinMinor: row.priceMinMinorSnapshot,
+      priceMaxMinor: row.priceMaxMinorSnapshot,
+      priceNote: row.priceNoteSnapshot,
+      currency: row.currency,
+      cancellationPolicy: row.cancellationPolicySnapshot,
+      address: CONFIRMED.has(row.status) ? row.locationAddressSnapshot : null,
+      paymentMethod: row.paymentMethod,
+      paymentStatus: row.paymentStatus,
+      paymentReportedBy: row.paymentReportedByUserId
+        ? row.paymentReportedByUserId === row.customerUserId
+          ? 'customer'
+          : 'provider'
+        : null,
+      role,
+      customerName: provider ? row.customerNameSnapshot : null,
+      customerPhone: provider ? row.customerPhoneSnapshot : null,
+      notes: row.customerNotes,
+      statusReason: row.cancellationReason,
+      disputed: row.disputeOpenedAt !== null,
+      awaitingUpdate: busy && row.endsAt <= now,
+      conflict: blocks.some(
+        (item) =>
+          item.kind === 'closed' &&
+          (item.staffMemberId === null || item.staffMemberId === row.staffMemberId),
+      ),
+      proposal: proposal
+        ? {
+            startsAt: proposal.proposedStartsAt.toISOString(),
+            byMe: proposal.proposedByRole === role,
+            expiresAt: proposal.expiresAt.toISOString(),
+          }
+        : null,
+      actions: allowedActions({
+        status: row.status,
+        role,
+        startsAt: row.startsAt,
+        now,
+        proposalByOther: proposal !== undefined && proposal.proposedByRole !== role,
+        hasStaff: row.staffMemberId !== null,
+        disputed: row.disputeOpenedAt !== null,
+        paymentPending: row.paymentStatus === 'pending',
+      }),
+    };
+  }
+}

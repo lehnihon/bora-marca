@@ -19,6 +19,26 @@ function withDatabase(url: string, database: string): string {
   return parsed.toString();
 }
 
+/** Cria um banco descartável já migrado; `drop` o apaga. */
+export async function createTestDatabase(adminUrl: string) {
+  const name = `bora_marca_test_${randomBytes(6).toString('hex')}`;
+  const run = async (statement: string) => {
+    const client = new pg.Client({ connectionString: adminUrl });
+    await client.connect();
+    await client.query(statement);
+    await client.end();
+  };
+  await run(`CREATE DATABASE "${name}"`);
+  const url = withDatabase(adminUrl, name);
+  const pool = createPool({ connectionString: url, max: 2 });
+  try {
+    await runMigrations(pool);
+  } finally {
+    await pool.end();
+  }
+  return { url, drop: () => run(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`) };
+}
+
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
   const baseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL;
   if (!baseUrl) {
@@ -26,29 +46,11 @@ export default async function setup(project: TestProject): Promise<() => Promise
       'Testes da API exigem PostgreSQL real: defina TEST_DATABASE_URL ou DATABASE_URL (make dev sobe o banco local).',
     );
   }
-  const database = `bora_marca_test_${randomBytes(6).toString('hex')}`;
   const adminUrl = withDatabase(baseUrl, 'postgres');
+  const database = await createTestDatabase(adminUrl);
 
-  const admin = new pg.Client({ connectionString: adminUrl });
-  await admin.connect();
-  await admin.query(`CREATE DATABASE "${database}"`);
-  await admin.end();
-
-  const url = withDatabase(baseUrl, database);
-  const pool = createPool({ connectionString: url, max: 2 });
-  try {
-    await runMigrations(pool);
-  } finally {
-    await pool.end();
-  }
-
-  project.provide('databaseUrl', url);
+  project.provide('databaseUrl', database.url);
   project.provide('adminDatabaseUrl', adminUrl);
 
-  return async () => {
-    const client = new pg.Client({ connectionString: adminUrl });
-    await client.connect();
-    await client.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
-    await client.end();
-  };
+  return database.drop;
 }

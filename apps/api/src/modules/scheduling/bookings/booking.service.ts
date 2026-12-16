@@ -1,0 +1,563 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type {
+  Agenda,
+  AgendaQuery,
+  Appointment,
+  AppointmentAction,
+  BookingOptions,
+  CreateAppointment,
+  Slot,
+  SlotQuery,
+} from '@bora-marca/contracts';
+
+import { fieldInvalid, idempotencyKeyReused, notFound } from '../../../common/errors.js';
+import type { DbOrTx } from '../../../database/client.js';
+import type { Actor } from '../../authz/actor.js';
+import { NotificationPipeline } from '../../notifications/notification-pipeline.js';
+import { toLocalDateTime, zonedToUtc } from '../zoned-time.js';
+import { AppointmentNotices } from './appointment-notices.js';
+import { addDays, BookingAvailability } from './booking-availability.js';
+import { BookingViews } from './booking-views.js';
+import { actionNotAllowed, slotTaken, staffUnavailable, unbookable } from './booking.errors.js';
+import { type AppointmentRow, BookingRepository, type ServiceRow } from './booking.repository.js';
+import { allowedActions, type Role, TRANSITIONS, type TransitionAction } from './lifecycle.js';
+
+const HORIZON_DAYS = 90;
+const DAY = 86_400_000;
+const earliest = (...dates: Date[]) => new Date(Math.min(...dates.map((date) => date.getTime())));
+
+/** Código do PostgreSQL, mesmo embrulhado pelo driver. */
+function pgCode(error: unknown): unknown {
+  const found = error as { code?: unknown; cause?: { code?: unknown } } | null;
+  return found?.cause?.code ?? found?.code;
+}
+
+@Injectable()
+export class BookingService {
+  constructor(
+    @Inject(BookingRepository) private readonly repo: BookingRepository,
+    @Inject(BookingAvailability) private readonly availability: BookingAvailability,
+    @Inject(BookingViews) private readonly views: BookingViews,
+    @Inject(AppointmentNotices) private readonly notices: AppointmentNotices,
+    @Inject(NotificationPipeline) private readonly pipeline: NotificationPipeline,
+  ) {}
+
+  async options(slug: string): Promise<BookingOptions> {
+    const { business, timezone } = await this.open(slug);
+    const services = (await this.repo.acceptsScheduling(business.id))
+      ? await this.repo.services(business.id)
+      : [];
+    return {
+      businessSlug: business.slug,
+      businessName: business.name,
+      timezone,
+      services: await Promise.all(
+        services.map(async (service) => ({
+          id: service.id,
+          name: service.name,
+          durationMinutes: service.durationMinutes ?? 0,
+          priceType: service.priceType,
+          priceMinMinor: service.priceMinMinor,
+          priceMaxMinor: service.priceMaxMinor,
+          priceNote: service.priceNote,
+          currency: service.currency,
+          cancellationPolicy: service.cancellationPolicyText,
+          fulfillment: service.fulfillmentMode,
+          staff: await this.repo.serviceStaff(service.id),
+        })),
+      ),
+    };
+  }
+
+  async slots(slug: string, query: SlotQuery): Promise<Slot[]> {
+    const { business, timezone } = await this.open(slug);
+    const service = await this.bookable(business.id, query.serviceId);
+    const today = toLocalDateTime(new Date(), timezone).slice(0, 10);
+    if (query.date < today || query.date > addDays(today, HORIZON_DAYS)) return [];
+    return this.repo.transaction(async (tx) => {
+      const found = new Set<number>();
+      for (const staffId of await this.candidates(service.id, query.staffId ?? null, tx)) {
+        const slots = await this.availability.slots(
+          { businessId: business.id, timezone, staffId },
+          query.date,
+          this.length(service),
+          tx,
+        );
+        for (const slot of slots) found.add(slot.getTime());
+      }
+      return [...found]
+        .sort((a, b) => a - b)
+        .map((value) => ({
+          startsAt: new Date(value).toISOString(),
+          localStart: toLocalDateTime(new Date(value), timezone),
+        }));
+    });
+  }
+
+  async create(actor: Actor, input: CreateAppointment, key: string): Promise<Appointment> {
+    let row: AppointmentRow;
+    try {
+      row = await this.insert(actor, input, key);
+    } catch (error) {
+      // Exclusão: outro horário sobreposto venceu. Unicidade: a mesma chave chegou em paralelo.
+      if (pgCode(error) === '23P01') throw slotTaken();
+      if (pgCode(error) !== '23505') throw error;
+      row = await this.insert(actor, input, key);
+    }
+    this.pipeline.kick();
+    return this.views.one(row, 'customer');
+  }
+
+  async mine(actor: Actor): Promise<Appointment[]> {
+    return this.views.many(await this.repo.forCustomer(actor.userId), 'customer');
+  }
+
+  async get(actor: Actor, id: string): Promise<Appointment> {
+    const row = await this.repo.find(id);
+    if (!row) throw notFound();
+    return this.views.one(row, await this.views.roleOf(actor, row));
+  }
+
+  async transition(
+    actor: Actor,
+    id: string,
+    action: TransitionAction,
+    reason: string | null,
+  ): Promise<Appointment> {
+    return this.change(actor, id, async (row, role, tx) => {
+      const target = TRANSITIONS[action].to;
+      // Repetir a mesma ação não duplica efeito.
+      if (row.status === target && TRANSITIONS[action].by.includes(role)) return row;
+      this.assertAllowed(row, role, action);
+      const now = new Date();
+      if (action === 'confirm' && row.expiresAt && row.expiresAt <= now) throw actionNotAllowed();
+      const updated = await this.repo.update(
+        row,
+        {
+          status: target,
+          ...(action === 'confirm' ? { confirmedAt: now, expiresAt: null } : {}),
+          ...(action === 'cancel' || action === 'reject' ? { cancellationReason: reason } : {}),
+          ...(action === 'cancel' ? { cancelledAt: now } : {}),
+          ...(action === 'complete' ? { completedAt: now } : {}),
+          ...(action === 'no_show'
+            ? { noShowParty: role === 'provider' ? 'customer' : 'provider' }
+            : {}),
+        },
+        tx,
+      );
+      await this.record(row, updated, actor, reason, tx);
+      if (target !== 'confirmed' && target !== 'on_the_way') {
+        await this.notices.cancelReminders(row.id, tx);
+      }
+      if (target !== 'confirmed') {
+        await this.repo.closeProposals(row.id, 'cancelled', actor.userId, tx);
+      }
+      if (action === 'confirm') await this.notices.scheduleReminders(updated, tx);
+      const other = await this.counterpart(updated, role, tx);
+      if (action === 'confirm') await this.notices.critical('confirmed', updated, other, tx);
+      if (action === 'reject') await this.notices.critical('rejected', updated, other, tx);
+      if (action === 'cancel') await this.notices.critical('cancelled', updated, other, tx);
+      if (action === 'complete') await this.notices.critical('completed', updated, other, tx);
+      if (action === 'no_show') await this.notices.critical('no_show', updated, other, tx);
+      return updated;
+    });
+  }
+
+  async propose(actor: Actor, id: string, localStart: string): Promise<Appointment> {
+    return this.change(actor, id, async (row, role, tx) => {
+      this.assertAllowed(row, role, 'reschedule');
+      const startsAt = zonedToUtc(localStart, row.businessTimezone);
+      const pending = await this.repo.pendingProposal(row.id, tx);
+      if (
+        pending?.proposedByRole === role &&
+        pending.proposedStartsAt.getTime() === startsAt.getTime()
+      ) {
+        return row;
+      }
+      if (startsAt.getTime() === row.startsAt.getTime()) {
+        throw fieldInvalid('startsAt', 'same_time', 'Escolha um horário diferente do atual.');
+      }
+      await this.assertOpenSlot(row, startsAt, tx);
+      await this.repo.closeProposals(row.id, 'cancelled', actor.userId, tx);
+      await this.repo.insertProposal(
+        {
+          appointmentId: row.id,
+          proposedByUserId: actor.userId,
+          proposedByRole: role,
+          proposedStartsAt: startsAt,
+          proposedEndsAt: this.endOf(row, startsAt),
+          proposedStaffMemberId: row.staffMemberId,
+          expiresAt: earliest(new Date(Date.now() + DAY), row.startsAt, startsAt),
+        },
+        tx,
+      );
+      const updated = await this.repo.update(row, {}, tx);
+      await this.notices.critical(
+        'reschedule_proposed',
+        { ...updated, startsAt },
+        await this.counterpart(updated, role, tx),
+        tx,
+      );
+      return updated;
+    });
+  }
+
+  async decide(actor: Actor, id: string, accept: boolean): Promise<Appointment> {
+    return this.change(actor, id, async (row, role, tx) => {
+      this.assertAllowed(row, role, 'decide_reschedule');
+      const proposal = await this.repo.pendingProposal(row.id, tx);
+      if (!proposal || proposal.proposedByRole === role) throw actionNotAllowed();
+      await this.repo.closeProposals(row.id, accept ? 'accepted' : 'rejected', actor.userId, tx);
+      if (!accept) {
+        const unchanged = await this.repo.update(row, {}, tx);
+        await this.notices.critical(
+          'reschedule_rejected',
+          unchanged,
+          await this.counterpart(unchanged, role, tx),
+          tx,
+        );
+        return unchanged;
+      }
+      const startsAt = proposal.proposedStartsAt;
+      await this.repo.lockCapacity(row.businessId, row.staffMemberId, tx);
+      await this.assertOpenSlot(row, startsAt, tx);
+      // Cliente aceitar o horário proposto por quem atende já confirma o pedido.
+      const confirms = row.status === 'pending_provider' && role === 'customer';
+      const pending = row.status === 'pending_provider' && !confirms;
+      const updated = await this.repo.update(
+        row,
+        {
+          startsAt,
+          endsAt: proposal.proposedEndsAt,
+          ...(confirms ? { status: 'confirmed', confirmedAt: new Date(), expiresAt: null } : {}),
+          ...(pending ? { expiresAt: earliest(row.expiresAt ?? startsAt, startsAt) } : {}),
+        },
+        tx,
+      );
+      await this.record(row, updated, actor, 'Horário remarcado', tx);
+      await this.notices.cancelReminders(row.id, tx);
+      if (updated.status === 'confirmed') await this.notices.scheduleReminders(updated, tx);
+      await this.notices.critical(
+        'rescheduled',
+        updated,
+        await this.counterpart(updated, role, tx),
+        tx,
+      );
+      return updated;
+    });
+  }
+
+  async reassign(actor: Actor, id: string, staffId: string): Promise<Appointment> {
+    return this.change(actor, id, async (row, role, tx) => {
+      const member = await this.repo.membership(actor.userId, row.businessId, tx);
+      if (member?.role !== 'owner' && member?.role !== 'manager') throw actionNotAllowed();
+      this.assertAllowed(row, role, 'reassign');
+      if (row.staffMemberId === staffId) return row;
+      const staff = (await this.repo.serviceStaff(row.serviceId, tx)).find(
+        (item) => item.id === staffId,
+      );
+      if (!staff) throw staffUnavailable();
+      await this.repo.lockCapacity(row.businessId, staffId, tx);
+      const capacity = {
+        businessId: row.businessId,
+        timezone: row.businessTimezone,
+        staffId,
+        except: row.id,
+      };
+      if (!(await this.availability.isFree(capacity, row.startsAt, row.endsAt, tx))) {
+        throw slotTaken();
+      }
+      const before = await this.notices.providers(row, tx);
+      const updated = await this.repo.update(
+        row,
+        { staffMemberId: staffId, staffNameSnapshot: staff.name },
+        tx,
+      );
+      await this.repo.closeProposals(row.id, 'cancelled', actor.userId, tx);
+      await this.record(row, updated, actor, 'Profissional alterado', tx);
+      await this.notices.cancelReminders(row.id, tx, 'provider');
+      if (updated.status === 'confirmed') {
+        await this.notices.scheduleReminders(updated, tx, ['provider']);
+      }
+      const recipients = [
+        row.customerUserId,
+        ...before,
+        ...(await this.notices.providers(updated, tx)),
+      ].filter((userId) => userId !== actor.userId);
+      await this.notices.critical('reassigned', updated, recipients, tx);
+      return updated;
+    });
+  }
+
+  async reportPaid(actor: Actor, id: string): Promise<Appointment> {
+    return this.change(actor, id, async (row, role, tx) => {
+      if (row.paymentStatus === 'reported_paid') return row;
+      this.assertAllowed(row, role, 'report_paid');
+      return this.repo.update(
+        row,
+        {
+          paymentStatus: 'reported_paid',
+          paymentReportedByUserId: actor.userId,
+          paymentReportedAt: new Date(),
+        },
+        tx,
+      );
+    });
+  }
+
+  async dispute(actor: Actor, id: string, reason: string): Promise<Appointment> {
+    return this.change(actor, id, async (row, role, tx) => {
+      if (role === 'customer' && row.disputeOpenedAt) return row;
+      this.assertAllowed(row, role, 'dispute');
+      const updated = await this.repo.update(
+        row,
+        {
+          disputeReason: reason,
+          disputeOpenedByUserId: actor.userId,
+          disputeOpenedAt: new Date(),
+        },
+        tx,
+      );
+      await this.record(row, updated, actor, 'Conclusão contestada', tx);
+      await this.notices.critical(
+        'disputed',
+        updated,
+        await this.notices.providers(updated, tx),
+        tx,
+      );
+      return updated;
+    });
+  }
+
+  async agenda(actor: Actor, businessId: string, query: AgendaQuery): Promise<Agenda> {
+    const member = await this.repo.membership(actor.userId, businessId);
+    const found = await this.repo.business(businessId);
+    if (!member || !found) throw notFound();
+    const canSeeAll = member.role === 'owner' || member.role === 'manager';
+    const staff = await this.repo.staff(businessId);
+    const own = staff.filter((item) => item.userId === actor.userId).map((item) => item.id);
+    const staffIds = !canSeeAll || query.mine ? own : query.staffId ? [query.staffId] : undefined;
+    const rows = await this.repo.inRange(
+      businessId,
+      zonedToUtc(`${query.from}T00:00`, found.timezone),
+      zonedToUtc(`${addDays(query.from, query.days)}T00:00`, found.timezone),
+      { staffIds, status: query.status },
+    );
+    return {
+      businessName: found.business.name,
+      timezone: found.timezone,
+      canSeeAll,
+      staff: staff
+        .filter((item) => canSeeAll || own.includes(item.id))
+        .map((item) => ({ id: item.id, name: item.displayName })),
+      appointments: await this.views.many(rows, 'provider'),
+    };
+  }
+
+  /** Trava o agendamento, resolve o papel e aplica a mudança numa transação. */
+  private async change(
+    actor: Actor,
+    id: string,
+    apply: (row: AppointmentRow, role: Role, tx: DbOrTx) => Promise<AppointmentRow>,
+  ): Promise<Appointment> {
+    let result: { row: AppointmentRow; role: Role };
+    try {
+      result = await this.repo.transaction(async (tx) => {
+        const row = await this.repo.lock(id, tx);
+        if (!row) throw notFound();
+        const role = await this.views.roleOf(actor, row, tx);
+        return { row: await apply(row, role, tx), role };
+      });
+    } catch (error) {
+      if (pgCode(error) === '23P01') throw slotTaken();
+      throw error;
+    }
+    this.pipeline.kick();
+    return this.views.one(result.row, result.role);
+  }
+
+  private insert(actor: Actor, input: CreateAppointment, key: string): Promise<AppointmentRow> {
+    return this.repo.transaction(async (tx) => {
+      const found = await this.repo.openBusiness({ slug: input.businessSlug }, tx);
+      if (!found) throw notFound();
+      const { business, timezone } = found;
+      const startsAt = new Date(input.startsAt);
+
+      const previous = await this.repo.byKey(actor.userId, key, tx);
+      if (previous) {
+        const same =
+          previous.serviceId === input.serviceId &&
+          previous.startsAt.getTime() === startsAt.getTime();
+        if (!same) throw idempotencyKeyReused();
+        return previous;
+      }
+
+      if (await this.repo.membership(actor.userId, business.id, tx)) {
+        throw unbookable();
+      }
+      if (!(await this.repo.acceptsScheduling(business.id, tx))) throw unbookable();
+      const service = await this.bookable(business.id, input.serviceId, tx);
+      const date = toLocalDateTime(startsAt, timezone).slice(0, 10);
+      if (date > addDays(toLocalDateTime(new Date(), timezone).slice(0, 10), HORIZON_DAYS)) {
+        throw slotTaken();
+      }
+
+      let chosen: string | null | undefined;
+      for (const staffId of await this.candidates(service.id, input.staffId, tx)) {
+        await this.repo.lockCapacity(business.id, staffId, tx);
+        const slots = await this.availability.slots(
+          { businessId: business.id, timezone, staffId },
+          date,
+          this.length(service),
+          tx,
+        );
+        if (slots.some((slot) => slot.getTime() === startsAt.getTime())) {
+          chosen = staffId;
+          break;
+        }
+      }
+      if (chosen === undefined) throw slotTaken();
+
+      const customer = await this.repo.customer(actor.userId, tx);
+      const location =
+        service.fulfillmentMode === 'at_business'
+          ? await this.repo.primaryLocation(business.id, tx)
+          : undefined;
+      const staffName = chosen
+        ? (await this.repo.serviceStaff(service.id, tx)).find((item) => item.id === chosen)?.name
+        : undefined;
+      const row = await this.repo.insert(
+        {
+          cityId: business.cityId,
+          businessId: business.id,
+          serviceId: service.id,
+          customerUserId: actor.userId,
+          staffMemberId: chosen,
+          status: 'pending_provider',
+          bookingMode: 'manual_optional',
+          expiresAt: earliest(new Date(Date.now() + DAY), startsAt),
+          startsAt,
+          endsAt: new Date(startsAt.getTime() + this.length(service) * 60_000),
+          businessTimezone: timezone,
+          serviceNameSnapshot: service.name,
+          durationMinutesSnapshot: service.durationMinutes ?? 0,
+          bufferMinutesSnapshot: service.bufferMinutes,
+          priceTypeSnapshot: service.priceType,
+          priceMinMinorSnapshot: service.priceMinMinor,
+          priceMaxMinorSnapshot: service.priceMaxMinor,
+          priceNoteSnapshot: service.priceNote,
+          currency: service.currency,
+          businessNameSnapshot: business.name,
+          customerNameSnapshot: customer?.displayName ?? customer?.name ?? 'Cliente',
+          customerPhoneSnapshot: customer?.phone ?? null,
+          staffNameSnapshot: staffName ?? null,
+          cancellationPolicySnapshot: service.cancellationPolicyText,
+          locationId: location?.id ?? null,
+          locationAddressSnapshot: location
+            ? [location.addressLine1, location.addressLine2, location.district, location.city]
+                .filter(Boolean)
+                .join(', ') || null
+            : null,
+          customerNotes: input.notes,
+          paymentMethod: input.paymentMethod,
+          idempotencyKey: key,
+        },
+        tx,
+      );
+      await this.repo.history(
+        { appointmentId: row.id, toStatus: row.status, changedByUserId: actor.userId },
+        tx,
+      );
+      await this.notices.critical('requested', row, await this.notices.providers(row, tx), tx);
+      return row;
+    });
+  }
+
+  private async open(slug: string) {
+    const found = await this.repo.openBusiness({ slug });
+    if (!found) throw notFound();
+    return found;
+  }
+
+  private async bookable(businessId: string, serviceId: string, db?: DbOrTx) {
+    const service = (await this.repo.services(businessId, db)).find(
+      (item) => item.id === serviceId,
+    );
+    if (!service) throw unbookable();
+    return service;
+  }
+
+  /** Profissionais a tentar, em ordem fixa para os locks não se cruzarem. */
+  private async candidates(
+    serviceId: string,
+    requested: string | null,
+    db: DbOrTx,
+  ): Promise<(string | null)[]> {
+    const ids = (await this.repo.serviceStaff(serviceId, db)).map((item) => item.id).sort();
+    if (!requested) return ids.length > 0 ? ids : [null];
+    if (!ids.includes(requested)) throw staffUnavailable();
+    return [requested];
+  }
+
+  private length(service: ServiceRow): number {
+    return (service.durationMinutes ?? 0) + service.bufferMinutes;
+  }
+
+  private endOf(row: AppointmentRow, startsAt: Date): Date {
+    return new Date(startsAt.getTime() + (row.endsAt.getTime() - row.startsAt.getTime()));
+  }
+
+  private async assertOpenSlot(row: AppointmentRow, startsAt: Date, tx: DbOrTx): Promise<void> {
+    const slots = await this.availability.slots(
+      {
+        businessId: row.businessId,
+        timezone: row.businessTimezone,
+        staffId: row.staffMemberId,
+        except: row.id,
+      },
+      toLocalDateTime(startsAt, row.businessTimezone).slice(0, 10),
+      (row.endsAt.getTime() - row.startsAt.getTime()) / 60_000,
+      tx,
+    );
+    if (!slots.some((slot) => slot.getTime() === startsAt.getTime())) throw slotTaken();
+  }
+
+  private assertAllowed(row: AppointmentRow, role: Role, action: AppointmentAction): void {
+    const allowed = allowedActions({
+      status: row.status,
+      role,
+      startsAt: row.startsAt,
+      now: new Date(),
+      // A existência da proposta é conferida depois, sob o mesmo lock.
+      proposalByOther: true,
+      hasStaff: row.staffMemberId !== null,
+      disputed: row.disputeOpenedAt !== null,
+      paymentPending: row.paymentStatus === 'pending',
+    });
+    if (!allowed.includes(action)) throw actionNotAllowed();
+  }
+
+  private async record(
+    before: AppointmentRow,
+    after: AppointmentRow,
+    actor: Actor,
+    reason: string | null,
+    tx: DbOrTx,
+  ): Promise<void> {
+    await this.repo.history(
+      {
+        appointmentId: after.id,
+        fromStatus: before.status,
+        toStatus: after.status,
+        changedByUserId: actor.userId,
+        reason,
+      },
+      tx,
+    );
+  }
+
+  /** A outra parte: quem atende quando o cliente age, e o cliente quando quem atende age. */
+  private async counterpart(row: AppointmentRow, role: Role, tx: DbOrTx): Promise<string[]> {
+    return role === 'customer' ? this.notices.providers(row, tx) : [row.customerUserId];
+  }
+}

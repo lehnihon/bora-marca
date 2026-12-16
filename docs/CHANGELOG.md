@@ -22,6 +22,7 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 - Proveniência dos perfis e página mínima pública de perfil não reivindicado; migration `0012`.
 - Reivindicação de perfil (código ou CNPJ com revisão), pedidos de correção e remoção e filas no backoffice; migration `0013` (TASK-006).
 - Outbox, avisos por push e e-mail (adapters locais), preferências de lembrete e atalho de WhatsApp; migration `0014` (TASK-007, sem BullMQ ainda).
+- Agendamentos com confirmação do profissional: horários livres, proteção contra reserva dupla, remarcação, agenda e lembretes (API e web); migrations `0015`/`0016` (TASK-008).
 
 ### Localização — `TASK-022` (em andamento, núcleo)
 

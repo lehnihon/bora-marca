@@ -1,5 +1,40 @@
 import type { DomainEvent, NotificationDraft } from './events.js';
 
+const appointmentTitles = {
+  requested: 'Novo pedido de horário',
+  confirmed: 'Horário confirmado',
+  rejected: 'Pedido de horário recusado',
+  cancelled: 'Horário cancelado',
+  expired: 'Pedido de horário expirou sem resposta',
+  reschedule_proposed: 'Proposta de novo horário',
+  rescheduled: 'Horário remarcado',
+  reschedule_rejected: 'Novo horário não aceito',
+  reassigned: 'Profissional do horário mudou',
+  completed: 'Atendimento concluído',
+  no_show: 'Ausência registrada',
+  disputed: 'Conclusão contestada',
+} as const;
+
+function appointmentDraft(
+  event: Extract<DomainEvent, { appointmentId: string }>,
+  cityName: string,
+): NotificationDraft {
+  const kind = event.type.slice('appointment.'.length) as keyof typeof appointmentTitles;
+  return {
+    userId: event.recipientUserId,
+    type: 'appointment_update',
+    critical: true,
+    title: appointmentTitles[kind],
+    body: `${event.businessName} (${cityName}): ${event.when}.`,
+    data: {
+      route: `/appointments/${event.appointmentId}`,
+      subject: `appointment:${event.appointmentId}`,
+    },
+    cityId: event.cityId,
+    deduplicationKey: `${event.type}:${event.appointmentId}:${String(event.version)}`,
+  };
+}
+
 /**
  * Texto de cada evento: compreensível, com cidade, horário local e caminho do registro, sem conteúdo privado na
  * tela bloqueada (FR-NOTIFICATION-003).
@@ -8,6 +43,7 @@ export function draftsFor(
   event: DomainEvent,
   context: { readonly cityName: string; readonly localTime: string },
 ): NotificationDraft[] {
+  if ('appointmentId' in event) return [appointmentDraft(event, context.cityName)];
   const approved = event.type === 'claim.approved';
   return [
     {

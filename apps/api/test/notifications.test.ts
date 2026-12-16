@@ -32,7 +32,8 @@ let cityId: string;
 let moderator: Awaited<ReturnType<typeof signUpVerified>>;
 
 beforeAll(async () => {
-  t = await startTestApp();
+  // Este arquivo adianta o relógio da fila: sem isto ele expiraria pedidos de outros testes.
+  t = await startTestApp({}, { sweeps: [] });
   push = t.app.get<MemoryPushSender>(PUSH_SENDER);
   pipeline = t.app.get(NotificationPipeline);
   const [city] = await t.db
@@ -202,24 +203,28 @@ describe('primitives de agendamento', () => {
     const repo = t.app.get(NotificationsRepository);
     const dispatcher = t.app.get(OutboxDispatcher);
     const subject = `appointment:${randomUUID()}`;
-    // 23h em São Paulo.
-    const night = new Date('2027-01-16T02:00:00Z');
+    // Amanhã às 23h em São Paulo (02h UTC do dia seguinte).
+    const day = (offset: number, hour: string) =>
+      new Date(
+        `${new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)}T${hour}:00:00Z`,
+      );
+    const night = day(2, '02');
     await repo.transaction((tx) =>
       dispatcher.notify({ ...draft(user.userId, subject), scheduledFor: night }, new Date(), tx),
     );
     const [notice] = await noticesOf(user.userId);
-    expect(notice?.scheduledFor.toISOString()).toBe('2027-01-16T11:00:00.000Z');
+    expect(notice?.scheduledFor.toISOString()).toBe(day(2, '11').toISOString());
     const deliveries = await deliveriesOf(notice?.id ?? '');
     expect(deliveries.map((delivery) => delivery.channel)).toEqual(['push']);
 
-    await pipeline.run(new Date('2027-01-16T10:00:00Z'));
+    await pipeline.run(day(2, '10'));
     expect(push.sent.filter((message) => message.token === user.token)).toHaveLength(0);
 
     const cancelled = await repo.transaction((tx) =>
       repo.cancelBySubject(subject, ['appointment_reminder'], tx),
     );
     expect(cancelled).toBe(1);
-    await pipeline.run(new Date('2027-01-16T12:00:00Z'));
+    await pipeline.run(day(2, '12'));
     expect(push.sent.filter((message) => message.token === user.token)).toHaveLength(0);
     expect((await noticesOf(user.userId))[0]?.status).toBe('cancelled');
   });
