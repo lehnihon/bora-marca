@@ -343,8 +343,14 @@ export class BookingService {
       businessId,
       zonedToUtc(`${query.from}T00:00`, found.timezone),
       zonedToUtc(`${addDays(query.from, query.days)}T00:00`, found.timezone),
-      { staffIds, status: query.status },
+      {
+        staffIds,
+        status: query.status,
+        serviceId: query.serviceId,
+        locationId: query.locationId,
+      },
     );
+    const options = await this.repo.agendaOptions(businessId);
     return {
       businessName: found.business.name,
       timezone: found.timezone,
@@ -352,8 +358,17 @@ export class BookingService {
       staff: staff
         .filter((item) => canSeeAll || own.includes(item.id))
         .map((item) => ({ id: item.id, name: item.displayName })),
+      ...options,
+      operationalAlerts: canSeeAll ? member.operationalAlerts : null,
       appointments: await this.views.many(rows, 'provider'),
     };
+  }
+
+  async setOperationalAlerts(actor: Actor, businessId: string, enabled: boolean) {
+    const member = await this.repo.membership(actor.userId, businessId);
+    if (!member || (member.role !== 'owner' && member.role !== 'manager')) throw notFound();
+    await this.repo.setOperationalAlerts(actor.userId, businessId, enabled);
+    return { enabled };
   }
 
   /** Trava o agendamento, resolve o papel e aplica a mudança numa transação. */

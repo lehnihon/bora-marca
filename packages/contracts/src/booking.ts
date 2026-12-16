@@ -162,6 +162,8 @@ export const agendaQuerySchema = z.object({
   from: z.iso.date(),
   days: z.coerce.number().int().min(1).max(42),
   staffId: uuidSchema.optional(),
+  serviceId: uuidSchema.optional(),
+  locationId: uuidSchema.optional(),
   status: appointmentStatusSchema.optional(),
   /** Só o que está atribuído a quem consulta. */
   mine: z
@@ -176,6 +178,13 @@ export const agendaSchema = z.object({
   timezone: z.string(),
   canSeeAll: z.boolean(),
   staff: z.array(z.object({ id: uuidSchema, name: z.string() })),
+  services: z.array(z.object({ id: uuidSchema, name: z.string() })),
+  locations: z.array(z.object({ id: uuidSchema, name: z.string() })),
+  /** `null` para quem não administra o negócio. */
+  operationalAlerts: z.boolean().nullable(),
   appointments: z.array(appointmentSchema),
 });
 export type Agenda = z.infer<typeof agendaSchema>;
+
+export const operationalAlertsSchema = z.object({ enabled: z.boolean() });
+export type OperationalAlerts = z.infer<typeof operationalAlertsSchema>;

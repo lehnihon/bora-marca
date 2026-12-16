@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import type { NotificationRevalidator, NotificationRow } from '../../notifications/revalidator.js';
+import { AppointmentNotices } from './appointment-notices.js';
 import { BookingRepository } from './booking.repository.js';
 
 /** Confere o agendamento imediatamente antes de cada lembrete (FR-NOTIFICATION-012). */
@@ -8,7 +9,10 @@ import { BookingRepository } from './booking.repository.js';
 export class ReminderRevalidator implements NotificationRevalidator {
   readonly types = ['appointment_reminder'] as const;
 
-  constructor(@Inject(BookingRepository) private readonly repo: BookingRepository) {}
+  constructor(
+    @Inject(BookingRepository) private readonly repo: BookingRepository,
+    @Inject(AppointmentNotices) private readonly notices: AppointmentNotices,
+  ) {}
 
   async isStillValid(notification: NotificationRow, now: Date): Promise<boolean> {
     const id = notification.data['subject']?.split(':')[1];
@@ -21,6 +25,10 @@ export class ReminderRevalidator implements NotificationRevalidator {
       return notification.userId === row.customerUserId;
     }
     if (notification.data['staff'] !== (row.staffMemberId ?? '')) return false;
-    return Boolean(await this.repo.membership(notification.userId, row.businessId));
+    // Elegibilidade conferida de novo: a conta, o papel ou o alerta podem ter mudado.
+    const recipients = await this.repo.transaction((tx) =>
+      this.notices.reminderRecipients(row, tx),
+    );
+    return recipients.includes(notification.userId);
   }
 }

@@ -33,6 +33,17 @@ export class AppointmentNotices {
     return own ? [own] : this.repo.managerIds(row.businessId, tx);
   }
 
+  /**
+   * Quem recebe o lembrete do lado do negócio (FR-NOTIFICATION-010): o profissional com conta ativa e quem
+   * administra com alertas operacionais. Sem conta do profissional, quem administra assume.
+   */
+  async reminderRecipients(row: AppointmentRow, tx: DbOrTx): Promise<string[]> {
+    const own = row.staffMemberId ? await this.repo.staffUserId(row.staffMemberId, tx) : null;
+    const alerted = await this.repo.alertedManagerIds(row.businessId, tx);
+    if (own) return [...new Set([own, ...alerted])];
+    return alerted.length > 0 ? alerted : this.repo.managerIds(row.businessId, tx);
+  }
+
   async critical(
     kind: AppointmentNotice,
     row: AppointmentRow,
@@ -76,7 +87,8 @@ export class AppointmentNotices {
     if (startsAt <= now.getTime()) return;
     const immediate = startsAt - now.getTime() <= 3_600_000;
     for (const audience of audiences) {
-      const users = audience === 'customer' ? [row.customerUserId] : await this.providers(row, tx);
+      const users =
+        audience === 'customer' ? [row.customerUserId] : await this.reminderRecipients(row, tx);
       for (const userId of users) {
         if (immediate) {
           await this.remind(row, userId, audience, 'immediate', now, ['push', 'email'], tx, now);

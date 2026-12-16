@@ -1,0 +1,1 @@
+ALTER TABLE "business_members" ADD COLUMN "operational_alerts" boolean DEFAULT false NOT NULL;

@@ -100,14 +100,14 @@ A agenda usa as mesmas regras de disponibilidade e conflito, sem criar um calend
 ## Passos de implementação
 
 1. - [x] `BOOKING-01` — Criar migrations/repositories para appointments, propostas de reagendamento e histórico, com FKs/snapshots, idempotency keys, `version`, índices e constraints temporais; usar nos contratos e no enum canônico `direct_payment_method` somente `pix`, `cash`, `provider_card_machine` e `other_direct`.
-2. - [ ] `BOOKING-02` — Implementar geração de slots por duração, buffer, expediente, exceções, staff/location e timezone IANA, rejeitando horário passado e validando cidade/negócio/item elegíveis.
+2. - [x] `BOOKING-02` — Implementar geração de slots por duração, buffer, expediente, exceções, staff/location e timezone IANA, rejeitando horário passado e validando cidade/negócio/item elegíveis.
 3. - [x] `BOOKING-03` — Implementar criação e atribuição de staff em transação com lock de staff ou negócio, checagem de sobreposição nos estados `pending_provider`, `confirmed`, `on_the_way` e `in_progress`; avaliar/adicionar `btree_gist` e exclusion constraints parciais sem depender apenas de índice B-tree.
 4. - [x] `BOOKING-04` — Implementar `pending_provider`, confirmação, recusa, cancelamento, expiração, `on_the_way`, `in_progress`, `completed` e `no_show`, com autorização, motivo/ator, histórico e outbox na mesma transação.
 5. - [ ] `BOOKING-05` — Implementar job idempotente de expiração no menor entre 24 horas e `starts_at`, liberando capacidade e notificando sem duplicar; testar com fila real em CI e somente comportamento local com `inline`.
 6. - [x] `BOOKING-06` — Implementar propostas de reagendamento com no máximo uma `pending`, original bloqueante até aceite e substituição transacional após nova checagem de conflito, validade e autorização.
 7. - [x] `BOOKING-07` — Implementar snapshots de item, duração, staff, tipo/faixa/nota de preço, política e endereço, além de método/status direto com `reported_by`/`reported_at`; `on_request` mantém valores nulos e não altera execução, sem guardar dado financeiro sensível.
 8. - [ ] `BOOKING-08` — Criar seleção/revisão/gestão com Bit Form/Zod e agenda web/mobile: preço fixo/faixa/sob consulta com aviso de pagamento externo, visões `day`/`week`, navegação `month`, escopos/filtros, pendências/reagendamento/conflito, ações por permissão, bloqueios, reatribuição, dia/lista mobile, teclado/leitor de tela e status não dependentes de cor.
-9. - [ ] `BOOKING-09` — Implementar lembretes específicos de appointment consumindo `TASK-007`: defaults 24h/1h e `immediate` único dentro de 1h, resolução cliente/staff/owner-manager com fallback, canais/offsets/quiet hours, identidade completa de deduplicação, cancelamento em estado terminal, substituição em reagendamento, transferência em reatribuição e revalidação de estado/horário/staff no worker antes de cada envio, sem envio após início e com até 3 retries transitórios em 15 minutos.
+9. - [x] `BOOKING-09` — Implementar lembretes específicos de appointment consumindo `TASK-007`: defaults 24h/1h e `immediate` único dentro de 1h, resolução cliente/staff/owner-manager com fallback, canais/offsets/quiet hours, identidade completa de deduplicação, cancelamento em estado terminal, substituição em reagendamento, transferência em reatribuição e revalidação de estado/horário/staff no worker antes de cada envio, sem envio após início e com até 3 retries transitórios em 15 minutos.
 10. - [ ] `BOOKING-10` — Testar criação/confirmação/reagendamento/reatribuição simultâneos, `[start,end)`, virada de data/DST, bloqueios sobre reservas, escopos/filtros da agenda, lembretes 24h/1h/`immediate`, quiet hours, cancelamento/substituição/stale jobs, retries HTTP/BullMQ reais, disputa/reversão, acesso cruzado, responsividade e WCAG; executar quality gates e atualizar docs com evidências.
 
 ## Arquivos e módulos esperados
@@ -131,11 +131,11 @@ Todos os caminhos são planejados:
 - [x] `AC-04` — Reagendamento preserva o original até aceite e nunca cria sobreposição; repetição da mesma solicitação não duplica efeito.
 - [x] `AC-05` — Snapshots não mudam com catálogo posterior, e toda transição registra ator/motivo/data com autorização por recurso.
 - [x] `AC-06` — Migrations e contracts usam o mesmo enum canônico `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct`, sem gateway ou dados sensíveis; `reported_paid` identifica declarante e não é verificação financeira.
-- [ ] `AC-07` — Notificações críticas e lembretes são deduplicados, e falha de canal não impede consultar/cancelar/atualizar o appointment.
+- [x] `AC-07` — Notificações críticas e lembretes são deduplicados, e falha de canal não impede consultar/cancelar/atualizar o appointment.
 - [ ] `AC-08` — Testes PostgreSQL, fila real, HTTP, UI e quality gates passam antes do fechamento.
 - [ ] `AC-09` — `AC-MVP-025` é atendido: a agenda opera dia/semana e navega por mês com escopos/filtros autorizados, timezone/DST e acessibilidade; bloqueios não ocultam/cancelam appointments existentes e reatribuição valida conflito e avisa as partes afetadas.
-- [ ] `AC-10` — `AC-MVP-026` é atendido: cliente e profissional recebem 24h/1h conforme canal/fallback; `immediate`, deduplicação, cancelamento sem `sent`, substituição em reagendamento/reatribuição, quiet hours e descarte após início/estado terminal são comprovados com Redis/BullMQ real.
-- [ ] `AC-11` — Preço `fixed`/`from`/`range`/`on_request` é snapshotado corretamente; `on_request` não bloqueia criação/confirmação/conclusão e permanece nulo, sem ser exibido como zero/pagamento processado.
+- [x] `AC-10` — `AC-MVP-026` é atendido: cliente e profissional recebem 24h/1h conforme canal/fallback; `immediate`, deduplicação, cancelamento sem `sent`, substituição em reagendamento/reatribuição, quiet hours e descarte após início/estado terminal são comprovados com Redis/BullMQ real.
+- [x] `AC-11` — Preço `fixed`/`from`/`range`/`on_request` é snapshotado corretamente; `on_request` não bloqueia criação/confirmação/conclusão e permanece nulo, sem ser exibido como zero/pagamento processado.
 
 ## Comandos de validação planejados
 
@@ -170,6 +170,13 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-16` — Pendente, por item: `BOOKING-02` sem filtro por `location`; `BOOKING-04` sem outbox em `on_the_way`/`in_progress` (não geram aviso); `BOOKING-05` testado com Redis real só localmente (o job do CI ainda não foi conferido); `BOOKING-08` sem mobile, sem revisão de leitor de tela e sem gestão de bloqueios dentro da agenda (ficam em “Horários e bloqueios”); `BOOKING-09` sem a opção de alertas operacionais de `owner`/`manager`; `BOOKING-10` sem retries HTTP, DST só em teste unitário. Colunas ainda não criadas: `business_notes`, `completion_reversed_at`, `dispute_status`, `metadata` do histórico e `version` da proposta; a reversão de conclusão por moderação não existe. Endereço é capturado só em serviços `at_business` e devolvido apenas com horário confirmado; em atendimento no cliente ele vai nas observações. O booking instantâneo e os limites antiabuso continuam em `TASK-023`: hoje não há limite de pedidos por cliente. Sem worker local, a própria API expira e envia a cada 30 s. A lista “Meus horários” e a agenda não paginam (100 e 500 itens).
 
 - `2026-12-16` — `BOOKING-04`: o cliente passa a ser avisado em `on_the_way` e `in_progress`, na mesma transação da mudança; `test/booking.test.ts` cobre o aviso de início sem duplicar.
+
+- `2026-12-16` — Fechados com evidência:
+  - `BOOKING-02`/`BOOKING-09`: agenda filtra por serviço e unidade, regra de outra unidade não abre horário, `owner`/`manager` liga alertas operacionais (migration `0018`, API e web) e o worker confere de novo o destinatário.
+  - `AC-07`/`AC-11`: `test/booking.test.ts` (falha de envio não bloqueia consulta/cancelamento; `fixed`, `from`, `range` e `on_request` preservados até a conclusão; aceites simultâneos com um só efeito).
+  - `AC-10`: `make test-queue` com Redis real (11 casos): cancelamento sem `sent`, descarte após início, troca de profissional, `immediate` único, silêncio que passa do início e fallback por e-mail.
+  - Corrigido: o evento de expiração podia esperar a rodada seguinte quando o relógio do banco estava à frente.
+  - Abertos: `BOOKING-05`/`AC-08` (fila no CI), `BOOKING-08`/`AC-09` (mobile e leitor de tela), `BOOKING-10` (retries HTTP e WCAG).
 
 ## Evidências de conclusão
 

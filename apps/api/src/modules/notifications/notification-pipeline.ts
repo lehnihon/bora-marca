@@ -53,7 +53,8 @@ export class NotificationPipeline implements OnApplicationShutdown {
 
   private async prepare(now: Date): Promise<void> {
     for (const sweep of this.sweeps) await sweep.run(now);
-    await this.dispatcher.dispatch(now);
+    // As tarefas acabaram de gravar fatos: a hora de antes delas os deixaria para a próxima rodada.
+    await this.dispatcher.dispatch(new Date(Math.max(now.getTime(), Date.now())));
   }
 
   async drain(): Promise<void> {

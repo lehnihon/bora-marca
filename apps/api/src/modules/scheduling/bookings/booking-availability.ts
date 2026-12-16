@@ -35,7 +35,11 @@ export class BookingAvailability {
     const { businessId, timezone, staffId } = capacity;
     const from = zonedToUtc(`${date}T00:00`, timezone);
     const to = zonedToUtc(`${addDays(date, 2)}T00:00`, timezone);
-    const rules = await this.repo.rules(businessId, db);
+    // Os atendimentos saem da unidade principal: regra de outra unidade não abre horário.
+    const primary = await this.repo.primaryLocation(businessId, db);
+    const rules = (await this.repo.rules(businessId, db)).filter(
+      (rule) => rule.locationId === null || rule.locationId === primary?.id,
+    );
     const own = rules.filter((rule) => staffId !== null && rule.staffMemberId === staffId);
     const exceptions = (await this.repo.exceptions(businessId, from, to, db)).filter(
       appliesTo(staffId),

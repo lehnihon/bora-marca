@@ -23,7 +23,16 @@ import {
   PIPELINE_QUEUE,
 } from '../src/modules/notifications/queue/pipeline-queue.js';
 import { QueueConsumer } from '../src/modules/notifications/queue/queue-consumer.js';
-import { at, createShop, createShopRefs, dateIn, type ShopRefs } from '../test/booking-fixtures.js';
+import { AppointmentNotices } from '../src/modules/scheduling/bookings/appointment-notices.js';
+import { BookingRepository } from '../src/modules/scheduling/bookings/booking.repository.js';
+import {
+  at,
+  createShop,
+  createShopRefs,
+  dateIn,
+  must,
+  type ShopRefs,
+} from '../test/booking-fixtures.js';
 import { signUpVerified, startTestApp, type TestApp } from '../test/helpers.js';
 
 const redisUrl = process.env.REDIS_URL;
@@ -273,5 +282,161 @@ describe('agendamentos na fila real', () => {
         return rows.length > 0 && rows.every((row) => row.status === 'sent');
       }, WAIT)
       .toBe(true);
+  });
+
+  const reminderRows = (userId: string) =>
+    first.db
+      .select({
+        id: notificationDeliveries.id,
+        status: notificationDeliveries.status,
+        channel: notificationDeliveries.channel,
+      })
+      .from(notificationDeliveries)
+      .innerJoin(notifications, eq(notifications.id, notificationDeliveries.notificationId))
+      .where(
+        and(
+          eq(notifications.userId, userId),
+          eq(notifications.notificationType, 'appointment_reminder'),
+        ),
+      );
+  const confirm = async (item: Awaited<ReturnType<typeof book>>) => {
+    const res = await item.shop.owner.agent
+      .post(`/api/v1/appointments/${item.id}/transitions`)
+      .send({ action: 'confirm', reason: null });
+    expect(res.status).toBe(200);
+  };
+  const release = async (userId: string) => {
+    const rows = await reminderRows(userId);
+    await first.db
+      .update(notificationDeliveries)
+      .set({ nextAttemptAt: new Date(Date.now() - 1000) })
+      .where(
+        and(
+          inArray(
+            notificationDeliveries.id,
+            rows.map((row) => row.id),
+          ),
+          eq(notificationDeliveries.status, 'pending'),
+        ),
+      );
+  };
+
+  it('lembrete cancelado nunca vira enviado, e quem não tem aparelho recebe por e-mail', async () => {
+    const cancelled = await book(6);
+    await confirm(cancelled);
+    const res = await cancelled.customer.agent
+      .post(`/api/v1/appointments/${cancelled.id}/transitions`)
+      .send({ action: 'cancel', reason: 'Mudança de planos' });
+    expect(res.status).toBe(200);
+
+    const without = await book(7);
+    // O profissional dono não registrou aparelho: o lembrete de push cai para o e-mail.
+    await confirm(without);
+    await release(cancelled.customer.userId);
+    await release(without.shop.owner.userId);
+    await expect
+      .poll(async () => {
+        const rows = await reminderRows(without.shop.owner.userId);
+        return rows.length > 0 && rows.every((row) => row.status === 'sent');
+      }, WAIT)
+      .toBe(true);
+    expect((await reminderRows(without.shop.owner.userId)).map((row) => row.channel)).toContain(
+      'email',
+    );
+    expect(
+      (await reminderRows(cancelled.customer.userId)).filter((row) => row.status === 'sent'),
+    ).toEqual([]);
+  });
+
+  it('depois do início o lembrete é descartado', async () => {
+    const item = await book(8);
+    await confirm(item);
+    const started = new Date(Date.now() - 60_000);
+    await first.db
+      .update(appointments)
+      .set({ startsAt: started, endsAt: new Date(started.getTime() + 3_600_000) })
+      .where(eq(appointments.id, item.id));
+    await release(item.customer.userId);
+    await expect
+      .poll(async () => {
+        const rows = await reminderRows(item.customer.userId);
+        return rows.length > 0 && rows.every((row) => row.status === 'suppressed');
+      }, WAIT)
+      .toBe(true);
+  });
+
+  it('troca de profissional move o lembrete de quem atende e preserva o do cliente', async () => {
+    const shop = await createShop(first, refs, { staff: 2 });
+    const customer = await person();
+    const created = await customer.agent
+      .post('/api/v1/appointments')
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        businessSlug: shop.slug,
+        serviceId: shop.serviceId,
+        staffId: shop.staffIds[0],
+        startsAt: at(dateIn(9), '10:00'),
+        paymentMethod: 'pix',
+        notes: null,
+      });
+    const id = (created.body as { data: Appointment }).data.id;
+    await confirm({ shop, customer, id });
+    const before = await reminderRows(shop.owner.userId);
+    const customerBefore = await reminderRows(customer.userId);
+    const res = await shop.owner.agent
+      .post(`/api/v1/appointments/${id}/staff`)
+      .send({ staffId: shop.staffIds[1] });
+    expect(res.status).toBe(200);
+
+    await release(shop.owner.userId);
+    await release(customer.userId);
+    await expect
+      .poll(async () => {
+        const rows = await reminderRows(customer.userId);
+        return rows.length > 0 && rows.every((row) => row.status === 'sent');
+      }, WAIT)
+      .toBe(true);
+    expect((await reminderRows(customer.userId)).map((row) => row.id).sort()).toEqual(
+      customerBefore.map((row) => row.id).sort(),
+    );
+    const after = await reminderRows(shop.owner.userId);
+    const old = new Set(before.map((row) => row.id));
+    expect(after.filter((row) => old.has(row.id) && row.status === 'sent')).toEqual([]);
+    expect(after.filter((row) => !old.has(row.id)).length).toBeGreaterThan(0);
+  });
+
+  it('aviso imediato sai uma vez; no silêncio que passa do início, não sai', async () => {
+    const immediate = await book(10);
+    const silent = await book(11);
+    const notices = first.app.get(AppointmentNotices);
+    const bookings = first.app.get(BookingRepository);
+    const schedule = async (id: string, now: Date) => {
+      const startsAt = new Date(now.getTime() + 30 * 60_000);
+      const [row] = await first.db
+        .update(appointments)
+        .set({ status: 'confirmed', startsAt, endsAt: new Date(startsAt.getTime() + 3_600_000) })
+        .where(eq(appointments.id, id))
+        .returning();
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        await bookings.transaction((tx) =>
+          notices.scheduleReminders(must(row), tx, ['customer'], now),
+        );
+      }
+    };
+    await schedule(immediate.id, new Date(at(dateIn(1), '12:00')));
+    await schedule(silent.id, new Date(at(dateIn(1), '23:00')));
+    expect(await reminderRows(silent.customer.userId)).toEqual([]);
+
+    const rows = await reminderRows(immediate.customer.userId);
+    expect(rows.map((row) => row.channel).sort()).toEqual(['email', 'push']);
+    // O início é amanhã de verdade, então o job liberado agora ainda está dentro do prazo.
+    await release(immediate.customer.userId);
+    await expect
+      .poll(async () => {
+        const current = await reminderRows(immediate.customer.userId);
+        return current.every((row) => row.status === 'sent');
+      }, WAIT)
+      .toBe(true);
+    expect(sentTo(immediate.customer.token)).toHaveLength(1);
   });
 });

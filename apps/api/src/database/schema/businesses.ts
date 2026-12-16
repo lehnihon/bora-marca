@@ -183,6 +183,8 @@ export const businessMembers = pgTable(
     status: membershipStatus('status').notNull().default('invited'),
     invitedByUserId: text('invited_by_user_id').references(() => user.id, { onDelete: 'restrict' }),
     joinedAt: timestamptz('joined_at'),
+    /** `owner`/`manager` que também querem os lembretes da equipe (FR-NOTIFICATION-010). */
+    operationalAlerts: boolean('operational_alerts').notNull().default(false),
     ...timestamps(),
   },
   (t) => [

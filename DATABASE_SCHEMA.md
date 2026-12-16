@@ -240,6 +240,7 @@ Descoberta pública exige cidade `active`, `deleted_at is null`, `moderation_sta
 | `role` | Enum `business_member_role`: `owner`, `manager`, `staff`. |
 | `status` | Enum `business_membership_status`: `invited`, `active`, `suspended`. |
 | `invited_by_user_id`, `joined_at` | Origem do convite e ativação. |
+| `operational_alerts` | `owner`/`manager` também recebe os lembretes dos atendimentos da equipe; default `false` (`FR-NOTIFICATION-010`). |
 
 Toda operação deve preservar pelo menos um `owner` ativo. `owner`/`manager` administram o negócio; `staff` só acessa funções autorizadas. `staff_members.user_id`, quando presente, deve corresponder a membership ativo do mesmo negócio.
 

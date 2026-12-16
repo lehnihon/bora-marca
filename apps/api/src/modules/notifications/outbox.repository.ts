@@ -24,6 +24,8 @@ export class OutboxRepository {
         aggregateType: claim ? 'business_claim' : 'appointment',
         aggregateId,
         cityId: event.cityId,
+        // Relógio da aplicação, o mesmo que decide o que já venceu; o do banco pode estar adiantado.
+        availableAt: new Date(),
         payload: { version: 1, event },
         idempotencyKey: `${event.type}:${aggregateId}:${String(event.version)}:${event.recipientUserId}`,
       })

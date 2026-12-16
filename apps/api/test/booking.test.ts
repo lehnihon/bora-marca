@@ -8,10 +8,21 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   appointments,
   availabilityExceptions,
+  availabilityRules,
+  businessLocations,
+  businessMembers,
   notifications,
   services,
+  staffMembers,
 } from '../src/database/schema/index.js';
+import {
+  DeliveryError,
+  type MemoryPushSender,
+  PUSH_SENDER,
+} from '../src/modules/notifications/channels.js';
 import { NotificationPipeline } from '../src/modules/notifications/notification-pipeline.js';
+import { AppointmentNotices } from '../src/modules/scheduling/bookings/appointment-notices.js';
+import { BookingRepository } from '../src/modules/scheduling/bookings/booking.repository.js';
 import { zonedToUtc } from '../src/modules/scheduling/zoned-time.js';
 import {
   at,
@@ -93,6 +104,40 @@ describe('pedido de horário', () => {
     expect(left).not.toContain(`${date}T09:30`);
     expect(left).toContain(`${date}T09:00`);
     expect(left).toContain(`${date}T11:00`);
+  });
+
+  it('regra de outra unidade não abre horário', async () => {
+    const s = await shop();
+    const units = await t.db
+      .insert(businessLocations)
+      .values(
+        ['Centro', 'Bairro'].map((name, index) => ({
+          businessId: s.businessId,
+          name,
+          timezone: ZONE,
+          isPrimary: index === 0,
+        })),
+      )
+      .returning({ id: businessLocations.id });
+    const date = dateIn(3);
+    const slots = async () =>
+      (
+        payload(
+          await request(t.app.getHttpServer()).get(
+            `/api/v1/profiles/${s.slug}/booking/slots?serviceId=${s.serviceId}&date=${date}`,
+          ),
+        ) as { localStart: string }[]
+      ).map((slot) => slot.localStart);
+    await t.db
+      .update(availabilityRules)
+      .set({ locationId: must(units[1]).id })
+      .where(eq(availabilityRules.businessId, s.businessId));
+    expect(await slots()).toEqual([]);
+    await t.db
+      .update(availabilityRules)
+      .set({ locationId: must(units[0]).id })
+      .where(eq(availabilityRules.businessId, s.businessId));
+    expect(await slots()).toContain(`${date}T09:00`);
   });
 
   it('o banco recusa sobreposição mesmo sem passar pela API', async () => {
@@ -305,5 +350,158 @@ describe('remarcação, equipe e agenda', () => {
       reason: 'O serviço não foi terminado.',
     });
     expect(data(disputed).disputed).toBe(true);
+  });
+});
+
+describe('escopos, filtros e alertas de quem administra', () => {
+  const agendaOf = (account: Account, businessId: string, query: string) =>
+    account.agent.get(`/api/v1/me/businesses/${businessId}/agenda?${query}`);
+  const appointmentIds = (res: { body: unknown }) =>
+    (payload(res) as { appointments: Appointment[] }).appointments.map((item) => item.id);
+
+  it('filtra a agenda por serviço e unidade', async () => {
+    const s = await shop();
+    const date = dateIn(8);
+    const { appointment } = await book(s, at(date, '10:00'));
+    const all = await agendaOf(s.owner, s.businessId, `from=${date}&days=1`);
+    expect(payload(all)).toMatchObject({ services: [{ id: s.serviceId }], locations: [] });
+    expect(
+      appointmentIds(
+        await agendaOf(s.owner, s.businessId, `from=${date}&days=1&serviceId=${s.serviceId}`),
+      ),
+    ).toEqual([appointment.id]);
+    for (const filter of [`serviceId=${randomUUID()}`, `locationId=${randomUUID()}`]) {
+      expect(
+        appointmentIds(await agendaOf(s.owner, s.businessId, `from=${date}&days=1&${filter}`)),
+      ).toEqual([]);
+    }
+  });
+
+  it('o profissional vê só o que é dele e não mexe nos alertas', async () => {
+    const s = await shop({ staff: 2 });
+    const date = dateIn(8);
+    const first = await book(s, at(date, '09:00'));
+    await book(s, at(date, '09:00'));
+    const staff = await signUpVerified(t);
+    await t.db.insert(businessMembers).values({
+      businessId: s.businessId,
+      userId: staff.userId,
+      role: 'staff',
+      status: 'active',
+    });
+    await t.db
+      .update(staffMembers)
+      .set({ userId: staff.userId })
+      .where(eq(staffMembers.id, must(first.appointment.staffId ?? undefined)));
+
+    const mine = await agendaOf(staff, s.businessId, `from=${date}&days=1`);
+    expect(appointmentIds(mine)).toEqual([first.appointment.id]);
+    expect(payload(mine)).toMatchObject({ canSeeAll: false, operationalAlerts: null });
+    const path = `/api/v1/me/businesses/${s.businessId}/operational-alerts`;
+    expect((await staff.agent.put(path).send({ enabled: true })).status).toBe(404);
+
+    // Sem alerta, quem administra não duplica o lembrete do profissional com conta.
+    await move(s.owner, first.appointment.id, 'confirm');
+    const remindersTo = async (userId: string) =>
+      (await noticesOf(userId, 'appointment_reminder')).filter((item) => item.status === 'queued');
+    expect((await remindersTo(staff.userId)).length).toBeGreaterThan(0);
+    expect(await remindersTo(s.owner.userId)).toHaveLength(0);
+
+    expect((await s.owner.agent.put(path).send({ enabled: true })).status).toBe(200);
+    const third = await book(s, at(dateIn(9), '09:00'));
+    await t.db
+      .update(appointments)
+      .set({ staffMemberId: first.appointment.staffId })
+      .where(eq(appointments.id, third.appointment.id));
+    await move(s.owner, third.appointment.id, 'confirm');
+    expect((await remindersTo(s.owner.userId)).length).toBeGreaterThan(0);
+  });
+
+  it('confirmações e aceites simultâneos têm um só efeito', async () => {
+    const s = await shop();
+    const date = dateIn(9);
+    const { customer, appointment } = await book(s, at(date, '10:00'));
+    const confirmations = await Promise.all([
+      move(s.owner, appointment.id, 'confirm'),
+      move(s.owner, appointment.id, 'confirm'),
+    ]);
+    expect(confirmations.map((res) => res.status)).toEqual([200, 200]);
+    expect(await noticesOf(customer.userId, 'appointment_reminder')).toHaveLength(2);
+
+    await post(s.owner, `appointments/${appointment.id}/reschedule`, {
+      startsAt: `${date}T14:00`,
+    });
+    const decide = () =>
+      post(customer, `appointments/${appointment.id}/reschedule/decision`, { decision: 'accept' });
+    const decisions = await Promise.all([decide(), decide()]);
+    expect(decisions.map((res) => res.status).sort()).toEqual([200, 409]);
+    const queued = (await noticesOf(customer.userId, 'appointment_reminder')).filter(
+      (item) => item.status === 'queued',
+    );
+    expect(queued).toHaveLength(2);
+  });
+
+  it('preço fixo, a partir de e em faixa ficam como eram, até a conclusão', async () => {
+    const s = await shop();
+    const cases = [
+      { priceType: 'fixed', priceMinMinor: 9000, priceMaxMinor: null },
+      { priceType: 'from', priceMinMinor: 5000, priceMaxMinor: null },
+      { priceType: 'range', priceMinMinor: 5000, priceMaxMinor: 12000 },
+      { priceType: 'on_request', priceMinMinor: null, priceMaxMinor: null },
+    ] as const;
+    for (const [index, price] of cases.entries()) {
+      await t.db.update(services).set(price).where(eq(services.id, s.serviceId));
+      const { appointment } = await book(
+        s,
+        at(dateIn(10), `${String(8 + index * 2).padStart(2, '0')}:00`),
+      );
+      expect(appointment).toMatchObject(price);
+      await t.db
+        .update(services)
+        .set({ priceType: 'fixed', priceMinMinor: 1, priceMaxMinor: null })
+        .where(eq(services.id, s.serviceId));
+      await move(s.owner, appointment.id, 'confirm');
+      await move(s.owner, appointment.id, 'start');
+      const done = await move(s.owner, appointment.id, 'complete');
+      expect(data(done)).toMatchObject({ ...price, status: 'completed' });
+    }
+  });
+
+  it('falha de envio não impede consultar nem cancelar', async () => {
+    const s = await shop();
+    const { customer, appointment } = await book(s, at(dateIn(11), '10:00'));
+    const sender = t.app.get<MemoryPushSender>(PUSH_SENDER);
+    sender.failures.push(
+      ...Array.from({ length: 10 }, () => new DeliveryError('unavailable', true)),
+    );
+    await move(s.owner, appointment.id, 'confirm');
+    await pipeline.drain();
+    expect((await customer.agent.get(`/api/v1/appointments/${appointment.id}`)).status).toBe(200);
+    const cancelled = await move(customer, appointment.id, 'cancel', 'Mudança de planos');
+    expect(data(cancelled).status).toBe('cancelled');
+    sender.failures.length = 0;
+  });
+
+  it('confirmado dentro de 1 hora recebe um único aviso imediato, mesmo repetido', async () => {
+    const s = await shop();
+    const { customer, appointment } = await book(s, at(dateIn(12), '10:00'));
+    const notices = t.app.get(AppointmentNotices);
+    const bookings = t.app.get(BookingRepository);
+    // Meio-dia no fuso do destinatário, fora do horário silencioso; o atendimento é em 30 minutos.
+    const now = zonedToUtc(`${dateIn(1)}T12:00`, ZONE);
+    const startsAt = new Date(now.getTime() + 30 * 60_000);
+    const [row] = await t.db
+      .update(appointments)
+      .set({ status: 'confirmed', startsAt, endsAt: new Date(startsAt.getTime() + 3_600_000) })
+      .where(eq(appointments.id, appointment.id))
+      .returning();
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await bookings.transaction((tx) =>
+        notices.scheduleReminders(must(row), tx, ['customer'], now),
+      );
+    }
+    const reminders = await noticesOf(customer.userId, 'appointment_reminder');
+    expect(reminders).toHaveLength(1);
+    expect(reminders[0]?.scheduledFor.toISOString()).toBe(now.toISOString());
   });
 });

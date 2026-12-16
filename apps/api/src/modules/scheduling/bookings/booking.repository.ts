@@ -111,6 +111,25 @@ export class BookingRepository {
       .orderBy(asc(staffMembers.displayName));
   }
 
+  /** Filtros da agenda: serviços e unidades do negócio, mesmo os que deixaram de ser publicados. */
+  async agendaOptions(businessId: string) {
+    const [offered, units] = await Promise.all([
+      this.db
+        .select({ id: services.id, name: services.name })
+        .from(services)
+        .where(and(eq(services.businessId, businessId), eq(services.bookingMode, 'scheduled')))
+        .orderBy(asc(services.name)),
+      this.db
+        .select({ id: businessLocations.id, name: businessLocations.name })
+        .from(businessLocations)
+        .where(
+          and(eq(businessLocations.businessId, businessId), isNull(businessLocations.deletedAt)),
+        )
+        .orderBy(asc(businessLocations.name)),
+    ]);
+    return { services: offered, locations: units };
+  }
+
   rules(businessId: string, db: DbOrTx) {
     return db.select().from(availabilityRules).where(eq(availabilityRules.businessId, businessId));
   }
@@ -267,7 +286,12 @@ export class BookingRepository {
     businessId: string,
     from: Date,
     to: Date,
-    filter: { staffIds?: string[] | undefined; status?: AppointmentRow['status'] | undefined },
+    filter: {
+      staffIds?: string[] | undefined;
+      status?: AppointmentRow['status'] | undefined;
+      serviceId?: string | undefined;
+      locationId?: string | undefined;
+    },
   ) {
     return this.db
       .select()
@@ -278,6 +302,8 @@ export class BookingRepository {
           lt(appointments.startsAt, to),
           gt(appointments.endsAt, from),
           filter.status ? eq(appointments.status, filter.status) : undefined,
+          filter.serviceId ? eq(appointments.serviceId, filter.serviceId) : undefined,
+          filter.locationId ? eq(appointments.locationId, filter.locationId) : undefined,
           filter.staffIds ? inArray(appointments.staffMemberId, filter.staffIds) : undefined,
         ),
       )
@@ -311,6 +337,29 @@ export class BookingRepository {
         ),
       );
     return rows.map((row) => row.userId);
+  }
+
+  /** Donos e gerentes que ligaram os alertas operacionais. */
+  async alertedManagerIds(businessId: string, db: DbOrTx): Promise<string[]> {
+    const rows = await db
+      .select({ userId: businessMembers.userId })
+      .from(businessMembers)
+      .where(
+        and(
+          eq(businessMembers.businessId, businessId),
+          eq(businessMembers.status, 'active'),
+          inArray(businessMembers.role, ['owner', 'manager']),
+          eq(businessMembers.operationalAlerts, true),
+        ),
+      );
+    return rows.map((row) => row.userId);
+  }
+
+  async setOperationalAlerts(userId: string, businessId: string, enabled: boolean): Promise<void> {
+    await this.db
+      .update(businessMembers)
+      .set({ operationalAlerts: enabled, updatedAt: new Date() })
+      .where(and(eq(businessMembers.userId, userId), eq(businessMembers.businessId, businessId)));
   }
 
   /** Conta do profissional, só se ele for membro ativo do mesmo negócio. */

@@ -4,6 +4,8 @@ import type { AgendaView } from './agenda-range';
 
 export interface AgendaFilterValues {
   readonly staffId: string;
+  readonly serviceId: string;
+  readonly locationId: string;
   readonly status: string;
   readonly mine: boolean;
 }
@@ -24,6 +26,8 @@ export function parseAgendaQuery(query: Record<string, string | string[] | undef
     date,
     filters: {
       staffId: uuidSchema.safeParse(one(query['staffId'])).data ?? '',
+      serviceId: uuidSchema.safeParse(one(query['serviceId'])).data ?? '',
+      locationId: uuidSchema.safeParse(one(query['locationId'])).data ?? '',
       status: appointmentStatusSchema.safeParse(one(query['status'])).data ?? '',
       mine: one(query['mine']) === 'true',
     },

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type Agenda,
@@ -15,6 +15,8 @@ import {
   createAppointmentSchema,
   type Dispute,
   disputeSchema,
+  type OperationalAlerts,
+  operationalAlertsSchema,
   type Reassign,
   reassignSchema,
   type Reschedule,
@@ -192,5 +194,18 @@ export class BookingController {
     @Query(new ZodPipe(agendaQuerySchema)) query: AgendaQuery,
   ): Promise<Agenda> {
     return this.service.agenda(actor, businessId, query);
+  }
+
+  @Put('me/businesses/:businessId/operational-alerts')
+  @ApiOperation({ summary: 'Quem administra liga os lembretes dos atendimentos da equipe.' })
+  @ApiJsonBody(operationalAlertsSchema)
+  @ApiJsonResponse(200, operationalAlertsSchema)
+  @ApiErrors(422)
+  operationalAlerts(
+    @CurrentActor() actor: Actor,
+    @Param('businessId', id) businessId: string,
+    @Body(new ZodPipe(operationalAlertsSchema)) body: OperationalAlerts,
+  ): Promise<OperationalAlerts> {
+    return this.service.setOperationalAlerts(actor, businessId, body.enabled);
   }
 }

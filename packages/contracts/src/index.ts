@@ -242,6 +242,7 @@ export {
   createAppointmentSchema,
   directPaymentMethodSchema,
   disputeSchema,
+  operationalAlertsSchema,
   reassignSchema,
   rescheduleDecisionSchema,
   rescheduleSchema,
@@ -264,4 +265,5 @@ export type {
   RescheduleDecision,
   Slot,
   SlotQuery,
+  OperationalAlerts,
 } from './booking.js';

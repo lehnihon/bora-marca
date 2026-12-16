@@ -8,6 +8,7 @@ import type { AgendaFilterValues } from './agenda-query';
 import type { AgendaView } from './agenda-range';
 import { AppointmentList } from './AppointmentList';
 import { formatDay } from './labels';
+import { OperationalAlertsForm } from './OperationalAlertsForm';
 
 const VIEWS: Record<AgendaView, string> = { day: 'Dia', week: 'Semana', month: 'Mês' };
 
@@ -37,6 +38,8 @@ export function AgendaScreen(props: AgendaScreenProps) {
       view: next.view ?? view,
       date: next.date ?? date,
       ...(filters.staffId ? { staffId: filters.staffId } : {}),
+      ...(filters.serviceId ? { serviceId: filters.serviceId } : {}),
+      ...(filters.locationId ? { locationId: filters.locationId } : {}),
       ...(filters.status ? { status: filters.status } : {}),
       ...(filters.mine ? { mine: 'true' } : {}),
     }).toString();
@@ -71,6 +74,8 @@ export function AgendaScreen(props: AgendaScreenProps) {
         view={view}
         date={date}
         staff={agenda.staff}
+        services={agenda.services}
+        locations={agenda.locations}
         canSeeAll={agenda.canSeeAll}
         filters={filters}
       />
@@ -83,6 +88,9 @@ export function AgendaScreen(props: AgendaScreenProps) {
             <AppointmentList items={items} timeOnly />
           </section>
         ))
+      )}
+      {agenda.operationalAlerts === null ? null : (
+        <OperationalAlertsForm businessId={businessId} enabled={agenda.operationalAlerts} />
       )}
       <Link href={`${routes.business}/${businessId}/hours`} className={link}>
         Horários e bloqueios
