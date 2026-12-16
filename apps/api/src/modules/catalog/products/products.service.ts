@@ -19,8 +19,11 @@ import { ProductsRepository } from './products.repository.js';
 
 type Row = NonNullable<Awaited<ReturnType<ProductsRepository['find']>>>;
 
+type Groups = Awaited<ReturnType<ProductsRepository['optionGroups']>>;
+
 /** `createdAt` só serve ao cursor; o schema do contrato descarta o que não é público. */
-const toDto = (row: Row): ManagedProduct => managedProductSchema.parse(row);
+const toDto = (row: Row, groups: Groups): ManagedProduct =>
+  managedProductSchema.parse({ ...row, optionGroups: groups.get(row.id) ?? [] });
 
 /** Catálogo de produtos do próprio negócio (CATALOG-03), com a mesma regra de acesso da gestão. */
 @Injectable()
@@ -41,14 +44,17 @@ export class ProductsService {
     if (cursor && !after) throw invalidCursor();
     await this.access.assertManages(actor, businessId);
     const rows = await this.repo.page(businessId, limit, after);
-    return toPage(rows, limit, (row) => ({ at: row.createdAt, id: row.id })).map(toDto);
+    const groups = await this.repo.optionGroups(rows.map((row) => row.id));
+    return toPage(rows, limit, (row) => ({ at: row.createdAt, id: row.id })).map((row) =>
+      toDto(row, groups),
+    );
   }
 
   async get(actor: Actor, businessId: string, productId: string): Promise<ManagedProduct> {
     await this.access.assertManages(actor, businessId);
     const row = await this.repo.find(businessId, productId);
     if (!row) throw notFound();
-    return toDto(row);
+    return toDto(row, await this.repo.optionGroups([row.id]));
   }
 
   create(actor: Actor, businessId: string, input: ProductInput): Promise<ManagedProduct> {
@@ -67,11 +73,12 @@ export class ProductsService {
   archive(actor: Actor, businessId: string, productId: string): Promise<ManagedProduct> {
     return this.repo.transaction(async (tx) => {
       await this.access.assertManages(actor, businessId, tx);
-      const before = await this.repo.find(businessId, productId, tx);
-      if (!before) throw notFound();
+      const found = await this.repo.find(businessId, productId, tx);
+      if (!found) throw notFound();
+      const before = toDto(found, await this.repo.optionGroups([productId], tx));
       await this.repo.archive(productId, tx);
-      const after: ManagedProduct = { ...toDto(before), status: 'archived' };
-      await this.record(actor, 'product_archived', productId, toDto(before), after, tx);
+      const after: ManagedProduct = { ...before, status: 'archived' };
+      await this.record(actor, 'product_archived', productId, before, after, tx);
       return after;
     });
   }
@@ -84,10 +91,11 @@ export class ProductsService {
   ): Promise<ManagedProduct> {
     return this.repo.transaction(async (tx) => {
       await this.access.assertManages(actor, businessId, tx);
-      const before = productId ? await this.repo.find(businessId, productId, tx) : undefined;
-      if (productId && !before) throw notFound();
+      const found = productId ? await this.repo.find(businessId, productId, tx) : undefined;
+      if (productId && !found) throw notFound();
+      const before = found && toDto(found, await this.repo.optionGroups([found.id], tx));
 
-      const { categorySlug, ...fields } = input;
+      const { categorySlug, optionGroups, ...fields } = input;
       const categoryId = await this.repo.productCategoryId(categorySlug, tx);
       if (!categoryId) throw unknownProductCategory();
       const slug = slugify(input.name) || 'produto';
@@ -97,14 +105,15 @@ export class ProductsService {
       let id = productId;
       if (id) await this.repo.update(id, values, tx);
       else id = await this.repo.insert(businessId, values, tx);
+      await this.repo.replaceOptionGroups(id, optionGroups, tx);
       // Cadastrar o produto é a declaração do negócio de que vende produtos.
       await this.repo.addCapability(businessId, tx);
 
       const row = await this.repo.find(businessId, id, tx);
       if (!row) throw new Error('service not found after save');
-      const after = toDto(row);
+      const after = toDto(row, await this.repo.optionGroups([id], tx));
       const action = productId ? 'product_updated' : 'product_created';
-      await this.record(actor, action, id, before && toDto(before), after, tx);
+      await this.record(actor, action, id, before, after, tx);
       return after;
     });
   }

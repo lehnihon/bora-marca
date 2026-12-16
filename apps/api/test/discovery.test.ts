@@ -82,6 +82,21 @@ describe('GET /api/v1/cities/:citySlug/businesses', () => {
     const page = await request(t.app.getHttpServer()).get(`/api/v1/profiles/${UNCLAIMED}`);
     expect(page.status).toBe(200);
     expect(JSON.stringify(page.body)).not.toMatch(/phone|latitude|services/);
+    // Sem responsável não há contato nem o que contratar: a busca não traz item e o atalho não existe.
+    const found = (await search('?category=reformas')).body.data as unknown as {
+      slug: string;
+      unclaimed: boolean;
+      hasWhatsapp: boolean;
+      services: unknown[];
+      products: unknown[];
+    }[];
+    expect(found.find((item) => item.slug === UNCLAIMED)).toMatchObject({
+      unclaimed: true,
+      hasWhatsapp: false,
+      services: [],
+      products: [],
+    });
+    expect((await agent.get(`/api/v1/profiles/${UNCLAIMED}/whatsapp`)).status).toBe(404);
     const claimed = await request(t.app.getHttpServer()).get(`/api/v1/profiles/${CENTRAL}`);
     expect(claimed.status).toBe(404);
   });
@@ -120,7 +135,9 @@ describe('GET /api/v1/cities/:citySlug/businesses', () => {
     expect(new Set(seen).size).toBe(3);
     expect(seen[0]).toBe(RURAL);
 
-    expect((await search('', 'cidade-de-teste')).body.data).toEqual([]);
+    expect((await search('', 'cidade-de-teste')).body.data.map((item) => item.slug)).toEqual([
+      'eletrica-exemplo-outra-cidade',
+    ]);
   });
 
   it('responde 422 para bairro, categoria ou cursor desconhecidos e 404 para cidade', async () => {
@@ -230,5 +247,36 @@ describe('referências da busca', () => {
   it('pagina por cursor e recusa cursor inválido', async () => {
     expect((await list('/api/v1/categories?limit=1')).body.data).toHaveLength(1);
     expect((await list('/api/v1/cities?cursor=abc')).status).toBe(422);
+  });
+
+  it('filtra por tipo e preço sem tratar sob consulta como zero', async () => {
+    const slugs = async (query: string) => {
+      const res = await agent.get(`/api/v1/cities/socorro/businesses?limit=50&${query}`);
+      expect(res.status).toBe(200);
+      return (res.body as Body).data.map((item) => item.slug);
+    };
+    const everyone = await slugs('');
+    // Os exemplos não publicam itens: todos valem como orçamento sob consulta.
+    expect(await slugs('offer=quote_service')).toEqual(everyone);
+    expect(await slugs('price=on_request')).toEqual(everyone);
+    expect(await slugs('price=informed')).toEqual([]);
+    expect(await slugs('offer=product')).toEqual([]);
+    const bad = await agent.get('/api/v1/cities/socorro/businesses?price=zero');
+    expect(bad.status).toBe(422);
+  });
+
+  it('não leva perfis, filtros nem bairros de uma cidade para a outra', async () => {
+    const all = async (city: string) => {
+      const res = await agent.get(`/api/v1/cities/${city}/businesses?limit=50`);
+      return (res.body as Body).data.map((item) => item.slug);
+    };
+    const [socorro, teste] = [await all('socorro'), await all('cidade-de-teste')];
+    expect(socorro.length).toBeGreaterThan(0);
+    expect(teste.length).toBeGreaterThan(0);
+    expect(socorro.filter((slug) => teste.includes(slug))).toEqual([]);
+    const foreign = await agent.get(
+      '/api/v1/cities/cidade-de-teste/businesses?neighborhood=centro',
+    );
+    expect(foreign.status).toBe(422);
   });
 });

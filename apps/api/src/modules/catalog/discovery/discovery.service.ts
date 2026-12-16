@@ -2,6 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import type {
   BusinessSearchQuery,
   BusinessSummary,
+  OfferKind,
+  PriceFilter,
   ServiceCategory,
   UnclaimedProfile,
   WhatsappLink,
@@ -17,6 +19,7 @@ import { cityNotFound, invalidCursor } from '../../businesses/location/neighborh
 import { NeighborhoodsRepository } from '../../businesses/location/neighborhoods.repository.js';
 import { unknownCategory, unknownNeighborhood } from './discovery.errors.js';
 import { type BusinessRow, DiscoveryRepository } from './discovery.repository.js';
+import { matchesOffer } from './offer-match.js';
 import { decodeRankCursor, encodeRankCursor } from './rank-cursor.js';
 import { byRank, organicScore, proximityScore } from './ranking.js';
 import { mentions, searchTerms, textMatch } from './text-match.js';
@@ -37,6 +40,8 @@ interface Filters {
   readonly origin: LocatedPoint | null;
   readonly wanted: ReadonlySet<string> | null;
   readonly terms: readonly string[] | null;
+  readonly offer: OfferKind | undefined;
+  readonly price: PriceFilter | undefined;
   readonly categories: readonly Category[];
 }
 
@@ -145,7 +150,15 @@ export class DiscoveryService {
 
     const ranked = rows
       .map((row) =>
-        this.candidate(row, details, { cityId, origin, wanted, terms, categories: all }),
+        this.candidate(row, details, {
+          cityId,
+          origin,
+          wanted,
+          terms,
+          categories: all,
+          offer: query.offer,
+          price: query.price,
+        }),
       )
       .filter((candidate) => candidate !== null)
       .sort(byRank);
@@ -189,17 +202,23 @@ export class DiscoveryService {
   private candidate(
     row: BusinessRow,
     details: Details,
-    { cityId, origin, wanted, terms, categories }: Filters,
+    { cityId, origin, wanted, terms, categories, offer, price }: Filters,
   ): Candidate | null {
     const unclaimed = row.claimState !== 'claimed';
     // Sem responsável só aparece a quem procura uma categoria ou um nome, e sem catálogo (FR-PROFILE-001).
-    if (unclaimed && !wanted && !terms) return null;
+    // Os filtros de tipo e preço dependem de catálogo, que o perfil sem responsável não mostra.
+    if (unclaimed && ((!wanted && !terms) || offer || price)) return null;
     const offered = details.quoteCategories.filter((item) => item.businessId === row.id);
     const published = unclaimed
       ? []
       : details.services.filter((item) => item.businessId === row.id);
     const goods = unclaimed ? [] : details.products.filter((item) => item.businessId === row.id);
     if (wanted && ![...offered, ...published].some((item) => wanted.has(item.categoryId))) {
+      return null;
+    }
+
+    const takesQuotes = offered.length > 0;
+    if (!matchesOffer({ services: published, products: goods, takesQuotes }, offer, price)) {
       return null;
     }
 

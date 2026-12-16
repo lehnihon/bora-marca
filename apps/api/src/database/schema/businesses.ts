@@ -344,6 +344,53 @@ export const products = pgTable(
   ],
 );
 
+/** Variação simples do produto. Substituir os grupos encerra os antigos (`deleted_at`). */
+export const productOptionGroups = pgTable(
+  'product_option_groups',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'restrict' }),
+    name: text('name').notNull(),
+    minSelections: integer('min_selections').notNull(),
+    maxSelections: integer('max_selections').notNull(),
+    isRequired: boolean('is_required').notNull(),
+    sortOrder: integer('sort_order').notNull(),
+    deletedAt: timestamptz('deleted_at'),
+    ...timestamps(),
+  },
+  (t) => [
+    index('product_option_groups_product_idx')
+      .on(t.productId)
+      .where(sql`${t.deletedAt} IS NULL`),
+    check(
+      'product_option_groups_selection_check',
+      sql`${t.minSelections} >= 0 AND ${t.maxSelections} >= 1 AND ${t.minSelections} <= ${t.maxSelections}`,
+    ),
+  ],
+);
+
+export const productOptions = pgTable(
+  'product_options',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    groupId: uuid('group_id')
+      .notNull()
+      .references(() => productOptionGroups.id, { onDelete: 'restrict' }),
+    name: text('name').notNull(),
+    additionalPriceMinor: integer('additional_price_minor').notNull().default(0),
+    isAvailable: boolean('is_available').notNull().default(true),
+    sortOrder: integer('sort_order').notNull(),
+    deletedAt: timestamptz('deleted_at'),
+    ...timestamps(),
+  },
+  (t) => [
+    index('product_options_group_idx').on(t.groupId),
+    check('product_options_price_check', sql`${t.additionalPriceMinor} >= 0`),
+  ],
+);
+
 export const services = pgTable(
   'services',
   {

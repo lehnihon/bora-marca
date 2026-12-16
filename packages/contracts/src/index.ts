@@ -92,12 +92,16 @@ export {
 export type { City, DistanceBucket, LocationPrecision, Neighborhood } from './location.js';
 
 export {
+  offerKindSchema,
+  priceFilterSchema,
   businessSearchQuerySchema,
   businessSummarySchema,
   serviceCategorySchema,
   categoryListQuerySchema,
 } from './discovery.js';
 export type {
+  OfferKind,
+  PriceFilter,
   BusinessSearchQuery,
   BusinessSummary,
   ServiceCategory,
@@ -145,6 +149,8 @@ export {
   productHighlightSchema,
   productInputSchema,
   productKindSchema,
+  productOptionGroupSchema,
+  productOptionSchema,
 } from './product.js';
 export type {
   ManagedProduct,
@@ -152,6 +158,8 @@ export type {
   ProductHighlight,
   ProductInput,
   ProductKind,
+  ProductOption,
+  ProductOptionGroup,
 } from './product.js';
 
 export {

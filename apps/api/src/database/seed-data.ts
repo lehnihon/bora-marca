@@ -69,3 +69,10 @@ export const SEED_UNCLAIMED = {
   phoneE164: '+5519900000000',
   email: 'contato@pintor-exemplo.test',
 } as const;
+
+/** Um perfil na segunda cidade, para o isolamento ter o que vazar. */
+export const SEED_OTHER_BUSINESS = {
+  slug: 'eletrica-exemplo-outra-cidade',
+  name: 'Elétrica Exemplo Outra Cidade',
+  category: 'eletrica',
+} as const;

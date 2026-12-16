@@ -27,6 +27,8 @@ import { categoryOptions } from '../../lib/category-options';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
 import { BackLink } from './BackLink';
+import { optionPriceFields } from './option-groups-form';
+import { OptionGroups } from './OptionGroups';
 import { PriceFields } from './PriceFields';
 import {
   productFormFields,
@@ -57,6 +59,7 @@ export function ProductFormScreen({
         priceMax: { mask: formMasks.money },
         leadTimeHours: { mask: formMasks.integer },
         preparationMinutes: { mask: formMasks.integer },
+        ...Object.fromEntries(optionPriceFields.map((name) => [name, { mask: formMasks.money }])),
       },
       validation: { resolver: zodResolver(productFormSchema) },
     }),
@@ -120,6 +123,7 @@ export function ProductFormScreen({
           ]}
         />
         <PriceFields />
+        <OptionGroups />
         <NumberField
           name="leadTimeHours"
           label="Antecedência mínima em horas"

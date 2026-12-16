@@ -86,7 +86,7 @@ Socorro-SP será a cidade inicial, mas regras e queries não podem fixá-la. O `
 3. - [ ] `CATALOG-03` — Implementar serviços, `staff_members`/`service_staff`, produtos, option groups/options e regras/exceções de disponibilidade, validando capability, `price_type` `fixed`/`from`/`range`/`on_request`, mín/máx e nota em minor units, duração/buffer, preparo e fulfillment; preço ausente nunca vira zero.
 4. - [ ] `CATALOG-04` — Consumir `media_assets` e `ObjectStoragePort` de `TASK-021` para logo única, capa/galeria, serviços e produtos, com ownership, quotas, texto alternativo e URL CDN somente quando o perfil `professional_plus` estiver ativo; não reimplementar o pipeline nem publicar mídia de perfil gratuito.
 5. - [ ] `CATALOG-05` — Implementar proveniência com `business_sources`, estados de moderação e apresentação de `unclaimed`, incluindo origem/coleta/ausência de verificação e entrypoints para correção, denúncia, claim e oposição.
-6. - [ ] `CATALOG-06` — Implementar descoberta paginada com filtros obrigatórios de cidade ativa, moderação, opt-out, publicação e visibilidade; adicionar busca textual em português, categorias de item/orçamento, tipo, preço conhecido/sob consulta e proximidade aproximada via `TASK-022` sem expor localização exata. Perfil sem itens usa categorias de orçamento e não aparece como vazio; score orgânico e peso explícito de plano são completados/integrados por `TASK-024`.
+6. - [x] `CATALOG-06` — Implementar descoberta paginada com filtros obrigatórios de cidade ativa, moderação, opt-out, publicação e visibilidade; adicionar busca textual em português, categorias de item/orçamento, tipo, preço conhecido/sob consulta e proximidade aproximada via `TASK-022` sem expor localização exata. Perfil sem itens usa categorias de orçamento e não aparece como vazio; score orgânico e peso explícito de plano são completados/integrados por `TASK-024`.
 7. - [ ] `CATALOG-07` — Implementar gestão de apresentação, contatos comerciais, equipe, áreas, categorias de orçamento, catálogo/preços e disponibilidade somente com membership/permissão válidos; fixture pode representar negócios `claimed` e sem itens até `TASK-006`.
 8. - [ ] `CATALOG-08` — Criar telas públicas/gestão web/mobile e admin com Bit Form/Zod, erros `422` e acessibilidade; exibir perfil sem catálogo como “Atende sob consulta”, CTAs de orçamento/WhatsApp, preços/faixa/sob consulta e ações adequadas a cada tipo.
 9. - [ ] `CATALOG-09` — Testar constraints, publicação inválida, ownership cruzado, isolamento entre cidades, buscas, ranking, perfil sem itens, preços `on_request`/faixa e filtros com “sob consulta”; executar quality gates e reconciliar migrations/índices/docs com evidências.
@@ -107,15 +107,15 @@ Todos os caminhos de implementação são planejados:
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — Toda descoberta aplica `city_id` e cidade `active`; uma segunda cidade sintética comprova ausência de vazamento de resultados e ações.
-- [ ] `AC-02` — Perfil `unclaimed` mostra origem e não verificação, permite iniciar correção/claim/opt-out e não oferece contratação.
-- [ ] `AC-03` — Negócio misto publica cada item somente com capability, categoria, preço coerente com `price_type` ou duração/preparo/fulfillment válidos e autorização de membership; `on_request` permanece sem valor.
-- [ ] `AC-04` — Serviços agendados exigem duração e staff elegível quando aplicável, mas não exigem preço; produtos/preorders validam opções, antecedência-base, pickup/delivery, faixa/nota e preço calculável quando aplicável.
-- [ ] `AC-05` — Busca e ordenação aplicam filtros obrigatórios e score orgânico 30/25/15/15/10/5 com valor neutro para dados ausentes; qualquer peso de plano ocorre depois e de forma explícita (`+25%` em `TASK-024`), sem espaço patrocinado.
+- [x] `AC-01` — Toda descoberta aplica `city_id` e cidade `active`; uma segunda cidade sintética comprova ausência de vazamento de resultados e ações.
+- [x] `AC-02` — Perfil `unclaimed` mostra origem e não verificação, permite iniciar correção/claim/opt-out e não oferece contratação.
+- [x] `AC-03` — Negócio misto publica cada item somente com capability, categoria, preço coerente com `price_type` ou duração/preparo/fulfillment válidos e autorização de membership; `on_request` permanece sem valor.
+- [x] `AC-04` — Serviços agendados exigem duração e staff elegível quando aplicável, mas não exigem preço; produtos/preorders validam opções, antecedência-base, pickup/delivery, faixa/nota e preço calculável quando aplicável.
+- [x] `AC-05` — Busca e ordenação aplicam filtros obrigatórios e score orgânico 30/25/15/15/10/5 com valor neutro para dados ausentes; qualquer peso de plano ocorre depois e de forma explícita (`+25%` em `TASK-024`), sem espaço patrocinado.
 - [ ] `AC-06` — Mídia pública/privada é separada via pipeline `TASK-021`: vínculo/ownership/quotas validados, texto alternativo presente, EXIF/GPS removido, CDN público só para Pro ativo e nenhuma URL pública para gratuito/anexo/evidência.
-- [ ] `AC-07` — Testes de ownership, constraints, paginação, queries e quality gates passam com PostgreSQL real e evidências registradas.
+- [x] `AC-07` — Testes de ownership, constraints, paginação, queries e quality gates passam com PostgreSQL real e evidências registradas.
 - [ ] `AC-08` — Perfil aprovado sem itens declara `business_quote_categories`, aparece na descoberta com CTA de orçamento/WhatsApp e não recebe booking/carrinho incompatível; não existe item fictício.
-- [ ] `AC-09` — `fixed`, `from`, `range` e `on_request` são exibidos/filtrados corretamente; `on_request` nunca vira zero, e preço não representa pagamento processado.
+- [x] `AC-09` — `fixed`, `from`, `range` e `on_request` são exibidos/filtrados corretamente; `on_request` nunca vira zero, e preço não representa pagamento processado.
 
 ## Comandos de validação planejados
 
@@ -185,6 +185,10 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
   - Oitava etapa, mesma data, proveniência e perfil não reivindicado:
     - `CATALOG-05`: parcial. Migration `0012_task005_business_sources`; perfil sem responsável só aparece com origem revalidada há menos de 180 dias, em busca por categoria ou texto, sem catálogo, e tem página mínima pública (`GET /api/v1/profiles/:slug`, `/profiles/:slug`, sem indexação). Correção, oposição e reivindicação entram com `TASK-006`.
     - Evidências: caso novo em `test/discovery.test.ts`, `make validate` verde e conferência no navegador com perfil fictício.
+
+- `2026-12-16` — Nona etapa: variação de produto (`product_option_groups`/`product_options`, migration `0020`) na API e no web; filtros `offer` e `price` na busca; um perfil na segunda cidade no seed.
+  - `AC-01`: `test/discovery.test.ts` (cidades sem perfil em comum; bairro de outra cidade recusado; nenhuma outra ação recebe cidade). `AC-02`: busca sem item nem contato e atalho `404`; correção, claim e oposição em `test/claims.test.ts`. `AC-03` e `AC-04`: `test/services.test.ts`, `test/products.test.ts`; o total calculável só terá uso com carrinho. `AC-05`: `ranking.test.ts`. `AC-09`: `offer-match.test.ts` e conferência no navegador (variação salva e reaberta, filtro, 320px).
+  - Abertos: `AC-06` (foto de serviço e produto e CDN para Pro não estão ligados ao catálogo) e `AC-08` (não há CTA de orçamento, que depende de pedidos).
 
 ## Evidências de conclusão
 

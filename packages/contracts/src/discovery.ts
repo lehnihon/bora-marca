@@ -6,6 +6,19 @@ import { uuidSchema } from './primitives.js';
 import { productHighlightSchema } from './product.js';
 import { serviceHighlightSchema } from './service.js';
 
+/** Tipos de FR-CATALOG-002: horário marcado, orçamento, pronta entrega e encomenda. */
+export const offerKindSchema = z.enum([
+  'scheduled_service',
+  'quote_service',
+  'product',
+  'preorder',
+]);
+export type OfferKind = z.infer<typeof offerKindSchema>;
+
+/** `informed`: há valor de referência; `on_request`: sob consulta. */
+export const priceFilterSchema = z.enum(['informed', 'on_request']);
+export type PriceFilter = z.infer<typeof priceFilterSchema>;
+
 export const businessSearchQuerySchema = cursorPageQuerySchema.extend({
   /** Categoria de serviço; inclui as descendentes. */
   category: slugSchema.optional(),
@@ -13,6 +26,8 @@ export const businessSearchQuerySchema = cursorPageQuerySchema.extend({
   neighborhood: slugSchema.optional(),
   /** Texto livre: nome, itens publicados, categorias e descrição. */
   q: z.string().trim().min(2).max(80).optional(),
+  offer: offerKindSchema.optional(),
+  price: priceFilterSchema.optional(),
 });
 export type BusinessSearchQuery = z.infer<typeof businessSearchQuerySchema>;
 

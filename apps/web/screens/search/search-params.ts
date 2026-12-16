@@ -1,4 +1,11 @@
-import { businessSearchQuerySchema, slugSchema } from '@bora-marca/contracts';
+import {
+  businessSearchQuerySchema,
+  type OfferKind,
+  offerKindSchema,
+  type PriceFilter,
+  priceFilterSchema,
+  slugSchema,
+} from '@bora-marca/contracts';
 
 import { routes } from '../../lib/navigation';
 
@@ -8,6 +15,8 @@ export interface SearchParams {
   readonly q?: string | undefined;
   readonly category?: string | undefined;
   readonly neighborhood?: string | undefined;
+  readonly offer?: OfferKind | undefined;
+  readonly price?: PriceFilter | undefined;
   readonly cursor?: string | undefined;
 }
 
@@ -32,13 +41,23 @@ export function parseSearchParams(raw: RawParams): SearchParams {
     q: freeText(raw['q']),
     category: slug(raw['category']),
     neighborhood: slug(raw['neighborhood']),
+    offer: offerKindSchema.safeParse(raw['offer']).data,
+    price: priceFilterSchema.safeParse(raw['price']).data,
     cursor: cursor && /^[A-Za-z0-9_-]{1,512}$/.test(cursor) ? cursor : undefined,
   };
 }
 
 export function searchHref(params: SearchParams): string {
   const query = new URLSearchParams();
-  for (const key of ['city', 'q', 'category', 'neighborhood', 'cursor'] as const) {
+  for (const key of [
+    'city',
+    'q',
+    'category',
+    'neighborhood',
+    'offer',
+    'price',
+    'cursor',
+  ] as const) {
     const value = params[key];
     if (value) query.set(key, value);
   }

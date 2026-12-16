@@ -7,6 +7,12 @@ import {
 import { z } from 'zod';
 
 import {
+  optionGroupsShape,
+  refineOptionGroups,
+  toOptionGroupsInput,
+  toOptionGroupsValues,
+} from './option-groups-form';
+import {
   numeric,
   priceFormFields,
   pricePathMap,
@@ -33,9 +39,11 @@ export const productFormSchema = z
     preparationMinutes: numeric,
     available: z.boolean(),
     published: z.boolean(),
+    optionGroups: optionGroupsShape,
   })
   .superRefine((value, ctx) => {
     refinePrice(value, ctx);
+    refineOptionGroups(value.optionGroups, ctx);
     const issue = (path: string, message: string) => {
       ctx.addIssue({ code: 'custom', path: [path], message });
     };
@@ -85,6 +93,7 @@ export function toProductFormValues(product: ManagedProduct | null): ProductForm
     preparationMinutes: product?.preparationMinutes || '',
     available: product?.isAvailable ?? true,
     published: product ? product.status === 'published' : true,
+    optionGroups: toOptionGroupsValues(product?.optionGroups ?? []),
   };
 }
 
@@ -100,5 +109,6 @@ export function toProductInput(values: ProductFormValues): ProductInput {
     preparationMinutes: toNumber(values.preparationMinutes),
     isAvailable: values.available,
     status: values.published ? 'published' : 'draft',
+    optionGroups: toOptionGroupsInput(values.optionGroups),
   };
 }

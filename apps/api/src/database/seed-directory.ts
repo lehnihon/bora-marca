@@ -18,6 +18,7 @@ import {
   SEED_BUSINESSES,
   SEED_CATEGORIES,
   SEED_CITY,
+  SEED_OTHER_BUSINESS,
   SEED_OTHER_CITY,
   SEED_PRODUCT_CATEGORIES,
   SEED_UNCLAIMED,
@@ -107,6 +108,37 @@ export async function seedDirectory(db: Database, ownerUserId: string): Promise<
       });
     });
   }
+
+  const [otherCity] = await db
+    .select({ id: cities.id })
+    .from(cities)
+    .where(eq(cities.slug, SEED_OTHER_CITY.slug));
+  const otherCategoryId = categoryIds.get(SEED_OTHER_BUSINESS.category);
+  if (!otherCity || !otherCategoryId) throw new Error('second city seed missing');
+  await db.transaction(async (tx) => {
+    const [business] = await tx
+      .insert(businesses)
+      .values({
+        cityId: otherCity.id,
+        slug: SEED_OTHER_BUSINESS.slug,
+        name: SEED_OTHER_BUSINESS.name,
+        claimState: 'claimed',
+        moderationStatus: 'approved',
+      })
+      .onConflictDoNothing()
+      .returning({ id: businesses.id });
+    if (!business) return;
+    await tx.insert(businessMembers).values({
+      businessId: business.id,
+      userId: ownerUserId,
+      role: 'owner',
+      status: 'active',
+      joinedAt: new Date(),
+    });
+    await tx
+      .insert(businessQuoteCategories)
+      .values({ businessId: business.id, categoryId: otherCategoryId });
+  });
 
   await db.transaction(async (tx) => {
     const [business] = await tx

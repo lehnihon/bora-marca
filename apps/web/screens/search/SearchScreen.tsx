@@ -67,6 +67,8 @@ export function SearchScreen({
             q={params.q}
             category={data.status === 'ok' ? params.category : undefined}
             neighborhood={data.status === 'ok' ? params.neighborhood : undefined}
+            offer={params.offer}
+            price={params.price}
             categoryOptions={categoryOptions(data.categories)}
             neighborhoodOptions={neighborhoods.map((item) => ({
               value: item.slug,

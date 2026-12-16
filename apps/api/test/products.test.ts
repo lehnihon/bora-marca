@@ -123,4 +123,45 @@ describe('produtos do negócio', () => {
     expect(await slugs('?kind=product')).toContain('materiais-eletricos');
     expect(await slugs('')).not.toContain('materiais-eletricos');
   });
+
+  it('guarda grupos de opções, substitui na edição e recusa regra impossível', async () => {
+    const option = (name: string, additionalPriceMinor = 0, isAvailable = true) => ({
+      name,
+      additionalPriceMinor,
+      isAvailable,
+    });
+    const groups = [
+      {
+        name: 'Comprimento',
+        minSelections: 1,
+        maxSelections: 1,
+        options: [option('3 metros'), option('5 metros', 1200)],
+      },
+    ];
+    const created = await owner
+      .post(base)
+      .send(input({ name: 'Extensão com opções', optionGroups: groups }));
+    expect(created.status).toBe(201);
+    const { data } = created.body as { data: { id: string; optionGroups: unknown } };
+    expect(data.optionGroups).toEqual(groups);
+
+    const next = [{ name: 'Cor', minSelections: 0, maxSelections: 1, options: [option('Preta')] }];
+    const updated = await owner
+      .put(`${base}/${data.id}`)
+      .send(input({ name: 'Extensão com opções', optionGroups: next }));
+    expect((updated.body as { data: { optionGroups: unknown } }).data.optionGroups).toEqual(next);
+    const read = await owner.get(`${base}/${data.id}`);
+    expect((read.body as { data: { optionGroups: unknown } }).data.optionGroups).toEqual(next);
+
+    for (const broken of [
+      { name: 'Tamanho', minSelections: 2, maxSelections: 1, options: [option('P')] },
+      { name: 'Tamanho', minSelections: 0, maxSelections: 2, options: [option('P')] },
+      { name: 'Tamanho', minSelections: 1, maxSelections: 1, options: [option('P', 0, false)] },
+      { name: 'Tamanho', minSelections: 0, maxSelections: 1, options: [option('P', -1)] },
+    ]) {
+      const res = await owner.post(base).send(input({ name: 'Outra', optionGroups: [broken] }));
+      expect(res.status).toBe(422);
+    }
+    expect((await other.get(`${base}/${data.id}`)).status).toBe(404);
+  });
 });

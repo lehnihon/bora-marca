@@ -1,9 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+
+import type { ProductOptionGroup } from '@bora-marca/contracts';
 
 import type { CursorKey } from '../../../common/cursor.js';
 import { DATABASE, type Database, type DbOrTx } from '../../../database/client.js';
-import { businessCapabilities, categories, products } from '../../../database/schema/index.js';
+import {
+  businessCapabilities,
+  categories,
+  productOptionGroups,
+  productOptions,
+  products,
+} from '../../../database/schema/index.js';
 
 export type ProductValues = Omit<
   typeof products.$inferInsert,
@@ -65,6 +73,61 @@ export class ProductsRepository {
       .innerJoin(categories, eq(categories.id, products.categoryId))
       .where(and(live(businessId), eq(products.id, productId)));
     return row;
+  }
+
+  /** Grupos vigentes de cada produto, na ordem cadastrada. */
+  async optionGroups(productIds: readonly string[], db: DbOrTx = this.db) {
+    const byProduct = new Map<string, ProductOptionGroup[]>();
+    if (productIds.length === 0) return byProduct;
+    const rows = await db
+      .select({ group: productOptionGroups, option: productOptions })
+      .from(productOptionGroups)
+      .innerJoin(productOptions, eq(productOptions.groupId, productOptionGroups.id))
+      .where(
+        and(
+          inArray(productOptionGroups.productId, [...productIds]),
+          isNull(productOptionGroups.deletedAt),
+          isNull(productOptions.deletedAt),
+        ),
+      )
+      .orderBy(asc(productOptionGroups.sortOrder), asc(productOptions.sortOrder));
+    const groups = new Map<string, ProductOptionGroup>();
+    for (const { group, option } of rows) {
+      let entry = groups.get(group.id);
+      if (!entry) {
+        const { name, minSelections, maxSelections } = group;
+        entry = { name, minSelections, maxSelections, options: [] };
+        groups.set(group.id, entry);
+        byProduct.set(group.productId, [...(byProduct.get(group.productId) ?? []), entry]);
+      }
+      const { name, additionalPriceMinor, isAvailable } = option;
+      entry.options.push({ name, additionalPriceMinor, isAvailable });
+    }
+    return byProduct;
+  }
+
+  /** Os grupos anteriores ficam encerrados: um pedido futuro ainda poderá apontar para eles. */
+  async replaceOptionGroups(
+    productId: string,
+    groups: readonly ProductOptionGroup[],
+    db: DbOrTx,
+  ): Promise<void> {
+    await db
+      .update(productOptionGroups)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(
+        and(eq(productOptionGroups.productId, productId), isNull(productOptionGroups.deletedAt)),
+      );
+    for (const [sortOrder, { options, ...group }] of groups.entries()) {
+      const [row] = await db
+        .insert(productOptionGroups)
+        .values({ ...group, productId, sortOrder, isRequired: group.minSelections > 0 })
+        .returning({ id: productOptionGroups.id });
+      if (!row) throw new Error('option group not inserted');
+      await db
+        .insert(productOptions)
+        .values(options.map((option, index) => ({ ...option, groupId: row.id, sortOrder: index })));
+    }
   }
 
   async productCategoryId(slug: string, db: DbOrTx): Promise<string | undefined> {

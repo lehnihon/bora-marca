@@ -141,6 +141,13 @@
       "when": 1797456567198,
       "tag": "0019_task006_device_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797457412610,
+      "tag": "0020_task005_product_options",
+      "breakpoints": true
     }
   ]
 }

@@ -49,7 +49,7 @@ export async function loadSearch(params: SearchParams): Promise<SearchData> {
     if (params.city && !requested) return { ...base, status: 'invalid_filter', results: null };
 
     const query = new URLSearchParams();
-    for (const key of ['q', 'category', 'neighborhood', 'cursor'] as const) {
+    for (const key of ['q', 'category', 'neighborhood', 'offer', 'price', 'cursor'] as const) {
       const value = params[key];
       if (value) query.set(key, value);
     }
