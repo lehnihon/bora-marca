@@ -33,6 +33,9 @@ import { NeighborhoodsController } from './modules/businesses/location/neighborh
 import { BusinessLocationController } from './modules/businesses/location/business-location.controller.js';
 import { BusinessLocationRepository } from './modules/businesses/location/business-location.repository.js';
 import { BusinessLocationService } from './modules/businesses/location/business-location.service.js';
+import { BusinessLogoController } from './modules/businesses/media/business-logo.controller.js';
+import { BusinessLogoService } from './modules/businesses/media/business-logo.service.js';
+import { BusinessMediaRepository } from './modules/businesses/media/business-media.repository.js';
 import { ManagementController } from './modules/businesses/management/management.controller.js';
 import { ManagementRepository } from './modules/businesses/management/management.repository.js';
 import { ManagementService } from './modules/businesses/management/management.service.js';
@@ -79,6 +82,7 @@ export class AppModule {
         DiscoveryController,
         ManagementController,
         BusinessLocationController,
+        BusinessLogoController,
         ProductsController,
         StaffController,
         AvailabilityController,
@@ -110,6 +114,8 @@ export class AppModule {
         BusinessAccess,
         BusinessLocationRepository,
         BusinessLocationService,
+        BusinessMediaRepository,
+        BusinessLogoService,
         StaffRepository,
         AvailabilityRepository,
         ServicesRepository,

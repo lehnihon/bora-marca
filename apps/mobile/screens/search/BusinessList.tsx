@@ -5,7 +5,7 @@ import {
 } from '@bora-marca/contracts';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
@@ -50,6 +50,8 @@ function BusinessRow({ business }: { readonly business: BusinessSummary }) {
 
   return (
     <View style={styles.row}>
+      {/* Decorativa: o nome vem logo abaixo. */}
+      {business.logoUrl ? <Image source={{ uri: business.logoUrl }} style={styles.logo} /> : null}
       <Text style={text.heading} accessibilityRole="header">
         {business.name}
       </Text>
@@ -91,6 +93,7 @@ function BusinessRow({ business }: { readonly business: BusinessSummary }) {
 }
 
 const styles = StyleSheet.create({
+  logo: { width: 56, height: 56, borderRadius: theme.radius.md },
   row: {
     gap: theme.space[2],
     paddingVertical: theme.space[4],

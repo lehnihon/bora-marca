@@ -127,6 +127,8 @@ export {
   managedBusinessSchema,
   managedBusinessSummarySchema,
   updateBusinessRequestSchema,
+  businessLogoSchema,
+  setBusinessLogoSchema,
 } from './business.js';
 export type {
   BusinessManagerRole,
@@ -134,6 +136,8 @@ export type {
   ManagedBusiness,
   ManagedBusinessSummary,
   UpdateBusinessRequest,
+  BusinessLogo,
+  SetBusinessLogo,
 } from './business.js';
 
 export {

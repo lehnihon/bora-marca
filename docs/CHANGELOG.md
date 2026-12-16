@@ -6,6 +6,10 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Logo do negócio — `TASK-021` (em andamento)
+
+- Envio da logo ou foto na edição web e exibição na busca (web e app); migration `0021`.
+
 ### Localização do negócio — `TASK-022` (em andamento)
 
 - `owner`/`manager` informa bairro, endereço e, se quiser, a posição do aparelho (API e web), sem serviço pago.

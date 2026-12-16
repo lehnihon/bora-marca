@@ -6,6 +6,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
@@ -13,6 +14,8 @@ import {
   pgTable,
   text,
   timestamp,
+  foreignKey,
+  unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -82,6 +85,8 @@ export const mediaAssets = pgTable(
     retentionUntil: timestamptz('retention_until'),
   },
   (t) => [
+    // Alvo da FK composta dos vínculos: a mídia precisa ser do mesmo negócio.
+    unique('media_assets_id_business_key').on(t.id, t.businessId),
     index('media_assets_owner_idx').on(t.ownerUserId, t.createdAt.desc()),
     index('media_assets_business_idx')
       .on(t.businessId, t.purpose)
@@ -162,5 +167,34 @@ export const mediaVariants = pgTable(
       sql`(${t.width} IS NULL OR ${t.width} > 0) AND (${t.height} IS NULL OR ${t.height} > 0)`,
     ),
     check('media_variants_checksum_check', sql`${t.checksumSha256} ~ '^[0-9a-f]{64}$'`),
+  ],
+);
+
+export const businessMediaRole = pgEnum('business_media_role', ['logo', 'cover', 'gallery']);
+
+/** Vínculo da mídia com o perfil (DATABASE_SCHEMA §4.3). Existe no máximo uma logo por negócio. */
+export const businessMedia = pgTable(
+  'business_media',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'restrict' }),
+    mediaId: uuid('media_id').notNull(),
+    role: businessMediaRole('role').notNull(),
+    sortOrder: integer('sort_order').notNull().default(0),
+    isPrimary: boolean('is_primary').notNull().default(false),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'business_media_media_fk',
+      columns: [t.mediaId, t.businessId],
+      foreignColumns: [mediaAssets.id, mediaAssets.businessId],
+    }).onDelete('restrict'),
+    unique('business_media_business_media_key').on(t.businessId, t.mediaId),
+    uniqueIndex('business_media_logo_key')
+      .on(t.businessId)
+      .where(sql`${t.role} = 'logo'`),
   ],
 );

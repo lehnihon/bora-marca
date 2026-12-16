@@ -66,6 +66,13 @@ export class MediaAssetsRepository {
     return this.db.query.mediaAssets.findFirst({ where: eq(mediaAssets.id, id) });
   }
 
+  async markDeleted(id: string): Promise<void> {
+    await this.db
+      .update(mediaAssets)
+      .set({ status: 'deleted', deletedAt: sql`now()`, updatedAt: sql`now()` })
+      .where(eq(mediaAssets.id, id));
+  }
+
   async listVariants(mediaId: string): Promise<MediaVariantRow[]> {
     return this.db
       .select()

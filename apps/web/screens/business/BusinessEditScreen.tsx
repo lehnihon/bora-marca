@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type BusinessLogo,
   type ManagedBusiness,
   managedBusinessSchema,
   type ServiceCategory,
@@ -27,6 +28,7 @@ import { categoryOptions } from '../../lib/category-options';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
 import { BackLink } from './BackLink';
+import { LogoForm } from './LogoForm';
 import {
   businessFormFields,
   businessFormSchema,
@@ -39,9 +41,11 @@ import {
 export function BusinessEditScreen({
   business,
   categories,
+  logo,
 }: {
   readonly business: ManagedBusiness;
   readonly categories: readonly ServiceCategory[];
+  readonly logo: BusinessLogo;
 }) {
   const router = useRouter();
   const options = categoryOptions(categories);
@@ -96,6 +100,7 @@ export function BusinessEditScreen({
       <BackLink href={`${routes.business}/${business.id}/products`}>Produtos</BackLink>
       <BackLink href={`${routes.business}/${business.id}/staff`}>Equipe</BackLink>
       <BackLink href={`${routes.business}/${business.id}/hours`}>Horários e bloqueios</BackLink>
+      <LogoForm businessId={business.id} businessName={business.name} initial={logo} />
       {saved ? <Notice tone="success" role="status" title="Dados salvos" /> : null}
       <Form
         store={store}

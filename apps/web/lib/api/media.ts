@@ -26,3 +26,17 @@ export async function uploadMedia(
   await api.request(`/media/${intent.media.id}/complete`, mediaAssetSchema, { method: 'POST' });
   return intent.media.id;
 }
+
+const POLL_MS = 500;
+const POLL_ATTEMPTS = 30;
+
+/** O processamento é assíncrono: espera a imagem ficar pronta. `false` se foi recusada ou demorou demais. */
+export async function waitForMedia(mediaId: string): Promise<boolean> {
+  for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt += 1) {
+    const media = await api.request(`/media/${mediaId}`, mediaAssetSchema);
+    if (media.status === 'ready') return true;
+    if (media.status !== 'processing') return false;
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
+  return false;
+}

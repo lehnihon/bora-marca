@@ -39,6 +39,17 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
     <ul className="divide-y divide-border-subtle border-y border-border-subtle">
       {items.map((business) => (
         <li key={business.id} className="flex flex-col gap-1 py-4">
+          {business.logoUrl ? (
+            // URL assinada e curta: não passa pelo otimizador. O nome vem logo abaixo.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={business.logoUrl}
+              alt=""
+              width={56}
+              height={56}
+              className="size-14 rounded-md object-cover"
+            />
+          ) : null}
           <h3 className="font-brand text-lg font-semibold break-words text-ink">{business.name}</h3>
           {business.description ? (
             <p className="max-w-prose break-words text-ink-secondary">{business.description}</p>

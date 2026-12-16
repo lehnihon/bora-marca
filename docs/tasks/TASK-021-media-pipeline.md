@@ -114,6 +114,7 @@ Implementar pipeline central de mídia com upload direto ao DigitalOcean Spaces 
 
 - `2026-12-16` — `MEDIA-01` concluído: a migration `0004_task005_businesses` adicionou a FK de `media_assets.business_id`.
 - `2026-12-16` — A varredura de retenção passou a chamar `expirePendingUploads`: upload vencido e não concluído tem o arquivo apagado (`test/retention.test.ts`).
+- `2026-12-16` — `MEDIA-06` parcial: logo do negócio (`business_media`, migration `0021`, uma por negócio; `GET`/`PUT`/`DELETE /api/v1/businesses/:businessId/logo`), envio na edição web e exibição na busca web e app. Trocar ou remover apaga os objetos anteriores (`test/business-logo.test.ts`). Faltam fotos de serviço/produto, capa/galeria, cotas por plano e o envio pelo app.
 
 ## Evidências de conclusão
 

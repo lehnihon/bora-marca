@@ -127,6 +127,17 @@ export class MediaService {
     return expired;
   }
 
+  /** Exclusão de mídia já resolvida: apaga os objetos e marca a linha (FR-MEDIA-008). Repetir é seguro. */
+  async discard(mediaId: string): Promise<void> {
+    const asset = await this.assets.findById(mediaId);
+    if (!asset || asset.status === 'deleted') return;
+    const variants = await this.assets.listVariants(mediaId);
+    await this.assets.markDeleted(mediaId);
+    for (const key of [asset.storageKey, ...variants.map((variant) => variant.storageKey)]) {
+      await this.storage.delete(key);
+    }
+  }
+
   private resolverFor(purpose: MediaAssetRow['purpose']): MediaContextResolver | undefined {
     return this.resolvers.find((resolver) => resolver.purposes.includes(purpose));
   }

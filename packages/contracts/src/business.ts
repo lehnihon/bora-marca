@@ -43,3 +43,12 @@ export const updateBusinessRequestSchema = z.object({
   quoteCategorySlugs: z.array(slugSchema).min(1).max(10),
 });
 export type UpdateBusinessRequest = z.infer<typeof updateBusinessRequestSchema>;
+
+export const businessLogoSchema = z.object({
+  /** URL assinada curta; `null` sem logo. */
+  url: z.url().nullable(),
+});
+export type BusinessLogo = z.infer<typeof businessLogoSchema>;
+
+export const setBusinessLogoSchema = z.strictObject({ mediaId: uuidSchema });
+export type SetBusinessLogo = z.infer<typeof setBusinessLogoSchema>;

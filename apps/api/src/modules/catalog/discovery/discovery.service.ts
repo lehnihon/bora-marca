@@ -12,6 +12,7 @@ import type {
 import { decodeCursor } from '../../../common/cursor.js';
 import { notFound } from '../../../common/errors.js';
 import { PageResult, toPage } from '../../../common/page.js';
+import { BusinessLogoService } from '../../businesses/media/business-logo.service.js';
 import { evaluateCoverage, type ServiceArea } from '../../businesses/location/coverage.js';
 import { distanceBucket, type LocatedPoint } from '../../businesses/location/distance.js';
 import { haversineDistanceM } from '../../businesses/location/geo.js';
@@ -87,6 +88,7 @@ export class DiscoveryService {
   constructor(
     @Inject(DiscoveryRepository) private readonly repo: DiscoveryRepository,
     @Inject(NeighborhoodsRepository) private readonly neighborhoods: NeighborhoodsRepository,
+    @Inject(BusinessLogoService) private readonly logos: BusinessLogoService,
   ) {}
 
   async listCategories(
@@ -166,8 +168,15 @@ export class DiscoveryService {
     const items = remaining.slice(0, query.limit);
     const hasMore = remaining.length > items.length;
     const last = items.at(-1);
+    // Só a página devolvida assina URL; perfil sem responsável não mostra imagem.
+    const logos = await this.logos.urls(
+      items.filter((candidate) => !candidate.summary.unclaimed).map((candidate) => candidate.id),
+    );
     return new PageResult(
-      items.map((candidate) => candidate.summary),
+      items.map((candidate) => ({
+        ...candidate.summary,
+        logoUrl: logos.get(candidate.id) ?? null,
+      })),
       {
         limit: query.limit,
         hasMore,
@@ -290,6 +299,7 @@ export class DiscoveryService {
         name: row.name,
         slug: row.slug,
         description: unclaimed ? null : row.description,
+        logoUrl: null,
         unclaimed,
         hasWhatsapp: !unclaimed && row.phoneE164 !== null,
         distanceBucket: distanceBucket(origin, nearest),

@@ -92,6 +92,7 @@ describe('busca no app', () => {
           name: 'Pintor Exemplo',
           slug: 'pintor-exemplo',
           description: null,
+          logoUrl: null,
           unclaimed: true,
           hasWhatsapp: false,
           distanceBucket: null,

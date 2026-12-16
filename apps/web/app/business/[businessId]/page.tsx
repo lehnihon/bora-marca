@@ -20,5 +20,7 @@ export default async function BusinessEditPage({ params }: PageProps<'/business/
   const data = await loadBusinessEdit(businessId);
   if (data.status === 'not_found') notFound();
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;
-  return <BusinessEditScreen business={data.business} categories={data.categories} />;
+  return (
+    <BusinessEditScreen business={data.business} categories={data.categories} logo={data.logo} />
+  );
 }

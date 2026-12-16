@@ -22,6 +22,9 @@ import { MAILER, type MailerPort } from './modules/mail/mailer.port.js';
 import { MemoryMailer } from './modules/mail/memory-mailer.js';
 import { MediaAssetsRepository } from './modules/media/media-assets.repository.js';
 import { ClaimDecision } from './modules/claims/claim-decision.js';
+import { BusinessLogoResolver } from './modules/businesses/media/business-logo.resolver.js';
+import { BusinessAccess } from './modules/businesses/management/business-access.js';
+import { ManagementRepository } from './modules/businesses/management/management.repository.js';
 import { ClaimEvidenceResolver } from './modules/claims/claim-evidence.resolver.js';
 import { ClaimsRepository } from './modules/claims/claims.repository.js';
 import {
@@ -188,13 +191,20 @@ export class CoreModule {
         ClaimsRepository,
         ClaimDecision,
         ClaimEvidenceResolver,
+        ManagementRepository,
+        BusinessAccess,
+        BusinessLogoResolver,
         {
           provide: MEDIA_CONTEXT_RESOLVERS,
-          inject: [ClaimEvidenceResolver],
+          inject: [ClaimEvidenceResolver, BusinessLogoResolver],
           // Os dos testes vêm primeiro e vencem para a mesma finalidade.
-          useFactory: (claims: ClaimEvidenceResolver): readonly MediaContextResolver[] => [
+          useFactory: (
+            claims: ClaimEvidenceResolver,
+            logos: BusinessLogoResolver,
+          ): readonly MediaContextResolver[] => [
             ...(overrides.mediaContextResolvers ?? []),
             claims,
+            logos,
           ],
         },
         {

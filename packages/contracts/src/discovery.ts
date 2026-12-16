@@ -50,6 +50,8 @@ export const businessSummarySchema = z.object({
   name: z.string(),
   slug: slugSchema,
   description: z.string().nullable(),
+  /** Logo ou foto do negócio por URL assinada curta; `null` sem imagem. */
+  logoUrl: z.url().nullable(),
   /** Perfil de fonte pública ainda sem responsável: informativo e não verificado. */
   unclaimed: z.boolean(),
   hasWhatsapp: z.boolean(),
