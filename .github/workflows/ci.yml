@@ -71,12 +71,11 @@ jobs:
       - name: Segredos versionados
         run: pnpm run check:secrets
 
-  # Serviços reais e efêmeros para os testes de integração das próximas tasks (PostgreSQL e Redis/BullMQ).
-  # O adapter `inline` nunca substitui este job: ele só prova que a infraestrutura de CI está de pé.
-  services:
-    name: Serviços efêmeros (PostgreSQL + Redis)
+  # Integração distribuída com PostgreSQL e Redis reais: o adapter `inline` nunca substitui este job.
+  queue:
+    name: Fila (PostgreSQL + Redis)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17-alpine
@@ -94,14 +93,19 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://ci:ci_ephemeral_only@localhost:5432/bora_marca_ci
+      REDIS_URL: redis://localhost:6379
     steps:
-      - name: PostgreSQL responde
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Instalar com lockfile congelada
+        run: pnpm install --frozen-lockfile
+      - name: Testes da fila
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client >/dev/null
-          PGPASSWORD=ci_ephemeral_only psql -h localhost -U ci -d bora_marca_ci -tAc 'select 1'
-      - name: Redis responde
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq redis-tools >/dev/null
-          test "$(redis-cli -h localhost ping)" = "PONG"
+          pnpm --filter @bora-marca/contracts run build
+          pnpm --filter @bora-marca/api run test:queue

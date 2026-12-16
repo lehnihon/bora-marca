@@ -133,6 +133,7 @@ make lint
 make typecheck
 make test
 make validate    # build, lint, typecheck, test, schema de auth/migrations, fronteiras e segredos
+make test-queue  # fila BullMQ contra um Redis real e descartável (Docker), fora do validate
 make db-reset    # apaga e recria o banco local; exige APP_ENV=development, host local e confirmação
 make db-seed     # usuários sintéticos de desenvolvimento; exige APP_ENV=development e banco local
 ```

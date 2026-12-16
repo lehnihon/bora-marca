@@ -239,6 +239,6 @@ A matriz abaixo e o frontmatter `requirements` de cada task inventariam requisit
 - **Em andamento:** `TASK-004` (`in_progress`, workstream `clients`) e `TASK-021` (`in_progress`, workstream `media`, núcleo com armazenamento local).
 - **Em andamento:** `TASK-022` (`in_progress`, workstream `location`, núcleo de cidades, bairros e distância).
 - **Em andamento:** `TASK-005` (`in_progress`, workstream `catalog`, tabelas de negócio e busca na API), iniciada antes das dependências por decisão do usuário.
-- **Também em andamento:** `TASK-006` (reivindicação, correção e remoção) e `TASK-007` (notificações; falta a fila BullMQ) e `TASK-008` (agendamentos; falta fila real, mobile e acessibilidade revisada).
+- **Também em andamento:** `TASK-006` (reivindicação, correção e remoção) e `TASK-007` (notificações; faltam provedores reais e conferir a fila no CI/staging) e `TASK-008` (agendamentos; falta mobile e acessibilidade revisada).
 - **Demais tasks:** `TASK-009` a `TASK-014`, `TASK-017`, `TASK-018`, `TASK-023`, `TASK-024`, `TASK-027` e `TASK-029` permanecem `backlog` e seguem suas dependências.
 - **Estado do produto:** `not_implemented`; nenhum critério `AC-MVP-*` está sendo declarado como atendido por este roadmap.

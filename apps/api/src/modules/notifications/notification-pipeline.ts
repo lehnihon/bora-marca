@@ -1,12 +1,15 @@
 import { Inject, Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 
 import { DeliveryProcessor } from './delivery-processor.js';
+import { NotificationsRepository } from './notifications.repository.js';
 import { OutboxDispatcher } from './outbox-dispatcher.js';
+import { PIPELINE_QUEUE, type PipelineQueue } from './queue/pipeline-queue.js';
 import { type Sweep, SWEEPS } from './sweep.js';
 
 /**
- * Executa outbox e entregas. Local: `kick` roda logo após o commit, na própria instância, sem Redis (não
- * reproduz semântica distribuída). O worker chama `run` em intervalo; o banco é a fonte de verdade, com lease.
+ * Executa outbox e entregas; o banco é a fonte de verdade, com lease. `inline` (só local): `kick` roda tudo no
+ * próprio processo, sem reproduzir semântica distribuída. `bullmq`: `kick` enfileira uma varredura e o worker
+ * distribui uma entrega por job.
  */
 @Injectable()
 export class NotificationPipeline implements OnApplicationShutdown {
@@ -17,19 +20,28 @@ export class NotificationPipeline implements OnApplicationShutdown {
     @Inject(OutboxDispatcher) private readonly dispatcher: OutboxDispatcher,
     @Inject(DeliveryProcessor) private readonly processor: DeliveryProcessor,
     @Inject(SWEEPS) private readonly sweeps: readonly Sweep[],
+    @Inject(NotificationsRepository) private readonly repo: NotificationsRepository,
+    @Inject(PIPELINE_QUEUE) private readonly queue: PipelineQueue | null,
   ) {}
 
+  /** Tudo neste processo. */
   async run(now = new Date()): Promise<void> {
-    for (const sweep of this.sweeps) await sweep.run(now);
-    await this.dispatcher.dispatch(now);
+    await this.prepare(now);
     await this.processor.process(now);
+  }
+
+  /** Um job `scan`: tarefas de tempo, outbox e um job por entrega vencida. */
+  async scan(now = new Date()): Promise<void> {
+    await this.prepare(now);
+    const due = await this.repo.dueDeliveryIds(now);
+    if (due.length > 0) await this.queue?.enqueueDeliveries(due);
   }
 
   kick(): void {
     const job = new Promise<void>((resolve) => {
       setImmediate(resolve);
     })
-      .then(() => this.run())
+      .then(() => (this.queue ? this.queue.requestScan() : this.run()))
       .catch((error: unknown) => {
         this.logger.error(`run failed: ${error instanceof Error ? error.name : 'unknown'}`);
       })
@@ -37,6 +49,11 @@ export class NotificationPipeline implements OnApplicationShutdown {
         this.running.delete(job);
       });
     this.running.add(job);
+  }
+
+  private async prepare(now: Date): Promise<void> {
+    for (const sweep of this.sweeps) await sweep.run(now);
+    await this.dispatcher.dispatch(now);
   }
 
   async drain(): Promise<void> {

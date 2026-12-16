@@ -13,8 +13,8 @@ try {
   const app = await createHttpApp(config);
   app.enableShutdownHooks();
   await app.listen(config.port);
-  // Sem worker local, a própria API expira pedidos e envia o que venceu.
-  if (config.isLocal) {
+  // Com `inline` não há worker: a própria API expira pedidos e envia o que venceu.
+  if (config.queue.driver === 'inline') {
     const pipeline = app.get(NotificationPipeline);
     setInterval(() => {
       pipeline.kick();

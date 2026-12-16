@@ -20,6 +20,19 @@ export type PreferenceRow = typeof notificationPreferences.$inferSelect;
 
 const SENDING_LEASE_MS = 120_000;
 
+/** Vencida, ou presa em `sending` por um processo que morreu. */
+const claimable = (now: Date) =>
+  or(
+    and(
+      inArray(notificationDeliveries.status, ['pending', 'retrying']),
+      lte(notificationDeliveries.nextAttemptAt, now),
+    ),
+    and(
+      eq(notificationDeliveries.status, 'sending'),
+      lt(notificationDeliveries.updatedAt, new Date(now.getTime() - SENDING_LEASE_MS)),
+    ),
+  );
+
 @Injectable()
 export class NotificationsRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
@@ -203,18 +216,7 @@ export class NotificationsRepository {
       const due = await tx
         .select({ id: notificationDeliveries.id })
         .from(notificationDeliveries)
-        .where(
-          or(
-            and(
-              inArray(notificationDeliveries.status, ['pending', 'retrying']),
-              lte(notificationDeliveries.nextAttemptAt, now),
-            ),
-            and(
-              eq(notificationDeliveries.status, 'sending'),
-              lt(notificationDeliveries.updatedAt, new Date(now.getTime() - SENDING_LEASE_MS)),
-            ),
-          ),
-        )
+        .where(claimable(now))
         .orderBy(asc(notificationDeliveries.nextAttemptAt))
         .limit(limit)
         .for('update', { skipLocked: true });
@@ -230,6 +232,26 @@ export class NotificationsRepository {
         )
         .returning();
     });
+  }
+
+  /** O `UPDATE` condicional é o lease: só um consumidor recebe a linha. */
+  async claimOne(id: string, now: Date): Promise<DeliveryRow | undefined> {
+    const [row] = await this.db
+      .update(notificationDeliveries)
+      .set({ status: 'sending', updatedAt: now })
+      .where(and(eq(notificationDeliveries.id, id), claimable(now)))
+      .returning();
+    return row;
+  }
+
+  async dueDeliveryIds(now: Date, limit = 500): Promise<string[]> {
+    const rows = await this.db
+      .select({ id: notificationDeliveries.id })
+      .from(notificationDeliveries)
+      .where(claimable(now))
+      .orderBy(asc(notificationDeliveries.nextAttemptAt))
+      .limit(limit);
+    return rows.map((row) => row.id);
   }
 
   async notification(id: string): Promise<NotificationRow | undefined> {

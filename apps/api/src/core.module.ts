@@ -61,6 +61,11 @@ import {
   NOTIFICATION_REVALIDATORS,
   type NotificationRevalidator,
 } from './modules/notifications/revalidator.js';
+import {
+  BullMqPipelineQueue,
+  PIPELINE_QUEUE,
+} from './modules/notifications/queue/pipeline-queue.js';
+import { QueueConsumer } from './modules/notifications/queue/queue-consumer.js';
 import { type Sweep, SWEEPS } from './modules/notifications/sweep.js';
 import { AppointmentNotices } from './modules/scheduling/bookings/appointment-notices.js';
 import { BookingRepository } from './modules/scheduling/bookings/booking.repository.js';
@@ -155,6 +160,14 @@ export class CoreModule {
           ],
         },
         {
+          provide: PIPELINE_QUEUE,
+          useFactory: () =>
+            config.queue.driver === 'bullmq'
+              ? new BullMqPipelineQueue(config.queue.redisUrl, config.queue.prefix)
+              : null,
+        },
+        QueueConsumer,
+        {
           provide: SWEEPS,
           inject: [ExpirySweep],
           useFactory: (expiry: ExpirySweep) => overrides.sweeps ?? [expiry],
@@ -216,6 +229,8 @@ export class CoreModule {
         AUTH,
         BookingRepository,
         AppointmentNotices,
+        PIPELINE_QUEUE,
+        QueueConsumer,
         OutboxRepository,
         NotificationsRepository,
         PUSH_SENDER,

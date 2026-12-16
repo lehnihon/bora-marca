@@ -35,6 +35,13 @@ export class DeliveryProcessor {
     return due.length;
   }
 
+  /** Um job de entrega. Sem efeito se outro worker já pegou ou se ainda não venceu. */
+  async processOne(deliveryId: string, now = new Date()): Promise<boolean> {
+    const delivery = await this.repo.claimOne(deliveryId, now);
+    if (delivery) await this.deliver(delivery, now);
+    return delivery !== undefined;
+  }
+
   private async deliver(delivery: DeliveryRow, now: Date): Promise<void> {
     const notification = await this.repo.notification(delivery.notificationId);
     if (!notification) return;

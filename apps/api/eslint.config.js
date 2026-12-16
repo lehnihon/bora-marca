@@ -16,7 +16,7 @@ export default [
   { languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } } },
   {
     // Decorators do NestJS usam classes vazias e parâmetros só para metadados.
-    files: ['src/**/*.ts', 'test/**/*.ts'],
+    files: ['src/**/*.ts', 'test/**/*.ts', 'test-queue/**/*.ts'],
     rules: {
       '@typescript-eslint/no-extraneous-class': 'off',
       // NestJS e Express tipam objetos de opções como classes (NestApplicationContextOptions, IncomingMessage);

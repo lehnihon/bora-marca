@@ -8,7 +8,7 @@ SHELL := /usr/bin/env bash
 COMPOSE ?= docker compose
 WITH_ENV := scripts/with-env.sh
 
-.PHONY: help setup dev dev-down logs db-seed db-reset build lint typecheck test validate
+.PHONY: help setup dev dev-down logs db-seed db-reset build lint typecheck test test-queue validate
 
 help: ## Lista os targets disponíveis
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[1m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -50,6 +50,9 @@ typecheck: ## TypeScript strict em todos os workspaces
 
 test: ## Testes dos workspaces e dos scripts da raiz (a API exige o PostgreSQL de `make dev`)
 	@$(WITH_ENV) pnpm run test
+
+test-queue: ## Testes da fila com Redis real e descartável (exige Docker e o PostgreSQL local)
+	@scripts/test-queue.sh
 
 validate: ## Quality gates: build, lint, typecheck, test, schema, boundaries e segredos (exige PostgreSQL)
 	pnpm run build

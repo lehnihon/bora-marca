@@ -70,3 +70,13 @@ describe('loadConfig', () => {
     }
   });
 });
+
+describe('fila', () => {
+  it('é inline no ambiente local e exige REDIS_URL com bullmq', () => {
+    expect(loadConfig(base).queue).toEqual({ driver: 'inline' });
+    expect(() => loadConfig({ ...base, QUEUE_DRIVER: 'bullmq' })).toThrow(/REDIS_URL/);
+    expect(
+      loadConfig({ ...base, QUEUE_DRIVER: 'bullmq', REDIS_URL: 'redis://localhost:6379' }).queue,
+    ).toMatchObject({ driver: 'bullmq', prefix: 'bora' });
+  });
+});

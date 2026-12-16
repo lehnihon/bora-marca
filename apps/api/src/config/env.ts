@@ -55,6 +55,13 @@ const envSchema = z
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
     /** Base dos links enviados por aviso. */
     WEB_PUBLIC_URL: z.url().default('http://localhost:3002'),
+    /** Ausente: `inline` em ambiente local e `bullmq` fora dele (ADR 0002). */
+    QUEUE_DRIVER: z.enum(['inline', 'bullmq']).optional(),
+    REDIS_URL: z
+      .url()
+      .refine((v) => /^rediss?:\/\//.test(v), 'REDIS_URL deve ser redis:// ou rediss://')
+      .optional(),
+    QUEUE_PREFIX: z.string().min(1).max(60).default('bora'),
     MAIL_TRANSPORT: z.enum(['file', 'memory']).default('file'),
     MAIL_FILE_DIR: z.string().default('.dev-mailbox'),
     STORAGE_DRIVER: z.enum(['local']).default('local'),
@@ -84,6 +91,17 @@ const envSchema = z
         message: `driver "${env.STORAGE_DRIVER}" só é permitido em development/test/ci; o adapter Spaces chega com credenciais de um Space`,
       });
     }
+    const driver = env.QUEUE_DRIVER ?? (local ? 'inline' : 'bullmq');
+    if (!local && driver === 'inline') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['QUEUE_DRIVER'],
+        message: 'driver "inline" só é permitido em development/test/ci',
+      });
+    }
+    if (driver === 'bullmq' && !env.REDIS_URL) {
+      ctx.addIssue({ code: 'custom', path: ['REDIS_URL'], message: 'obrigatória com bullmq' });
+    }
     if (!local && !env.API_PUBLIC_URL.startsWith('https://')) {
       ctx.addIssue({
         code: 'custom',
@@ -112,6 +130,9 @@ export interface AppConfig {
   readonly trustedOrigins: readonly string[];
   readonly swaggerEnabled: boolean;
   readonly trustProxyHops: number;
+  readonly queue:
+    | { readonly driver: 'inline' }
+    | { readonly driver: 'bullmq'; readonly redisUrl: string; readonly prefix: string };
   readonly mail: { readonly transport: 'file' | 'memory'; readonly fileDir: string };
   readonly storage: { readonly driver: 'local'; readonly localDir: string };
   readonly adminSessionMaxAgeSeconds: number;
@@ -146,6 +167,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     trustedOrigins: e.TRUSTED_ORIGINS,
     swaggerEnabled: e.SWAGGER_ENABLED ?? e.APP_ENV === 'development',
     trustProxyHops: e.TRUST_PROXY_HOPS,
+    queue:
+      (e.QUEUE_DRIVER ?? (isLocal ? 'inline' : 'bullmq')) === 'bullmq' && e.REDIS_URL
+        ? { driver: 'bullmq', redisUrl: e.REDIS_URL, prefix: e.QUEUE_PREFIX }
+        : { driver: 'inline' },
     mail: { transport: e.MAIL_TRANSPORT, fileDir: e.MAIL_FILE_DIR },
     storage: { driver: e.STORAGE_DRIVER, localDir: e.STORAGE_LOCAL_DIR },
     adminSessionMaxAgeSeconds: e.ADMIN_SESSION_MAX_AGE_SECONDS,

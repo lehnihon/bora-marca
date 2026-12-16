@@ -5,6 +5,8 @@ allowBuilds:
   # jest-haste-map (testes do mobile): binário pré-compilado por plataforma; script só compila fallback.
   '@parcel/watcher': false
   '@scarf/scarf': false
+  # acelerador nativo opcional do BullMQ; o msgpackr funciona sem ele.
+  msgpackr-extract: false
   esbuild: true
 minimumReleaseAgeExclude:
   - '@typescript-eslint/eslint-plugin@8.76.0'

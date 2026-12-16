@@ -8,120 +8,40 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   appointments,
   availabilityExceptions,
-  availabilityRules,
-  businessCapabilities,
-  businesses,
-  businessMembers,
-  categories,
-  cities,
   notifications,
   services,
-  serviceStaff,
-  staffMembers,
 } from '../src/database/schema/index.js';
 import { NotificationPipeline } from '../src/modules/notifications/notification-pipeline.js';
-import { toLocalDateTime, zonedToUtc } from '../src/modules/scheduling/zoned-time.js';
+import { zonedToUtc } from '../src/modules/scheduling/zoned-time.js';
+import {
+  at,
+  createShop,
+  createShopRefs,
+  dateIn,
+  must,
+  type Shop,
+  type ShopRefs,
+  ZONE,
+} from './booking-fixtures.js';
 import { signUpVerified, startTestApp, type TestApp } from './helpers.js';
 
-const ZONE = 'America/Sao_Paulo';
-const DAY = 86_400_000;
 const SHARED_QUEUE = { timeout: 15_000, interval: 200 };
-function must<T>(value: T | undefined): T {
-  if (value === undefined) throw new Error('fixture not created');
-  return value;
-}
 type Account = Awaited<ReturnType<typeof signUpVerified>>;
 
 let t: TestApp;
 let pipeline: NotificationPipeline;
-let cityId: string;
-let categoryId: string;
+let refs: ShopRefs;
 
 beforeAll(async () => {
   t = await startTestApp();
   pipeline = t.app.get(NotificationPipeline);
-  const [city] = await t.db
-    .insert(cities)
-    .values({
-      name: 'Cidade da Agenda',
-      slug: `claims-${randomUUID()}`,
-      status: 'active',
-      timezone: ZONE,
-    })
-    .returning({ id: cities.id });
-  const [category] = await t.db
-    .insert(categories)
-    .values({ name: 'Agenda', slug: `agenda-${randomUUID()}`, kind: 'service', isActive: false })
-    .returning({ id: categories.id });
-  if (!city || !category) throw new Error('fixtures not created');
-  cityId = city.id;
-  categoryId = category.id;
+  refs = await createShopRefs(t);
 });
 afterAll(async () => {
   await t.close();
 });
 
-/** Data civil daqui a `days` dias, no fuso do negócio. */
-const dateIn = (days: number) =>
-  toLocalDateTime(new Date(Date.now() + days * DAY), ZONE).slice(0, 10);
-const at = (date: string, time: string) => zonedToUtc(`${date}T${time}`, ZONE).toISOString();
-
-async function shop(options: { staff?: number; price?: 'fixed' | 'on_request' } = {}) {
-  const owner = await signUpVerified(t);
-  const slug = `agenda-${randomUUID()}`;
-  const [business] = await t.db
-    .insert(businesses)
-    .values({
-      cityId,
-      slug,
-      name: 'Ateliê da Agenda',
-      claimState: 'claimed',
-      moderationStatus: 'approved',
-    })
-    .returning({ id: businesses.id });
-  const businessId = must(business).id;
-  await t.db
-    .insert(businessMembers)
-    .values({ businessId, userId: owner.userId, role: 'owner', status: 'active' });
-  await t.db.insert(businessCapabilities).values({ businessId, capability: 'scheduled_services' });
-  const onRequest = options.price === 'on_request';
-  const [service] = await t.db
-    .insert(services)
-    .values({
-      businessId,
-      categoryId,
-      name: 'Visita técnica',
-      slug: 'visita',
-      bookingMode: 'scheduled',
-      fulfillmentMode: 'at_business',
-      priceType: onRequest ? 'on_request' : 'fixed',
-      priceMinMinor: onRequest ? null : 9000,
-      durationMinutes: 60,
-      status: 'published',
-    })
-    .returning({ id: services.id });
-  const serviceId = must(service).id;
-  const staffIds: string[] = [];
-  for (let index = 0; index < (options.staff ?? 0); index += 1) {
-    const [member] = await t.db
-      .insert(staffMembers)
-      .values({ businessId, displayName: `Profissional ${String(index + 1)}` })
-      .returning({ id: staffMembers.id });
-    staffIds.push(must(member).id);
-    await t.db.insert(serviceStaff).values({ serviceId, staffMemberId: must(member).id });
-  }
-  await t.db.insert(availabilityRules).values(
-    [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
-      businessId,
-      weekday,
-      startLocalTime: '08:00',
-      endLocalTime: '18:00',
-      timezone: ZONE,
-    })),
-  );
-  return { owner, slug, businessId, serviceId, staffIds };
-}
-type Shop = Awaited<ReturnType<typeof shop>>;
+const shop = (options?: Parameters<typeof createShop>[2]) => createShop(t, refs, options);
 
 const order = (s: Shop, startsAt: string, staffId: string | null = null) => ({
   businessSlug: s.slug,

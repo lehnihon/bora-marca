@@ -7,5 +7,13 @@
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true
   },
-  "include": ["src", "test", "vitest.config.ts", "eslint.config.js", "drizzle.config.ts"]
+  "include": [
+    "src",
+    "test",
+    "test-queue",
+    "vitest.queue.config.ts",
+    "vitest.config.ts",
+    "eslint.config.js",
+    "drizzle.config.ts"
+  ]
 }
