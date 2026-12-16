@@ -1,7 +1,7 @@
 ---
 task_id: TASK-024
 title: Professional public profile and visibility
-status: backlog
+status: in_progress
 phase: PHASE-013C
 depends_on:
   - TASK-005
@@ -25,7 +25,7 @@ requirements:
   - FR-SUBSCRIPTION-006
   - AC-MVP-035
   - AC-MVP-036
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-024-professional-public-profile-and-visibility
 ---
 
@@ -114,6 +114,7 @@ Visitante vê apenas perfis Pro ativos e páginas mínimas de claim; cliente log
 ## Progress log
 
 - `2026-12-14` — Task criada em `backlog`; nenhuma página/ranking implementado.
+- `2026-12-16` — Página de negócio em `/profiles/[slug]`: visitante vê só Profissional Plus vigente (indexável, com título/descrição) e o mínimo de `unclaimed`; perfil gratuito exige login. Ranking passou a usar média bayesiana (prior 3, peso 5) no fator de avaliações; o `1,25` do plano vem de `TASK-013`. Evidências: `apps/api/test/plans.test.ts` e `make validate`. Em aberto: derivados públicos em CDN e purge (a logo usa URL assinada curta), disponibilidade e horários na página, lista de avaliações para visitante, fatores de disponibilidade/confiabilidade no ranking, explicação do ranking na busca, sitemap e QA de acessibilidade.
 
 ## Evidências de conclusão
 

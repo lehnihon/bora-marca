@@ -376,3 +376,6 @@ export {
   myPlanSchema,
 } from './plans.js';
 export type { PlanCode, GrantSubscription, AdminSubscription, MyPlan } from './plans.js';
+
+export { businessProfileSchema } from './business-profile.js';
+export type { BusinessProfile } from './business-profile.js';

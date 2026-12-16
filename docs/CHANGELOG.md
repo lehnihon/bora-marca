@@ -6,6 +6,10 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Página do negócio e ranking — `TASK-024` (em andamento)
+
+- Visitante vê a página de quem tem Profissional Plus vigente; perfil gratuito exige login. Avaliações entram no ranking por média bayesiana.
+
 ### Planos sem cobrança — `TASK-013` (em andamento)
 
 - Concessão manual/promocional e encerramento no admin, selo “Cliente Pro”, limite de itens publicados (20 no gratuito, 100 no Profissional Plus) e peso `1,25` na busca após os filtros.

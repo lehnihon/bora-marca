@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import {
@@ -107,6 +108,25 @@ describe('planos sem cobrança', () => {
     expect((await cancel()).status).toBe(409);
     expect((await product('Além do limite')).status).toBe(409);
     expect((await product('Rascunho além do limite', 'draft')).status).toBe(201);
+  });
+
+  it('visitante só vê a página de quem tem plano vigente, sem telefone nem coordenadas', async () => {
+    const visitor = request(t.app.getHttpServer());
+    const path = `/api/v1/profiles/${SLUG}`;
+    expect((await visitor.get(`${path}/public`)).status).toBe(404);
+    expect((await visitor.get(`${path}/details`)).status).toBe(401);
+    expect((await owner.get(`${path}/details`)).status).toBe(200);
+
+    const created = await grant();
+    const page = await visitor.get(`${path}/public`);
+    expect(page.status).toBe(200);
+    expect(data<Record<string, unknown>>(page)).toMatchObject({ slug: SLUG, professional: true });
+    expect(JSON.stringify(page.body)).not.toMatch(/phone|latitude|longitude|addressLine/i);
+
+    await admin
+      .post(`/api/v1/admin/subscriptions/${data<{ id: string }>(created).id}/cancel`)
+      .send({ reason: 'Fim do teste.' });
+    expect((await visitor.get(`${path}/public`)).status).toBe(404);
   });
 
   it('vencido não vale, mesmo sem rotina de encerramento, e permite nova concessão', async () => {

@@ -116,6 +116,25 @@ export class DiscoveryRepository {
     return row;
   }
 
+  /** Perfil aprovado e com responsável, com o nome da cidade. */
+  async findProfile(slug: string) {
+    const [row] = await this.db
+      .select({ business: businesses, cityName: cities.name })
+      .from(businesses)
+      .innerJoin(cities, eq(cities.id, businesses.cityId))
+      .where(
+        and(
+          eq(businesses.slug, slug),
+          eq(businesses.claimState, 'claimed'),
+          eq(businesses.moderationStatus, 'approved'),
+          eq(cities.status, 'active'),
+          isNull(businesses.deletedAt),
+          isNull(businesses.publicSourceOptOutAt),
+        ),
+      );
+    return row;
+  }
+
   /** Perfil aprovado e com responsável, o único que expõe contato. */
   async findContactable(slug: string) {
     const [row] = await this.db

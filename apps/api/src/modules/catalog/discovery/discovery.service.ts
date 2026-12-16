@@ -6,6 +6,7 @@ import type {
   PriceFilter,
   ServiceCategory,
   UnclaimedProfile,
+  BusinessProfile,
   WhatsappLink,
 } from '@bora-marca/contracts';
 
@@ -23,7 +24,8 @@ import { type BusinessRow, DiscoveryRepository } from './discovery.repository.js
 import { matchesOffer } from './offer-match.js';
 import { decodeRankCursor, encodeRankCursor } from './rank-cursor.js';
 import { EntitlementService } from '../../plans/entitlement.service.js';
-import { byRank, organicScore, proximityScore } from './ranking.js';
+import { ReviewRepository } from '../../reviews/review.repository.js';
+import { byRank, organicScore, proximityScore, reputationScore } from './ranking.js';
 import { mentions, searchTerms, textMatch } from './text-match.js';
 import { whatsappUrl } from './whatsapp.js';
 
@@ -38,6 +40,7 @@ interface Candidate {
 type Category = Awaited<ReturnType<DiscoveryRepository['activeCategories']>>[number];
 
 interface Filters {
+  readonly reputations: Awaited<ReturnType<ReviewRepository['summaries']>>;
   readonly cityId: string;
   readonly origin: LocatedPoint | null;
   readonly wanted: ReadonlySet<string> | null;
@@ -88,6 +91,7 @@ function highlights<T extends Item>(items: readonly T[], sought: (item: T) => bo
 export class DiscoveryService {
   constructor(
     @Inject(EntitlementService) private readonly entitlements: EntitlementService,
+    @Inject(ReviewRepository) private readonly reviews: ReviewRepository,
     @Inject(DiscoveryRepository) private readonly repo: DiscoveryRepository,
     @Inject(NeighborhoodsRepository) private readonly neighborhoods: NeighborhoodsRepository,
     @Inject(BusinessLogoService) private readonly logos: BusinessLogoService,
@@ -133,6 +137,48 @@ export class DiscoveryService {
     };
   }
 
+  /** Visitante só vê a página de quem tem plano profissional vigente (ADR 0009). */
+  async profile(slug: string, { visitor }: { visitor: boolean }): Promise<BusinessProfile> {
+    const found = await this.repo.findProfile(slug);
+    if (!found) throw notFound();
+    const { business, cityName } = found;
+    const professional = await this.entitlements.isProfessional(business.id);
+    if (visitor && !professional) throw notFound();
+    const [details, categories, logos, reviews] = await Promise.all([
+      this.repo.details([business.id]),
+      this.repo.activeCategories(),
+      this.logos.urls([business.id]),
+      this.reviews.summary(business.id),
+    ]);
+    const offer = (item: Details['services'][number] | Details['products'][number]) => ({
+      name: item.name,
+      description: item.description,
+      priceType: item.priceType,
+      priceMinMinor: item.priceMinMinor,
+      priceMaxMinor: item.priceMaxMinor,
+      priceNote: item.priceNote,
+    });
+    const used = new Set(
+      [...details.quoteCategories, ...details.services, ...details.products].map(
+        (item) => item.categoryId,
+      ),
+    );
+    return {
+      slug: business.slug,
+      name: business.name,
+      description: business.description,
+      logoUrl: logos.get(business.id) ?? null,
+      cityName,
+      neighborhood: details.locations.find((item) => item.district)?.district ?? null,
+      categories: categories.filter((item) => used.has(item.id)).map((item) => item.name),
+      services: details.services.map(offer),
+      products: details.products.map(offer),
+      hasWhatsapp: business.phoneE164 !== null,
+      professional,
+      reviews,
+    };
+  }
+
   async whatsappLink(slug: string): Promise<WhatsappLink> {
     const business = await this.repo.findContactable(slug);
     if (!business?.phoneE164) throw notFound();
@@ -151,6 +197,9 @@ export class DiscoveryService {
     const wanted = query.category ? this.categoryTree(all, query.category) : null;
     const rows = await this.repo.listPublishable(cityId);
     const details = await this.repo.details(rows.map((row) => row.id));
+    const reputations = await this.reviews.summaries(
+      rows.filter((row) => row.claimState === 'claimed').map((row) => row.id),
+    );
 
     const ranked = rows
       .map((row) =>
@@ -160,6 +209,7 @@ export class DiscoveryService {
           wanted,
           terms,
           categories: all,
+          reputations,
           offer: query.offer,
           price: query.price,
         }),
@@ -222,7 +272,7 @@ export class DiscoveryService {
   private candidate(
     row: BusinessRow,
     details: Details,
-    { cityId, origin, wanted, terms, categories, offer, price }: Filters,
+    { cityId, origin, wanted, terms, categories, reputations, offer, price }: Filters,
   ): Candidate | null {
     const unclaimed = row.claimState !== 'claimed';
     // Sem responsável só aparece a quem procura uma categoria ou um nome, e sem catálogo (FR-PROFILE-001).
@@ -301,6 +351,7 @@ export class DiscoveryService {
       match,
       proximity: proximityScore(origin, points),
       completeness: filled.filter(Boolean).length / filled.length,
+      reputation: reputationScore(reputations.get(row.id)),
     });
     return {
       id: row.id,

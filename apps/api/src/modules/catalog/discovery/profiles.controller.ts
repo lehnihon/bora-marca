@@ -1,6 +1,8 @@
 import { Controller, Get, Inject, Param } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  type BusinessProfile,
+  businessProfileSchema,
   slugSchema,
   type UnclaimedProfile,
   unclaimedProfileSchema,
@@ -25,6 +27,24 @@ export class ProfilesController {
   @ApiErrors(404, 422)
   unclaimed(@Param('slug', new ZodPipe(slugSchema)) slug: string): Promise<UnclaimedProfile> {
     return this.service.unclaimedProfile(slug);
+  }
+
+  @Get(':slug/public')
+  @Public()
+  @ApiOperation({ summary: 'Página pública de negócio com plano profissional vigente.' })
+  @ApiJsonResponse(200, businessProfileSchema)
+  @ApiErrors(404, 422)
+  publicProfile(@Param('slug', new ZodPipe(slugSchema)) slug: string): Promise<BusinessProfile> {
+    return this.service.profile(slug, { visitor: true });
+  }
+
+  /** Perfil gratuito completo só para quem está autenticado. */
+  @Get(':slug/details')
+  @ApiOperation({ summary: 'Página de um negócio com responsável.' })
+  @ApiJsonResponse(200, businessProfileSchema)
+  @ApiErrors(401, 404, 422)
+  details(@Param('slug', new ZodPipe(slugSchema)) slug: string): Promise<BusinessProfile> {
+    return this.service.profile(slug, { visitor: false });
   }
 
   /** Exige sessão: contato de perfil não é exposto a visitante. */

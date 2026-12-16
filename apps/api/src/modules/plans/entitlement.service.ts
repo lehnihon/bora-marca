@@ -19,6 +19,10 @@ export class EntitlementService {
     if (limit !== null && published >= limit) throw catalogLimit(limit);
   }
 
+  async isProfessional(businessId: string): Promise<boolean> {
+    return (await this.repo.professionalAmong([businessId], new Date())).has(businessId);
+  }
+
   /** Multiplicador de busca por negócio; aplicado depois dos filtros e do score orgânico. */
   async searchWeights(businessIds: readonly string[]): Promise<ReadonlyMap<string, number>> {
     const paid = await this.repo.professionalAmong(businessIds, new Date());

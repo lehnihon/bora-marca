@@ -146,6 +146,21 @@ export class ReviewRepository {
     return row ?? { average: null, count: 0 };
   }
 
+  /** Média sem arredondar e volume, por negócio, para o ranking. */
+  async summaries(businessIds: readonly string[]) {
+    if (businessIds.length === 0) return new Map<string, { average: number; count: number }>();
+    const rows = await this.db
+      .select({
+        businessId: reviews.businessId,
+        average: sql<number>`avg(${reviews.rating})::float`,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(reviews)
+      .where(and(inArray(reviews.businessId, [...businessIds]), counted))
+      .groupBy(reviews.businessId);
+    return new Map(rows.map((row) => [row.businessId, row]));
+  }
+
   latest(businessId: string) {
     return this.db
       .select({

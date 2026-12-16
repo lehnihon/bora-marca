@@ -33,7 +33,7 @@ function Highlights({
   );
 }
 
-/** Lista simples, sem cards clicáveis: o perfil e o contato ainda não existem. */
+/** Lista simples, sem cards clicáveis: cada ação tem o próprio link. */
 export function BusinessList({ items }: { readonly items: readonly BusinessSummary[] }) {
   return (
     <ul className="divide-y divide-border-subtle border-y border-border-subtle">
@@ -74,6 +74,15 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
             <p className="text-ink-secondary">
               Distância aproximada: {DISTANCE[business.distanceBucket]}
             </p>
+          ) : null}
+          {!business.unclaimed ? (
+            <Link
+              href={`/profiles/${business.slug}`}
+              aria-label={`Ver perfil de ${business.name}`}
+              className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+            >
+              Ver perfil
+            </Link>
           ) : null}
           {!business.unclaimed ? (
             <Link

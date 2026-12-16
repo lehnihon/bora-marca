@@ -1,7 +1,12 @@
 import 'server-only';
 
-import { type UnclaimedProfile, unclaimedProfileSchema } from '@bora-marca/contracts';
+import {
+  businessProfileSchema,
+  type UnclaimedProfile,
+  unclaimedProfileSchema,
+} from '@bora-marca/contracts';
 
+import { guarded } from './business';
 import { ApiRequestError } from './errors';
 import { serverClient } from './server';
 
@@ -24,3 +29,11 @@ export async function loadUnclaimedProfile(slug: string): Promise<ProfileData> {
     return { status: missing ? 'not_found' : 'unavailable' };
   }
 }
+
+/** Visitante usa a projeção pública, que só existe com plano profissional vigente. */
+export const loadBusinessProfile = (slug: string, visitor: boolean) =>
+  guarded(async () => {
+    const api = await serverClient();
+    const path = `/profiles/${encodeURIComponent(slug)}/${visitor ? 'public' : 'details'}`;
+    return { profile: await api.request(path, businessProfileSchema) };
+  });
