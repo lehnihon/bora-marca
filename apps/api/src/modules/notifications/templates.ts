@@ -70,6 +70,35 @@ function requestDraft(
   };
 }
 
+const orderTitles = {
+  created: 'Novo pedido para retirada',
+  confirmed: 'Pedido confirmado',
+  rejected: 'Pedido recusado',
+  preparing: 'Pedido em preparo',
+  ready_for_pickup: 'Pedido pronto para retirada',
+  completed: 'Pedido concluído',
+  cancelled: 'Pedido cancelado',
+  expired: 'Pedido expirou sem resposta',
+  disputed: 'Conclusão contestada',
+} as const;
+
+function orderDraft(
+  event: Extract<DomainEvent, { orderId: string }>,
+  cityName: string,
+): NotificationDraft {
+  const kind = event.type.slice('order.'.length) as keyof typeof orderTitles;
+  return {
+    userId: event.recipientUserId,
+    type: 'order_update',
+    critical: true,
+    title: orderTitles[kind],
+    body: `${event.businessName} (${cityName}): pedido ${event.orderNumber}.`,
+    data: { route: `/orders/${event.orderId}`, subject: `order:${event.orderId}` },
+    cityId: event.cityId,
+    deduplicationKey: `${event.type}:${event.orderId}:${String(event.version)}`,
+  };
+}
+
 /**
  * Texto de cada evento: compreensível, com cidade, horário local e caminho do registro, sem conteúdo privado na
  * tela bloqueada (FR-NOTIFICATION-003).
@@ -80,6 +109,7 @@ export function draftsFor(
 ): NotificationDraft[] {
   if ('appointmentId' in event) return [appointmentDraft(event, context.cityName)];
   if ('requestId' in event) return [requestDraft(event, context.cityName)];
+  if ('orderId' in event) return [orderDraft(event, context.cityName)];
   const approved = event.type === 'claim.approved';
   return [
     {

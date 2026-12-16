@@ -616,6 +616,8 @@ Quote `sent` é imutável em preço/escopo; revisão cria outra versão do mesmo
 
 ### 4.7 Pedidos de produtos — MVP
 
+Implementado em `2026-12-16` para retirada (migration `0023`). `delivery` existe nos enums e constraints, mas ainda não é aceito pela API; `location_id`, `estimated_fulfillment_at`, `payment_notes`, `dispute_status` e `completion_reversed_at` ainda não existem, e a disputa é registrada por motivo/autor/data.
+
 #### `orders`
 
 | Coluna | Tipo lógico e regras |

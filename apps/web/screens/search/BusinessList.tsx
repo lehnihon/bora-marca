@@ -84,6 +84,15 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
               Pedir orçamento
             </Link>
           ) : null}
+          {!business.unclaimed && business.products.length > 0 ? (
+            <Link
+              href={`/profiles/${business.slug}/order`}
+              aria-label={`Montar pedido em ${business.name}`}
+              className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+            >
+              Montar pedido
+            </Link>
+          ) : null}
           {!business.unclaimed && business.services.length > 0 ? (
             <Link
               href={`/profiles/${business.slug}/book`}

@@ -28,6 +28,17 @@ export type RequestNotice =
   | 'completed'
   | 'disputed';
 
+export type OrderNotice =
+  | 'created'
+  | 'confirmed'
+  | 'rejected'
+  | 'preparing'
+  | 'ready_for_pickup'
+  | 'completed'
+  | 'cancelled'
+  | 'expired'
+  | 'disputed';
+
 /** Fatos de domínio publicados na outbox. O payload leva só identificadores. */
 export type DomainEvent =
   | {
@@ -47,6 +58,15 @@ export type DomainEvent =
       readonly recipientUserId: string;
       readonly businessName: string;
       readonly categoryName: string;
+      readonly cityId: string;
+      readonly version: number;
+    }
+  | {
+      readonly type: `order.${OrderNotice}`;
+      readonly orderId: string;
+      readonly orderNumber: string;
+      readonly recipientUserId: string;
+      readonly businessName: string;
       readonly cityId: string;
       readonly version: number;
     }

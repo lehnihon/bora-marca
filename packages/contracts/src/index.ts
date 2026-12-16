@@ -324,3 +324,22 @@ export type {
   ServiceRequest,
   RequestOptions,
 } from './service-requests.js';
+
+export {
+  orderStatusSchema,
+  createOrderSchema,
+  orderActionSchema,
+  orderTransitionSchema,
+  orderDisputeSchema,
+  orderSchema,
+  shopSchema,
+} from './orders.js';
+export type {
+  OrderStatus,
+  CreateOrder,
+  OrderAction,
+  OrderTransition,
+  Order,
+  Shop,
+  ShopProduct,
+} from './orders.js';

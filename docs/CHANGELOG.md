@@ -6,6 +6,11 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Pedidos de produtos — `TASK-010` (em andamento)
+
+- Carrinho por negócio na web, com mensagem pronta para WhatsApp ou cópia; abrir o WhatsApp não cria pedido.
+- Pedido para retirada registrado na plataforma quando todos os itens têm preço fixo, com total recalculado no servidor, antecedência e capacidade diária (migration `0023`). Entrega segue só pelo WhatsApp.
+
 ### Orçamentos sob demanda — `TASK-009` (em andamento)
 
 - Cliente pede orçamento a um negócio; o negócio propõe em versões, e o cliente aceita uma só.

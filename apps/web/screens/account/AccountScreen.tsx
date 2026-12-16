@@ -150,6 +150,12 @@ export function AccountScreen({ me }: { readonly me: MeResponse }) {
           Meus pedidos de orçamento
         </Link>
         <Link
+          href={routes.orders}
+          className="inline-flex min-h-11 items-center text-brand-blue underline"
+        >
+          Meus pedidos de produtos
+        </Link>
+        <Link
           href={routes.notifications}
           className="inline-flex min-h-11 items-center text-brand-blue underline"
         >

@@ -1,7 +1,7 @@
 ---
 task_id: TASK-010
 title: Product orders
-status: backlog
+status: in_progress
 phase: PHASE-010
 depends_on:
   - TASK-005
@@ -27,7 +27,7 @@ requirements:
   - FR-PAYMENT-002
   - FR-PAYMENT-003
   - FR-PAYMENT-004
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-010-product-orders
 ---
 
@@ -107,14 +107,14 @@ Todos os caminhos são planejados:
 ## Critérios de aceite
 
 - [ ] `AC-01` — Carrinho nunca mistura fornecedores; trocar exige decisão explícita e retries não duplicam pedido.
-- [ ] `AC-02` — No pedido interno com total calculável, o servidor recalcula preços/opções/totais em minor units, com adicionais unitários e snapshots imutáveis; itens `from`/`range`/`on_request` não habilitam esse caminho.
+- [x] `AC-02` — No pedido interno com total calculável, o servidor recalcula preços/opções/totais em minor units, com adicionais unitários e snapshots imutáveis; itens `from`/`range`/`on_request` não habilitam esse caminho.
 - [ ] `AC-03` — Preorders rejeitam data fora de antecedência/corte/capacidade, e confirmação/rejeição respeita `expires_at` sob concorrência.
 - [ ] `AC-04` — Delivery valida endereço, área, taxa e previsão; pickup segue ramo próprio sem `out_for_delivery`.
-- [ ] `AC-05` — Cancelamento e conclusão seguem ator/motivo/data; rejeitado, expirado ou cancelado nunca vira `completed` por transição comum.
-- [ ] `AC-06` — Método e estado de pagamento são independentes da execução, sem gateway/split/custódia ou dados sensíveis; migrations e contracts usam o mesmo enum canônico `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct`.
+- [x] `AC-05` — Cancelamento e conclusão seguem ator/motivo/data; rejeitado, expirado ou cancelado nunca vira `completed` por transição comum.
+- [x] `AC-06` — Método e estado de pagamento são independentes da execução, sem gateway/split/custódia ou dados sensíveis; migrations e contracts usam o mesmo enum canônico `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct`.
 - [ ] `AC-07` — Eventos críticos são idempotentes e falha de canal não impede acompanhar ou atualizar o pedido.
 - [ ] `AC-08` — Testes de cálculo, concorrência, estados, autorização e quality gates passam com PostgreSQL/Redis real quando aplicável.
-- [ ] `AC-09` — O carrinho de fornecedor único gera mensagem WhatsApp com itens/opções/quantidades, preços somente quando conhecidos e “a confirmar” para os demais; URL longa tem cópia; clique não cria order/reserva/review/pontos.
+- [x] `AC-09` — O carrinho de fornecedor único gera mensagem WhatsApp com itens/opções/quantidades, preços somente quando conhecidos e “a confirmar” para os demais; URL longa tem cópia; clique não cria order/reserva/review/pontos.
 - [ ] `AC-10` — “Registrar pedido” só aparece com todos os itens calculáveis e cria `orders` com estados/snapshots; carrinhos com qualquer item não calculável exibem apenas WhatsApp e não enviam `order.*`.
 
 ## Comandos de validação planejados
@@ -142,6 +142,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 
 - `2026-12-11` — Task criada em `backlog` com `implementation_status: not_started`; nenhum carrinho, pedido ou cálculo foi implementado.
 - `2026-12-14` — `TASK-020` definiu WhatsApp como finalização principal e pedido interno condicional a total calculável.
+- `2026-12-16` — Entregues carrinho com mensagem WhatsApp e cópia (só na web) e pedido interno **para retirada**: migration `0023`, módulo `apps/api/src/modules/orders/`, expiração, eventos `order.*` e telas de acompanhamento. Total recalculado no servidor; antecedência, corte do mesmo dia e capacidade diária validados sob lock. Evidências: `apps/api/test/orders.test.ts` (PostgreSQL real, inclui capacidade concorrente), `order-pricing.test.ts`, `apps/web/test/cart.test.ts`, `make validate` e percurso no navegador a 320 px. Em aberto: pedido interno com entrega (não há configuração de área, taxa e previsão; `AC-04`), decisão explícita ao trocar de fornecedor (o carrinho se perde ao sair da página), ciência/suporte no cancelamento após preparo pelo cliente, reversão pelo admin, telas mobile, retenção de telefone/observações e teste com Redis. Condições: `discount_minor` fica sempre zero.
 
 ## Evidências de conclusão
 

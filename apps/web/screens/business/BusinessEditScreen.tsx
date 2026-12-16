@@ -95,6 +95,7 @@ export function BusinessEditScreen({
         </Notice>
       ) : null}
       <BackLink href={`${routes.business}/${business.id}/requests`}>Pedidos de orçamento</BackLink>
+      <BackLink href={`${routes.business}/${business.id}/orders`}>Pedidos de produtos</BackLink>
       <BackLink href={`${routes.business}/${business.id}/location`}>Onde você atende</BackLink>
       <BackLink href={`${routes.business}/${business.id}/services`}>Serviços e preços</BackLink>
       <BackLink href={`${routes.business}/${business.id}/agenda`}>Agenda</BackLink>

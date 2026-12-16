@@ -36,6 +36,8 @@ import { BusinessLocationService } from './modules/businesses/location/business-
 import { BusinessLogoController } from './modules/businesses/media/business-logo.controller.js';
 import { BusinessLogoService } from './modules/businesses/media/business-logo.service.js';
 import { BusinessMediaRepository } from './modules/businesses/media/business-media.repository.js';
+import { OrderController } from './modules/orders/order.controller.js';
+import { OrderService } from './modules/orders/order.service.js';
 import { RequestController } from './modules/quotes/request.controller.js';
 import { RequestService } from './modules/quotes/request.service.js';
 import { ManagementController } from './modules/businesses/management/management.controller.js';
@@ -86,6 +88,7 @@ export class AppModule {
         BusinessLocationController,
         BusinessLogoController,
         RequestController,
+        OrderController,
         ProductsController,
         StaffController,
         AvailabilityController,
@@ -104,6 +107,7 @@ export class AppModule {
         BookingViews,
         BookingService,
         RequestService,
+        OrderService,
         ClaimsService,
         ClaimReviewService,
         PrivacyRepository,
