@@ -41,6 +41,8 @@ export default function RootLayout() {
         <Stack.Screen name="sign-in" options={{ title: 'Entrar' }} />
         <Stack.Screen name="sign-up" options={{ title: 'Criar conta' }} />
         <Stack.Screen name="appointments/[appointmentId]" options={{ title: 'Horário' }} />
+        <Stack.Screen name="requests/index" options={{ title: 'Pedidos de orçamento' }} />
+        <Stack.Screen name="requests/[requestId]" options={{ title: 'Pedido' }} />
         <Stack.Screen name="agenda/[businessId]" options={{ title: 'Agenda' }} />
         <Stack.Screen name="promotions/[promotionId]" options={{ title: 'Promoção' }} />
         <Stack.Screen name="book/[slug]" options={{ title: 'Agendar' }} />

@@ -175,6 +175,13 @@ function AccountForm({ me }: { readonly me: MeResponse }) {
           Acesso
         </Text>
         <Text style={text.body}>Conectado como {me.user.email}</Text>
+        <Button
+          label="Meus pedidos de orçamento"
+          variant="secondary"
+          onPress={() => {
+            router.push(routes.requests);
+          }}
+        />
         <Button label="Sair da conta" variant="secondary" onPress={() => void signOut()} />
       </View>
     </Screen>
