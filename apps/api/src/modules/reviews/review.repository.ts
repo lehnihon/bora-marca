@@ -99,10 +99,10 @@ export class ReviewRepository {
     return row;
   }
 
-  async revise(row: ReviewRow, rating: number, comment: string | null, tx: DbOrTx) {
+  async revise(row: ReviewRow, rating: number, tx: DbOrTx) {
     const [updated] = await tx
       .update(reviews)
-      .set({ rating, comment, currentRevision: row.currentRevision + 1 })
+      .set({ rating, currentRevision: row.currentRevision + 1 })
       .where(eq(reviews.id, row.id))
       .returning();
     if (!updated) throw new Error('review update returned no row');
@@ -115,7 +115,6 @@ export class ReviewRepository {
       reviewId: row.id,
       revisionNumber: row.currentRevision,
       rating: row.rating,
-      comment: row.comment,
       editedByUserId: row.authorUserId,
     });
   }

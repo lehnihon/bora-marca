@@ -3,14 +3,10 @@ import { z } from 'zod';
 
 export const reviewFormSchema = z.object({
   rating: z.enum(['1', '2', '3', '4', '5', '']).refine(Boolean, 'Escolha uma nota.'),
-  comment: z.string().trim().max(600, 'Use até 600 caracteres.'),
 });
 export type ReviewFormValues = z.infer<typeof reviewFormSchema>;
 
-export const toContent = (values: ReviewFormValues) => ({
-  rating: Number(values.rating),
-  comment: values.comment.trim() || null,
-});
+export const toContent = (values: ReviewFormValues) => ({ rating: Number(values.rating) });
 
 export const REPORT_REASONS: Record<ReviewReportReason, string> = {
   spam: 'Propaganda ou repetição',

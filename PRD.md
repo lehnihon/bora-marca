@@ -162,7 +162,7 @@ Um único `user` pode ser cliente e fornecedor. Receber `provider_owner` ou `pro
 | `direct_payment` | Pagamento fora da plataforma, diretamente entre as partes |
 | `tracking_session` | Período autorizado de compartilhamento periódico da localização do fornecedor |
 | `on_the_way` | Ação que informa deslocamento e pode iniciar rastreamento |
-| `review` | Nota de 1 a 5 e comentário público opcional após contratação concluída |
+| `review` | Nota de 1 a 5 (somente estrelas, sem texto) após contratação concluída |
 | `point_transactions` | Livro-razão imutável de pontos e estornos |
 | `entitlement` | Direito de plano ou crédito de ação, com origem e validade |
 | `highlight_badge` | Selo de destaque elegível, distinto de verificação |
@@ -259,7 +259,7 @@ Rastreabilidade: `FR-TRACKING-001` a `FR-TRACKING-009`.
 
 ### `JOURNEY-REVIEW-001` — Avaliação e moderação
 
-1. Após `completed`, o cliente recebe convite e tem 30 dias para enviar nota inteira de 1 a 5 e comentário público opcional.
+1. Após `completed`, o cliente recebe convite e tem 30 dias para enviar nota inteira de 1 a 5. No início a avaliação é só em estrelas, sem comentário em texto, para não exigir moderação de conteúdo.
 2. Pontos, quando elegíveis, independem da nota.
 3. Denúncias seguem critérios públicos de moderação e auditoria; contatos externos e conclusões revertidas não são elegíveis.
 
@@ -447,7 +447,7 @@ O `cart_handoff` não entra na máquina de estados de `orders`, não reserva est
 | ID | Requisito | Versão |
 |---|---|---|
 | `FR-REVIEW-001` | Permitir uma avaliação por cliente e contratação real em `completed`, sem conclusão revertida ou disputa que invalide a execução. | `MVP` |
-| `FR-REVIEW-002` | Exigir nota inteira de 1 a 5 e oferecer comentário público opcional, enviados em até 30 dias da conclusão. | `MVP` |
+| `FR-REVIEW-002` | Exigir nota inteira de 1 a 5, sem comentário em texto, enviada em até 30 dias da conclusão. | `MVP` |
 | `FR-REVIEW-003` | Impedir avaliação de contato externo, perfil visualizado, agendamento cancelado, orçamento não aceito ou pedido não confirmado. | `MVP` |
 | `FR-REVIEW-004` | Permitir edição por 7 dias, com histórico restrito e agregados baseados só na versão publicada mais recente. | `MVP` |
 | `FR-REVIEW-005` | Permitir denúncia por spam, ofensa, discriminação, exposição de dados, conflito de interesse ou falta de relação com a contratação. | `MVP` |
@@ -1058,7 +1058,7 @@ Antes do piloto, uma matriz de retenção validada juridicamente deve cobrir tod
 | `opt_out_requested` | Oposição registrada | `request_id`, `source_type` | Atendimento de direitos |
 | `tracking_started` | Sessão autorizada iniciada | `tracking_session_id`, `consent_version` | Adoção e conformidade |
 | `tracking_ended` | Sessão terminada | `tracking_session_id`, `end_reason`, `duration_bucket` | Confiabilidade sem coordenadas |
-| `review_submitted` | Avaliação elegível enviada | `review_id`, `rating`, `has_comment` | Cobertura e qualidade |
+| `review_submitted` | Avaliação elegível enviada | `review_id`, `rating` | Cobertura e qualidade |
 | `review_reported` | Denúncia enviada | `review_id`, `report_reason_code` | Risco de conteúdo |
 | `points_awarded` | Lançamento válido criado | `event_type`, `points_bucket`, `rule_version` | Eficácia e abuso, sem duplicar origem |
 | `subscription_entitlement_changed` | Direito alterado | `plan_id`, `change_type`, `subscription_source` | Operação dos planos |
@@ -1155,7 +1155,7 @@ Estes critérios são **condições futuras de aceite**, não uma declaração d
 | `AC-MVP-010` | Eventos críticos disparam push e e-mail quando disponíveis; falha temporária é repetida sem duplicar, esgotamento gera alerta e o usuário consulta o estado atual mesmo com ambos os canais indisponíveis. | `FR-NOTIFICATION-001` a `FR-NOTIFICATION-008` |
 | `AC-MVP-011` | Antes de `on_the_way` não existe ponto de localização. Sem consentimento ou autorização o acesso é negado; a consulta periódica mostra atualização e dado antigo corretamente. | `FR-TRACKING-001` a `FR-TRACKING-005` |
 | `AC-MVP-012` | Chegada, conclusão, cancelamento, revogação do consentimento e expiração impedem novos pontos; teste de retenção elimina coordenadas em 24 horas e metadados em 90 dias, e acesso excepcional do suporte fica auditado. | `FR-TRACKING-006` a `FR-TRACKING-009`, `FR-ADMIN-009` |
-| `AC-MVP-013` | Apenas contratação real `completed` aceita uma avaliação de 1 a 5 e comentário público; cancelados e contatos externos são rejeitados. Denúncia, ocultação, recurso, restauração e agregados são testados. | `FR-REVIEW-001` a `FR-REVIEW-008` |
+| `AC-MVP-013` | Apenas contratação real `completed` aceita uma avaliação de 1 a 5 em estrelas, sem comentário; cancelados e contatos externos são rejeitados. Denúncia, ocultação, recurso, restauração e agregados são testados. | `FR-REVIEW-001` a `FR-REVIEW-008` |
 | `AC-MVP-014` | Reprocessar o mesmo evento não duplica pontos; reversão cria estorno e não apaga o livro-razão. Recorrência, avaliação, pontualidade e perfil completo respeitam limites, e cada nível concede +1 crédito permanente de ação uma única vez, sem cupons ou resgate de pontos por bens/serviços. | `FR-GAMIFICATION-001` a `FR-GAMIFICATION-008` |
 | `AC-MVP-015` | O plano gratuito executa todas as funções essenciais sem taxa. Concessões manuais de planos alteram somente direitos previstos, expiram sem apagar histórico e não existe cobrança ou renovação automática; cupons/benefícios de parceiros e acesso antecipado não existem no MVP. | `FR-SUBSCRIPTION-001` a `FR-SUBSCRIPTION-007` |
 | `AC-MVP-016` | A mesma conta compra como cliente e gerencia um fornecedor autorizado; testes de acesso negam recursos de outros clientes, negócios e cidades, inclusive por alteração direta de identificador. | `FR-ACCOUNT-001` a `FR-ACCOUNT-004`, `NFR-SECURITY-002` |

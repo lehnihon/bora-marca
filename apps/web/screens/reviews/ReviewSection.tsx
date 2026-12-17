@@ -5,7 +5,7 @@ import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useEffect, useState } from 'react';
 
-import { Form, RadioGroupField, TextareaField } from '../../components/form';
+import { Form, RadioGroupField } from '../../components/form';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { reviewFormSchema, type ReviewFormValues, toContent } from './review-forms';
@@ -51,7 +51,7 @@ export function ReviewSection({ sourceType, sourceId }: Props) {
       </h2>
       {review ? (
         <p role="status" className="break-words">
-          Nota {String(review.rating)} de 5{review.comment ? `: ${review.comment}` : ''}
+          Nota {String(review.rating)} de 5
           {review.status !== 'published' ? ' (ocultada pela moderação)' : ''}
         </p>
       ) : null}
@@ -91,7 +91,6 @@ function ReviewForm({
     createBitStore<ReviewFormValues>({
       initialValues: {
         rating: review ? (String(review.rating) as ReviewFormValues['rating']) : '',
-        comment: review?.comment ?? '',
       },
       validation: { resolver: zodResolver(reviewFormSchema) },
     }),
@@ -115,20 +114,13 @@ function ReviewForm({
           );
           return undefined;
         } catch (error) {
-          return mapSubmitError(error, { fields: ['rating', 'comment'] });
+          return mapSubmitError(error, { fields: ['rating'] });
         }
       }}
       submitLabel={review ? 'Salvar avaliação' : 'Publicar avaliação'}
       pendingLabel="Salvando…"
     >
       <RadioGroupField name="rating" label="Nota" options={RATINGS} />
-      <TextareaField
-        name="comment"
-        label="Comentário"
-        optional
-        maxLength={600}
-        description="Fica público com o seu primeiro nome. Não inclua telefone, endereço ou dados de saúde."
-      />
     </Form>
   );
 }

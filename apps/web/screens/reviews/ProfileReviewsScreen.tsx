@@ -31,7 +31,6 @@ export function ProfileReviewsScreen({ reviews }: { readonly reviews: PublicRevi
               {item.authorName} · nota {String(item.rating)} de 5
             </p>
             <p className="text-sm text-ink-secondary">{date.format(new Date(item.createdAt))}</p>
-            {item.comment ? <p className="break-words">{item.comment}</p> : null}
             {reported.includes(item.id) ? (
               <p role="status">Denúncia enviada para moderação.</p>
             ) : (

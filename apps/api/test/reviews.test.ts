@@ -66,9 +66,7 @@ async function completed(): Promise<string> {
   return id;
 }
 const review = (sourceId: string, rating: number, agent = customer) =>
-  agent
-    .post('/api/v1/reviews')
-    .send({ sourceType: 'service_request', sourceId, rating, comment: 'Bom atendimento.' });
+  agent.post('/api/v1/reviews').send({ sourceType: 'service_request', sourceId, rating });
 const profile = async () =>
   data<{ average: number | null; count: number; items: { id: string; authorName: string }[] }>(
     await customer.get(`/api/v1/profiles/${slug}/reviews`),
@@ -125,9 +123,7 @@ describe('avaliações', () => {
     const mine = data<{ review: { id: string } }>(
       await customer.get(`/api/v1/me/reviews/service_request/${id}`),
     );
-    const edited = await customer
-      .put(`/api/v1/reviews/${mine.review.id}`)
-      .send({ rating: 4, comment: null });
+    const edited = await customer.put(`/api/v1/reviews/${mine.review.id}`).send({ rating: 4 });
     expect(edited.status).toBe(200);
     const second = await completed();
     await review(second, 5);

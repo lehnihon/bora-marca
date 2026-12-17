@@ -9,7 +9,6 @@ export const reviewStatusSchema = z.enum(['published', 'hidden', 'removed']);
 
 export const reviewContentSchema = z.object({
   rating: z.number().int().min(1).max(5),
-  comment: z.string().trim().min(1).max(600).nullable(),
 });
 export type ReviewContent = z.infer<typeof reviewContentSchema>;
 
@@ -76,7 +75,6 @@ export const adminReviewReportSchema = z.object({
   reason: reviewReportReasonSchema,
   details: z.string().nullable(),
   rating: z.number().int(),
-  comment: z.string().nullable(),
   createdAt: z.iso.datetime(),
 });
 export type AdminReviewReport = z.infer<typeof adminReviewReportSchema>;

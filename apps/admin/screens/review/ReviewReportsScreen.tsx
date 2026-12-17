@@ -29,7 +29,7 @@ export function ReviewReportsScreen({ initial }: { readonly initial: AdminReview
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeading
         title="Avaliações denunciadas"
-        lead="Nota baixa sozinha não justifica ocultar. A decisão não altera a nota nem o texto."
+        lead="Nota baixa sozinha não justifica ocultar. A avaliação é só a nota em estrelas; a decisão não a altera."
       />
       <div role="status" aria-live="polite">
         {status ? <Notice tone="success" title={status} /> : null}
@@ -41,7 +41,6 @@ export function ReviewReportsScreen({ initial }: { readonly initial: AdminReview
             <h2 className="text-lg font-semibold break-words text-ink">
               {row.businessName} · nota {String(row.rating)} de 5
             </h2>
-            <p className="break-words">{row.comment ?? 'Sem comentário.'}</p>
             <p className="break-words text-ink-secondary">
               Motivo: {REASONS[row.reason]}
               {row.details ? `. ${row.details}` : ''}

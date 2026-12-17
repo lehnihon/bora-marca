@@ -117,7 +117,7 @@ Todos os caminhos são planejados:
 ## Critérios de aceite
 
 - [x] `AC-01` — Somente cliente de origem real `completed`, elegível e dentro de 30 dias cria uma review; cancelados, contatos externos, autoavaliação e conclusões revertidas são rejeitados.
-- [x] `AC-02` — Rating é inteiro de 1 a 5, comentário é opcional e edição por 7 dias mantém histórico; média sempre aparece com quantidade e usa somente revisão publicada atual elegível.
+- [x] `AC-02` — Rating é inteiro de 1 a 5, não há comentário em texto (só estrelas) e edição por 7 dias mantém histórico; média sempre aparece com quantidade e usa somente revisão publicada atual elegível.
 - [ ] `AC-03` — Denúncia, ocultação, recurso e restauração são auditados; moderação não favorece uma parte nem remove conteúdo apenas por nota negativa.
 - [ ] `AC-04` — Reprocessar evento não duplica pontos/badges/grants, `entitlement_grants` contém somente capacidades temporárias da plataforma, e limites/regras versionadas seguem os valores e frequências do PRD.
 - [x] `AC-05` — Reversão cria lançamento compensatório e nunca apaga ledger; somente reversão pode gerar saldo negativo, sem dívida ou cobrança.
@@ -155,6 +155,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-16` — Pontos e níveis (migration `0028`, com os quatro níveis): extrato append-only conciliado com os fatos a cada leitura, as quatro regras com limites mensais, estorno quando a origem é contestada ou a avaliação sai, primeira conquista de cada nível em `level_achievements` e página `/points` na web. Decisões a confirmar: fornecedor que pontua é o dono mais antigo do negócio; pontualidade aceita início de 60 min antes a 10 min depois; limite mensal usa o mês UTC do fato. Evidências: `apps/api/test/points.test.ts` e `make validate`. Em aberto: selos (`community_featured`, `verified_badge`), liberação temporária de fornecedor (depende de galeria, que não existe), ajuste administrativo, conciliação periódica/outbox do level-up e mobile.
 
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `REPUTATION-01`, `REPUTATION-02`, `REPUTATION-03`, `REPUTATION-06`, `AC-01`, com evidência em `reviews.test.ts`, `points.test.ts` e o ranking bayesiano em `ranking.test.ts`. Seguem abertos: `REPUTATION-04`/`AC-03` (recurso e restauração não existem), `REPUTATION-05`/`AC-04` (faltam `badges`, `user_badges` e `entitlement_grants`), `REPUTATION-07` (`community_featured` e liberação temporária), `REPUTATION-08` (fato de level-up na outbox: hoje é `level_achievements`), `REPUTATION-09`, `REPUTATION-10`, `AC-06`, `AC-07`, `AC-08`.
+- `2026-12-17` — Decisão de produto (responsável único pela operação no início): avaliação passa a ser só em estrelas, sem comentário em texto, o que dispensa moderação de conteúdo. O campo `comment` saiu dos contratos, da API (criar/editar/listar/fila de denúncias), do formulário web, da lista pública e da tela admin; as colunas `comment` em `reviews`/`review_revisions` ficam nulas e sem uso (sem migration). O fluxo de denúncia/ocultação existente permanece, mas recurso e restauração (`REPUTATION-04`) deixam de ser prioridade. PRD atualizado (`FR-REVIEW-002`, jornada, evento `review_submitted`, `AC-MVP-013`).
 
 ## Evidências de conclusão
 

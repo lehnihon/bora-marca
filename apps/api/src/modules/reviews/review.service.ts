@@ -54,7 +54,7 @@ export class ReviewService {
       const previous = await this.repo.bySource(input.sourceType, input.sourceId, tx);
       if (previous) {
         // Reenvio idêntico não é erro; outro conteúdo passa pela edição.
-        if (previous.rating === input.rating && previous.comment === input.comment) return previous;
+        if (previous.rating === input.rating) return previous;
         throw alreadyReviewed();
       }
       const { businessId } = source;
@@ -67,7 +67,6 @@ export class ReviewService {
           serviceRequestId: input.sourceType === 'service_request' ? input.sourceId : null,
           orderId: input.sourceType === 'order' ? input.sourceId : null,
           rating: input.rating,
-          comment: input.comment,
           editableUntil: new Date(Date.now() + EDIT_DAYS * DAY),
         },
         tx,
@@ -81,8 +80,8 @@ export class ReviewService {
       const review = await this.repo.lock(reviewId, tx);
       if (review?.authorUserId !== actor.userId) throw notFound();
       if (!this.editable(review)) throw editWindowClosed();
-      if (review.rating === input.rating && review.comment === input.comment) return review;
-      return this.repo.revise(review, input.rating, input.comment, tx);
+      if (review.rating === input.rating) return review;
+      return this.repo.revise(review, input.rating, tx);
     });
     return { eligible: false, review: this.own(row) };
   }
@@ -101,7 +100,6 @@ export class ReviewService {
       items: rows.map(({ review, name, displayName }) => ({
         id: review.id,
         rating: review.rating,
-        comment: review.comment,
         authorName: firstName(displayName ?? name),
         createdAt: review.submittedAt.toISOString(),
       })),
@@ -129,7 +127,6 @@ export class ReviewService {
       reason: report.reason,
       details: report.details,
       rating: review.rating,
-      comment: review.comment,
       createdAt: report.createdAt.toISOString(),
     }));
   }
@@ -177,7 +174,6 @@ export class ReviewService {
     return {
       id: review.id,
       rating: review.rating,
-      comment: review.comment,
       status: review.status,
       editable: this.editable(review),
       editableUntil: review.editableUntil.toISOString(),
