@@ -7,6 +7,12 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { toNodeHandler } from 'better-auth/node';
 
 import { AppModule } from './app.module.js';
+import { billingWebhookHandler } from './modules/billing/billing-webhook.handler.js';
+import { BillingService } from './modules/billing/billing.service.js';
+import {
+  PAYMENT_PROVIDER,
+  type PaymentProviderPort,
+} from './modules/billing/payment-provider.port.js';
 import { jsonBodyParser } from './common/body-parser.js';
 import { authOriginCheck, originCheck } from './common/origin-check.js';
 import {
@@ -82,6 +88,15 @@ export async function createHttpApp(
   if (storage instanceof LocalObjectStorage) {
     http.use(LOCAL_STORAGE_PATH, localStorageHandler(storage));
   }
+
+  // Webhook da AbacatePay: corpo cru e segredo próprio, fora de /api/v1 (ADR 0018).
+  http.post(
+    '/api/webhooks/abacatepay',
+    ...billingWebhookHandler(
+      app.get<PaymentProviderPort>(PAYMENT_PROVIDER),
+      app.get(BillingService),
+    ),
+  );
 
   http.use('/api/v1', jsonBodyParser());
   http.use('/api/v1', originCheck(config.trustedOrigins));

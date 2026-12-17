@@ -6,6 +6,7 @@ export const routes = {
   requests: '/requests',
   business: '/business',
   account: '/account',
+  plans: '/plan',
   signIn: '/sign-in',
   signUp: '/sign-up',
 } as const;
@@ -18,6 +19,7 @@ const NEXT_ALLOWED: readonly string[] = [
   routes.requests,
   routes.business,
   routes.account,
+  routes.plans,
 ];
 
 /**

@@ -37,10 +37,71 @@ export const adminSubscriptionSchema = z.object({
 });
 export type AdminSubscription = z.infer<typeof adminSubscriptionSchema>;
 
+/** Estado da cobrança de um plano vigente; concessão manual não tem `subscriptionId` pago. */
+export const planBillingSchema = z.object({
+  subscriptionId: uuidSchema,
+  /** `true` quando a assinatura é cobrada pela AbacatePay e pode ser cancelada pelo titular. */
+  billed: z.boolean(),
+  /** Cancelamento pedido: o direito segue até `endsAt` e não renova. */
+  cancelRequested: z.boolean(),
+  /** A última cobrança foi recusada; o direito segue até `endsAt`. */
+  paymentFailed: z.boolean(),
+});
+
 export const myPlanSchema = z.object({
   /** Selo “Cliente Pro”: é só o plano ativo, não é verificação nem garantia de pagamento. */
-  customerPro: z.object({ endsAt: z.iso.datetime() }).nullable(),
-  professional: z.array(z.object({ businessName: z.string(), endsAt: z.iso.datetime() })),
+  customerPro: z.object({ endsAt: z.iso.datetime() }).extend(planBillingSchema.shape).nullable(),
+  professional: z.array(
+    z
+      .object({ businessName: z.string(), endsAt: z.iso.datetime() })
+      .extend(planBillingSchema.shape),
+  ),
   monthlyCreditQuota: z.number().int().min(0),
 });
 export type MyPlan = z.infer<typeof myPlanSchema>;
+
+export const paidPlanCodeSchema = z.enum(['professional_plus', 'customer_pro']);
+export type PaidPlanCode = z.infer<typeof paidPlanCodeSchema>;
+
+/** Valor mensal em centavos; vale só para novas assinaturas. Mínimo de R$ 1,00 da AbacatePay. */
+export const planAmountSchema = z.number().int().min(100).max(1_000_000);
+
+/** Plano à venda e seu preço vigente (`null` até o admin definir). */
+export const planOfferSchema = z.object({
+  code: paidPlanCodeSchema,
+  name: z.string(),
+  audience: z.enum(['professional', 'customer']),
+  amountMinor: z.number().int().nullable(),
+  currency: z.literal('BRL'),
+  cycle: z.literal('monthly'),
+});
+export type PlanOffer = z.infer<typeof planOfferSchema>;
+
+export const checkoutRequestSchema = z
+  .object({
+    planCode: paidPlanCodeSchema,
+    businessSlug: z.string().min(1).max(140).nullable(),
+  })
+  .refine((value) => (value.planCode === 'professional_plus') === (value.businessSlug !== null), {
+    path: ['businessSlug'],
+    error: 'Informe o negócio somente no plano profissional.',
+  });
+export type CheckoutRequest = z.infer<typeof checkoutRequestSchema>;
+
+export const checkoutResponseSchema = z.object({ url: z.url() });
+export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
+
+export const setPlanPriceSchema = z.strictObject({
+  planCode: paidPlanCodeSchema,
+  amountMinor: planAmountSchema,
+});
+export type SetPlanPrice = z.infer<typeof setPlanPriceSchema>;
+
+export const adminPlanPriceSchema = z.object({
+  id: uuidSchema,
+  planCode: paidPlanCodeSchema,
+  amountMinor: z.number().int(),
+  status: z.enum(['active', 'archived']),
+  createdAt: z.iso.datetime(),
+});
+export type AdminPlanPrice = z.infer<typeof adminPlanPriceSchema>;

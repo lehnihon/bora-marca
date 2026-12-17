@@ -56,6 +56,10 @@ import {
   PromotionController,
 } from './modules/promotions/promotion.controller.js';
 import { PromotionService } from './modules/promotions/promotion.service.js';
+import {
+  AdminPlanPricesController,
+  BillingController,
+} from './modules/billing/billing.controller.js';
 import { EntitlementService } from './modules/plans/entitlement.service.js';
 import {
   AdminSubscriptionsController,
@@ -124,6 +128,8 @@ export class AppModule {
         AdminPromotionsController,
         AdminCreditsController,
         AdminSubscriptionsController,
+        BillingController,
+        AdminPlanPricesController,
         ReviewController,
         AdminReviewsController,
         AdminDisputesController,

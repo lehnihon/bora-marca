@@ -6,6 +6,10 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Cobrança dos planos (TASK-033)
+
+- [ADR 0018](adr/0018-recurring-plan-billing-with-abacatepay.md): `professional_plus` e `customer_pro` passam a ser cobrados por assinatura mensal recorrente da AbacatePay (checkout hospedado, cartão ou PIX Automático), com preço editável pelo admin que vale só para novas assinaturas. PRD e AGENTS deixam de vetar a mensalidade; gateway, split, custódia e taxa sobre a contratação continuam vetados. Migration `0034`, módulo `billing`, webhook `POST /api/webhooks/abacatepay`, telas admin de preços e de planos no web e no app. **Ainda não exercitado com a conta real**: falta cadastrar o webhook em URL pública e confirmar o payload dos eventos.
+
 ### Contestação de conclusão (TASK-009)
 
 - Migration `0033` e `GET /api/v1/admin/disputes` + `POST /api/v1/admin/disputes/:sourceType/:sourceId/resolution`: o suporte decide contestações de horário, pedido de orçamento e pedido de produto, rejeitando-as ou revertendo a conclusão (`completion_reversed_at`), com motivo e auditoria; a decisão não altera pagamento, nota nem histórico. Tela admin "Conclusões contestadas".

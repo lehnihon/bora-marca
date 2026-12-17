@@ -42,6 +42,7 @@ Em `2026-12-16`, o repositório tem a fundação do monorepo e a fundação de `
 | [TASK-030](TASK-030-brand-identity-option-04.md) | Brand identity option 04 | `done` | `TASK-015`, `TASK-016` | `completed` |
 | [TASK-031](TASK-031-api-layering-and-domain-errors.md) | API layering and domain errors | `done` | `TASK-003` | `completed` |
 | [TASK-032](TASK-032-api-response-envelope.md) | API response envelope | `done` | `TASK-031` | `completed` |
+| [TASK-033](TASK-033-plan-billing-abacatepay.md) | Plan billing with AbacatePay | `in_progress` | `TASK-013` | `in_progress` |
 
 `TASK-007` depende também de `TASK-006` para integrar os eventos de claim sem duplicar OTP. `TASK-012` inclui `TASK-008` porque o tracking do modelo aceita appointment, service request ou order como origem. As justificativas completas estão no [ROADMAP](../ROADMAP.md#32-dependências-e-paralelismo).
 

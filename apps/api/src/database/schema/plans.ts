@@ -33,6 +33,15 @@ export const subscriptionSource = pgEnum('subscription_source', [
   'free_default',
   'manual_grant',
   'promotional_grant',
+  'paid',
+]);
+
+export const planPriceStatus = pgEnum('plan_price_status', ['active', 'archived']);
+export const billingCheckoutStatus = pgEnum('billing_checkout_status', [
+  'pending',
+  'completed',
+  'expired',
+  'cancelled',
 ]);
 
 export const plans = pgTable(
@@ -86,6 +95,14 @@ export const subscriptions = pgTable(
     grantReason: text('grant_reason'),
     cancelledAt: timestamptz('cancelled_at'),
     cancellationReason: text('cancellation_reason'),
+    /** Cobrança recorrente (ADR 0018); nulos nas concessões manuais. */
+    providerSubscriptionId: text('provider_subscription_id'),
+    providerCheckoutId: text('provider_checkout_id'),
+    planPriceId: uuid('plan_price_id'),
+    /** Última cobrança recusada; o direito segue até o fim do período já pago. */
+    paymentFailedAt: timestamptz('payment_failed_at'),
+    /** Pedido de cancelamento: o direito segue até o fim do período e não renova. */
+    cancelRequestedAt: timestamptz('cancel_requested_at'),
     version: integer('version').notNull().default(1),
   },
   (t) => [
@@ -103,6 +120,9 @@ export const subscriptions = pgTable(
       .on(t.userId)
       .where(sql`${t.audience} = 'customer' AND ${t.status} IN ('trialing', 'active', 'comped')`),
     index('subscriptions_user_idx').on(t.userId),
+    uniqueIndex('subscriptions_provider_key')
+      .on(t.providerSubscriptionId)
+      .where(sql`${t.providerSubscriptionId} IS NOT NULL`),
     check(
       'subscriptions_business_check',
       sql`(${t.audience} = 'professional') = (${t.businessId} IS NOT NULL)`,
@@ -113,3 +133,76 @@ export const subscriptions = pgTable(
     ),
   ],
 );
+
+/** Preço mensal de cada plano, em centavos. Editar arquiva o vigente e cria outro (histórico preservado). */
+export const planPrices = pgTable(
+  'plan_prices',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    planId: uuid('plan_id')
+      .notNull()
+      .references(() => plans.id, { onDelete: 'restrict' }),
+    amountMinor: integer('amount_minor').notNull(),
+    currency: text('currency').notNull().default('BRL'),
+    cycle: text('cycle').notNull().default('monthly'),
+    providerProductId: text('provider_product_id'),
+    status: planPriceStatus('status').notNull().default('active'),
+    createdByUserId: text('created_by_user_id').references(() => user.id, { onDelete: 'restrict' }),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('plan_prices_active_key')
+      .on(t.planId)
+      .where(sql`${t.status} = 'active'`),
+    check('plan_prices_amount_check', sql`${t.amountMinor} >= 100`),
+    check('plan_prices_currency_check', sql`${t.currency} = 'BRL' AND ${t.cycle} = 'monthly'`),
+  ],
+);
+
+export const providerCustomers = pgTable('provider_customers', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'restrict' }),
+  providerCustomerId: text('provider_customer_id').notNull(),
+  createdAt: timestamptz('created_at').notNull().defaultNow(),
+});
+
+/** Checkout aberto antes do primeiro pagamento; evita dois em paralelo para o mesmo titular/negócio. */
+export const billingCheckouts = pgTable(
+  'billing_checkouts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    planId: uuid('plan_id')
+      .notNull()
+      .references(() => plans.id, { onDelete: 'restrict' }),
+    businessId: uuid('business_id').references(() => businesses.id, { onDelete: 'restrict' }),
+    planPriceId: uuid('plan_price_id')
+      .notNull()
+      .references(() => planPrices.id, { onDelete: 'restrict' }),
+    providerCheckoutId: text('provider_checkout_id').notNull(),
+    url: text('url').notNull(),
+    status: billingCheckoutStatus('status').notNull().default('pending'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('billing_checkouts_provider_key').on(t.providerCheckoutId),
+    uniqueIndex('billing_checkouts_pending_holder_key')
+      .on(
+        t.userId,
+        t.planId,
+        sql`coalesce(${t.businessId}, '00000000-0000-0000-0000-000000000000')`,
+      )
+      .where(sql`${t.status} = 'pending'`),
+  ],
+);
+
+/** Um registro por evento recebido, para deduplicar reenvios. Sem o corpo do evento. */
+export const billingWebhookEvents = pgTable('billing_webhook_events', {
+  providerEventId: text('provider_event_id').primaryKey(),
+  event: text('event').notNull(),
+  outcome: text('outcome').notNull(),
+  receivedAt: timestamptz('received_at').notNull().defaultNow(),
+});

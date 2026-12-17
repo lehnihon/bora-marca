@@ -11,6 +11,7 @@ export const routes = {
   signIn: '/sign-in',
   signUp: '/sign-up',
   account: '/account',
+  plans: '/account/plan',
 } as const;
 
 /**

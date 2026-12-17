@@ -34,8 +34,8 @@ Não inicie trabalho fora de uma tarefa rastreável. Se a necessidade não exist
 Nenhuma alteração pode introduzir sem uma mudança explícita e aprovada de produto:
 
 - publicidade, espaços patrocinados ou benefício `ad_free`;
-- gateway, split, custódia, taxa transacional ou armazenamento de dados sensíveis de cartão;
-- cobrança automática de assinatura no primeiro `MVP`;
+- gateway, split, custódia ou taxa transacional sobre a contratação, ou armazenamento de dados de cartão;
+- cobrança de assinatura que não seja a mensalidade de plano via AbacatePay ([ADR 0018](docs/adr/0018-recurring-plan-billing-with-abacatepay.md)), nem dados de cartão na plataforma;
 - chat interno complexo no `MVP`;
 - interpretação de abertura do WhatsApp como mensagem enviada, entregue ou lida;
 - avaliação sem contratação real concluída;

@@ -6,6 +6,16 @@ import type { Actor } from '../authz/actor.js';
 import { catalogLimit } from './plan.errors.js';
 import { SubscriptionRepository } from './subscription.repository.js';
 
+type LiveRow = Awaited<ReturnType<SubscriptionRepository['liveFor']>>[number];
+
+/** Estado de cobrança de um plano vigente, para a tela mostrar o que cabe fazer. */
+const billing = (row: LiveRow) => ({
+  subscriptionId: row.subscription.id,
+  billed: row.subscription.providerSubscriptionId !== null,
+  cancelRequested: row.subscription.cancelRequestedAt !== null,
+  paymentFailed: row.subscription.paymentFailedAt !== null,
+});
+
 /** Único lugar que decide o que um plano vigente libera. */
 @Injectable()
 export class EntitlementService {
@@ -54,7 +64,7 @@ export class EntitlementService {
       : 0;
     return {
       customerPro: customer
-        ? { endsAt: customer.subscription.currentPeriodEnd.toISOString() }
+        ? { endsAt: customer.subscription.currentPeriodEnd.toISOString(), ...billing(customer) }
         : null,
       professional: rows.flatMap((row) =>
         row.businessName
@@ -62,6 +72,7 @@ export class EntitlementService {
               {
                 businessName: row.businessName,
                 endsAt: row.subscription.currentPeriodEnd.toISOString(),
+                ...billing(row),
               },
             ]
           : [],

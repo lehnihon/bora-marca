@@ -84,7 +84,7 @@ No ambiente local, o Redis não existe: a composição usa o adapter `inline` at
 ### 2.1 Limites explícitos
 
 - **Sem arquitetura de anúncios.** Não há módulo, pipeline, inventário, segmentação publicitária, espaço patrocinado ou serviço de ads nesta arquitetura. O site institucional de `apps/site` pode apresentar o próprio produto, sua proposta e seu funcionamento com conteúdo verídico; isso não cria publicidade de terceiros nem exceção à proibição de anúncios.
-- **Sem gateway de pagamentos.** Preferências de pagamento são dados de domínio, por exemplo preferências e instruções não sensíveis associadas ao relacionamento comercial. Não há cobrança, tokenização, checkout, webhook de pagamento ou integração com gateway. Dados completos de cartão não devem ser persistidos.
+- **Sem gateway sobre a contratação.** Preferências de pagamento são dados de domínio, por exemplo preferências e instruções não sensíveis associadas ao relacionamento comercial. A única cobrança é a mensalidade dos planos, em checkout hospedado e webhook da AbacatePay ([ADR 0018](docs/adr/0018-recurring-plan-billing-with-abacatepay.md)); não há tokenização própria, split, custódia nem taxa sobre contratações. Dados completos de cartão não devem ser persistidos.
 - **Fornecedores atrás de portas/adapters.** DigitalOcean Spaces é o object storage de produção aprovado no [ADR 0008](docs/adr/0008-media-storage-and-upload.md), sempre atrás de `ObjectStoragePort`. E-mail usa a Brevo e o código por WhatsApp usa a Cloud API da Meta ([ADR 0017](docs/adr/0017-brevo-and-whatsapp-cloud-api-without-sms.md)). Push, observabilidade, hospedagem e APIs opcionais de mapas ainda não têm fornecedor escolhido e não podem ser presumidos.
 - **Sem compartilhamento indiscriminado.** Código de domínio server-only, credenciais e adapters de infraestrutura nunca entram nos bundles de site, web, admin ou mobile.
 - **Sem microserviços prematuros.** Extração só poderá ocorrer por necessidade medida e por um novo ADR.
@@ -350,6 +350,10 @@ O fluxo público de `scheduling` cria appointment `confirmed` na mesma transaç�
 - `professional_plus` credita a recarga no `user_id` titular da concessão; esse usuário pode usar o saldo em promoções de qualquer negócio onde tenha membership autorizado. Créditos não são transferíveis, vendáveis, convertíveis em dinheiro ou usados como pagamento e não alteram ranking, busca, propostas ou agenda.
 - O contador/barra único `X/5` do app deriva dos lotes/consumos ativos (sem saldo mutável paralelo), mostra próxima recarga/motivo de bloqueio e não separa visualmente créditos de cotação e promoção.
 - Não existem cupons, `benefit_campaigns`/`benefit_redemptions`, resgates de parceiros ou early access/alertas de novas vagas no MVP. Pontos servem a níveis/selos e não são resgatáveis.
+
+### 5.7.1 Cobrança dos planos
+
+`billing` cobra só a mensalidade de `professional_plus` e `customer_pro`, conforme o [ADR 0018](docs/adr/0018-recurring-plan-billing-with-abacatepay.md). `PaymentProviderPort` tem os adapters `abacatepay` (API v2) e `memory`. O preço mensal fica em `plan_prices`, editável só por `admin`, e vale para novas assinaturas. O checkout é hospedado pela AbacatePay; o estado vem do webhook `POST /api/webhooks/abacatepay` (fora de `/api/v1`, corpo cru, segredo em `X-Webhook-Secret` e assinatura HMAC opcional), deduplicado por `billing_webhook_events`, e um sweep reconcilia com o provedor. A plataforma não guarda dados de cartão e não intermedeia a contratação entre cliente e profissional.
 
 ### 5.8 Promoções profissionais e home pública
 

@@ -100,7 +100,7 @@ export class SubscriptionRepository {
     return row;
   }
 
-  async managedBusiness(slug: string, userId: string, db: DbOrTx) {
+  async managedBusiness(slug: string, userId: string, db: DbOrTx = this.db) {
     const [row] = await db
       .select({ id: businesses.id })
       .from(businesses)
@@ -117,7 +117,7 @@ export class SubscriptionRepository {
     return row;
   }
 
-  async plan(code: string, db: DbOrTx) {
+  async plan(code: string, db: DbOrTx = this.db) {
     const [row] = await db.select().from(plans).where(eq(plans.code, code));
     return row;
   }

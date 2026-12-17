@@ -120,6 +120,9 @@ export function AccountScreen({
           lead="Esses dados aparecem para os negócios com quem você combina um atendimento."
         />
         <Plans plan={plan} />
+        <Link href={routes.plans} className="min-h-11 w-fit text-brand-blue underline">
+          Ver planos e assinatura
+        </Link>
         {credits ? <CreditStatus credits={credits} /> : null}
         {saved ? <Notice tone="success" role="status" title="Dados salvos" /> : null}
         <Form

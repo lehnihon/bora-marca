@@ -920,7 +920,9 @@ No máximo uma subscription `trialing`, `active` ou `comped` por `(business_id, 
 
 Ao ativar/expirar `professional_plus`, uma transição de entitlement/outbox publica ou revoga página pública, peso de busca e derivados públicos de mídia; o perfil e o histórico não são apagados. O peso de busca só se aplica a negócio `claimed`/aprovado e nunca a `unclaimed`. Ao expirar/encerrar `customer_pro`, o selo desaparece do perfil e os créditos mensais não utilizados expiram com o período; créditos permanentes e histórico de cotações permanecem.
 
-Billing futuro será domínio separado, com design e migrations próprios; não se mistura ao acordo P2P de `orders`.
+> Implementação (`TASK-033`, migration `0034`, [ADR 0018](docs/adr/0018-recurring-plan-billing-with-abacatepay.md)): `subscription_source` ganhou `paid`. `subscriptions` ganhou `provider_subscription_id` (único quando não nulo), `provider_checkout_id`, `plan_price_id`, `payment_failed_at` (cobrança recusada; o direito segue até `current_period_end`) e `cancel_requested_at` (não renova; direito até o fim do período). Não há status `past_due`. Tabelas novas: `plan_prices` (centavos BRL mensais, um ativo por plano, histórico arquivado; mínimo R$ 1,00), `provider_customers`, `billing_checkouts` (um pendente por titular/plano/negócio) e `billing_webhook_events` (id do evento do provedor, para deduplicar; sem corpo). Nenhum dado de cartão é guardado.
+
+A cobrança fica em módulo próprio (`apps/api/src/modules/billing`) e não se mistura ao acordo P2P de `orders`.
 
 ### 4.13 Administração, auditoria e LGPD — MVP
 

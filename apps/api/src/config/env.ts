@@ -73,6 +73,13 @@ const envSchema = z
     MAIL_TRANSPORT: z.enum(['file', 'memory', 'brevo']).default('file'),
     MAIL_FILE_DIR: z.string().default('.dev-mailbox'),
     BREVO_API_KEY: optionalText,
+    /** `memory` é o padrão local; `abacatepay` cobra de verdade (ADR 0018). */
+    BILLING_PROVIDER: z.enum(['memory', 'abacatepay']).default('memory'),
+    ABACATEPAY_API_KEY: optionalText,
+    /** Segredo cadastrado no webhook (32+ caracteres), conferido em `X-Webhook-Secret`. */
+    ABACATEPAY_WEBHOOK_SECRET: z.preprocess(blankAsMissing, z.string().min(32).optional()),
+    /** Chave pública que a AbacatePay publica, para conferir `X-Webhook-Signature` (opcional). */
+    ABACATEPAY_WEBHOOK_PUBLIC_KEY: optionalText,
     MAIL_FROM_EMAIL: z.preprocess(blankAsMissing, z.email().optional()),
     MAIL_FROM_NAME: z.string().min(1).default('Bora Marca'),
     WHATSAPP_ACCESS_TOKEN: optionalText,
@@ -113,6 +120,19 @@ const envSchema = z
       for (const name of ['BREVO_API_KEY', 'MAIL_FROM_EMAIL'] as const) {
         if (!env[name])
           ctx.addIssue({ code: 'custom', path: [name], message: 'obrigatória com brevo' });
+      }
+    }
+    if (env.BILLING_PROVIDER === 'abacatepay') {
+      for (const name of ['ABACATEPAY_API_KEY', 'ABACATEPAY_WEBHOOK_SECRET'] as const) {
+        if (!env[name])
+          ctx.addIssue({ code: 'custom', path: [name], message: 'obrigatória com abacatepay' });
+      }
+      if (env.APP_ENV === 'production' && env.ABACATEPAY_API_KEY?.startsWith('abc_dev_')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['ABACATEPAY_API_KEY'],
+          message: 'chave de teste recusada em produção',
+        });
       }
     }
     // Sem nenhuma das três o canal fica desligado; com só parte delas é erro de configuração.
@@ -193,6 +213,14 @@ export interface AppConfig {
     | ({ readonly transport: 'brevo'; readonly fileDir: string } & BrevoSettings);
   /** `null` sem credenciais da Meta: fora do ambiente local o canal não é oferecido. */
   readonly whatsapp: WhatsAppSettings | null;
+  readonly billing:
+    | { readonly provider: 'memory' }
+    | {
+        readonly provider: 'abacatepay';
+        readonly apiKey: string;
+        readonly webhookSecret: string;
+        readonly webhookPublicKey: string | null;
+      };
   readonly storage:
     | { readonly driver: 'local'; readonly localDir: string }
     | { readonly driver: 'spaces'; readonly localDir: string; readonly spaces: SpacesSettings };
@@ -242,6 +270,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
             fromName: e.MAIL_FROM_NAME,
           }
         : { transport: e.MAIL_TRANSPORT, fileDir: e.MAIL_FILE_DIR },
+    billing:
+      e.BILLING_PROVIDER === 'abacatepay' && e.ABACATEPAY_API_KEY && e.ABACATEPAY_WEBHOOK_SECRET
+        ? {
+            provider: 'abacatepay',
+            apiKey: e.ABACATEPAY_API_KEY,
+            webhookSecret: e.ABACATEPAY_WEBHOOK_SECRET,
+            webhookPublicKey: e.ABACATEPAY_WEBHOOK_PUBLIC_KEY ?? null,
+          }
+        : { provider: 'memory' },
     whatsapp:
       e.WHATSAPP_ACCESS_TOKEN && e.WHATSAPP_PHONE_NUMBER_ID && e.WHATSAPP_API_VERSION
         ? {

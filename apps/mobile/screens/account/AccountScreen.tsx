@@ -182,6 +182,13 @@ function AccountForm({ me }: { readonly me: MeResponse }) {
             router.push(routes.requests);
           }}
         />
+        <Button
+          label="Planos e assinatura"
+          variant="secondary"
+          onPress={() => {
+            router.push(routes.plans);
+          }}
+        />
         <Button label="Sair da conta" variant="secondary" onPress={() => void signOut()} />
       </View>
     </Screen>

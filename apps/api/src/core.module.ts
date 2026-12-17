@@ -97,6 +97,15 @@ import { GamificationRepository } from './modules/gamification/gamification.repo
 import { GamificationService } from './modules/gamification/gamification.service.js';
 import { PromotionExpirySweep } from './modules/promotions/promotion-expiry.sweep.js';
 import { PromotionRepository } from './modules/promotions/promotion.repository.js';
+import { AbacatePayPaymentProvider } from './modules/billing/abacatepay-payment-provider.js';
+import { BillingReconcileSweep } from './modules/billing/billing-reconcile.sweep.js';
+import { BillingRepository } from './modules/billing/billing.repository.js';
+import { BillingService } from './modules/billing/billing.service.js';
+import { MemoryPaymentProvider } from './modules/billing/memory-payment-provider.js';
+import {
+  PAYMENT_PROVIDER,
+  type PaymentProviderPort,
+} from './modules/billing/payment-provider.port.js';
 import { SubscriptionRepository } from './modules/plans/subscription.repository.js';
 
 export interface CoreOverrides {
@@ -107,6 +116,8 @@ export interface CoreOverrides {
   /** Testes leem o código de reivindicação pelo `MemoryVerificationSender`. */
   readonly verificationSender?: VerificationSender;
   readonly pushSender?: PushSender;
+  /** Testes injetam o `MemoryPaymentProvider` para ler checkouts e cancelamentos. */
+  readonly paymentProvider?: PaymentProviderPort;
   readonly revalidators?: readonly NotificationRevalidator[];
   /** Substitui as tarefas de tempo (testes que adiantam o relógio). */
   readonly sweeps?: readonly Sweep[] | undefined;
@@ -192,6 +203,17 @@ export class CoreModule {
         OrderNotices,
         OrderExpirySweep,
         SubscriptionRepository,
+        BillingRepository,
+        BillingService,
+        BillingReconcileSweep,
+        {
+          provide: PAYMENT_PROVIDER,
+          useFactory: (): PaymentProviderPort =>
+            overrides.paymentProvider ??
+            (config.billing.provider === 'abacatepay'
+              ? new AbacatePayPaymentProvider(config.billing)
+              : new MemoryPaymentProvider()),
+        },
         GamificationRepository,
         GamificationService,
         CreditRepository,
@@ -226,6 +248,7 @@ export class CoreModule {
             RetentionService,
             CreditRechargeSweep,
             PromotionExpirySweep,
+            BillingReconcileSweep,
           ],
           useFactory: (
             expiry: ExpirySweep,
@@ -234,7 +257,9 @@ export class CoreModule {
             retention: RetentionService,
             credits: CreditRechargeSweep,
             promotions: PromotionExpirySweep,
-          ) => overrides.sweeps ?? [expiry, requests, orders, retention, credits, promotions],
+            billing: BillingReconcileSweep,
+          ) =>
+            overrides.sweeps ?? [expiry, requests, orders, retention, credits, promotions, billing],
         },
         OutboxDispatcher,
         DeliveryProcessor,
@@ -320,6 +345,8 @@ export class CoreModule {
         RequestNotices,
         OrderRepository,
         SubscriptionRepository,
+        BillingService,
+        PAYMENT_PROVIDER,
         GamificationService,
         CreditService,
         PromotionRepository,

@@ -101,7 +101,7 @@ A métrica principal é `completed_engagements` por cidade e mês, segmentada po
 1. **Nenhuma publicidade:** não haverá anúncios em qualquer área, plano, cidade ou formato. Não existirão entidades ou telas de publicidade, campanhas publicitárias, leilões, espaços patrocinados ou métricas publicitárias. Cupons, benefícios de parceiros e campanhas promocionais de terceiros não existem no MVP. Promoções publicadas por profissionais são conteúdo próprio e identificado do marketplace, sem publicidade de terceiros, patrocínio ou leilão de posição. É política de todo o produto, não benefício de assinatura.
 2. **Nenhuma intermediação de pagamentos entre clientes e fornecedores no `MVP`:** sem gateway, custódia, divisão de valores ou repasses; o pagamento é direto.
 3. **Nenhum dado sensível de cartão:** não solicitar nem armazenar número, código de segurança, senha, dados completos ou tokens equivalentes.
-4. **Nenhuma cobrança automática de assinatura no primeiro `MVP`:** direitos podem ser concedidos manualmente no piloto, sem renovação automática.
+4. **Cobrança só da mensalidade dos planos:** `professional_plus` e `customer_pro` são cobrados por assinatura mensal recorrente da AbacatePay, em checkout hospedado ([ADR 0018](docs/adr/0018-recurring-plan-billing-with-abacatepay.md)). Concessões manuais continuam possíveis. Não há cobrança sobre a contratação entre cliente e profissional.
 5. **Nenhuma conversa interna complexa no `MVP`:** sem mensagens livres, indicador de digitação ou leitura. Histórico estruturado de estados e orçamentos não é conversa.
 6. **Nenhum rastreamento contínuo:** sem segundo plano permanente, histórico público de deslocamento ou monitoramento fora de contratação elegível.
 7. **Nenhuma dependência de WebSockets no `MVP`:** atualizações periódicas e consulta autenticada bastam.
@@ -474,12 +474,12 @@ O `cart_handoff` não entra na máquina de estados de `orders`, não reserva est
 |---|---|---|
 | `FR-SUBSCRIPTION-001` | Manter descoberta, contratação, pagamento direto, avaliação e gestão essencial 100% gratuitos, sem comissão ou taxa transacional. | `MVP` |
 | `FR-SUBSCRIPTION-002` | Representar `free`, `professional_plus` e `customer_pro`, com `entitlement`, `starts_at`, `ends_at` e origem da concessão. | `MVP` |
-| `FR-SUBSCRIPTION-003` | Permitir concessão manual ou promocional e expiração sem cobrança automática ou dados de pagamento da assinatura no primeiro MVP. | `MVP` |
+| `FR-SUBSCRIPTION-003` | Permitir concessão manual ou promocional e expiração, e cobrar a mensalidade por assinatura recorrente da AbacatePay com preço editável pelo admin, sem armazenar dados de cartão. | `MVP` |
 | `FR-SUBSCRIPTION-004` | Em `professional_plus`, oferecer mais fotos e itens, relatórios ampliados, página pública compartilhável, tratamento visual no próprio perfil, `highlight_badge` elegível, peso de busca de +25%, prioridade temporal de 6 horas para pedidos abertos e participação na recarga mensal única de +3 créditos de ação quando o plano estiver ativo. | `MVP` |
 | `FR-SUBSCRIPTION-005` | Em `customer_pro`, adicionar participação na recarga mensal única de +3 créditos de ação (cotações ou promoções) quando houver ao menos um plano pago ativo, sem acumular com o `professional_plus` e limitada ao teto de 5, e exibir o selo “Cliente Pro” apenas no perfil do cliente. O selo não é verificação nem garantia de pagamento, não aparece a profissionais antes do aceite e não altera busca, propostas ou ranking. Não há cupons, benefícios de parceiros ou antecipação de agenda. | `MVP` |
 | `FR-SUBSCRIPTION-006` | Distinguir destaque de verificação; o peso de busca `professional_plus` é `+25%` multiplicativo após filtros obrigatórios e nunca garante topo sobre perfil muito mais relevante/próximo/disponível. A página pública, o peso e a prioridade temporal de pedido aberto são benefícios do mesmo plano vigente e não criam anúncio, leilão ou ranking de propostas. | `MVP` |
 | `FR-SUBSCRIPTION-007` | Na expiração, preservar dados, histórico e créditos de ação existentes; créditos não expiram individualmente enquanto a conta estiver ativa e não há saldo acima do teto de 5. A expiração interrompe novas recargas mensais e excedentes de plano ficam indisponíveis para nova publicação até regularização, sem bloquear função essencial. | `MVP` |
-| `FR-SUBSCRIPTION-008` | Avaliar cobrança automática exclusivamente de assinaturas em versão posterior, com requisitos próprios; isso não autoriza intermediação das transações locais. | `R1+` |
+| `FR-SUBSCRIPTION-008` | Cobrar automaticamente somente a mensalidade dos planos ([ADR 0018](docs/adr/0018-recurring-plan-billing-with-abacatepay.md)); isso não autoriza intermediação das transações locais. | `R1+` |
 
 ### 9.14 Administração e operação
 

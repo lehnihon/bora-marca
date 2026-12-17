@@ -398,8 +398,27 @@ export {
   cancelSubscriptionSchema,
   adminSubscriptionSchema,
   myPlanSchema,
+  planBillingSchema,
+  paidPlanCodeSchema,
+  planAmountSchema,
+  planOfferSchema,
+  checkoutRequestSchema,
+  checkoutResponseSchema,
+  setPlanPriceSchema,
+  adminPlanPriceSchema,
 } from './plans.js';
-export type { PlanCode, GrantSubscription, AdminSubscription, MyPlan } from './plans.js';
+export type {
+  PlanCode,
+  GrantSubscription,
+  AdminSubscription,
+  MyPlan,
+  PaidPlanCode,
+  PlanOffer,
+  CheckoutRequest,
+  CheckoutResponse,
+  SetPlanPrice,
+  AdminPlanPrice,
+} from './plans.js';
 
 export { businessProfileSchema } from './business-profile.js';
 export type { BusinessProfile } from './business-profile.js';
