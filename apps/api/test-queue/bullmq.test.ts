@@ -221,7 +221,8 @@ describe('agendamentos na fila real', () => {
     const { id } = await book(3);
     await first.db
       .update(appointments)
-      .set({ expiresAt: new Date(Date.now() - 1000) })
+      // A reserva online nasce confirmada; só linhas antigas ainda aguardam resposta e expiram.
+      .set({ status: 'pending_provider', expiresAt: new Date(Date.now() - 1000) })
       .where(eq(appointments.id, id));
     await expect
       .poll(async () => {
@@ -290,6 +291,7 @@ describe('agendamentos na fila real', () => {
         id: notificationDeliveries.id,
         status: notificationDeliveries.status,
         channel: notificationDeliveries.channel,
+        notificationId: notificationDeliveries.notificationId,
       })
       .from(notificationDeliveries)
       .innerJoin(notifications, eq(notifications.id, notificationDeliveries.notificationId))
@@ -423,6 +425,25 @@ describe('agendamentos na fila real', () => {
         );
       }
     };
+    // A reserva já criou os lembretes de 24h/1h; o caso mede só o aviso imediato do reagendamento.
+    for (const item of [immediate, silent]) {
+      const owned = await first.db
+        .select({ id: notifications.id })
+        .from(notifications)
+        .where(
+          and(
+            eq(notifications.userId, item.customer.userId),
+            eq(notifications.notificationType, 'appointment_reminder'),
+          ),
+        );
+      const ids = owned.map((row) => row.id);
+      if (ids.length > 0) {
+        await first.db
+          .delete(notificationDeliveries)
+          .where(inArray(notificationDeliveries.notificationId, ids));
+        await first.db.delete(notifications).where(inArray(notifications.id, ids));
+      }
+    }
     await schedule(immediate.id, new Date(at(dateIn(1), '12:00')));
     await schedule(silent.id, new Date(at(dateIn(1), '23:00')));
     expect(await reminderRows(silent.customer.userId)).toEqual([]);
@@ -437,6 +458,13 @@ describe('agendamentos na fila real', () => {
         return current.every((row) => row.status === 'sent');
       }, WAIT)
       .toBe(true);
-    expect(sentTo(immediate.customer.token)).toHaveLength(1);
+    // A reserva também envia o aviso de confirmação; aqui conta só o push dos lembretes.
+    const reminderIds = (await reminderRows(immediate.customer.userId)).map(
+      (row) => row.notificationId,
+    );
+    const reminderPushes = sentTo(immediate.customer.token).filter((message) =>
+      reminderIds.some((id) => message.idempotencyKey.startsWith(`${id}:push:`)),
+    );
+    expect(reminderPushes).toHaveLength(1);
   });
 });
