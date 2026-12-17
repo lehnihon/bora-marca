@@ -8,6 +8,8 @@ import {
   businessMedia,
   businessMembers,
   mediaAssets,
+  plans,
+  subscriptions,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
 import { createTestDatabase } from './global-setup.js';
@@ -126,6 +128,49 @@ describe('capa e galeria do negócio', () => {
     await owner.delete(`${url()}/${added[0] ?? ''}`).expect(200);
     await owner.post(url()).send({ mediaId: extra, role: 'gallery' }).expect(201);
     expect((await owner.delete(`${url()}/${added[0] ?? ''}`)).status).toBe(404);
+  });
+
+  it('o plano profissional sobe a cota para 30 e, ao acabar, as fotos que passam de 5 ficam', async () => {
+    const before = (await owner.get(url())).body as { data: { used: number; limit: number } };
+    const [plan] = await t.db.select().from(plans).where(eq(plans.code, 'professional_plus'));
+    const [member] = await t.db
+      .select()
+      .from(businessMembers)
+      .where(eq(businessMembers.businessId, businessId));
+    if (!plan || !member) throw new Error('fixtures missing');
+    const now = new Date();
+    const [subscription] = await t.db
+      .insert(subscriptions)
+      .values({
+        userId: member.userId,
+        planId: plan.id,
+        audience: 'professional',
+        businessId,
+        status: 'comped',
+        source: 'manual_grant',
+        startsAt: now,
+        currentPeriodStart: now,
+        currentPeriodEnd: new Date(now.getTime() + 86_400_000),
+      })
+      .returning();
+    expect(((await owner.get(url())).body as { data: { limit: number } }).data.limit).toBe(30);
+    const extra = await upload();
+    await owner.post(url()).send({ mediaId: extra, role: 'gallery' }).expect(201);
+    const over = (await owner.get(url())).body as { data: { used: number } };
+    expect(over.data.used).toBe(before.data.used + 1);
+
+    await t.db
+      .update(subscriptions)
+      .set({ status: 'cancelled' })
+      .where(eq(subscriptions.id, subscription?.id ?? ''));
+    const after = (await owner.get(url())).body as { data: { used: number; limit: number } };
+    expect(after.data.limit).toBe(5);
+    // Nada é apagado; só não entra foto nova enquanto estiver acima da cota.
+    expect(after.data.used).toBe(over.data.used);
+    const another = await upload();
+    expect((await owner.post(url()).send({ mediaId: another, role: 'gallery' })).status).toBe(409);
+    // Voltar à cota libera a vaga de novo.
+    await owner.delete(`${url()}/${extra}`).expect(200);
   });
 
   it('dois envios para a última vaga: só um entra', async () => {
