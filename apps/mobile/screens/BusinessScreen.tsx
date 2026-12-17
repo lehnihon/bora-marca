@@ -75,6 +75,20 @@ function ManagedBusinesses() {
                 }}
               />
             ))}
+            {items.map((item) => (
+              <Button
+                key={`${item.id}-opportunities`}
+                label={`Oportunidades de ${item.name}`}
+                variant="secondary"
+                hint="Pedidos abertos de orçamento na sua categoria"
+                onPress={() => {
+                  router.push({
+                    pathname: '/opportunities/[businessId]',
+                    params: { businessId: item.id },
+                  });
+                }}
+              />
+            ))}
           </View>
         )
       }

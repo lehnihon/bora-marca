@@ -44,6 +44,7 @@ export default function RootLayout() {
         <Stack.Screen name="requests/index" options={{ title: 'Pedidos de orçamento' }} />
         <Stack.Screen name="requests/new" options={{ title: 'Pedir orçamentos' }} />
         <Stack.Screen name="requests/[requestId]" options={{ title: 'Pedido' }} />
+        <Stack.Screen name="opportunities/[businessId]" options={{ title: 'Oportunidades' }} />
         <Stack.Screen name="agenda/[businessId]" options={{ title: 'Agenda' }} />
         <Stack.Screen name="promotions/[promotionId]" options={{ title: 'Promoção' }} />
         <Stack.Screen name="book/[slug]" options={{ title: 'Agendar' }} />
