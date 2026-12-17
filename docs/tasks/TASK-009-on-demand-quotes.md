@@ -116,7 +116,7 @@ Todos os caminhos são planejados:
 - [x] `AC-04` — Dois aceites concorrentes não produzem duas quotes aceitas nem estados divergentes; retry retorna o mesmo resultado idempotente.
 - [x] `AC-05` — Recusa, cancelamento, expiração, início, conclusão e disputa seguem as máquinas de estado com ator/motivo/data.
 - [x] `AC-06` — Pagamento direto é apenas declarativo; migrations e contracts usam o mesmo enum canônico `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct`, sem qualquer instrumento financeiro persistido.
-- [ ] `AC-07` — Eventos críticos são deduplicados e a tela preserva o estado atual quando push/email/WhatsApp falham.
+- [x] `AC-07` — Eventos críticos são deduplicados e a tela preserva o estado atual quando push/email/WhatsApp falham.
 - [ ] `AC-08` — Testes de mídia, segurança, concorrência, retenção e quality gates passam com evidências.
 
 ## Comandos de validação planejados
@@ -151,6 +151,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Nada novo pôde ser marcado com evidência. Seguem abertos: `QUOTE-01`/`QUOTE-03`/`AC-02` (anexos de foto e áudio não existem), `QUOTE-07` (reversão de disputa não comprovada), `QUOTE-08`, `QUOTE-09`, `AC-07`, `AC-08`.
 - `2026-12-16` — `QUOTE-03`/`AC-02` ganharam as fotos (até 3, 720/1280 WebP via pipeline privado, ownership e URL curta) em `request-attachments.test.ts`; seguem abertos o áudio de 2 minutos e a variante de 320 px.
 - `2026-12-17` — `QUOTE-07`: faltava decidir uma contestação, que antes ficava aberta para sempre sem ação possível. Migration `0033` e módulo `disputes`: o suporte (`support_agent`/`admin`) vê a fila de conclusões contestadas dos três tipos (horário, pedido de orçamento, pedido de produto) e decide com motivo auditado: rejeitar a contestação (a conclusão volta a valer para avaliação e pontos) ou reverter a conclusão (`completion_reversed_at`, segue fora de avaliação e pontos). Nenhuma decisão altera pagamento, nota ou histórico, e uma contestação já decidida responde 409. Tela admin "Conclusões contestadas". Evidências: 3 testes em `reviews.test.ts` (média antes/depois, autorização 403 para cliente e moderação, 409 em decisão repetida, 422 sem motivo, 404 inexistente), `admin-rules.test.ts` e `make validate`. `QUOTE-01`, `03`, `08`, `09` seguem abertos; o estorno de pontos pela reversão é recalculado na leitura do extrato, como já era com a contestação.
+- `2026-12-17` — `AC-07`: `service-requests.test.ts` empilha 30 falhas de envio, e o pedido segue de criado a aceito e em atendimento, com a tela lendo o estado atual; repetir o aceite devolve o mesmo estado e não publica outro evento na outbox (contagem igual antes e depois). Entregas por canal e reprocessamento seguem na TASK-007.
 
 ## Evidências de conclusão
 

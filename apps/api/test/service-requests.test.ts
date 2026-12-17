@@ -12,6 +12,12 @@ import {
   quotes,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
+import {
+  DeliveryError,
+  type MemoryPushSender,
+  PUSH_SENDER,
+} from '../src/modules/notifications/channels.js';
+import { NotificationPipeline } from '../src/modules/notifications/notification-pipeline.js';
 import { RequestExpirySweep } from '../src/modules/quotes/request-expiry.sweep.js';
 import { createTestDatabase } from './global-setup.js';
 import { type Agent, fundCredits, signUpVerified, startTestApp, type TestApp } from './helpers.js';
@@ -186,6 +192,26 @@ describe('pedido de orçamento', () => {
     expect(declined.status).toBe('declined');
     expect(declined.quotes.map((q) => q.status)).toEqual(['rejected']);
     expect((await act(customer, id, 'cancel', 'Desisti.')).status).toBe(409);
+  });
+
+  it('falha de envio não bloqueia o fluxo, e o aviso crítico não duplica ao repetir o aceite', async () => {
+    const sender = t.app.get<MemoryPushSender>(PUSH_SENDER);
+    sender.failures.push(
+      ...Array.from({ length: 30 }, () => new DeliveryError('unavailable', true)),
+    );
+    const { id } = data(await create());
+    const quote = data(await offer(id)).quotes[0]?.id ?? '';
+    const accepted = await accept(id, quote);
+    expect(accepted.status).toBe(200);
+    const afterFirst = (await t.db.select().from(outboxEvents)).length;
+    expect(data(await accept(id, quote)).status).toBe('accepted');
+    // Repetir o aceite não publica o evento de novo.
+    expect((await t.db.select().from(outboxEvents)).length).toBe(afterFirst);
+    await t.app.get(NotificationPipeline).drain();
+    // A tela segue com o estado atual mesmo sem nenhuma entrega.
+    expect(data(await read(customer, id)).status).toBe('accepted');
+    expect(data(await act(provider, id, 'start')).status).toBe('in_progress');
+    sender.failures.length = 0;
   });
 
   it('a varredura vence propostas e pedidos fora do prazo', async () => {
