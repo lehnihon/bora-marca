@@ -23,6 +23,12 @@ export function RequestsScreen() {
   return (
     <Screen>
       <Heading title="Meus pedidos de orçamento" />
+      <Button
+        label="Pedir orçamentos a vários profissionais"
+        onPress={() => {
+          router.push('/requests/new');
+        }}
+      />
       <ResourceView resource={resource} loading="Carregando seus pedidos…" onRetry={reload}>
         {(items) =>
           items.length === 0 ? (
