@@ -87,6 +87,8 @@ export {
   distanceBucketSchema,
   locationPrecisionSchema,
   neighborhoodSchema,
+  nearestNeighborhoodRequestSchema,
+  nearestNeighborhoodSchema,
   slugSchema,
   coordinatesSourceSchema,
   locationVisibilitySchema,
@@ -100,6 +102,8 @@ export type {
   DistanceBucket,
   LocationPrecision,
   LocationVisibility,
+  NearestNeighborhood,
+  NearestNeighborhoodRequest,
   Neighborhood,
   UpdateBusinessLocation,
 } from './location.js';

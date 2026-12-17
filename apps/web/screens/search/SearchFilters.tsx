@@ -15,6 +15,7 @@ import {
   TextField,
 } from '../../components/form';
 import { searchHref } from './search-params';
+import { UseMyLocation } from './UseMyLocation';
 
 const ANY = 'any';
 const schema = z.object({
@@ -79,49 +80,57 @@ export function SearchFilters({
   }
 
   return (
-    <Form
-      store={store}
-      onSubmit={submit}
-      aria-labelledby="search-title"
-      submitLabel="Buscar"
-      pendingLabel="Buscando…"
-    >
-      <TextField name="q" label="Nome, serviço ou produto" optional />
-      <SelectField
-        name="category"
-        label="Serviço"
-        optional
-        options={[{ value: ANY, label: 'Todos os serviços' }, ...categoryOptions]}
+    <>
+      <UseMyLocation
+        city={city}
+        onFound={(slug) => {
+          store.write.setField('neighborhood', slug);
+        }}
       />
-      <SelectField
-        name="offer"
-        label="Tipo"
-        optional
-        options={[
-          { value: ANY, label: 'Qualquer tipo' },
-          { value: 'scheduled_service', label: 'Serviço com horário marcado' },
-          { value: 'quote_service', label: 'Serviço sob orçamento' },
-          { value: 'product', label: 'Produto a pronta entrega' },
-          { value: 'preorder', label: 'Encomenda' },
-        ]}
-      />
-      <SelectField
-        name="price"
-        label="Preço"
-        optional
-        options={[
-          { value: ANY, label: 'Com ou sem preço' },
-          { value: 'informed', label: 'Com preço de referência' },
-          { value: 'on_request', label: 'Sob consulta' },
-        ]}
-      />
-      <ComboboxField
-        name="neighborhood"
-        label="Seu bairro"
-        optional
-        description="Mostra quem atende aí e coloca os mais próximos na frente."
-        options={[{ value: ANY, label: 'Qualquer bairro' }, ...neighborhoodOptions]}
-      />
-    </Form>
+      <Form
+        store={store}
+        onSubmit={submit}
+        aria-labelledby="search-title"
+        submitLabel="Buscar"
+        pendingLabel="Buscando…"
+      >
+        <TextField name="q" label="Nome, serviço ou produto" optional />
+        <SelectField
+          name="category"
+          label="Serviço"
+          optional
+          options={[{ value: ANY, label: 'Todos os serviços' }, ...categoryOptions]}
+        />
+        <SelectField
+          name="offer"
+          label="Tipo"
+          optional
+          options={[
+            { value: ANY, label: 'Qualquer tipo' },
+            { value: 'scheduled_service', label: 'Serviço com horário marcado' },
+            { value: 'quote_service', label: 'Serviço sob orçamento' },
+            { value: 'product', label: 'Produto a pronta entrega' },
+            { value: 'preorder', label: 'Encomenda' },
+          ]}
+        />
+        <SelectField
+          name="price"
+          label="Preço"
+          optional
+          options={[
+            { value: ANY, label: 'Com ou sem preço' },
+            { value: 'informed', label: 'Com preço de referência' },
+            { value: 'on_request', label: 'Sob consulta' },
+          ]}
+        />
+        <ComboboxField
+          name="neighborhood"
+          label="Seu bairro"
+          optional
+          description="Mostra quem atende aí e coloca os mais próximos na frente."
+          options={[{ value: ANY, label: 'Qualquer bairro' }, ...neighborhoodOptions]}
+        />
+      </Form>
+    </>
   );
 }

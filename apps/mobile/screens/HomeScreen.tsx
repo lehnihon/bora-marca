@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Button } from '../components/Button';
 import { Heading } from '../components/Heading';
 import { Screen } from '../components/Screen';
+import { PromotionsSection } from './promotions/PromotionsSection';
 import { routes } from '../lib/navigation';
 import { theme } from '../lib/theme';
 
@@ -38,6 +39,7 @@ export function HomeScreen() {
           }}
         />
       </View>
+      <PromotionsSection />
     </Screen>
   );
 }

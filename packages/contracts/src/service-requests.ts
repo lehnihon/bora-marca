@@ -188,6 +188,16 @@ export const serviceRequestSchema = z.object({
   arrivedAt: instantSchema.nullable(),
   statusReason: z.string().nullable(),
   disputed: z.boolean(),
+  /**
+   * Só ao cliente, no pedido aberto: se algum convite ainda espera a liberação para quem não tem plano prioritário
+   * (6 horas, TASK-018). Não identifica nem conta negócios, e a prioridade não muda a ordem das propostas.
+   */
+  inviteWave: z
+    .object({
+      state: z.enum(['priority_first', 'all_invited']),
+      standardReleaseAt: instantSchema.nullable(),
+    })
+    .nullable(),
   actions: z.array(requestActionSchema),
   createdAt: instantSchema,
 });

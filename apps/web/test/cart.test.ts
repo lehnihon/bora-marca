@@ -1,6 +1,14 @@
 import { createOrderSchema, type ShopProduct } from '@bora-marca/contracts';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
+import {
+  addToCart,
+  clearCart,
+  getCart,
+  removeFromCart,
+  replaceCart,
+  subscribeCart,
+} from '../screens/orders/cart-store';
 import { type CartLine, orderTotal, toCreateOrder, whatsappMessage } from '../screens/orders/cart';
 import { addInitialValues, addSchema, groupField } from '../screens/orders/order-forms';
 
@@ -64,5 +72,57 @@ describe('carrinho', () => {
     const empty = addInitialValues(product);
     expect(schema.safeParse(empty).success).toBe(false);
     expect(schema.safeParse({ ...empty, [groupField(id(2))]: id(3) }).success).toBe(true);
+  });
+});
+
+describe('carrinho de um fornecedor por vez', () => {
+  const a = { businessSlug: 'doces-a', businessName: 'Doces A' };
+  const b = { businessSlug: 'doces-b', businessName: 'Doces B' };
+  const line = { product, quantity: 1, optionIds: [] };
+
+  beforeEach(() => {
+    clearCart();
+  });
+
+  it('acumula itens do mesmo fornecedor', () => {
+    expect(addToCart(a, line).status).toBe('added');
+    expect(addToCart(a, line).status).toBe('added');
+    expect(getCart()?.lines).toHaveLength(2);
+  });
+
+  it('item de outro fornecedor pede decisão e não muda o carrinho', () => {
+    addToCart(a, line);
+    const result = addToCart(b, line);
+    expect(result.status).toBe('needs_decision');
+    if (result.status === 'needs_decision') expect(result.current.businessSlug).toBe('doces-a');
+    expect(getCart()?.businessSlug).toBe('doces-a');
+    expect(getCart()?.lines).toHaveLength(1);
+  });
+
+  it('trocar esvazia o anterior e deixa só o item novo; nada se mistura', () => {
+    addToCart(a, line);
+    addToCart(a, line);
+    replaceCart(b, line);
+    expect(getCart()?.businessSlug).toBe('doces-b');
+    expect(getCart()?.lines).toHaveLength(1);
+  });
+
+  it('remover o último item esvazia o carrinho e libera outro fornecedor', () => {
+    addToCart(a, line);
+    const key = getCart()?.lines[0]?.key ?? -1;
+    removeFromCart(key);
+    expect(getCart()).toBeNull();
+    expect(addToCart(b, line).status).toBe('added');
+  });
+
+  it('avisa quem acompanha o carrinho a cada mudança', () => {
+    const seen: (string | undefined)[] = [];
+    const stop = subscribeCart(() => seen.push(getCart()?.businessSlug));
+    addToCart(a, line);
+    replaceCart(b, line);
+    clearCart();
+    stop();
+    addToCart(a, line);
+    expect(seen).toEqual(['doces-a', 'doces-b', undefined]);
   });
 });

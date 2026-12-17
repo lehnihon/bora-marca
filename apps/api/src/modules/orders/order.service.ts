@@ -282,6 +282,7 @@ export class OrderService {
       status: row.status,
       paymentPending: row.paymentStatus === 'pending',
       disputed: row.disputeOpenedAt !== null,
+      answerExpired: row.expiresAt.getTime() <= Date.now(),
     });
   }
 

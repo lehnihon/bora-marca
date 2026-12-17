@@ -25,6 +25,7 @@ import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { text, theme } from '../../lib/theme';
 import { BusinessList } from './BusinessList';
+import { UseMyLocation } from './UseMyLocation';
 import {
   ANY,
   categoryOptions,
@@ -52,7 +53,7 @@ export function SearchScreen() {
     <Screen>
       <Heading
         title="Buscar profissionais"
-        lead="Procure pelo que precisa e escolha o seu bairro. Sua localização não é pedida."
+        lead="Procure pelo que precisa e escolha o seu bairro. Sua localização só é usada se você pedir, e não é guardada."
       />
       <ResourceView resource={resource} loading="Carregando a busca…" onRetry={reload}>
         {({ cities, categories }) =>
@@ -134,6 +135,12 @@ function CityResults({
     >
       {(items: Neighborhood[]) => (
         <View style={{ gap: theme.space[6] }}>
+          <UseMyLocation
+            city={city.slug}
+            onFound={(slug) => {
+              store.write.setField('neighborhood', slug);
+            }}
+          />
           <Form
             store={store}
             onSubmit={(values) => {

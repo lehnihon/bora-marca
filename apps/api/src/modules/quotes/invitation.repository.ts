@@ -63,6 +63,25 @@ export class InvitationRepository {
   }
 
   /**
+   * Estado da liberação dos convites por pedido, sem identificar negócios: `releaseAt` é o primeiro horário em que
+   * convites ainda agendados serão liberados; `null` quando todos já foram. Pedido sem convites não aparece.
+   */
+  async releases(requestIds: readonly string[], db: DbOrTx = this.db) {
+    if (requestIds.length === 0) return new Map<string, Date | null>();
+    const rows = await db
+      .select({
+        requestId: serviceRequestInvitations.serviceRequestId,
+        releaseAt: sql<Date | null>`min(${serviceRequestInvitations.availableAt}) filter (where ${serviceRequestInvitations.status} = 'scheduled')`,
+      })
+      .from(serviceRequestInvitations)
+      .where(inArray(serviceRequestInvitations.serviceRequestId, [...requestIds]))
+      .groupBy(serviceRequestInvitations.serviceRequestId);
+    return new Map(
+      rows.map((row) => [row.requestId, row.releaseAt ? new Date(row.releaseAt) : null]),
+    );
+  }
+
+  /**
    * Quem pode receber: aprovado e com responsável na cidade, com orçamento declarado ou serviço sob demanda na
    * categoria (ou abaixo dela), sem opt-out e que não seja do próprio cliente. Sem limite de quantidade.
    */

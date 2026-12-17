@@ -68,7 +68,7 @@ A prioridade é somente temporal. Não altera elegibilidade, ordem de propostas,
 3. - [x] `WAVE-03` — Disponibilizar imediatamente convites prioritários; se nenhum prioritário for elegível, disponibilizar os demais em `t0` sem espera artificial.
 4. - [x] `WAVE-04` — Agendar convites restantes para `created_at + 6h` com job durável, idempotente e inspecionável; cancelar a onda se o pedido for aceito, cancelado ou expirado antes.
 5. - [x] `WAVE-05` — Antes de cada notificação, revalidar pedido aberto, ausência de aceite, categoria/área, opt-out e preferências; deduplicar por pedido, negócio, onda e canal.
-6. - [ ] `WAVE-06` — Exibir ao cliente e ao profissional a regra de 6 horas, o estado da onda e o fato de a prioridade não alterar a ordem/decisão das propostas.
+6. - [x] `WAVE-06` — Exibir ao cliente e ao profissional a regra de 6 horas, o estado da onda e o fato de a prioridade não alterar a ordem/decisão das propostas.
 7. - [ ] `WAVE-07` — Implementar UI de transparência em planos, detalhe de oportunidade e acompanhamento do pedido sem expor concorrentes, contatos ou dados privados.
 8. - [ ] `WAVE-08` — Testar prioridade imediata, free em 6h, fallback imediato sem prioridade, aceite anterior à onda, expiração, replay, concorrência, planos expirados, transparência e Redis/BullMQ real; executar quality gates.
 
@@ -116,6 +116,7 @@ Todos os caminhos são planejados:
 - `2026-12-16` — Ondas entregues (migration `0027`): classificação materializada na criação, padrão após o prazo de `quote_lead_early_access_minutes` só quando há prioritário, liberação pelo sweep com revalidação de estado e elegibilidade, cancelamento das pendentes e texto da regra na web. Evidências: `apps/api/test/open-requests.test.ts` e `make validate`. Em aberto: job durável em Redis/BullMQ (hoje é o sweep), deduplicação por canal, estado da onda visível ao cliente, telas mobile/admin e QA de acessibilidade.
 
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `WAVE-01`, `WAVE-02`, `WAVE-03`, `WAVE-04`, `WAVE-05`, com evidência em `open-requests.test.ts` (prioridade imediata, demais após 6 horas) e `plans.test.ts`. Seguem abertos: `WAVE-06`/`WAVE-07` (transparência da regra de 6 horas só aparece ao cliente), `WAVE-08` (Redis real), `AC-04`, `AC-05`, `AC-06`.
+- `2026-12-17` — `WAVE-06`: o cliente passa a ver o estado da liberação no acompanhamento do pedido aberto. `ServiceRequest.inviteWave` (só para o cliente, só no pedido aberto; `null` para negócio e pedido direto) diz `priority_first` com o horário em que os demais recebem, ou `all_invited`, sem identificar nem contar negócios. A web mostra o aviso com a regra de 6 horas e que ela não muda a ordem das propostas, a distância, a reputação nem a escolha; o profissional já via a regra na caixa de oportunidades. Evidências: `open-requests.test.ts` (estado `priority_first` com ~6 h, `all_invited` após a liberação pelo sweep, campo nulo para o negócio) e 3 testes web (axe sem violações). `WAVE-07` (plano, detalhe da oportunidade e telas mobile/admin), `WAVE-08` (Redis real) e os critérios `AC-04`–`AC-06` seguem abertos.
 
 ## Evidências de conclusão
 

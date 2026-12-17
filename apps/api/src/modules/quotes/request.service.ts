@@ -416,6 +416,13 @@ export class RequestService {
       ]),
     ]);
     const slugs = await this.repo.categorySlugs([...new Set(rows.map((row) => row.categoryId))]);
+    // Só o cliente vê o estado da liberação, e apenas no pedido aberto.
+    const releases =
+      role === 'customer' && asBusinessId === undefined
+        ? await this.invitations.releases(
+            rows.filter((row) => row.requestMode === 'open_category').map((row) => row.id),
+          )
+        : new Map<string, Date | null>();
     return rows.map((row) => {
       const invited = asBusinessId !== undefined && row.businessId !== asBusinessId;
       const own = all.filter(
@@ -478,6 +485,12 @@ export class RequestService {
         arrivedAt: row.arrivedAt?.toISOString() ?? null,
         statusReason: row.statusReason,
         disputed: row.disputeOpenedAt !== null,
+        inviteWave: releases.has(row.id)
+          ? {
+              state: releases.get(row.id) ? ('priority_first' as const) : ('all_invited' as const),
+              standardReleaseAt: releases.get(row.id)?.toISOString() ?? null,
+            }
+          : null,
         actions: this.actions(row, role, own),
         createdAt: row.createdAt.toISOString(),
       };

@@ -21,6 +21,7 @@ import { toIsoDate } from '../../lib/forms/canonical';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
 import { PAYMENT_LABEL } from '../appointments/labels';
+import { clearCart } from './cart-store';
 import { type CartLine, toCreateOrder, whatsappMessage } from './cart';
 import {
   checkoutFormSchema,
@@ -166,6 +167,7 @@ export function CheckoutForm({
         body,
         idempotencyKey: key,
       });
+      clearCart();
       router.push(`${routes.orders}/${order.id}`);
       return undefined;
     } catch (error) {

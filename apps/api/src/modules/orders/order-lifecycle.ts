@@ -4,6 +4,8 @@ export interface OrderFacts {
   readonly status: OrderStatus;
   readonly paymentPending: boolean;
   readonly disputed: boolean;
+  /** O prazo de resposta (`expires_at`) já passou; a varredura ainda pode não ter expirado o pedido. */
+  readonly answerExpired?: boolean;
 }
 
 const OPEN: readonly OrderStatus[] = ['pending_provider', 'confirmed', 'preparing'];
@@ -19,7 +21,8 @@ export function orderActions(role: 'customer' | 'provider', facts: OrderFacts): 
   const actions: OrderAction[] = [];
   const hired = status === 'confirmed' || status === 'preparing' || READY.includes(status);
   if (role === 'provider') {
-    if (status === 'pending_provider') actions.push('confirm', 'reject');
+    // Passado o prazo mostrado ao cliente, o pedido não pode mais ser confirmado nem recusado, mesmo antes da varredura.
+    if (status === 'pending_provider' && !facts.answerExpired) actions.push('confirm', 'reject');
     if (status === 'confirmed') actions.push('prepare');
     if (status === 'preparing') actions.push('ready');
     if (status === 'ready_for_pickup' || status === 'out_for_delivery') actions.push('complete');

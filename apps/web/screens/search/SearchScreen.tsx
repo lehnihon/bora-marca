@@ -39,7 +39,7 @@ export function SearchScreen({
         <PageHeading
           id="search-title"
           title={`Buscar em ${city.name}`}
-          lead="Procure pelo que precisa e escolha o seu bairro. Sua localização não é pedida."
+          lead="Procure pelo que precisa e escolha o seu bairro. Sua localização só é usada se você pedir, e não é guardada."
         />
         {cities.length > 1 ? (
           <nav aria-label="Cidade">

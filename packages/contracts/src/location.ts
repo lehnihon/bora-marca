@@ -39,6 +39,21 @@ export const neighborhoodSchema = z.object({
 });
 export type Neighborhood = z.infer<typeof neighborhoodSchema>;
 
+/**
+ * Posição do aparelho, enviada só para descobrir o bairro e descartada na resposta: não é gravada nem registrada
+ * (FR-LOCATION-002, ADR 0010).
+ */
+export const nearestNeighborhoodRequestSchema = z.strictObject({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  accuracyM: z.number().int().min(0).max(100_000),
+});
+export type NearestNeighborhoodRequest = z.infer<typeof nearestNeighborhoodRequestSchema>;
+
+/** `null` quando a posição é imprecisa demais ou fica longe dos bairros da cidade: o cliente escolhe o bairro à mão. */
+export const nearestNeighborhoodSchema = z.object({ neighborhood: neighborhoodSchema.nullable() });
+export type NearestNeighborhood = z.infer<typeof nearestNeighborhoodSchema>;
+
 export const coordinatesSourceSchema = z.enum([
   'device_gps',
   'manual_pin',

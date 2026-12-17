@@ -7,6 +7,7 @@ import {
   businesses,
   businessMembers,
   categories,
+  orders,
   productOptionGroups,
   productOptions,
   products,
@@ -166,5 +167,109 @@ describe('pedido de produtos', () => {
     await t.app.get(OrderExpirySweep).run(new Date(Date.now() + 2 * 86_400_000));
     const after = data(await customer.get(`/api/v1/orders/${second.id}`));
     expect(after).toMatchObject({ status: 'expired', actions: [] });
+  });
+});
+
+describe('antecedência, corte e prazo de resposta', () => {
+  async function extraProduct(patch: Record<string, unknown>, name: string) {
+    const [source] = await t.db.select().from(products).where(eq(products.id, productId));
+    if (!source) throw new Error('product missing');
+    const [created] = await t.db
+      .insert(products)
+      .values({
+        businessId: source.businessId,
+        categoryId: source.categoryId,
+        name,
+        slug: `${name.toLowerCase().replace(/\W+/g, '-')}-${randomUUID().slice(0, 6)}`,
+        productKind: 'product',
+        fulfillmentMode: 'pickup',
+        priceType: 'fixed',
+        priceMinMinor: 1000,
+        status: 'published',
+        ...patch,
+      })
+      .returning();
+    if (!created) throw new Error('product missing');
+    return created.id;
+  }
+  const order = (id: string, patch: Record<string, unknown> = {}) =>
+    create({
+      items: [{ productId: id, quantity: 1, optionIds: [] }],
+      expectedTotalMinor: 1000,
+      ...patch,
+    });
+  const errorOf = (res: { body: unknown }) => (res.body as { error: { code: string } }).error.code;
+
+  it('recusa data que não respeita a antecedência do item, e aceita a que respeita', async () => {
+    const id = await extraProduct(
+      { productKind: 'preorder', minimumLeadTimeMinutes: 5 * 24 * 60 },
+      'Bolo grande',
+    );
+    const early = await order(id, { requestedAt: at(2) });
+    expect(early.status).toBe(422);
+    expect(errorOf(early)).toBe('validation_failed');
+    expect((await order(id, { requestedAt: at(8) })).status).toBe(201);
+  });
+
+  it('vale o maior entre antecedência e preparo, de todos os itens do pedido', async () => {
+    const quick = await extraProduct({ minimumLeadTimeMinutes: 0 }, 'Doce rápido');
+    const slow = await extraProduct({ preparationMinutes: 4 * 24 * 60 }, 'Doce lento');
+    const both = (when: string) =>
+      create({
+        items: [
+          { productId: quick, quantity: 1, optionIds: [] },
+          { productId: slow, quantity: 1, optionIds: [] },
+        ],
+        expectedTotalMinor: 2000,
+        requestedAt: when,
+      });
+    expect((await both(at(2))).status).toBe(422);
+    expect((await both(at(9))).status).toBe(201);
+  });
+
+  it('horário de corte fecha o próprio dia, mas não os dias seguintes', async () => {
+    const closed = await extraProduct({ orderCutoffLocalTime: '00:00' }, 'Pão do dia');
+    const local = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
+      new Date(),
+    );
+    const sameDay = await order(closed, { requestedAt: `${local}T23:59` });
+    expect(sameDay.status).toBe(422);
+    expect((await order(closed, { requestedAt: at(9) })).status).toBe(201);
+  });
+
+  it('depois do prazo de resposta ninguém confirma nem recusa, mesmo antes da varredura', async () => {
+    const id = await extraProduct({}, 'Encomenda expirando');
+    const placed = data(await order(id, { requestedAt: at(12) }));
+    expect(placed.actions).toEqual(expect.arrayContaining(['cancel']));
+    await t.db
+      .update(orders)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(orders.id, placed.id));
+
+    const view = data(await provider.get(`/api/v1/orders/${placed.id}`));
+    expect(view.actions).not.toContain('confirm');
+    expect(view.actions).not.toContain('reject');
+    expect((await act(provider, placed.id, 'confirm')).status).toBe(409);
+    expect((await act(provider, placed.id, 'reject', 'Sem estoque.')).status).toBe(409);
+
+    await t.app.get(OrderExpirySweep).run(new Date());
+    expect(data(await customer.get(`/api/v1/orders/${placed.id}`)).status).toBe('expired');
+  });
+
+  it('confirmação e varredura ao mesmo tempo terminam em um só estado', async () => {
+    const id = await extraProduct({}, 'Encomenda concorrente');
+    const placed = data(await order(id, { requestedAt: at(13) }));
+    await t.db
+      .update(orders)
+      .set({ expiresAt: new Date(Date.now() + 1500) })
+      .where(eq(orders.id, placed.id));
+    await new Promise((resolve) => setTimeout(resolve, 1600));
+    const [confirmed] = await Promise.all([
+      act(provider, placed.id, 'confirm'),
+      t.app.get(OrderExpirySweep).run(new Date()),
+    ]);
+    const final = data(await customer.get(`/api/v1/orders/${placed.id}`));
+    expect(final.status).toBe('expired');
+    expect(confirmed.status).toBe(409);
   });
 });

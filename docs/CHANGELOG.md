@@ -6,6 +6,10 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Localização (TASK-022)
+
+- Busca por bairro com a posição do aparelho a pedido: `POST /api/v1/cities/:citySlug/neighborhoods/nearest` devolve só o bairro mais próximo, sem gravar nem registrar a posição; botão no web e no app, com fluxo manual quando a posição é negada, imprecisa ou a API falha.
+
 ### Mídia (TASK-021/005/017)
 
 - Adapter `SpacesObjectStorage` (SigV4 sem SDK) atrás do `ObjectStoragePort`, escolhido por `STORAGE_DRIVER=spaces`; fora do ambiente local a API agora sobe com ele em vez de recusar.

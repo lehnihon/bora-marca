@@ -29,6 +29,16 @@ const me = {
   capabilities: { customer: true, adminRoles: [] },
 };
 
+const credits = { balance: 3, limit: 5, nextRechargeAt: null };
+/** Respostas por caminho: o saldo é carregado à parte e não pode consumir as respostas da conta. */
+const respond = (overrides: Record<string, () => Promise<unknown>> = {}) => {
+  request.mockImplementation((path: string) => {
+    const override = overrides[path];
+    if (override) return override();
+    return Promise.resolve(path === '/me/credits' ? credits : me);
+  });
+};
+
 beforeEach(() => {
   (useRouter as jest.Mock).mockReturnValue({ replace, push: jest.fn() });
   replace.mockReset();
@@ -38,7 +48,7 @@ beforeEach(() => {
 
 describe('conta no app', () => {
   it('sair encerra a sessão local e volta ao login com aviso', async () => {
-    request.mockResolvedValueOnce(me);
+    respond();
     await render(<AccountScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Sair da conta' }));
     await waitFor(() => {
@@ -48,30 +58,35 @@ describe('conta no app', () => {
   });
 
   it('erro de rede ao carregar mostra mensagem e permite tentar de novo', async () => {
-    request.mockRejectedValueOnce(
-      new ApiRequestError({ code: 'service_unavailable', status: 0, message: 'offline' }),
-    );
+    respond({
+      '/me': () =>
+        Promise.reject(
+          new ApiRequestError({ code: 'service_unavailable', status: 0, message: 'offline' }),
+        ),
+    });
     await render(<AccountScreen />);
     expect(await screen.findByText(/Sem conexão com o servidor/)).toBeOnTheScreen();
-    request.mockResolvedValueOnce(me);
+    respond();
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar novamente' }));
     expect(await screen.findByText('Conectado como pessoa@example.com')).toBeOnTheScreen();
   });
 
   it('422 da API aparece no campo e telefone vai em E.164', async () => {
-    request.mockResolvedValueOnce(me);
+    respond({
+      '/me/profile': () =>
+        Promise.reject(
+          new ApiRequestError({
+            code: 'validation_failed',
+            status: 422,
+            message: 'Dados inválidos.',
+            fieldErrors: [
+              { path: 'phoneE164', code: 'invalid', message: 'Telefone não aceito pela API.' },
+            ],
+          }),
+        ),
+    });
     await render(<AccountScreen />);
     await fireEvent.changeText(await screen.findByLabelText('Telefone, opcional'), '19999998888');
-    request.mockRejectedValueOnce(
-      new ApiRequestError({
-        code: 'validation_failed',
-        status: 422,
-        message: 'Dados inválidos.',
-        fieldErrors: [
-          { path: 'phoneE164', code: 'invalid', message: 'Telefone não aceito pela API.' },
-        ],
-      }),
-    );
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar dados' }));
     expect(
       await screen.findByText('Erro: Telefone não aceito pela API.', {
@@ -81,11 +96,20 @@ describe('conta no app', () => {
     expect(screen.getByLabelText('Telefone, opcional').props.accessibilityHint).toMatch(
       /^Erro: Telefone não aceito pela API\./,
     );
-    const [, , options] = request.mock.calls[1] as [
-      string,
-      unknown,
-      { body: { phoneE164: string } },
-    ];
+    const [, , options] = request.mock.calls.find(
+      (call: unknown[]) => call[0] === '/me/profile',
+    ) as [string, unknown, { body: { phoneE164: string } }];
     expect(options.body.phoneE164).toBe('+5519999998888');
+  });
+
+  it('mostra a barra de créditos na conta, sem bloquear a tela se o saldo falhar', async () => {
+    respond();
+    const first = await render(<AccountScreen />);
+    expect(await screen.findByRole('progressbar', { name: '3 de 5 créditos' })).toBeOnTheScreen();
+    await first.unmount();
+    respond({ '/me/credits': () => Promise.reject(new Error('fora do ar')) });
+    await render(<AccountScreen />);
+    expect(await screen.findByLabelText('Telefone, opcional')).toBeOnTheScreen();
+    expect(await screen.findByText(/Não foi possível carregar seus créditos/)).toBeOnTheScreen();
   });
 });

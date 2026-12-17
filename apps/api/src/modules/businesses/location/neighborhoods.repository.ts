@@ -58,6 +58,15 @@ export class NeighborhoodsRepository {
     return row;
   }
 
+  /** Todos os bairros ativos da cidade: poucas dezenas, usados para achar o mais próximo de uma posição. */
+  async listActive(cityId: string): Promise<NeighborhoodRow[]> {
+    return this.db
+      .select()
+      .from(neighborhoods)
+      .where(and(eq(neighborhoods.cityId, cityId), eq(neighborhoods.isActive, true)))
+      .limit(500);
+  }
+
   /** Devolve `limit + 1` linhas; o excedente indica que há outra página. */
   async pageActive(
     cityId: string,

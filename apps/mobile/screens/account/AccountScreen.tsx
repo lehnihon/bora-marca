@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
+import { CreditStatus } from '../../components/CreditStatus';
 import {
   Form,
   PhoneField,
@@ -137,6 +138,7 @@ function AccountForm({ me }: { readonly me: MeResponse }) {
         lead="Esses dados aparecem para os negócios com quem você combina um atendimento."
       />
       {saved ? <Notice tone="success" live="polite" title="Dados salvos" /> : null}
+      <CreditStatus />
       <Form store={store} onSubmit={submit} submitLabel="Salvar dados" pendingLabel="Salvando…">
         <TextField name="displayName" label="Nome" autoComplete="name" textContentType="name" />
         <PhoneField

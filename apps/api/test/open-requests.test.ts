@@ -226,6 +226,18 @@ describe('pedido aberto por categoria', () => {
     expect((await first.agent.get(`${first.base}/${id}`)).status).toBe(200);
     expect((await second.agent.get(`${second.base}/${id}`)).status).toBe(404);
 
+    // O cliente vê o estado da liberação, sem saber quais negócios aguardam; os negócios não veem esse campo.
+    const waiting = data(await customer.get(`/api/v1/service-requests/${id}`)) as unknown as {
+      inviteWave: { state: string; standardReleaseAt: string | null } | null;
+    };
+    expect(waiting.inviteWave?.state).toBe('priority_first');
+    const releaseAt = new Date(waiting.inviteWave?.standardReleaseAt ?? '').getTime();
+    expect(Math.abs(releaseAt - (Date.now() + 6 * 3_600_000))).toBeLessThan(5 * 60_000);
+    const asProvider = data(await first.agent.get(`${first.base}/${id}`)) as unknown as {
+      inviteWave: unknown;
+    };
+    expect(asProvider.inviteWave).toBeNull();
+
     // Pedido cancelado antes da hora não chega a ninguém.
     await customer
       .post(`/api/v1/service-requests/${later}/transitions`)
@@ -237,6 +249,10 @@ describe('pedido aberto por categoria', () => {
     await sweep.run(new Date(Date.now() + 6 * 3_600_000 + 2000));
     expect((await second.agent.get(`${second.base}/${id}`)).status).toBe(200);
     expect((await second.agent.get(`${second.base}/${later}`)).status).toBe(404);
+    const released = data(await customer.get(`/api/v1/service-requests/${id}`)) as unknown as {
+      inviteWave: { state: string; standardReleaseAt: string | null } | null;
+    };
+    expect(released.inviteWave).toEqual({ state: 'all_invited', standardReleaseAt: null });
 
     await t.db
       .update(subscriptions)

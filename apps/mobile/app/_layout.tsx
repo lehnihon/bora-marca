@@ -42,6 +42,7 @@ export default function RootLayout() {
         <Stack.Screen name="sign-up" options={{ title: 'Criar conta' }} />
         <Stack.Screen name="appointments/[appointmentId]" options={{ title: 'Horário' }} />
         <Stack.Screen name="agenda/[businessId]" options={{ title: 'Agenda' }} />
+        <Stack.Screen name="promotions/[promotionId]" options={{ title: 'Promoção' }} />
         <Stack.Screen name="book/[slug]" options={{ title: 'Agendar' }} />
         <Stack.Screen name="+not-found" options={{ title: 'Página não encontrada' }} />
       </Stack>

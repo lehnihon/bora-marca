@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
+import { InviteWaveNotice } from './InviteWaveNotice';
 import { describeApiError } from '../../lib/api/errors';
 import { PAYMENT_LABEL } from '../appointments/labels';
 import { AttachmentsSection } from './AttachmentsSection';
@@ -68,6 +69,7 @@ export function RequestScreen({ initial }: { readonly initial: ServiceRequest })
         {item.disputed ? ' · conclusão contestada' : ''}
       </p>
       {error ? <Notice tone="error" role="alert" title={error} /> : null}
+      <InviteWaveNotice wave={item.inviteWave} />
       <Details item={item} />
       <AttachmentsSection requestId={item.id} />
       {item.quotes.length > 0 ? <Quotes item={item} /> : null}

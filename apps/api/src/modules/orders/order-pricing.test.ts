@@ -53,4 +53,11 @@ describe('ações do pedido', () => {
       'cancel',
     ]);
   });
+
+  it('passado o prazo de resposta, o negócio não confirma nem recusa; o cliente ainda cancela', () => {
+    const waiting = { ...facts, status: 'pending_provider' as const };
+    expect(orderActions('provider', waiting)).toEqual(['confirm', 'reject']);
+    expect(orderActions('provider', { ...waiting, answerExpired: true })).toEqual([]);
+    expect(orderActions('customer', { ...waiting, answerExpired: true })).toContain('cancel');
+  });
 });

@@ -1,8 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { City, Neighborhood } from '@bora-marca/contracts';
+import type {
+  City,
+  NearestNeighborhood,
+  NearestNeighborhoodRequest,
+  Neighborhood,
+} from '@bora-marca/contracts';
 
 import { decodeCursor } from '../../../common/cursor.js';
 import { type PageResult, toPage } from '../../../common/page.js';
+import { nearestNeighborhood } from './nearest-neighborhood.js';
 import { cityNotFound, invalidCursor } from './neighborhoods.errors.js';
 import { NeighborhoodsRepository } from './neighborhoods.repository.js';
 
@@ -32,5 +38,29 @@ export class NeighborhoodsService {
     return toPage(rows, limit, (row) => ({ at: row.createdAt, id: row.id })).map(
       ({ id, name, slug, precision }) => ({ id, name, slug, precision }),
     );
+  }
+
+  /**
+   * Bairro da posição do aparelho. A posição vive só nesta chamada: não é gravada, auditada nem devolvida.
+   */
+  async nearest(
+    citySlug: string,
+    position: NearestNeighborhoodRequest,
+  ): Promise<NearestNeighborhood> {
+    const cityId = await this.repo.findActiveCityId(citySlug);
+    if (!cityId) throw cityNotFound();
+    const rows = await this.repo.listActive(cityId);
+    const found = nearestNeighborhood(
+      position,
+      rows.map((row) => ({
+        item: row,
+        point: { latitude: row.centroidLatitude, longitude: row.centroidLongitude },
+      })),
+    );
+    return {
+      neighborhood: found
+        ? { id: found.id, name: found.name, slug: found.slug, precision: found.precision }
+        : null,
+    };
   }
 }

@@ -126,3 +126,82 @@ describe('constraints', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('POST /api/v1/cities/:citySlug/neighborhoods/nearest', () => {
+  const nearest = (citySlug: string, body: object) =>
+    request(t.app.getHttpServer())
+      .post(`/api/v1/cities/${citySlug}/neighborhoods/nearest`)
+      .send(body);
+
+  beforeAll(async () => {
+    const [gps] = await t.db
+      .insert(cities)
+      .values({ name: 'Cidade GPS', slug: 'cidade-gps', status: 'active' })
+      .returning({ id: cities.id });
+    await repo.upsertMany(gps?.id ?? '', [
+      row('Centro', 'centro', -22.59),
+      row('Zona Rural', 'zona-rural', -22.66),
+    ]);
+  });
+
+  it('devolve o bairro mais próximo sem login e sem repetir a posição', async () => {
+    const response = await nearest('cidade-gps', {
+      latitude: -22.5901,
+      longitude: -46.5301,
+      accuracyM: 25,
+    });
+    expect(response.status).toBe(200);
+    const body = response.body as { data: { neighborhood: { slug: string } | null } };
+    expect(body.data.neighborhood?.slug).toBe('centro');
+    const text = JSON.stringify(response.body);
+    expect(text).not.toContain('-22.5901');
+    expect(text).not.toContain('-46.5301');
+    expect(text).not.toMatch(/centroid|latitude|longitude/i);
+    const rural = await nearest('cidade-gps', {
+      latitude: -22.655,
+      longitude: -46.53,
+      accuracyM: 25,
+    });
+    expect(
+      (rural.body as { data: { neighborhood: { slug: string } | null } }).data.neighborhood?.slug,
+    ).toBe('zona-rural');
+  });
+
+  it('não grava a posição em lugar nenhum', async () => {
+    const before = await t.db.select().from(auditLogs);
+    await nearest('cidade-gps', { latitude: -22.5902, longitude: -46.5302, accuracyM: 25 });
+    expect(await t.db.select().from(auditLogs)).toHaveLength(before.length);
+  });
+
+  it('posição imprecisa ou fora da cidade não vira bairro', async () => {
+    const vague = await nearest('cidade-gps', {
+      latitude: -22.59,
+      longitude: -46.53,
+      accuracyM: 5_000,
+    });
+    expect((vague.body as { data: { neighborhood: unknown } }).data.neighborhood).toBeNull();
+    const far = await nearest('cidade-gps', {
+      latitude: -23.55,
+      longitude: -46.63,
+      accuracyM: 20,
+    });
+    expect((far.body as { data: { neighborhood: unknown } }).data.neighborhood).toBeNull();
+  });
+
+  it('recusa coordenadas inválidas e cidade inativa ou inexistente', async () => {
+    expect(
+      (await nearest('cidade-ativa', { latitude: 91, longitude: 0, accuracyM: 10 })).status,
+    ).toBe(422);
+    expect(
+      (await nearest('cidade-ativa', { latitude: 0, longitude: 0, accuracyM: 10, extra: 1 }))
+        .status,
+    ).toBe(422);
+    expect(
+      (await nearest('cidade-inativa', { latitude: -22.59, longitude: -46.53, accuracyM: 10 }))
+        .status,
+    ).toBe(404);
+    expect(
+      (await nearest('nao-existe', { latitude: -22.59, longitude: -46.53, accuracyM: 10 })).status,
+    ).toBe(404);
+  });
+});

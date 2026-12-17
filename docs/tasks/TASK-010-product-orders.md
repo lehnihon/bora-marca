@@ -81,10 +81,10 @@ O pedido interno é uma ação secundária oferecida apenas quando todos os iten
 
 ## Passos de implementação
 
-1. - [ ] `ORDER-01` — Definir o contrato do carrinho de um único `business_id`, com decisão explícita ao trocar fornecedor, resumo e mensagem WhatsApp-first, fallback de cópia/compartilhamento e ausência de tabela de carrinho persistente.
+1. - [x] `ORDER-01` — Definir o contrato do carrinho de um único `business_id`, com decisão explícita ao trocar fornecedor, resumo e mensagem WhatsApp-first, fallback de cópia/compartilhamento e ausência de tabela de carrinho persistente.
 2. - [x] `ORDER-02` — Criar migrations/repositories para o pedido interno (`orders`, `order_items`, `order_item_options` e histórico), com `order_number` não previsível, snapshots, totais inteiros, idempotency key, `version`, FKs e índices; usar o enum canônico `direct_payment_method`.
 3. - [x] `ORDER-03` — Implementar recálculo server-side do pedido interno apenas com itens/opções de preço efetivo, validando quantidade, disponibilidade, min/max, `line_total_minor`, subtotal, taxa, desconto autorizado, total e moeda única.
-4. - [ ] `ORDER-04` — Implementar validação de `preorder` por antecedência, horário de corte, capacidade e data, além de `expires_at`, somente no caminho de pedido interno.
+4. - [x] `ORDER-04` — Implementar validação de `preorder` por antecedência, horário de corte, capacidade e data, além de `expires_at`, somente no caminho de pedido interno.
 5. - [ ] `ORDER-05` — Implementar intenção de `pickup`/`delivery` no carrinho e validação completa no pedido interno; delivery exige endereço privado, área, taxa e previsão, enquanto retirada não recebe endereço nem `out_for_delivery`.
 6. - [x] `ORDER-06` — Implementar pedido interno em `pending_provider`, confirmação/rejeição/expiração idempotentes e congelamento de nomes, preços, preparo, endereço e totais; nunca criar order a partir do clique de WhatsApp.
 7. - [x] `ORDER-07` — Implementar preparo e ramos `ready_for_pickup`/`ready_for_delivery -> out_for_delivery`, conclusão/contestação, cancelamento e ciência do fornecedor/suporte para o pedido interno existente.
@@ -106,9 +106,9 @@ Todos os caminhos são planejados:
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — Carrinho nunca mistura fornecedores; trocar exige decisão explícita e retries não duplicam pedido.
+- [x] `AC-01` — Carrinho nunca mistura fornecedores; trocar exige decisão explícita e retries não duplicam pedido.
 - [x] `AC-02` — No pedido interno com total calculável, o servidor recalcula preços/opções/totais em minor units, com adicionais unitários e snapshots imutáveis; itens `from`/`range`/`on_request` não habilitam esse caminho.
-- [ ] `AC-03` — Preorders rejeitam data fora de antecedência/corte/capacidade, e confirmação/rejeição respeita `expires_at` sob concorrência.
+- [x] `AC-03` — Preorders rejeitam data fora de antecedência/corte/capacidade, e confirmação/rejeição respeita `expires_at` sob concorrência.
 - [ ] `AC-04` — Delivery valida endereço, área, taxa e previsão; pickup segue ramo próprio sem `out_for_delivery`.
 - [x] `AC-05` — Cancelamento e conclusão seguem ator/motivo/data; rejeitado, expirado ou cancelado nunca vira `completed` por transição comum.
 - [x] `AC-06` — Método e estado de pagamento são independentes da execução, sem gateway/split/custódia ou dados sensíveis; migrations e contracts usam o mesmo enum canônico `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct`.
@@ -145,6 +145,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-16` — Entregues carrinho com mensagem WhatsApp e cópia (só na web) e pedido interno **para retirada**: migration `0023`, módulo `apps/api/src/modules/orders/`, expiração, eventos `order.*` e telas de acompanhamento. Total recalculado no servidor; antecedência, corte do mesmo dia e capacidade diária validados sob lock. Evidências: `apps/api/test/orders.test.ts` (PostgreSQL real, inclui capacidade concorrente), `order-pricing.test.ts`, `apps/web/test/cart.test.ts`, `make validate` e percurso no navegador a 320 px. Em aberto: pedido interno com entrega (não há configuração de área, taxa e previsão; `AC-04`), decisão explícita ao trocar de fornecedor (o carrinho se perde ao sair da página), ciência/suporte no cancelamento após preparo pelo cliente, reversão pelo admin, telas mobile, retenção de telefone/observações e teste com Redis. Condições: `discount_minor` fica sempre zero.
 
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `ORDER-02`, `ORDER-03`, `ORDER-06`, `ORDER-07`, com evidência em `orders.test.ts` (recálculo no servidor, capacidade simultânea, chave idempotente, fluxo até a retirada, recusa e expiração). Seguem abertos: `ORDER-01`, `ORDER-04`, `ORDER-05`, `ORDER-08`, `ORDER-09` e os critérios `AC-01`, `AC-03`, `AC-04`, `AC-07`, `AC-08`, `AC-10` (antecedência, corte, taxa e área de entrega e a troca de fornecedor no carrinho não têm teste próprio; Redis real em CI).
+- `2026-12-17` — Carrinho, antecedência e prazo de resposta. (1) Web: o carrinho passou a viver num store em memória (`screens/orders/cart-store.ts`), de um fornecedor por vez, que sobrevive à navegação dentro do app e some ao recarregar; sem storage do navegador nem tabela. Adicionar item de outro negócio não muda nada até a pessoa decidir no diálogo "Trocar de negócio?" (esvaziar e adicionar, ou manter o atual), e o pedido registrado esvazia o carrinho. (2) API, defeito encontrado e corrigido: depois de `expires_at`, o negócio ainda conseguia confirmar ou recusar até a varredura rodar; agora `confirm`/`reject` somem das ações e retornam 409 já no prazo vencido, e a varredura segue expirando o pedido (`order-lifecycle.ts`, `order.service.ts`). (3) Testes novos em `orders.test.ts` com PostgreSQL real: antecedência do item (recusa e aceite), maior entre antecedência e preparo de todos os itens, corte do mesmo dia sem fechar os dias seguintes, confirmação/recusa após o prazo e confirmação concorrente com a varredura (um só estado final); mais 1 unitário e 6 de web (carrinho e diálogo). O teste do prazo foi verificado falhando sem a correção. Marcados: `ORDER-01`, `ORDER-04`, `AC-01`, `AC-03`. Seguem abertos: entrega (`ORDER-05`/`AC-04`: não há configuração de área, taxa e previsão, decisão de produto pendente), telas mobile do carrinho (`ORDER-08`), `ORDER-09`, `AC-07`, `AC-08` (Redis em CI), `AC-10`.
 
 ## Evidências de conclusão
 
