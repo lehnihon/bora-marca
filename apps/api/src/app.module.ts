@@ -43,6 +43,11 @@ import { ReviewRepository } from './modules/reviews/review.repository.js';
 import { ReviewService } from './modules/reviews/review.service.js';
 import { GamificationController } from './modules/gamification/gamification.controller.js';
 import { AdminCreditsController, CreditController } from './modules/credits/credit.controller.js';
+import {
+  AdminPromotionsController,
+  PromotionController,
+} from './modules/promotions/promotion.controller.js';
+import { PromotionService } from './modules/promotions/promotion.service.js';
 import { EntitlementService } from './modules/plans/entitlement.service.js';
 import {
   AdminSubscriptionsController,
@@ -105,6 +110,8 @@ export class AppModule {
         PlanController,
         GamificationController,
         CreditController,
+        PromotionController,
+        AdminPromotionsController,
         AdminCreditsController,
         AdminSubscriptionsController,
         ReviewController,
@@ -131,6 +138,7 @@ export class AppModule {
         OrderService,
         SubscriptionService,
         EntitlementService,
+        PromotionService,
         ReviewRepository,
         ReviewService,
         ClaimsService,

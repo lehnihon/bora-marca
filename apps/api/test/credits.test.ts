@@ -200,7 +200,7 @@ describe('créditos de ação', () => {
     expect(used).toHaveLength(1);
   });
 
-  it('o excedente do teto é descartado e a publicação de promoção usa o mesmo saldo', async () => {
+  it('o excedente do teto é descartado', async () => {
     const { agent, userId } = await signUpVerified(t);
     await t.db.insert(pointTransactions).values({
       userId,
@@ -212,11 +212,5 @@ describe('créditos de ação', () => {
     });
     await subscribe(userId, 'customer_pro', null);
     expect((await balance(agent)).balance).toBe(5);
-
-    const promotionPostId = randomUUID();
-    await t.db.transaction((tx) =>
-      t.app.get(CreditService).consume(userId, { type: 'promotion_publish', promotionPostId }, tx),
-    );
-    expect((await balance(agent)).balance).toBe(4);
   });
 });

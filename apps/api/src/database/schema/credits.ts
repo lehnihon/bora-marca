@@ -14,6 +14,7 @@ import {
 
 import { user } from './auth.generated.js';
 import { levels } from './gamification.js';
+import { promotionPosts } from './promotions.js';
 import { subscriptions } from './plans.js';
 import { serviceRequests } from './service-requests.js';
 
@@ -90,8 +91,9 @@ export const creditConsumptions = pgTable(
     serviceRequestId: uuid('service_request_id').references(() => serviceRequests.id, {
       onDelete: 'restrict',
     }),
-    /** Sem FK até `promotion_posts` existir (TASK-029). */
-    promotionPostId: uuid('promotion_post_id'),
+    promotionPostId: uuid('promotion_post_id').references(() => promotionPosts.id, {
+      onDelete: 'restrict',
+    }),
     quantity: integer('quantity').notNull().default(1),
     consumedAt: timestamptz('consumed_at').notNull().defaultNow(),
   },

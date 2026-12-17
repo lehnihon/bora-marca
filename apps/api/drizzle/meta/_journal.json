@@ -211,6 +211,13 @@
       "when": 1797468584798,
       "tag": "0029_task027_credits",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797469604692,
+      "tag": "0030_task029_promotions",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,7 @@ export const routes = {
   profileRequests: '/profile-requests',
   deliveries: '/deliveries',
   reviewReports: '/review-reports',
+  promotionReports: '/promotion-reports',
   subscriptions: '/subscriptions',
   signIn: '/sign-in',
 } as const;
@@ -25,6 +26,7 @@ export const adminModules: readonly AdminModule[] = [
   { href: routes.claims, label: 'Reivindicações', roles: ['moderator', 'admin'] },
   { href: routes.profileRequests, label: 'Correções e remoções', roles: ['moderator', 'admin'] },
   { href: routes.reviewReports, label: 'Avaliações denunciadas', roles: ['moderator', 'admin'] },
+  { href: routes.promotionReports, label: 'Promoções denunciadas', roles: ['moderator', 'admin'] },
   { href: routes.deliveries, label: 'Avisos com falha', roles: ['support_agent', 'admin'] },
   { href: routes.subscriptions, label: 'Planos concedidos', roles: ['admin'] },
   { href: routes.access, label: 'Acessos administrativos', roles: ['admin'] },

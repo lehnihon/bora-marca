@@ -1,7 +1,7 @@
 ---
 task_id: TASK-029
 title: Professional promotions and public home
-status: backlog
+status: in_progress
 phase: PHASE-013E
 depends_on:
   - TASK-005
@@ -79,19 +79,19 @@ Profissional `claimed`/aprovado e cidade ativa publica promoção sem aprovaçã
 
 ## Passos de implementação
 
-1. - [ ] `PROMO-01` — Criar migrations/repositories para `promotion_posts` e `promotion_reports`, com enums, checks de vínculo service/product/custom, categoria, status sem aprovação prévia, duração 7/30, limite 5 ativas e índices de home.
-2. - [ ] `PROMO-02` — Implementar publicação transacional: lock do perfil/slot, validação de claim/cidade/item/mídia/conteúdo, verificação de <5 ativas e consumo de 1 crédito via `TASK-027`; retry idempotente e rollback total em falha.
+1. - [x] `PROMO-01` — Criar migrations/repositories para `promotion_posts` e `promotion_reports`, com enums, checks de vínculo service/product/custom, categoria, status sem aprovação prévia, duração 7/30, limite 5 ativas e índices de home.
+2. - [x] `PROMO-02` — Implementar publicação transacional: lock do perfil/slot, validação de claim/cidade/item/mídia/conteúdo, verificação de <5 ativas e consumo de 1 crédito via `TASK-027`; retry idempotente e rollback total em falha.
 3. - [ ] `PROMO-03` — Implementar formulário e gestão web/mobile (serviço/produto ativo ou custom, categoria, título/descrição/termos, imagem opcional, duração), prévia de consumo e estados ativo/pausado/encerrado/expirado/removido.
-4. - [ ] `PROMO-04` — Implementar worker/consulta de expiração idempotente e bloqueio de publicação; pausar/retomar/encerrar/excluir rascunho; pausa/encerramento/expiração não devolvem crédito.
+4. - [x] `PROMO-04` — Implementar worker/consulta de expiração idempotente e bloqueio de publicação; pausar/retomar/encerrar/excluir rascunho; pausa/encerramento/expiração não devolvem crédito.
 5. - [ ] `PROMO-05` — Implementar home pública de clientes com seção “Promoções perto de você”, filtro cidade/área, ordenação orgânica/rotativa sem boost pago, card/detalhe e estados carregando/vazio/erro/offline.
-6. - [ ] `PROMO-06` — Implementar CTA de perfil gratuito com login para perfil/catálogo/contato, CTA de perfil Pro conforme regra pública e detalhe sem cupom/checkout/pagamento; `unclaimed`/suspensos/expirados fora.
-7. - [ ] `PROMO-07` — Implementar denúncia de promoção, moderação administrativa com pausa/remoção auditada e ausência de fila de aprovação prévia/push; registrar evento/analytics mínimo sem conteúdo livre.
+6. - [x] `PROMO-06` — Implementar CTA de perfil gratuito com login para perfil/catálogo/contato, CTA de perfil Pro conforme regra pública e detalhe sem cupom/checkout/pagamento; `unclaimed`/suspensos/expirados fora.
+7. - [x] `PROMO-07` — Implementar denúncia de promoção, moderação administrativa com pausa/remoção auditada e ausência de fila de aprovação prévia/push; registrar evento/analytics mínimo sem conteúdo livre.
 8. - [ ] `PROMO-08` — Testar modos service/product/custom, perfis elegíveis/inelegíveis, limite 5 concorrente, duração/expiração, consumo/rollback/retry, home paga/gratuita igualitária, card gratuito com login, denúncia/remoção, sem push/cupom/boost, acessibilidade e quality gates; atualizar docs/evidências.
 
 ## Critérios de aceite
 
 - [ ] `AC-01` — Promoção só é publicada por negócio `claimed`/aprovado em cidade ativa, vinculada a serviço ativo, produto ativo ou custom com categoria; `unclaimed`/suspenso/inativo/item inativo/mídia inválida são rejeitados.
-- [ ] `AC-02` — Publicação é imediata após validação, sem aprovação prévia, consome 1 crédito do saldo único, dura 7 dias padrão/máx. 30, sem renovação automática, respeita 5 ativas por perfil e falha reverte post/consumo; pausar/encerrar/expirar/remover não devolve crédito.
+- [x] `AC-02` — Publicação é imediata após validação, sem aprovação prévia, consome 1 crédito do saldo único, dura 7 dias padrão/máx. 30, sem renovação automática, respeita 5 ativas por perfil e falha reverte post/consumo; pausar/encerrar/expirar/remover não devolve crédito.
 - [ ] `AC-03` — Home pública exibe apenas promoções ativas por cidade/área de negócios aprovados, com pagos e gratuitos no mesmo tratamento/posição/ordenação orgânica, sem “patrocinado”/boost/leilão; `unclaimed`/suspensos/expirados/removidos não entram e não há push.
 - [ ] `AC-04` — Card/detalhe de promoção de perfil gratuito mostra somente nome do negócio, oferta, imagem, categoria e cidade; perfil completo, catálogo e contato exigem login; perfil Pro segue regra pública; sem cupom/checkout/pagamento pela plataforma.
 - [ ] `AC-05` — Denúncia e moderação posterior podem pausar/remover/endereçar com motivo e auditoria; UI é acessível (teclado, leitor de tela, foco, contraste, reduced motion) e quality gates/documentação passam com evidências.
@@ -128,6 +128,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 ## Progress log
 
 - `2026-12-14` — Task criada em `backlog`; nenhuma promoção ou home pública implementada.
+
+- `2026-12-16` — Promoções (migration `0030`, que também liga `credit_consumptions` ao post): publicação imediata com consumo de 1 crédito na mesma transação, limite de 5 no ar sob trava do negócio, 7/15/30 dias, pausa/retomada/encerramento sem devolução, expiração por consulta e por tarefa, home pública (ordem que muda por dia e ignora o plano), detalhe público só com oferta/nome/categoria/cidade, denúncia e moderação (manter/pausar/remover) auditadas em `/promotion-reports` no admin, e as telas web de gestão, vitrine e denúncia. Evidências: `apps/api/test/promotions.test.ts` e `make validate`. Em aberto: rascunho, imagem da promoção (só a logo do negócio aparece), filtro por área dentro da cidade, mobile, filtros de conteúdo além de link/e-mail/telefone/cupom, testes de acessibilidade com leitor de tela e CI com Redis. Por isso `AC-01`, `AC-03`, `AC-04` e `AC-05` seguem sem marca.
 
 ## Evidências de conclusão
 

@@ -388,3 +388,31 @@ export type { PointRule, PointsSummary } from './points.js';
 
 export { CREDIT_LIMIT, creditAdjustmentSchema, creditBalanceSchema } from './credits.js';
 export type { CreditAdjustment, CreditBalance } from './credits.js';
+
+export {
+  PROMOTION_ACTIVE_LIMIT,
+  promotionDescriptionSchema,
+  promotionTermsSchema,
+  promotionTitleSchema,
+  PROMOTION_DEFAULT_DAYS,
+  PROMOTION_MAX_DAYS,
+  adminPromotionReportSchema,
+  createPromotionSchema,
+  promotionDecisionSchema,
+  promotionReportReasonSchema,
+  promotionSchema,
+  promotionStatusSchema,
+  promotionTransitionSchema,
+  publicPromotionSchema,
+  reportPromotionSchema,
+} from './promotions.js';
+export type {
+  AdminPromotionReport,
+  CreatePromotion,
+  Promotion,
+  PromotionDecision,
+  PromotionStatus,
+  PromotionTransition,
+  PublicPromotion,
+  ReportPromotion,
+} from './promotions.js';

@@ -103,6 +103,7 @@ export function BusinessEditScreen({
       <BackLink href={`${routes.business}/${business.id}/services`}>Serviços e preços</BackLink>
       <BackLink href={`${routes.business}/${business.id}/agenda`}>Agenda</BackLink>
       <BackLink href={`${routes.business}/${business.id}/products`}>Produtos</BackLink>
+      <BackLink href={`${routes.business}/${business.id}/promotions`}>Promoções</BackLink>
       <BackLink href={`${routes.business}/${business.id}/staff`}>Equipe</BackLink>
       <BackLink href={`${routes.business}/${business.id}/hours`}>Horários e bloqueios</BackLink>
       <LogoForm businessId={business.id} businessName={business.name} initial={logo} />

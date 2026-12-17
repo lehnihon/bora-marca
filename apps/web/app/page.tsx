@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 
+import { loadHomePromotions } from '../lib/api/promotions';
 import { HomeScreen } from '../screens/HomeScreen';
 
 export const metadata: Metadata = { title: 'Início' };
 
-export default function HomePage() {
-  return <HomeScreen />;
+export default async function HomePage() {
+  return <HomeScreen promotions={await loadHomePromotions()} />;
 }

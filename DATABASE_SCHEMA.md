@@ -979,6 +979,8 @@ No máximo **5 promoções ativas** (não expiradas) por `business_id`. A public
 
 A home pública consulta somente `status = active`, `starts_at <= now() < ends_at`, cidade ativa, negócio `claimed`/aprovado e item/categoria ativos; `unclaimed`, suspensos, inativos e expirados ficam fora. Promoções de perfis pagos e gratuitos usam o mesmo critério, ordenação orgânica/cronológica/rotativa e posição, sem boost por plano, “patrocinado” ou leilão. O card/detalhe público de promoção de perfil gratuito exibe somente o conteúdo da promoção, nome do negócio, categoria e cidade; perfil completo, catálogo e contato exigem login (exceção limitada à visibilidade de perfil gratuito). Não há push/notificação em massa de promoções.
 
+> Implementação (`TASK-029`, migration `0030`): `promotion_posts` ganhou `published_at` obrigatório, `moderation_hold` (pausa da moderação que o negócio não retoma) e `unique (created_by_user_id, idempotency_key)`; o estado `draft` existe no enum, mas ainda não é usado; `credit_consumptions.promotion_post_id` agora tem FK.
+
 #### `promotion_reports`
 
 Possui `id`, `promotion_post_id`, `reporter_user_id`, `reason`, `details`, `status`, `resolution_notes`, `reviewed_by_user_id`, `reviewed_at`, `created_at`, `updated_at`. Enum `promotion_report_reason`: `spam`, `misleading_offer`, `prohibited_content`, `personal_data`, `other`. Enum `promotion_report_status`: `open`, `under_review`, `resolved`, `dismissed`. No máximo uma denúncia `open`/`under_review` por `(promotion_post_id, reporter_user_id)`; denúncia não aprova previamente nem remove automaticamente, mas operação autorizada pode pausar/remover com motivo, ator e auditoria.

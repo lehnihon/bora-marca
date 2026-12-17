@@ -93,6 +93,8 @@ import { CreditRepository } from './modules/credits/credit.repository.js';
 import { CreditService } from './modules/credits/credit.service.js';
 import { GamificationRepository } from './modules/gamification/gamification.repository.js';
 import { GamificationService } from './modules/gamification/gamification.service.js';
+import { PromotionExpirySweep } from './modules/promotions/promotion-expiry.sweep.js';
+import { PromotionRepository } from './modules/promotions/promotion.repository.js';
 import { SubscriptionRepository } from './modules/plans/subscription.repository.js';
 
 export interface CoreOverrides {
@@ -187,6 +189,8 @@ export class CoreModule {
         CreditRepository,
         CreditService,
         CreditRechargeSweep,
+        PromotionRepository,
+        PromotionExpirySweep,
         RetentionRepository,
         RetentionService,
         {
@@ -213,6 +217,7 @@ export class CoreModule {
             OrderExpirySweep,
             RetentionService,
             CreditRechargeSweep,
+            PromotionExpirySweep,
           ],
           useFactory: (
             expiry: ExpirySweep,
@@ -220,7 +225,8 @@ export class CoreModule {
             orders: OrderExpirySweep,
             retention: RetentionService,
             credits: CreditRechargeSweep,
-          ) => overrides.sweeps ?? [expiry, requests, orders, retention, credits],
+            promotions: PromotionExpirySweep,
+          ) => overrides.sweeps ?? [expiry, requests, orders, retention, credits, promotions],
         },
         OutboxDispatcher,
         DeliveryProcessor,
@@ -305,6 +311,7 @@ export class CoreModule {
         SubscriptionRepository,
         GamificationService,
         CreditService,
+        PromotionRepository,
         OrderNotices,
         PIPELINE_QUEUE,
         QueueConsumer,

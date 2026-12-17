@@ -20,10 +20,10 @@ export function CreditStatus({
       <progress className="h-2 w-full" max={limit} value={balance} aria-label={label} />
       <p className="text-sm text-ink-secondary">
         {balance === 0
-          ? 'Sem créditos, não é possível enviar um novo pedido. '
+          ? 'Sem créditos, não é possível enviar um pedido de orçamento nem publicar uma promoção. '
           : spending
-            ? 'Enviar usa 1 crédito, que não volta se o pedido for cancelado ou expirar. '
-            : 'Cada pedido de orçamento usa 1 crédito. '}
+            ? 'Esta ação usa 1 crédito, que não volta se ela for cancelada, pausada ou vencer. '
+            : 'Cada pedido de orçamento ou promoção usa 1 crédito. '}
         {nextRechargeAt
           ? `Próxima recarga do plano em ${day.format(new Date(nextRechargeAt))}.`
           : 'Você ganha créditos ao subir de nível.'}

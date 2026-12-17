@@ -26,6 +26,7 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 - Só quem concluiu uma contratação avalia, uma vez, com edição por 7 dias; contestação tira a nota da média.
 - Denúncia com moderação auditada no admin, que oculta sem alterar nota ou texto.
+- Promoções profissionais: publicação com 1 crédito, até 5 no ar, vitrine na página inicial igual para pagos e gratuitos, denúncia e moderação no admin.
 - Créditos de ação: 1 inicial, +1 por nível, +3 por mês com plano, teto 5; cada pedido de orçamento direto ou aberto passa a consumir 1.
 - Pontos e níveis: extrato com estorno automático, quatro regras com limite mensal e página “Pontos e nível”. Selos ainda não existem.
 
