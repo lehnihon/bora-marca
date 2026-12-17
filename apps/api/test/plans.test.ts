@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
@@ -80,6 +80,23 @@ afterAll(async () => {
 });
 
 describe('planos sem cobrança', () => {
+  it('não existem cupons, campanhas/resgates de benefícios nem early access de cliente no banco', async () => {
+    const tables = await t.db.execute<{ table_name: string }>(
+      sql`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`,
+    );
+    const names = tables.rows.map((row) => row.table_name);
+    expect(names.filter((name) => /coupon|cupom|benefit|redemption|partner/i.test(name))).toEqual(
+      [],
+    );
+    const features = await t.db.execute<{ feature_key: string; audience: string }>(
+      sql`SELECT f.feature_key, p.audience FROM plan_features f JOIN plans p ON p.id = f.plan_id`,
+    );
+    const clientEarly = features.rows.filter(
+      (row) => row.audience === 'customer' && /early|alert|priority_booking/i.test(row.feature_key),
+    );
+    expect(clientEarly).toEqual([]);
+  });
+
   it('só o admin concede, uma vez por titular e só a quem administra o negócio', async () => {
     expect((await owner.get('/api/v1/admin/subscriptions')).status).toBe(403);
     expect((await grant({ userEmail: 'ninguem@bora-marca.test' })).status).toBe(422);
