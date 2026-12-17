@@ -1,7 +1,7 @@
 ---
 task_id: TASK-027
 title: Unified action credits and counter
-status: backlog
+status: in_progress
 phase: PHASE-013D
 depends_on:
   - TASK-009
@@ -70,20 +70,20 @@ O mesmo saldo consome 1 crédito por `service_request` direto/aberto ou por prom
 
 ## Passos de implementação
 
-1. - [ ] `CREDIT-01` — Criar migrations/repositories para `credit_grants` e `credit_consumptions`, com enums, FKs, checks, uniques parciais de origem, unique por ação/recurso e índices de saldo/extrato.
-2. - [ ] `CREDIT-02` — Implementar concessão idempotente de `free_initial` e `level_up` (+1 permanente por nível, uma vez, quantidade 0 quando saldo já está em 5 e preservado em queda de nível).
-3. - [ ] `CREDIT-03` — Implementar worker de recarga mensal: um `paid_monthly` por usuário/mês-calendário UTC enquanto houver `customer_pro`/`professional_plus` ativo, +3 limitado ao teto 5, sem somar planos e sem recarga retroativa duplicada.
-4. - [ ] `CREDIT-04` — Integrar criação de `service_request` direto/aberto com lock, seleção FIFO, consumo único, rollback/retry idempotente e bloqueio em saldo zero; expor operação equivalente para `promotion_publish` consumida por `TASK-029`.
+1. - [x] `CREDIT-01` — Criar migrations/repositories para `credit_grants` e `credit_consumptions`, com enums, FKs, checks, uniques parciais de origem, unique por ação/recurso e índices de saldo/extrato.
+2. - [x] `CREDIT-02` — Implementar concessão idempotente de `free_initial` e `level_up` (+1 permanente por nível, uma vez, quantidade 0 quando saldo já está em 5 e preservado em queda de nível).
+3. - [x] `CREDIT-03` — Implementar worker de recarga mensal: um `paid_monthly` por usuário/mês-calendário UTC enquanto houver `customer_pro`/`professional_plus` ativo, +3 limitado ao teto 5, sem somar planos e sem recarga retroativa duplicada.
+4. - [x] `CREDIT-04` — Integrar criação de `service_request` direto/aberto com lock, seleção FIFO, consumo único, rollback/retry idempotente e bloqueio em saldo zero; expor operação equivalente para `promotion_publish` consumida por `TASK-029`.
 5. - [ ] `CREDIT-05` — Implementar consulta de saldo/contador e projeção para barra única `X/5`, próxima recarga e motivo de bloqueio; não criar saldo mutável paralelo.
-6. - [ ] `CREDIT-06` — Implementar ajuste administrativo auditado de saldo não usado/compensação por erro da plataforma e revogação por fraude, sem editar consumos.
+6. - [x] `CREDIT-06` — Implementar ajuste administrativo auditado de saldo não usado/compensação por erro da plataforma e revogação por fraude, sem editar consumos.
 7. - [ ] `CREDIT-07` — Criar UI web/mobile acessível com barra única, estados 5/5→0/5, próxima recarga, aviso de consumo na revisão, atualização após sucesso e selo “Cliente Pro” apenas no perfil do cliente.
 8. - [ ] `CREDIT-08` — Testar corrida de saldo 1, teto 5, recarga +3 com um e dois planos, retry/level-up/recarga duplicados, queda de nível, não reembolso, saldo zero, ajuste/auditoria, acessibilidade e ausência de efeito no ranking; executar quality gates e reconciliar docs/evidências.
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — `free` recebe 1 crédito inicial permanente uma vez, sem cota mensal; níveis 2–4 concedem +1 permanente uma vez por nível, sem substituição e preservado em queda de nível salvo fraude/ajuste auditado; saldo nunca passa de 5.
-- [ ] `AC-02` — Enquanto houver plano pago ativo, há exatamente uma recarga `paid_monthly` de +3 por usuário/mês-calendário UTC, mesmo com `customer_pro` e `professional_plus`; recarga limitada ao teto 5, sem crédito pendente, sem expiração individual e sem recarga retroativa duplicada.
-- [ ] `AC-03` — Cada `service_request` direto/aberto ou ação `promotion_publish` consome exatamente 1 crédito na mesma transação, com lock/FIFO, unique por ação/recurso, retry sem novo débito e bloqueio em saldo zero; erro técnico não consome e cancelamento/expiração/pausa não devolve por padrão.
+- [x] `AC-01` — `free` recebe 1 crédito inicial permanente uma vez, sem cota mensal; níveis 2–4 concedem +1 permanente uma vez por nível, sem substituição e preservado em queda de nível salvo fraude/ajuste auditado; saldo nunca passa de 5.
+- [x] `AC-02` — Enquanto houver plano pago ativo, há exatamente uma recarga `paid_monthly` de +3 por usuário/mês-calendário UTC, mesmo com `customer_pro` e `professional_plus`; recarga limitada ao teto 5, sem crédito pendente, sem expiração individual e sem recarga retroativa duplicada.
+- [x] `AC-03` — Cada `service_request` direto/aberto ou ação `promotion_publish` consome exatamente 1 crédito na mesma transação, com lock/FIFO, unique por ação/recurso, retry sem novo débito e bloqueio em saldo zero; erro técnico não consome e cancelamento/expiração/pausa não devolve por padrão.
 - [ ] `AC-04` — Saldo/contador e barra única `X/5` exibem próxima recarga e motivo de bloqueio com texto/ARIA; selo “Cliente Pro” aparece só no perfil do cliente; nenhum saldo/plano expõe dados a profissionais antes do aceite.
 - [ ] `AC-05` — Testes de concorrência, idempotência, teto/recarga, level-up duplicado, ajuste auditado, acessibilidade e ausência de efeito no ranking passam; nenhuma referência ativa a cupons/benefícios de parceiros/early access permanece e quality gates/documentação estão atualizados.
 
@@ -118,6 +118,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 
 - `2026-12-14` — Task criada em `backlog` para créditos de cotação; ainda não implementada.
 - `2026-12-14` — `TASK-028`/ADR 0013 substituíram o modelo por saldo único de créditos de ação (+3/mês pago, teto 5, sem expiração individual) para cotações e promoções; implementação permanece `backlog`.
+- `2026-12-16` — Motor de créditos (migration `0029`): lotes e consumos, inicial, nível e recarga mensal (na leitura/consumo e por tarefa periódica), consumo na transação do pedido direto e aberto, operação `promotion_publish` para `TASK-029`, ajuste/revogação auditados só por API (`POST /admin/credit-adjustments`) e contador na web (conta e revisão do pedido). Evidências: `apps/api/test/credits.test.ts` e `make validate`. Em aberto: mobile (`CREDIT-07`), tela de ajuste no admin, teste de acessibilidade com leitor de tela e suíte com Redis/BullMQ em CI.
 
 ## Evidências de conclusão
 

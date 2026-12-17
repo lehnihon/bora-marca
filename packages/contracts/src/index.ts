@@ -385,3 +385,6 @@ export type { CreateOpenRequest, LeadPreference } from './service-requests.js';
 
 export { pointRuleSchema, pointsSummarySchema } from './points.js';
 export type { PointRule, PointsSummary } from './points.js';
+
+export { CREDIT_LIMIT, creditAdjustmentSchema, creditBalanceSchema } from './credits.js';
+export type { CreditAdjustment, CreditBalance } from './credits.js';

@@ -56,6 +56,7 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   origin_not_allowed: 'Pedido recusado por segurança. Feche o app, abra de novo e tente outra vez.',
   not_found: 'Não encontramos o que você procurava.',
   conflict: 'Esses dados mudaram enquanto você editava. Volte à tela e tente novamente.',
+  insufficient_credits: 'Você está sem créditos. Cada pedido de orçamento usa 1.',
   idempotency_key_reused: 'Este envio já foi processado com outros dados. Volte à tela e confira.',
   validation_failed: 'Revise os campos indicados.',
   rate_limited: 'Muitas tentativas seguidas. Aguarde alguns minutos e tente novamente.',

@@ -88,6 +88,12 @@ import { RetentionService } from './modules/retention/retention.service.js';
 import { ReminderRevalidator } from './modules/scheduling/bookings/reminder.revalidator.js';
 import { UserConsentsRepository } from './modules/users/user-consents.repository.js';
 import { UserProfilesRepository } from './modules/users/user-profiles.repository.js';
+import { CreditRechargeSweep } from './modules/credits/credit-recharge.sweep.js';
+import { CreditRepository } from './modules/credits/credit.repository.js';
+import { CreditService } from './modules/credits/credit.service.js';
+import { GamificationRepository } from './modules/gamification/gamification.repository.js';
+import { GamificationService } from './modules/gamification/gamification.service.js';
+import { SubscriptionRepository } from './modules/plans/subscription.repository.js';
 
 export interface CoreOverrides {
   /** Testes injetam o MemoryMailer para ler links de verificação/recuperação. */
@@ -175,6 +181,12 @@ export class CoreModule {
         OrderRepository,
         OrderNotices,
         OrderExpirySweep,
+        SubscriptionRepository,
+        GamificationRepository,
+        GamificationService,
+        CreditRepository,
+        CreditService,
+        CreditRechargeSweep,
         RetentionRepository,
         RetentionService,
         {
@@ -195,13 +207,20 @@ export class CoreModule {
         QueueConsumer,
         {
           provide: SWEEPS,
-          inject: [ExpirySweep, RequestExpirySweep, OrderExpirySweep, RetentionService],
+          inject: [
+            ExpirySweep,
+            RequestExpirySweep,
+            OrderExpirySweep,
+            RetentionService,
+            CreditRechargeSweep,
+          ],
           useFactory: (
             expiry: ExpirySweep,
             requests: RequestExpirySweep,
             orders: OrderExpirySweep,
             retention: RetentionService,
-          ) => overrides.sweeps ?? [expiry, requests, orders, retention],
+            credits: CreditRechargeSweep,
+          ) => overrides.sweeps ?? [expiry, requests, orders, retention, credits],
         },
         OutboxDispatcher,
         DeliveryProcessor,
@@ -283,6 +302,9 @@ export class CoreModule {
         RequestRepository,
         RequestNotices,
         OrderRepository,
+        SubscriptionRepository,
+        GamificationService,
+        CreditService,
         OrderNotices,
         PIPELINE_QUEUE,
         QueueConsumer,

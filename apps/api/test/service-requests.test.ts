@@ -14,7 +14,7 @@ import {
 import { seedDirectory } from '../src/database/seed-directory.js';
 import { RequestExpirySweep } from '../src/modules/quotes/request-expiry.sweep.js';
 import { createTestDatabase } from './global-setup.js';
-import { type Agent, signUpVerified, startTestApp, type TestApp } from './helpers.js';
+import { type Agent, fundCredits, signUpVerified, startTestApp, type TestApp } from './helpers.js';
 
 interface Request {
   id: string;
@@ -83,7 +83,9 @@ beforeAll(async () => {
   t = await startTestApp({ DATABASE_URL: database.url }, { sweeps: [] });
   const owner = await signUpVerified(t);
   provider = owner.agent;
-  customer = (await signUpVerified(t)).agent;
+  const session = await signUpVerified(t);
+  customer = session.agent;
+  await fundCredits(t, session.userId);
   await seedDirectory(t.db, owner.userId);
   const [business] = await t.db
     .select()

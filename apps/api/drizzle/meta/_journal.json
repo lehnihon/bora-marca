@@ -204,6 +204,13 @@
       "when": 1797467667338,
       "tag": "0028_task011_points",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797468584798,
+      "tag": "0029_task027_credits",
+      "breakpoints": true
     }
   ]
 }

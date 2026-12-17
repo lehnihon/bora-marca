@@ -29,12 +29,13 @@ import { countedReview } from '../reviews/review.repository.js';
 export class GamificationRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  /** Uma conciliação por usuário de cada vez. */
-  transaction<T>(userId: string, run: (tx: DbOrTx) => Promise<T>): Promise<T> {
-    return this.db.transaction(async (tx) => {
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`points:${userId}`}))`);
-      return run(tx);
-    });
+  transaction<T>(run: (tx: DbOrTx) => Promise<T>): Promise<T> {
+    return this.db.transaction(run);
+  }
+
+  /** Uma conciliação (ou consumo de crédito) por usuário de cada vez, até o fim da transação. */
+  async lock(userId: string, tx: DbOrTx): Promise<void> {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`points:${userId}`}))`);
   }
 
   /** Contratações concluídas e sem contestação em que o usuário foi o cliente, fora do próprio negócio. */

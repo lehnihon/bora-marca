@@ -17,6 +17,7 @@ import {
   cities,
   session,
   user,
+  creditGrants,
 } from '../src/database/schema/index.js';
 import { createHttpApp } from '../src/http-app.js';
 import { MemoryMailer } from '../src/modules/mail/memory-mailer.js';
@@ -171,6 +172,18 @@ export async function grantRoleDirect(
   role: 'admin' | 'support_agent' | 'moderator',
 ) {
   await t.db.insert(adminRoleAssignments).values({ userId, role }).onConflictDoNothing();
+}
+
+/** Saldo folgado para testes que criam vários pedidos e não tratam de créditos. */
+export async function fundCredits(t: TestApp, userId: string) {
+  await t.db.insert(creditGrants).values({
+    userId,
+    source: 'admin_adjustment',
+    quantity: 100,
+    grantedByUserId: userId,
+    reason: 'Saldo de teste.',
+    sourceEventKey: 'test:funds',
+  });
 }
 
 export async function ageSessions(t: TestApp, userId: string, seconds: number) {

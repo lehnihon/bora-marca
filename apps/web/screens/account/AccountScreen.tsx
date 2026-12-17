@@ -8,6 +8,7 @@ import {
 } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
+import type { CreditBalance } from '@bora-marca/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -35,6 +36,7 @@ import {
   toUpdateProfileRequest,
   type ProfileFormValues,
 } from './profile-form';
+import { CreditStatus } from '../../components/CreditStatus';
 
 const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
 
@@ -60,9 +62,11 @@ function Plans({ plan }: { readonly plan: MyPlan | null }) {
 export function AccountScreen({
   me,
   plan,
+  credits,
 }: {
   readonly me: MeResponse;
   readonly plan: MyPlan | null;
+  readonly credits: CreditBalance | null;
 }) {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
@@ -116,6 +120,7 @@ export function AccountScreen({
           lead="Esses dados aparecem para os negócios com quem você combina um atendimento."
         />
         <Plans plan={plan} />
+        {credits ? <CreditStatus credits={credits} /> : null}
         {saved ? <Notice tone="success" role="status" title="Dados salvos" /> : null}
         <Form
           store={store}

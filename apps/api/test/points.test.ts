@@ -19,7 +19,7 @@ import {
 import { seedDirectory } from '../src/database/seed-directory.js';
 import { plan, punctual } from '../src/modules/gamification/point-rules.js';
 import { createTestDatabase } from './global-setup.js';
-import { type Agent, signUpVerified, startTestApp, type TestApp } from './helpers.js';
+import { type Agent, fundCredits, signUpVerified, startTestApp, type TestApp } from './helpers.js';
 
 interface Summary {
   points: number;
@@ -90,6 +90,7 @@ beforeAll(async () => {
   const session = await signUpVerified(t);
   customer = session.agent;
   customerId = session.userId;
+  await fundCredits(t, customerId);
   await seedDirectory(t.db, (await signUpVerified(t)).userId);
   const [business] = await t.db
     .select()

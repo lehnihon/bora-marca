@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 
+import { loadMyCredits } from '../../../../lib/api/credits';
 import { loadRequestOptions } from '../../../../lib/api/requests';
 import { getSession } from '../../../../lib/api/server';
 import { routes } from '../../../../lib/navigation';
@@ -20,5 +21,12 @@ export default async function Page({ params }: PageProps<'/profiles/[slug]/quote
   const data = await loadRequestOptions(slug);
   if (data.status === 'not_found') notFound();
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;
-  return data.options ? <RequestFormScreen options={data.options} /> : <OwnBusinessScreen />;
+  if (!data.options) return <OwnBusinessScreen />;
+  const credits = await loadMyCredits();
+  return (
+    <RequestFormScreen
+      options={data.options}
+      credits={credits.status === 'ok' ? credits.credits : null}
+    />
+  );
 }

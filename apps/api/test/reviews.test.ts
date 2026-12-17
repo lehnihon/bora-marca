@@ -13,7 +13,7 @@ import {
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
 import { createTestDatabase } from './global-setup.js';
-import { type Agent, signUpVerified, startTestApp, type TestApp } from './helpers.js';
+import { type Agent, fundCredits, signUpVerified, startTestApp, type TestApp } from './helpers.js';
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
 let t: TestApp;
@@ -79,7 +79,9 @@ beforeAll(async () => {
   t = await startTestApp({ DATABASE_URL: database.url }, { sweeps: [] });
   const owner = await signUpVerified(t);
   provider = owner.agent;
-  customer = (await signUpVerified(t)).agent;
+  const session = await signUpVerified(t);
+  customer = session.agent;
+  await fundCredits(t, session.userId);
   const staff = await signUpVerified(t);
   moderator = staff.agent;
   await t.db.insert(adminRoleAssignments).values({ userId: staff.userId, role: 'moderator' });

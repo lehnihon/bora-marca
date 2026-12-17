@@ -15,19 +15,8 @@ export class GamificationService {
   constructor(@Inject(GamificationRepository) private readonly repo: GamificationRepository) {}
 
   async summary(actor: Actor): Promise<PointsSummary> {
-    return this.repo.transaction(actor.userId, async (tx) => {
-      await this.reconcile(actor.userId, tx);
-      const [rows, all] = [await this.repo.ledger(actor.userId, tx), await this.repo.levels(tx)];
-      const points = rows.reduce((total, row) => total + row.points, 0);
-      const reached = all.filter((level) => level.minimumLifetimePoints <= points);
-      const current = reached.at(-1) ?? all[0];
-      if (!current) throw new Error('levels are not seeded');
-      // Só a primeira conquista gera o fato; queda de nível não apaga.
-      await this.repo.achieve(
-        actor.userId,
-        reached.filter((level) => level.creditBonus > 0).map((level) => level.id),
-        tx,
-      );
+    return this.repo.transaction(async (tx) => {
+      const { rows, all, points, current } = await this.sync(actor.userId, tx);
       const next = all.find((level) => level.sortOrder > current.sortOrder);
       return {
         points,
@@ -41,6 +30,29 @@ export class GamificationService {
         })),
       };
     });
+  }
+
+  lock(userId: string, tx: DbOrTx): Promise<void> {
+    return this.repo.lock(userId, tx);
+  }
+
+  /** Concilia o extrato e registra níveis conquistados, na transação de quem chama. */
+  async sync(userId: string, tx: DbOrTx) {
+    await this.repo.lock(userId, tx);
+    await this.reconcile(userId, tx);
+    const rows = await this.repo.ledger(userId, tx);
+    const all = await this.repo.levels(tx);
+    const points = rows.reduce((total, row) => total + row.points, 0);
+    const reached = all.filter((level) => level.minimumLifetimePoints <= points);
+    const current = reached.at(-1) ?? all[0];
+    if (!current) throw new Error('levels are not seeded');
+    // Só a primeira conquista gera o fato; queda de nível não apaga.
+    await this.repo.achieve(
+      userId,
+      reached.filter((level) => level.creditBonus > 0).map((level) => level.id),
+      tx,
+    );
+    return { rows, all, points, current };
   }
 
   private async reconcile(userId: string, tx: DbOrTx): Promise<void> {

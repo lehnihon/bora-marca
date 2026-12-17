@@ -1,5 +1,6 @@
 'use client';
 
+import type { CreditBalance } from '@bora-marca/contracts';
 import { serviceRequestSchema } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { useBitField } from '@lehnihon/bit-form/react';
@@ -17,6 +18,7 @@ import {
   TextField,
 } from '../../components/form';
 import { PageHeading } from '../../components/PageHeading';
+import { CreditStatus } from '../../components/CreditStatus';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
@@ -32,10 +34,12 @@ export function OpenRequestScreen({
   city,
   categories,
   neighborhoods,
+  credits,
 }: {
   readonly city: Option;
   readonly categories: readonly Option[];
   readonly neighborhoods: readonly Option[];
+  readonly credits: CreditBalance | null;
 }) {
   const router = useRouter();
   const [store] = useState(() =>
@@ -63,54 +67,61 @@ export function OpenRequestScreen({
         title="Pedir orçamentos"
         lead={`Os profissionais de ${city.name} que atendem a categoria recebem o pedido. Antes de você escolher, eles veem só suas iniciais e o bairro. Quem tem plano Profissional Plus recebe 6 horas antes; isso não muda a ordem das propostas nem a sua escolha.`}
       />
-      <Form
-        store={store}
-        onSubmit={async (values) => {
-          const body = toOpenRequest(city.slug, values);
-          const content = JSON.stringify(body);
-          const key = attempts.get(content) ?? crypto.randomUUID();
-          attempts.set(content, key);
-          try {
-            const created = await api.request('/open-service-requests', serviceRequestSchema, {
-              method: 'POST',
-              body,
-              idempotencyKey: key,
-            });
-            router.push(`${routes.requests}/${created.id}`);
-            return undefined;
-          } catch (error) {
-            return mapSubmitError(error, {
-              fields: ['categorySlug', 'neighborhoodSlug', 'description', 'preferredDate'],
-            });
-          }
-        }}
-        submitLabel="Pedir orçamentos"
-        pendingLabel="Enviando…"
-      >
-        <SelectField name="categorySlug" label="Tipo de serviço" options={options(categories)} />
-        <SelectField name="neighborhoodSlug" label="Seu bairro" options={options(neighborhoods)} />
-        <TextareaField
-          name="description"
-          label="O que você precisa"
-          maxLength={1000}
-          description="Não inclua nome, telefone nem endereço aqui."
-        />
-        <RadioGroupField
-          name="urgency"
-          label="Quando"
-          options={Object.entries(URGENCY).map(([value, label]) => ({ value, label }))}
-        />
-        <RadioGroupField
-          name="context"
-          label="Onde será o atendimento"
-          options={[
-            { value: 'general', label: 'A combinar' },
-            { value: 'home_service', label: 'No meu endereço' },
-          ]}
-        />
-        <AddressLine />
-        <DateField name="preferredDate" label="Data de preferência" optional />
-      </Form>
+      {credits ? <CreditStatus credits={credits} spending /> : null}
+      {credits?.balance === 0 ? null : (
+        <Form
+          store={store}
+          onSubmit={async (values) => {
+            const body = toOpenRequest(city.slug, values);
+            const content = JSON.stringify(body);
+            const key = attempts.get(content) ?? crypto.randomUUID();
+            attempts.set(content, key);
+            try {
+              const created = await api.request('/open-service-requests', serviceRequestSchema, {
+                method: 'POST',
+                body,
+                idempotencyKey: key,
+              });
+              router.push(`${routes.requests}/${created.id}`);
+              return undefined;
+            } catch (error) {
+              return mapSubmitError(error, {
+                fields: ['categorySlug', 'neighborhoodSlug', 'description', 'preferredDate'],
+              });
+            }
+          }}
+          submitLabel="Pedir orçamentos"
+          pendingLabel="Enviando…"
+        >
+          <SelectField name="categorySlug" label="Tipo de serviço" options={options(categories)} />
+          <SelectField
+            name="neighborhoodSlug"
+            label="Seu bairro"
+            options={options(neighborhoods)}
+          />
+          <TextareaField
+            name="description"
+            label="O que você precisa"
+            maxLength={1000}
+            description="Não inclua nome, telefone nem endereço aqui."
+          />
+          <RadioGroupField
+            name="urgency"
+            label="Quando"
+            options={Object.entries(URGENCY).map(([value, label]) => ({ value, label }))}
+          />
+          <RadioGroupField
+            name="context"
+            label="Onde será o atendimento"
+            options={[
+              { value: 'general', label: 'A combinar' },
+              { value: 'home_service', label: 'No meu endereço' },
+            ]}
+          />
+          <AddressLine />
+          <DateField name="preferredDate" label="Data de preferência" optional />
+        </Form>
+      )}
     </div>
   );
 }

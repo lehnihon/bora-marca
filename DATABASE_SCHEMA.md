@@ -548,6 +548,8 @@ A constraint lógica `service_request_mode_shape_check` exige `business_id` no d
 
 No pedido aberto ou direto de orçamento, o fornecedor pode ser um perfil com serviço `on_demand` ativo ou com categoria correspondente em `business_quote_categories`; essa segunda via não autoriza appointment/produto internos sem item. A projeção inicial de `open_category` não inclui `service_address_snapshot`, coordenadas ou nome completo; cliente não possui avatar. As iniciais do cliente são derivadas de `user_profiles.display_name` na resposta (primeira letra do primeiro e do último nome; uma inicial se houver nome único), sem criar cópia pública do nome. O endereço completo e a mídia só são retornados para cliente e negócio escolhido após `accepted`, sob autorização revalidada. Não existe avatar de cliente; as iniciais são derivadas e a imagem pública do negócio é a única logo/identidade definida em `business_media`.
 
+> Implementação (`TASK-027`, migration `0029`): `source_event_key` faz também o papel da chave de idempotência (`unique (user_id, source_event_key)`; `free_initial`, `level:<id>`, `month:<AAAA-MM>`, `admin:<chave>`); revogação grava um lote `admin_adjustment` com quantidade 0; `promotion_post_id` ainda não tem FK.
+
 #### `credit_grants`
 
 | Coluna | Tipo lógico e regras |

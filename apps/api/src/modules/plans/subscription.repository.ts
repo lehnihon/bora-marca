@@ -32,8 +32,8 @@ export class SubscriptionRepository {
   }
 
   /** Vigentes de um titular; a data decide, mesmo antes de o status ser atualizado. */
-  liveFor(userId: string, now: Date) {
-    return this.db
+  liveFor(userId: string, now: Date, db: DbOrTx = this.db) {
+    return db
       .select({ subscription: subscriptions, code: plans.code, businessName: businesses.name })
       .from(subscriptions)
       .innerJoin(plans, eq(plans.id, subscriptions.planId))

@@ -12,6 +12,7 @@ import type {
 import { idempotencyKeyReused, notFound } from '../../common/errors.js';
 import type { DbOrTx } from '../../database/client.js';
 import type { Actor } from '../authz/actor.js';
+import { CreditService } from '../credits/credit.service.js';
 import { NotificationPipeline } from '../notifications/notification-pipeline.js';
 import { toLocalDateTime, zonedToUtc } from '../scheduling/zoned-time.js';
 import { InvitationRepository } from './invitation.repository.js';
@@ -41,6 +42,7 @@ export class RequestService {
     @Inject(InvitationRepository) private readonly invitations: InvitationRepository,
     @Inject(RequestNotices) private readonly notices: RequestNotices,
     @Inject(NotificationPipeline) private readonly pipeline: NotificationPipeline,
+    @Inject(CreditService) private readonly credits: CreditService,
   ) {}
 
   async options(actor: Actor, slug: string): Promise<RequestOptions> {
@@ -61,6 +63,7 @@ export class RequestService {
   async create(actor: Actor, input: CreateServiceRequest, key: string): Promise<ServiceRequest> {
     const row = await this.repo.transaction(async (tx) => {
       const { business, timezone } = await this.open(actor, input.businessSlug, tx);
+      await this.credits.lock(actor.userId, tx);
       const previous = await this.repo.byKey(actor.userId, key, tx);
       if (previous) {
         if (previous.businessId !== business.id || previous.description !== input.description) {
@@ -103,6 +106,11 @@ export class RequestService {
           customerPhoneSnapshot: customer?.phone ?? null,
           idempotencyKey: key,
         },
+        tx,
+      );
+      await this.credits.consume(
+        actor.userId,
+        { type: 'quote_request', serviceRequestId: created.id },
         tx,
       );
       await this.repo.history(

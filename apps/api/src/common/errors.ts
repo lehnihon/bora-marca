@@ -9,6 +9,7 @@ export const DEFAULT_MESSAGE_BY_CODE: Readonly<Record<ApiErrorCode, string>> = {
   not_found: 'Recurso não encontrado.',
   conflict: 'Conflito com o estado atual do recurso.',
   idempotency_key_reused: 'Idempotency-Key já usada com outro conteúdo.',
+  insufficient_credits: 'Você está sem créditos.',
   validation_failed: 'Dados inválidos.',
   rate_limited: 'Muitas tentativas. Tente novamente em instantes.',
   internal_error: 'Erro interno. Tente novamente.',

@@ -21,6 +21,7 @@ export const STATUS_BY_CODE: Readonly<Record<ApiErrorCode, HttpStatus>> = {
   not_found: HttpStatus.NOT_FOUND,
   conflict: HttpStatus.CONFLICT,
   idempotency_key_reused: HttpStatus.CONFLICT,
+  insufficient_credits: HttpStatus.CONFLICT,
   validation_failed: HttpStatus.UNPROCESSABLE_ENTITY,
   rate_limited: HttpStatus.TOO_MANY_REQUESTS,
   internal_error: HttpStatus.INTERNAL_SERVER_ERROR,

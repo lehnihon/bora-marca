@@ -9,6 +9,7 @@ import type {
 import { idempotencyKeyReused, notFound } from '../../common/errors.js';
 import type { DbOrTx } from '../../database/client.js';
 import type { Actor } from '../authz/actor.js';
+import { CreditService } from '../credits/credit.service.js';
 import { evaluateCoverage, type ServiceArea } from '../businesses/location/coverage.js';
 import { NotificationPipeline } from '../notifications/notification-pipeline.js';
 import { toLocalDateTime, zonedToUtc } from '../scheduling/zoned-time.js';
@@ -41,10 +42,12 @@ export class OpenRequestService {
     @Inject(RequestNotices) private readonly notices: RequestNotices,
     @Inject(NotificationPipeline) private readonly pipeline: NotificationPipeline,
     @Inject(EntitlementService) private readonly entitlements: EntitlementService,
+    @Inject(CreditService) private readonly credits: CreditService,
   ) {}
 
   async create(actor: Actor, input: CreateOpenRequest, key: string): Promise<ServiceRequest> {
     const row = await this.repo.transaction(async (tx) => {
+      await this.credits.lock(actor.userId, tx);
       const previous = await this.repo.byKey(actor.userId, key, tx);
       if (previous) {
         if (
@@ -88,6 +91,11 @@ export class OpenRequestService {
           customerPhoneSnapshot: customer?.phone ?? null,
           idempotencyKey: key,
         },
+        tx,
+      );
+      await this.credits.consume(
+        actor.userId,
+        { type: 'quote_request', serviceRequestId: created.id },
         tx,
       );
       await this.repo.history(

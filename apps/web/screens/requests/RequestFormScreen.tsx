@@ -1,5 +1,6 @@
 'use client';
 
+import type { CreditBalance } from '@bora-marca/contracts';
 import { type RequestOptions, serviceRequestSchema } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { useBitField } from '@lehnihon/bit-form/react';
@@ -17,6 +18,7 @@ import {
   TextField,
 } from '../../components/form';
 import { PageHeading } from '../../components/PageHeading';
+import { CreditStatus } from '../../components/CreditStatus';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
@@ -28,7 +30,13 @@ import {
   toCreateRequest,
 } from './request-forms';
 
-export function RequestFormScreen({ options }: { readonly options: RequestOptions }) {
+export function RequestFormScreen({
+  options,
+  credits,
+}: {
+  readonly options: RequestOptions;
+  readonly credits: CreditBalance | null;
+}) {
   const router = useRouter();
   const [store] = useState(() =>
     createBitStore<RequestFormValues>({
@@ -87,42 +95,45 @@ export function RequestFormScreen({ options }: { readonly options: RequestOption
         title={`Orçamento com ${options.businessName}`}
         lead="O negócio vê o bairro agora. Rua, número e telefone só depois que você aceitar a proposta."
       />
-      <Form
-        store={store}
-        onSubmit={submit}
-        aria-labelledby="request-title"
-        submitLabel="Enviar pedido"
-        pendingLabel="Enviando…"
-      >
-        <SelectField
-          name="categorySlug"
-          label="Tipo de serviço"
-          options={options.categories.map((item) => ({ value: item.slug, label: item.name }))}
-        />
-        <Services options={options} />
-        <TextareaField
-          name="description"
-          label="O que você precisa"
-          maxLength={1000}
-          description="Não informe telefone, endereço completo nem dados de saúde."
-        />
-        <RadioGroupField
-          name="urgency"
-          label="Urgência"
-          options={Object.entries(URGENCY).map(([value, label]) => ({ value, label }))}
-        />
-        <RadioGroupField
-          name="context"
-          label="Onde será"
-          options={[
-            { value: 'home_service', label: 'No meu endereço' },
-            { value: 'general', label: 'No local do negócio ou a distância' },
-            { value: 'ride_like', label: 'Um deslocamento entre dois endereços' },
-          ]}
-        />
-        <Addresses />
-        <DateField name="preferredDate" label="Data de preferência" optional />
-      </Form>
+      {credits ? <CreditStatus credits={credits} spending /> : null}
+      {credits?.balance === 0 ? null : (
+        <Form
+          store={store}
+          onSubmit={submit}
+          aria-labelledby="request-title"
+          submitLabel="Enviar pedido"
+          pendingLabel="Enviando…"
+        >
+          <SelectField
+            name="categorySlug"
+            label="Tipo de serviço"
+            options={options.categories.map((item) => ({ value: item.slug, label: item.name }))}
+          />
+          <Services options={options} />
+          <TextareaField
+            name="description"
+            label="O que você precisa"
+            maxLength={1000}
+            description="Não informe telefone, endereço completo nem dados de saúde."
+          />
+          <RadioGroupField
+            name="urgency"
+            label="Urgência"
+            options={Object.entries(URGENCY).map(([value, label]) => ({ value, label }))}
+          />
+          <RadioGroupField
+            name="context"
+            label="Onde será"
+            options={[
+              { value: 'home_service', label: 'No meu endereço' },
+              { value: 'general', label: 'No local do negócio ou a distância' },
+              { value: 'ride_like', label: 'Um deslocamento entre dois endereços' },
+            ]}
+          />
+          <Addresses />
+          <DateField name="preferredDate" label="Data de preferência" optional />
+        </Form>
+      )}
     </div>
   );
 }
