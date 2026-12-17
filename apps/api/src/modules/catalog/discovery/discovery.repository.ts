@@ -5,6 +5,8 @@ import { alias } from 'drizzle-orm/pg-core';
 import type { CursorKey } from '../../../common/cursor.js';
 import { DATABASE, type Database } from '../../../database/client.js';
 import {
+  availabilityRules,
+  businessCapabilities,
   businesses,
   businessLocations,
   businessQuoteCategories,
@@ -133,6 +135,52 @@ export class DiscoveryRepository {
         ),
       );
     return row;
+  }
+
+  /** Perfis reivindicados e aprovados em cidade ativa; o plano vigente filtra depois. */
+  async claimedApproved() {
+    return this.db
+      .select({ id: businesses.id, slug: businesses.slug, updatedAt: businesses.updatedAt })
+      .from(businesses)
+      .innerJoin(cities, eq(cities.id, businesses.cityId))
+      .where(
+        and(
+          eq(businesses.claimState, 'claimed'),
+          eq(businesses.moderationStatus, 'approved'),
+          eq(cities.status, 'active'),
+          isNull(businesses.deletedAt),
+          isNull(businesses.publicSourceOptOutAt),
+        ),
+      )
+      .orderBy(asc(businesses.slug));
+  }
+
+  /** Horários do negócio (não de um profissional), do mais cedo ao mais tarde em cada dia. */
+  async businessHours(businessId: string) {
+    return this.db
+      .select({
+        weekday: availabilityRules.weekday,
+        start: availabilityRules.startLocalTime,
+        end: availabilityRules.endLocalTime,
+      })
+      .from(availabilityRules)
+      .where(
+        and(eq(availabilityRules.businessId, businessId), isNull(availabilityRules.staffMemberId)),
+      )
+      .orderBy(asc(availabilityRules.weekday), asc(availabilityRules.startLocalTime));
+  }
+
+  async acceptsScheduling(businessId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ capability: businessCapabilities.capability })
+      .from(businessCapabilities)
+      .where(
+        and(
+          eq(businessCapabilities.businessId, businessId),
+          eq(businessCapabilities.capability, 'scheduled_services'),
+        ),
+      );
+    return Boolean(row);
   }
 
   /** Perfil aprovado e com responsável, o único que expõe contato. */

@@ -28,7 +28,14 @@ export default async function Page({ params }: PageProps<'/profiles/[slug]'>) {
 
   const data = await loadBusinessProfile(slug, visitor);
   if (data.status === 'ok') {
-    return <BusinessProfileScreen profile={data.profile} visitor={visitor} />;
+    const { indexable, publicUrl } = resolveServerEnv(process.env);
+    return (
+      <BusinessProfileScreen
+        profile={data.profile}
+        visitor={visitor}
+        canonicalUrl={indexable ? `${publicUrl}/profiles/${encodeURIComponent(slug)}` : undefined}
+      />
+    );
   }
   if (data.status !== 'not_found') return <ServiceUnavailableScreen />;
 

@@ -840,7 +840,7 @@ Resposta do profissional e review bilateral são extensões futuras; não se adi
 
 ### 4.11 Gamificação — MVP
 
-> Implementação (`TASK-011`, migration `0028`): `point_transactions` guarda também `occurred_at` (instante do fato, base do limite mensal); a primeira conquista de nível fica em `level_achievements` (`unique (user_id, level_id)`), consumida por `TASK-027`. `badges`, `user_badges` e `entitlement_grants` ainda não existem.
+> Implementação (`TASK-011`, migration `0028`): `point_transactions` guarda também `occurred_at` (instante do fato, base do limite mensal); a primeira conquista de nível fica em `level_achievements` (`unique (user_id, level_id)`), consumida por `TASK-027`. `badges` e `user_badges` ainda não existem. `entitlement_grants` existe desde a migration `0035` (ver §`entitlement_grants`).
 
 #### `point_transactions`
 
@@ -884,7 +884,7 @@ Não existem `benefit_campaigns`, `benefit_redemptions`, `partner_coupon`, campa
 
 ### 4.12 Planos e entitlements — MVP, sem billing automático
 
-> Implementação (`TASK-013`, migration `0025`): `free` é o padrão sem linha em `subscriptions`; vigência é decidida por data, mesmo antes de o status virar `expired`; `entitlement_grants`, trial e outbox de entitlement ainda não existem.
+> Implementação (`TASK-013`, migration `0025`): `free` é o padrão sem linha em `subscriptions`; vigência é decidida por data, mesmo antes de o status virar `expired`; `entitlement_grants` (migration `0035`: só `profile_photo_bonus`, 1 a 2 fotos por até 7 dias, checados no banco, concedido só pelo `admin` com auditoria) e o evento `subscription.entitlement_changed` na outbox existem; trial ainda não.
 
 #### `plans`
 
@@ -1464,3 +1464,17 @@ A tabela usa os domínios funcionais principais do [PRD.md](PRD.md), sem presumi
 ## 13. Critério de aceite deste documento
 
 Este modelo é considerado coerente quando o schema Drizzle gerado preservar: ownership do Better Auth; FKs e exactly-one checks; moedas inteiras; UTC/timezones; snapshots; máquinas de estado e históricos; locks/constraints contra concorrência; chaves únicas de idempotência; outbox transacional; autorização por ownership; e políticas de retenção/LGPD. A presença deste arquivo não altera o estado `documentation-only` nem comprova a existência de qualquer objeto físico no banco.
+
+
+## Tabelas da TASK-034 (encerramento das tasks 006/007/013/021/023/024)
+
+> Implementação (migrations `0035` e `0036`, 2026-12-17).
+
+| Tabela | Finalidade | Regras |
+|---|---|---|
+| `app_events` | Registro mínimo de eventos de produto ([ADR 0019](docs/adr/0019-minimal-product-events.md)). | Só `event`, `user_id`, `subject_type`, `subject_id`, `occurred_at`; `event` limitado a `whatsapp_shortcut_opened` e `subject_type` a `appointment`/`service_request`/`order` por `CHECK`; único por `(event, user_id, subject_type, subject_id)`; sem texto de mensagem nem contato. |
+| `booking_restriction_rules` | Regra única de pausa de novas reservas por cancelamentos e ausências do cliente. | Uma linha (`id = 1`); limiares e janelas em dias e `pause_days` (1 a 90) com `CHECK`; editável só pelo `admin`, auditada. Sem linha valem 3 cancelamentos em 7 dias ou 2 ausências em 30 dias, pausa de 7 dias. A pausa é derivada de `appointment_status_history` e de `appointments.no_show_party`, sem estado próprio. |
+| `entitlement_grants` | Capacidade temporária da plataforma por negócio. | `feature_key = 'profile_photo_bonus'`, `amount` de 1 a 2, `ends_at <= starts_at + 7 dias`; soma vigente limitada a 2 no serviço, sob trava por negócio. |
+| `catalog_media` | Fotos de serviço e produto (até 5 por item). | Exatamente um entre `service_id` e `product_id`; FK composta `(media_id, business_id)` com `media_assets` impede mídia de outro negócio; `media_id` único impede usar a mesma imagem em dois lugares. |
+
+`media_variants` com `storage_scope = 'public'` só existe enquanto o negócio tem plano profissional vigente: o `PublicMediaPublisher` cria e remove esses derivados e pede o purge do CDN. `notification_type` ganhou `plan_update`.

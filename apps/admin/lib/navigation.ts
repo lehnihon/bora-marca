@@ -12,6 +12,7 @@ export const routes = {
   promotionReports: '/promotion-reports',
   subscriptions: '/subscriptions',
   planPrices: '/plan-prices',
+  bookingRules: '/booking-rules',
   signIn: '/sign-in',
 } as const;
 
@@ -31,6 +32,7 @@ export const adminModules: readonly AdminModule[] = [
   { href: routes.promotionReports, label: 'Promoções denunciadas', roles: ['moderator', 'admin'] },
   { href: routes.disputes, label: 'Conclusões contestadas', roles: ['support_agent', 'admin'] },
   { href: routes.deliveries, label: 'Avisos com falha', roles: ['support_agent', 'admin'] },
+  { href: routes.bookingRules, label: 'Regras de reserva', roles: ['admin'] },
   { href: routes.planPrices, label: 'Preços dos planos', roles: ['admin'] },
   { href: routes.subscriptions, label: 'Planos concedidos', roles: ['admin'] },
   { href: routes.access, label: 'Acessos administrativos', roles: ['admin'] },

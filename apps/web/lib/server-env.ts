@@ -6,6 +6,8 @@ export interface ServerEnv {
   readonly appEnv: string;
   readonly apiInternalUrl: string;
   readonly indexable: boolean;
+  /** Origem pública do web app, para sitemap e links absolutos. */
+  readonly publicUrl: string;
 }
 
 const LOCAL_ENVS = new Set(['development', 'ci', 'test']);
@@ -22,5 +24,16 @@ export function resolveServerEnv(env: Record<string, string | undefined>): Serve
   if (url.pathname !== '/' || url.search || url.hash) {
     throw new Error('API_INTERNAL_URL deve ser só a origem da API, sem caminho.');
   }
-  return { appEnv, apiInternalUrl: url.origin, indexable: appEnv === 'production' };
+  const publicUrl = env['WEB_PUBLIC_URL']?.trim() || (local ? 'http://localhost:3002' : undefined);
+  if (!publicUrl) throw new Error('WEB_PUBLIC_URL é obrigatória fora de development/ci.');
+  const origin = new URL(publicUrl);
+  if (origin.protocol !== 'http:' && origin.protocol !== 'https:') {
+    throw new Error('WEB_PUBLIC_URL precisa ser http(s).');
+  }
+  return {
+    appEnv,
+    apiInternalUrl: url.origin,
+    indexable: appEnv === 'production',
+    publicUrl: origin.origin,
+  };
 }

@@ -88,9 +88,14 @@ describe('navegação e ambiente', () => {
     expect(() =>
       resolveServerEnv({ APP_ENV: 'staging', API_INTERNAL_URL: 'https://api.example/api' }),
     ).toThrow(/sem caminho/);
-    expect(
-      resolveServerEnv({ APP_ENV: 'production', API_INTERNAL_URL: 'https://api.example' })
-        .indexable,
-    ).toBe(true);
+    expect(() =>
+      resolveServerEnv({ APP_ENV: 'production', API_INTERNAL_URL: 'https://api.example' }),
+    ).toThrow(/WEB_PUBLIC_URL/);
+    const production = resolveServerEnv({
+      APP_ENV: 'production',
+      API_INTERNAL_URL: 'https://api.example',
+      WEB_PUBLIC_URL: 'https://boramarca.example/',
+    });
+    expect(production).toMatchObject({ indexable: true, publicUrl: 'https://boramarca.example' });
   });
 });

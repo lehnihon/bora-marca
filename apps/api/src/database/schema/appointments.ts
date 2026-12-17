@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import {
   check,
   index,
+  boolean,
   integer,
   pgEnum,
   pgTable,
@@ -186,5 +187,31 @@ export const appointmentRescheduleProposals = pgTable(
       .on(t.appointmentId)
       .where(sql`${t.status} = 'pending'`),
     check('appointment_reschedule_range_check', sql`${t.proposedEndsAt} > ${t.proposedStartsAt}`),
+  ],
+);
+
+/**
+ * Regra única de pausa de novas reservas por cancelamentos e ausências do cliente, editável pelo admin.
+ * Sem linha, valem os padrões do código. O PRD não fixa os números (decisão de 2026-12-17).
+ */
+export const bookingRestrictionRules = pgTable(
+  'booking_restriction_rules',
+  {
+    id: integer('id').primaryKey().default(1),
+    enabled: boolean('enabled').notNull().default(true),
+    cancellationThreshold: integer('cancellation_threshold').notNull(),
+    cancellationWindowDays: integer('cancellation_window_days').notNull(),
+    noShowThreshold: integer('no_show_threshold').notNull(),
+    noShowWindowDays: integer('no_show_window_days').notNull(),
+    pauseDays: integer('pause_days').notNull(),
+    updatedByUserId: text('updated_by_user_id').references(() => user.id, { onDelete: 'restrict' }),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    check('booking_restriction_rules_single_check', sql`${t.id} = 1`),
+    check(
+      'booking_restriction_rules_range_check',
+      sql`${t.cancellationThreshold} BETWEEN 1 AND 50 AND ${t.noShowThreshold} BETWEEN 1 AND 50 AND ${t.cancellationWindowDays} BETWEEN 1 AND 365 AND ${t.noShowWindowDays} BETWEEN 1 AND 365 AND ${t.pauseDays} BETWEEN 1 AND 90`,
+    ),
   ],
 );

@@ -57,6 +57,8 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   not_found: 'Não encontramos o que você procurava.',
   booking_limit_reached:
     'Você já tem o máximo de horários marcados. Cancele um deles em Meus horários para marcar outro.',
+  booking_restricted:
+    'Novas reservas estão pausadas por cancelamentos ou ausências recentes. A mensagem mostra quando voltam.',
   insufficient_credits: 'Você está sem créditos. Cada pedido de orçamento usa 1.',
   conflict: 'Esses dados mudaram enquanto você editava. Recarregue e tente novamente.',
   idempotency_key_reused: 'Este envio já foi processado com outros dados. Recarregue a página.',

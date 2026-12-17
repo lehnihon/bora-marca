@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { describeApiError } from '../../lib/api/errors';
+import { recordShortcutOpened } from '../../lib/api/events';
 import { routes } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
 import { ReviewSection } from '../reviews/ReviewSection';
@@ -104,6 +105,9 @@ export function AppointmentScreen({
       {item.status === 'confirmed' && item.role === 'customer' ? (
         <a
           href={shareUrl(item)}
+          onClick={() => {
+            recordShortcutOpened('appointment', item.id);
+          }}
           target="_blank"
           rel="noreferrer"
           className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"

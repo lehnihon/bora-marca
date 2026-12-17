@@ -4,6 +4,9 @@ import {
   type AdminSubscription,
   adminSubscriptionSchema,
   cancelSubscriptionSchema,
+  type GrantPhotoBonus,
+  grantPhotoBonusSchema,
+  photoBonusGrantedSchema,
   type GrantSubscription,
   grantSubscriptionSchema,
   type MyPlan,
@@ -59,6 +62,19 @@ export class AdminSubscriptionsController {
     @Body(new ZodPipe(grantSubscriptionSchema)) body: GrantSubscription,
   ): Promise<AdminSubscription> {
     return this.service.grant(actor, body);
+  }
+
+  @Post('photo-bonus')
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Fotos extras temporárias (até 2 por até 7 dias) para um negócio.' })
+  @ApiJsonBody(grantPhotoBonusSchema)
+  @ApiJsonResponse(201, photoBonusGrantedSchema)
+  @ApiErrors(409, 422)
+  photoBonus(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodPipe(grantPhotoBonusSchema)) body: GrantPhotoBonus,
+  ): Promise<{ id: string; endsAt: string }> {
+    return this.service.grantPhotoBonus(actor, body);
   }
 
   @Post(':subscriptionId/cancel')

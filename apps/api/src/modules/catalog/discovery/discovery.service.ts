@@ -7,6 +7,7 @@ import type {
   ServiceCategory,
   UnclaimedProfile,
   BusinessProfile,
+  PublicProfileIndex,
   WhatsappLink,
 } from '@bora-marca/contracts';
 
@@ -146,11 +147,13 @@ export class DiscoveryService {
     const { business, cityName } = found;
     const professional = await this.entitlements.isProfessional(business.id);
     if (visitor && !professional) throw notFound();
-    const [details, categories, logos, reviews] = await Promise.all([
+    const [details, categories, logos, reviews, hours, scheduling] = await Promise.all([
       this.repo.details([business.id]),
       this.repo.activeCategories(),
       this.logos.urls([business.id]),
       this.reviews.summary(business.id),
+      this.repo.businessHours(business.id),
+      this.repo.acceptsScheduling(business.id),
     ]);
     const offer = (item: Details['services'][number] | Details['products'][number]) => ({
       name: item.name,
@@ -176,6 +179,12 @@ export class DiscoveryService {
       services: details.services.map(offer),
       products: details.products.map(offer),
       hasWhatsapp: business.phoneE164 !== null,
+      hours: hours.map((row) => ({
+        weekday: row.weekday,
+        start: row.start.slice(0, 5),
+        end: row.end.slice(0, 5),
+      })),
+      acceptsBooking: scheduling && details.services.length > 0,
       professional,
       reviews,
       communityFeatured: await this.gamification.communityFeatured(business.id, {
@@ -183,6 +192,15 @@ export class DiscoveryService {
         count: reviews.count,
       }),
     };
+  }
+
+  /** Perfis com página pública: só quem tem plano profissional vigente, para o sitemap. */
+  async publicProfileIndex(): Promise<PublicProfileIndex> {
+    const rows = await this.repo.claimedApproved();
+    const paid = await this.entitlements.professionalAmong(rows.map((row) => row.id));
+    return rows
+      .filter((row) => paid.has(row.id))
+      .map((row) => ({ slug: row.slug, updatedAt: row.updatedAt.toISOString() }));
   }
 
   async whatsappLink(slug: string): Promise<WhatsappLink> {

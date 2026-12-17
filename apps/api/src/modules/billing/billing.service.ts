@@ -15,6 +15,7 @@ import { APP_CONFIG, type AppConfig } from '../../config/env.js';
 import { AuditLogRepository } from '../audit/audit-log.repository.js';
 import type { Actor } from '../authz/actor.js';
 import { alreadySubscribed, notAManager } from '../plans/plan.errors.js';
+import { EntitlementEvents } from '../plans/entitlement-events.js';
 import { SubscriptionRepository } from '../plans/subscription.repository.js';
 import { alreadyCancelling, billingUnavailable, notBilled, priceNotSet } from './billing.errors.js';
 import { BillingRepository } from './billing.repository.js';
@@ -42,6 +43,7 @@ export class BillingService {
     @Inject(SubscriptionRepository) private readonly subscriptions: SubscriptionRepository,
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProviderPort,
+    @Inject(EntitlementEvents) private readonly events: EntitlementEvents,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
@@ -216,7 +218,9 @@ export class BillingService {
         const already = await this.repo.byProviderId(event.providerSubscriptionId, tx);
         if (already) return 'duplicate';
       }
-      await this.subscriptions.expireOverdue(now, tx);
+      for (const gone of await this.subscriptions.expireOverdue(now, tx)) {
+        await this.events.emit('expired', gone, tx);
+      }
       const created = await this.subscriptions.insert(
         {
           userId: checkout.userId,
@@ -235,6 +239,7 @@ export class BillingService {
         },
         tx,
       );
+      if (created) await this.events.emit('activated', created, tx);
       await this.repo.completeCheckout(checkout.id, tx);
       // Já existe outro plano vigente para o titular: a cobrança foi feita e precisa de revisão manual.
       return created ? 'activated' : 'needs_review';
@@ -245,6 +250,7 @@ export class BillingService {
     if (event.kind === 'renewed') {
       const base = row.currentPeriodEnd > now ? row.currentPeriodEnd : now;
       const end = event.periodEnd && event.periodEnd > base ? event.periodEnd : addMonth(base);
+      await this.events.emit('renewed', { ...row, version: row.version + 1 }, tx);
       await this.repo.patchSubscription(
         row,
         {

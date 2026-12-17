@@ -6,6 +6,18 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Encerramento das tasks 006, 007, 013, 021, 023 e 024
+
+- Decisão do usuário (2026-12-17): concluir as tasks antigas e reunir o que depende de contas, infraestrutura ou aparelhos reais na nova [TASK-034](tasks/TASK-034-go-live-real-accounts-and-e2e.md) (Brevo, Meta, push, Redis e worker, Spaces/CDN, AbacatePay, hospedagem, aparelhos, conteúdo legal). Os critérios movidos mantêm o texto original e aparecem como “Movido para a TASK-034” nas tasks de origem.
+- Relatórios de 30 dias e 12 meses do plano profissional saíram do PRD (`FR-SUBSCRIPTION-004`); nenhum código os implementava.
+- Pausa de novas reservas por cancelamentos e ausências (migration `0035`, `booking_restriction_rules`): padrão de 3 cancelamentos em 7 dias ou 2 ausências em 30 dias pausa por 7 dias; regra editável pelo `admin` na tela “Regras de reserva”; erro estável `booking_restricted` com a data de volta; bloqueio na auditoria.
+- [ADR 0019](adr/0019-minimal-product-events.md): `app_events` e `POST /api/v1/events` registram, no máximo uma vez por pessoa e contratação, `whatsapp_shortcut_opened`, sem mutar nada. Web e mobile disparam o evento ao abrir o atalho.
+- `entitlement_grants` (fotos extras de 1 a 2 por até 7 dias, só `admin`) e evento `subscription.entitlement_changed` pela outbox (ativação, renovação, cancelamento, vencimento por varredura), com aviso `plan_update` ao titular.
+- Mídia: `catalog_media` (migration `0036`, até 5 fotos por serviço ou produto, vínculo cruzado bloqueado), `PublicMediaPublisher` publica e retira derivados públicos Pro conforme o plano e pede purge pelo `CdnPurgePort` (adapter real fica na TASK-034).
+- Perfil público Pro: `GET /api/v1/profiles` para o sitemap, `sitemap.xml` e `robots` no web (indexáveis só em produção, `WEB_PUBLIC_URL`), dados estruturados `LocalBusiness` sem contato, horários e indicação de reserva na página.
+- Reivindicação e privacidade: `PublicDataSuppressionGuard` (consulta obrigatória, só por hash) e auditoria de cada leitura da evidência de vínculo.
+- Notificações: catálogo versionado de eventos em `packages/contracts` com teste de cobertura dos modelos e `GET /api/v1/admin/notification-deliveries/summary` (contagens, idade da fila, eventos presos, sem conteúdo).
+
 ### Cobrança dos planos (TASK-033)
 
 - [ADR 0018](adr/0018-recurring-plan-billing-with-abacatepay.md): `professional_plus` e `customer_pro` passam a ser cobrados por assinatura mensal recorrente da AbacatePay (checkout hospedado, cartão ou PIX Automático), com preço editável pelo admin que vale só para novas assinaturas. PRD e AGENTS deixam de vetar a mensalidade; gateway, split, custódia e taxa sobre a contratação continuam vetados. Migration `0034`, módulo `billing`, webhook `POST /api/webhooks/abacatepay`, telas admin de preços e de planos no web e no app. **Ainda não exercitado com a conta real**: falta cadastrar o webhook em URL pública e confirmar o payload dos eventos.

@@ -33,6 +33,7 @@ describe('papéis e navegação do backoffice', () => {
       ...review,
       routes.disputes,
       routes.deliveries,
+      routes.bookingRules,
       routes.planPrices,
       routes.subscriptions,
       routes.access,

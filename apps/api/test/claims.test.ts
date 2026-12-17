@@ -16,6 +16,7 @@ import {
   privacyRequests,
   publicDataSuppressions,
 } from '../src/database/schema/index.js';
+import { PublicDataSuppressionGuard } from '../src/modules/privacy/public-data-suppression.guard.js';
 import { VERIFICATION_SENDER } from '../src/modules/claims/verification.port.js';
 import type { MemoryVerificationSender } from '../src/modules/claims/verification-senders.js';
 import {
@@ -254,7 +255,7 @@ describe('revisão manual', () => {
       .send({ cnpj, note: 'Contrato social em anexo.', evidenceMediaId: media.id });
     expect(sent.status).toBe(200);
     expect(claimOf(sent).status).toBe('pending_manual_review');
-    return { business, claimant, id };
+    return { business, claimant, id, mediaId: media.id };
   }
 
   it('CNPJ fica cifrado e só a revisão decide, com motivo e auditoria', async () => {
@@ -293,6 +294,25 @@ describe('revisão manual', () => {
     expect(actions.map((item) => item.action)).toEqual(
       expect.arrayContaining(['claim_rejected', 'claim_appealed', 'claim_approved']),
     );
+  });
+
+  it('a revisão lê a evidência por URL curta e cada acesso fica na auditoria', async () => {
+    const { claimant, mediaId } = await underReview();
+    const stranger = await signUpVerified(t);
+    expect((await stranger.agent.get(`/api/v1/media/${mediaId}`)).status).toBe(404);
+    expect((await claimant.agent.get(`/api/v1/media/${mediaId}`)).status).toBe(200);
+    const viewed = (
+      await t.db.select().from(auditLogs).where(eq(auditLogs.targetId, mediaId))
+    ).filter((item) => item.action === 'claim_evidence_viewed');
+    // O dono do envio não gera rastro; a revisão gera um por acesso.
+    expect(viewed).toHaveLength(0);
+    expect((await moderator.agent.get(`/api/v1/media/${mediaId}`)).status).toBe(200);
+    expect((await moderator.agent.get(`/api/v1/media/${mediaId}`)).status).toBe(200);
+    const after = (
+      await t.db.select().from(auditLogs).where(eq(auditLogs.targetId, mediaId))
+    ).filter((item) => item.action === 'claim_evidence_viewed');
+    expect(after).toHaveLength(2);
+    expect(JSON.stringify(after)).not.toMatch(/https?:|signature|token/i);
   });
 
   it('duas aprovações ao mesmo tempo criam um único responsável e um único evento', async () => {
@@ -407,6 +427,15 @@ describe('correção e remoção sem conta', () => {
       404,
     );
     expect((await open(business.slug, body)).status).toBe(404);
+
+    // Reimportar ou republicar o mesmo registro é barrado pela consulta obrigatória, só pelo hash.
+    const guard = t.app.get(PublicDataSuppressionGuard);
+    const source = `fonte-${business.slug}`;
+    await expect(guard.assertNotSuppressed(source, 'registro-1')).rejects.toMatchObject({
+      code: 'conflict',
+    });
+    expect(await guard.isSuppressed(source, 'registro-2')).toBe(false);
+    expect(await guard.isSuppressed('outra-fonte', 'registro-1')).toBe(false);
   });
 
   it('perfil com responsável não é removido por pedido anônimo, mas aceita correção', async () => {

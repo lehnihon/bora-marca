@@ -21,6 +21,16 @@ export const businessProfileSchema = z.object({
   services: z.array(offerSchema),
   products: z.array(offerSchema),
   hasWhatsapp: z.boolean(),
+  /** Horários de atendimento do negócio (0 = domingo), sem endereço. Vazio quando não informados. */
+  hours: z.array(
+    z.object({
+      weekday: z.number().int().min(0).max(6),
+      start: z.string().regex(/^\d{2}:\d{2}$/),
+      end: z.string().regex(/^\d{2}:\d{2}$/),
+    }),
+  ),
+  /** Aceita reserva de horário agora (há serviço agendável publicado). */
+  acceptsBooking: z.boolean(),
   /** Plano profissional vigente: é destaque pago, não verificação. */
   professional: z.boolean(),
   reviews: z.object({ average: z.number().nullable(), count: z.number().int().min(0) }),
@@ -28,3 +38,9 @@ export const businessProfileSchema = z.object({
   communityFeatured: z.boolean(),
 });
 export type BusinessProfile = z.infer<typeof businessProfileSchema>;
+
+/** Lista dos perfis com página pública (plano profissional vigente), para o sitemap. Só slug e data. */
+export const publicProfileIndexSchema = z.array(
+  z.object({ slug: z.string(), updatedAt: z.iso.datetime() }),
+);
+export type PublicProfileIndex = z.infer<typeof publicProfileIndexSchema>;

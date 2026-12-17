@@ -58,6 +58,8 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   conflict: 'Esses dados mudaram enquanto você editava. Volte à tela e tente novamente.',
   booking_limit_reached:
     'Você já tem o máximo de horários marcados. Cancele um deles em Meus horários para marcar outro.',
+  booking_restricted:
+    'Novas reservas estão pausadas por cancelamentos ou ausências recentes. A mensagem mostra quando voltam.',
   insufficient_credits: 'Você está sem créditos. Cada pedido de orçamento usa 1.',
   idempotency_key_reused: 'Este envio já foi processado com outros dados. Volte à tela e confira.',
   validation_failed: 'Revise os campos indicados.',

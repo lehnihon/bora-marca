@@ -37,7 +37,7 @@ describe('contato depois do aceite no app', () => {
       businessName: 'Elétrica Exemplo',
       url: 'https://wa.me/5519900000000?text=oi',
     });
-    await render(<PostAcceptLink contact={postAcceptContact(base)} />);
+    await render(<PostAcceptLink contact={postAcceptContact(base)} requestId="req-1" />);
     expect(screen.getByText(/não confirma envio nem muda o pedido/)).toBeOnTheScreen();
     await fireEvent.press(
       screen.getByRole('button', { name: 'Falar com Elétrica Exemplo no WhatsApp' }),
@@ -56,17 +56,19 @@ describe('contato depois do aceite no app', () => {
       role: 'provider',
       customerPhone: '+5519987654321',
     });
-    await render(<PostAcceptLink contact={contact} />);
+    await render(<PostAcceptLink contact={contact} requestId="req-1" />);
     await fireEvent.press(
       screen.getByRole('button', { name: 'Falar com Pessoa Teste no WhatsApp' }),
     );
     expect(openURL).toHaveBeenCalledWith('https://wa.me/5519987654321');
-    expect(mockRequest).not.toHaveBeenCalled();
+    // Só o registro do atalho; nada busca o link do perfil.
+    expect(mockRequest).toHaveBeenCalledTimes(1);
+    expect(mockRequest).toHaveBeenCalledWith('/events', expect.anything(), expect.anything());
   });
 
   it('falha da API mostra o erro e não abre nada', async () => {
     mockRequest.mockRejectedValue(new Error('offline'));
-    await render(<PostAcceptLink contact={postAcceptContact(base)} />);
+    await render(<PostAcceptLink contact={postAcceptContact(base)} requestId="req-1" />);
     await fireEvent.press(
       screen.getByRole('button', { name: 'Falar com Elétrica Exemplo no WhatsApp' }),
     );

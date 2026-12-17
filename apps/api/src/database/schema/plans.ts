@@ -206,3 +206,35 @@ export const billingWebhookEvents = pgTable('billing_webhook_events', {
   outcome: text('outcome').notNull(),
   receivedAt: timestamptz('received_at').notNull().defaultNow(),
 });
+
+/**
+ * Capacidade temporária da plataforma para um negócio (ex.: 2 fotos extras por 7 dias). Não é cupom, crédito de
+ * ação nem resgate (ADR 0013); o limite de 2 e o prazo de 7 dias são checados no banco.
+ */
+export const entitlementGrants = pgTable(
+  'entitlement_grants',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'restrict' }),
+    featureKey: text('feature_key').notNull(),
+    amount: integer('amount').notNull(),
+    startsAt: timestamptz('starts_at').notNull(),
+    endsAt: timestamptz('ends_at').notNull(),
+    grantedByUserId: text('granted_by_user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    reason: text('reason').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('entitlement_grants_business_idx').on(t.businessId, t.endsAt),
+    check('entitlement_grants_feature_check', sql`${t.featureKey} = 'profile_photo_bonus'`),
+    check('entitlement_grants_amount_check', sql`${t.amount} BETWEEN 1 AND 2`),
+    check(
+      'entitlement_grants_period_check',
+      sql`${t.endsAt} > ${t.startsAt} AND ${t.endsAt} <= ${t.startsAt} + interval '7 days'`,
+    ),
+  ],
+);

@@ -32,7 +32,13 @@ export class EntitlementService {
   /** Mídias de apresentação do perfil (logo, capa e galeria) conforme o plano vigente. */
   async photoLimit(businessId: string): Promise<number> {
     const code = (await this.isProfessional(businessId)) ? 'professional_plus' : 'free';
-    return (await this.repo.feature(code, 'profile_photo_limit')) ?? 5;
+    const base = (await this.repo.feature(code, 'profile_photo_limit')) ?? 5;
+    return base + (await this.repo.activeBonus(businessId, new Date()));
+  }
+
+  /** Negócios, entre os informados, com plano profissional vigente. */
+  professionalAmong(businessIds: readonly string[]): Promise<Set<string>> {
+    return this.repo.professionalAmong(businessIds, new Date());
   }
 
   async isProfessional(businessId: string): Promise<boolean> {

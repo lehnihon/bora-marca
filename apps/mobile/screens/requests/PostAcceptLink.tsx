@@ -6,11 +6,18 @@ import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
+import { recordShortcutOpened } from '../../lib/api/events';
 import { text, theme } from '../../lib/theme';
 import type { PostAcceptContact } from './contact';
 
 /** Atalho de WhatsApp depois do aceite. Abrir não confirma envio nem altera o pedido. */
-export function PostAcceptLink({ contact }: { readonly contact: PostAcceptContact | null }) {
+export function PostAcceptLink({
+  contact,
+  requestId,
+}: {
+  readonly contact: PostAcceptContact | null;
+  readonly requestId: string;
+}) {
   const [failure, setFailure] = useState<string | null>(null);
   if (!contact) return null;
 
@@ -26,6 +33,7 @@ export function PostAcceptLink({ contact }: { readonly contact: PostAcceptContac
                 whatsappLinkSchema,
               )
             ).url;
+      recordShortcutOpened('service_request', requestId);
       await Linking.openURL(url);
     } catch (error) {
       setFailure(describeApiError(error));

@@ -98,6 +98,15 @@ import { GamificationService } from './modules/gamification/gamification.service
 import { PromotionExpirySweep } from './modules/promotions/promotion-expiry.sweep.js';
 import { PromotionRepository } from './modules/promotions/promotion.repository.js';
 import { AbacatePayPaymentProvider } from './modules/billing/abacatepay-payment-provider.js';
+import {
+  CDN_PURGE,
+  type CdnPurgePort,
+  RecordingCdnPurge,
+} from './modules/media/public/cdn-purge.port.js';
+import { PublicMediaPublisher } from './modules/media/public/public-media.publisher.js';
+import { PublicMediaRepository } from './modules/media/public/public-media.repository.js';
+import { EntitlementEvents } from './modules/plans/entitlement-events.js';
+import { EntitlementSweep } from './modules/plans/entitlement.sweep.js';
 import { BillingReconcileSweep } from './modules/billing/billing-reconcile.sweep.js';
 import { BillingRepository } from './modules/billing/billing.repository.js';
 import { BillingService } from './modules/billing/billing.service.js';
@@ -118,6 +127,8 @@ export interface CoreOverrides {
   readonly pushSender?: PushSender;
   /** Testes injetam o `MemoryPaymentProvider` para ler checkouts e cancelamentos. */
   readonly paymentProvider?: PaymentProviderPort;
+  /** Testes leem as chaves purgadas pelo `RecordingCdnPurge`; o adapter real do CDN entra com a conta. */
+  readonly cdnPurge?: CdnPurgePort;
   readonly revalidators?: readonly NotificationRevalidator[];
   /** Substitui as tarefas de tempo (testes que adiantam o relógio). */
   readonly sweeps?: readonly Sweep[] | undefined;
@@ -206,6 +217,14 @@ export class CoreModule {
         BillingRepository,
         BillingService,
         BillingReconcileSweep,
+        EntitlementEvents,
+        EntitlementSweep,
+        PublicMediaRepository,
+        PublicMediaPublisher,
+        {
+          provide: CDN_PURGE,
+          useFactory: (): CdnPurgePort => overrides.cdnPurge ?? new RecordingCdnPurge(),
+        },
         {
           provide: PAYMENT_PROVIDER,
           useFactory: (): PaymentProviderPort =>
@@ -249,6 +268,7 @@ export class CoreModule {
             CreditRechargeSweep,
             PromotionExpirySweep,
             BillingReconcileSweep,
+            EntitlementSweep,
           ],
           useFactory: (
             expiry: ExpirySweep,
@@ -258,8 +278,18 @@ export class CoreModule {
             credits: CreditRechargeSweep,
             promotions: PromotionExpirySweep,
             billing: BillingReconcileSweep,
+            entitlement: EntitlementSweep,
           ) =>
-            overrides.sweeps ?? [expiry, requests, orders, retention, credits, promotions, billing],
+            overrides.sweeps ?? [
+              expiry,
+              requests,
+              orders,
+              retention,
+              credits,
+              promotions,
+              billing,
+              entitlement,
+            ],
         },
         OutboxDispatcher,
         DeliveryProcessor,
@@ -346,6 +376,9 @@ export class CoreModule {
         OrderRepository,
         SubscriptionRepository,
         BillingService,
+        EntitlementEvents,
+        PublicMediaPublisher,
+        CDN_PURGE,
         PAYMENT_PROVIDER,
         GamificationService,
         CreditService,

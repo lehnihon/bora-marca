@@ -5,6 +5,7 @@ import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
 import {
   businesses,
   businessMembers,
+  entitlementGrants,
   planFeatures,
   plans,
   products,
@@ -124,12 +125,46 @@ export class SubscriptionRepository {
 
   /** Marca como encerradas as que já passaram do fim, liberando uma nova concessão. */
   async expireOverdue(now: Date, tx: DbOrTx) {
-    await tx
+    return tx
       .update(subscriptions)
-      .set({ status: 'expired' })
+      .set({ status: 'expired', version: sql`${subscriptions.version} + 1` })
       .where(
         and(inArray(subscriptions.status, [...LIVE]), lte(subscriptions.currentPeriodEnd, now)),
+      )
+      .returning();
+  }
+
+  async lockBusiness(businessId: string, tx: DbOrTx) {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${businessId}, 11))`);
+  }
+
+  async businessBySlug(slug: string, db: DbOrTx = this.db) {
+    const [row] = await db
+      .select({ id: businesses.id })
+      .from(businesses)
+      .where(and(eq(businesses.slug, slug), isNull(businesses.deletedAt)));
+    return row;
+  }
+
+  async insertGrant(values: typeof entitlementGrants.$inferInsert, tx: DbOrTx) {
+    const [row] = await tx.insert(entitlementGrants).values(values).returning();
+    return row;
+  }
+
+  /** Fotos extras ainda dentro do prazo, somadas. */
+  async activeBonus(businessId: string, now: Date, db: DbOrTx = this.db): Promise<number> {
+    const [row] = await db
+      .select({ total: sql<number>`coalesce(sum(${entitlementGrants.amount}), 0)::int` })
+      .from(entitlementGrants)
+      .where(
+        and(
+          eq(entitlementGrants.businessId, businessId),
+          eq(entitlementGrants.featureKey, 'profile_photo_bonus'),
+          lte(entitlementGrants.startsAt, now),
+          gt(entitlementGrants.endsAt, now),
+        ),
       );
+    return row?.total ?? 0;
   }
 
   async insert(values: typeof subscriptions.$inferInsert, tx: DbOrTx) {

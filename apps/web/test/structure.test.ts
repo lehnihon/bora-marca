@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { listFiles, relativeToWeb, webRoot } from './helpers';
 
 const APP_ROUTER_FILES =
-  /^(page|layout|loading|error|global-error|not-found|template|default|route|icon|apple-icon)\.(tsx|ts|svg|png|ico)$/;
+  /^(page|layout|loading|error|global-error|not-found|template|default|route|icon|apple-icon|robots|sitemap)\.(tsx|ts|svg|png|ico)$/;
 
 const sourceFiles = ['app', 'screens', 'components', 'hooks', 'lib']
   .flatMap((dir) => listFiles(join(webRoot, dir)))

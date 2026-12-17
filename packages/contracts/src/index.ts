@@ -69,6 +69,8 @@ export {
   mediaUploadContentTypeSchema,
   mediaUploadIntentSchema,
   mediaVariantSchema,
+  catalogPhotosSchema,
+  addCatalogPhotoSchema,
 } from './media.js';
 export type {
   CreateMediaUploadRequest,
@@ -80,6 +82,8 @@ export type {
   MediaUploadContentType,
   MediaUploadIntent,
   MediaVariant,
+  CatalogPhotos,
+  AddCatalogPhoto,
 } from './media.js';
 
 export {
@@ -265,6 +269,11 @@ export {
   deviceTokenInputSchema,
   deviceTokenSchema,
   failedDeliverySchema,
+  deliverySummarySchema,
+  NOTIFICATION_EVENT_TYPES,
+  NOTIFICATION_EVENT_VERSION,
+  notificationEventEnvelopeSchema,
+  notificationEventTypeSchema,
   notificationChannelSchema,
   notificationItemSchema,
   notificationPreferencesSchema,
@@ -274,6 +283,9 @@ export {
 export type {
   DeviceTokenInput,
   FailedDelivery,
+  DeliverySummary,
+  NotificationEventType,
+  NotificationEventEnvelope,
   NotificationChannel,
   NotificationItem,
   NotificationPreferences,
@@ -406,6 +418,8 @@ export {
   checkoutResponseSchema,
   setPlanPriceSchema,
   adminPlanPriceSchema,
+  grantPhotoBonusSchema,
+  photoBonusGrantedSchema,
 } from './plans.js';
 export type {
   PlanCode,
@@ -418,10 +432,11 @@ export type {
   CheckoutResponse,
   SetPlanPrice,
   AdminPlanPrice,
+  GrantPhotoBonus,
 } from './plans.js';
 
-export { businessProfileSchema } from './business-profile.js';
-export type { BusinessProfile } from './business-profile.js';
+export { businessProfileSchema, publicProfileIndexSchema } from './business-profile.js';
+export type { BusinessProfile, PublicProfileIndex } from './business-profile.js';
 
 export { createOpenRequestSchema, leadPreferenceSchema } from './service-requests.js';
 export type { CreateOpenRequest, LeadPreference } from './service-requests.js';
@@ -467,3 +482,9 @@ export {
   type DisputeSource,
   type ResolveDispute,
 } from './disputes.js';
+export {
+  bookingRestrictionRulesSchema,
+  DEFAULT_BOOKING_RESTRICTION_RULES,
+  type BookingRestrictionRules,
+} from './booking-restrictions.js';
+export { appEventRequestSchema, type AppEventRequest } from './app-events.js';

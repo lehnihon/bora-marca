@@ -73,6 +73,7 @@ export class MediaAssetsRepository {
       .where(eq(mediaAssets.id, id));
   }
 
+  /** Todos os derivados, privados e públicos; quem só mostra ao dono filtra por `storageScope`. */
   async listVariants(mediaId: string): Promise<MediaVariantRow[]> {
     return this.db
       .select()

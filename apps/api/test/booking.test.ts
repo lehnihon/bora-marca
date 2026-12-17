@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
+  adminRoleAssignments,
   appointments,
   availabilityExceptions,
   availabilityRules,
@@ -233,6 +234,90 @@ describe('limites de reservas', () => {
       })
       .where(eq(appointments.customerUserId, customer.userId));
     expect((await reserve(1, '09:00')).status).toBe(201);
+  });
+});
+
+describe('pausa por cancelamentos e ausências', () => {
+  const rulesPath = '/api/v1/admin/booking-restrictions';
+  const code = (res: { body: unknown }) => (res.body as { error: { code: string } }).error.code;
+
+  async function admin() {
+    const staff = await signUpVerified(t);
+    await t.db.insert(adminRoleAssignments).values({ userId: staff.userId, role: 'admin' });
+    return staff;
+  }
+
+  it('três cancelamentos em 7 dias pausam novas reservas, com a data de volta, e o admin ajusta a regra', async () => {
+    const s = await shop();
+    const customer = await signUpVerified(t);
+    for (let index = 0; index < 3; index += 1) {
+      const created = await post(
+        customer,
+        'appointments',
+        order(s, at(dateIn(4 + index), '09:00')),
+      );
+      expect(created.status).toBe(201);
+      await move(customer, data(created).id, 'cancel', 'Mudança de planos');
+    }
+    const blocked = await post(customer, 'appointments', order(s, at(dateIn(8), '09:00')));
+    expect(blocked.status).toBe(409);
+    expect(code(blocked)).toBe('booking_restricted');
+    expect((blocked.body as { error: { message: string } }).error.message).toMatch(
+      /\d{2}\/\d{2}\/\d{4}/,
+    );
+
+    // Outra pessoa não é afetada.
+    const other = await signUpVerified(t);
+    expect((await post(other, 'appointments', order(s, at(dateIn(8), '09:00')))).status).toBe(201);
+
+    const staff = await admin();
+    expect((await customer.agent.put(rulesPath).send({})).status).toBe(403);
+    const loosened = {
+      enabled: true,
+      cancellationThreshold: 5,
+      cancellationWindowDays: 7,
+      noShowThreshold: 2,
+      noShowWindowDays: 30,
+      pauseDays: 7,
+    };
+    expect((await staff.agent.put(rulesPath).send(loosened)).status).toBe(200);
+    expect((await post(customer, 'appointments', order(s, at(dateIn(9), '09:00')))).status).toBe(
+      201,
+    );
+    // Desligar a regra libera mesmo com o limite batido.
+    const off = { ...loosened, cancellationThreshold: 1, enabled: false };
+    expect((await staff.agent.put(rulesPath).send(off)).status).toBe(200);
+    expect((await post(customer, 'appointments', order(s, at(dateIn(10), '09:00')))).status).toBe(
+      409,
+    );
+    expect((await staff.agent.put(rulesPath).send({ ...off, pauseDays: 0 })).status).toBe(422);
+    await staff.agent.put(rulesPath).send({ ...loosened, cancellationThreshold: 3 });
+  });
+
+  it('duas ausências registradas pelo profissional pausam por 7 dias', async () => {
+    const s = await shop();
+    const customer = await signUpVerified(t);
+    const hour = new Date();
+    for (let index = 0; index < 2; index += 1) {
+      const created = await post(
+        customer,
+        'appointments',
+        order(s, at(dateIn(4 + index), '09:00')),
+      );
+      expect(created.status).toBe(201);
+      const id = data(created).id;
+      // Ausência só vale depois do horário: o teste recua o atendimento para o passado.
+      await t.db
+        .update(appointments)
+        .set({
+          startsAt: new Date(hour.getTime() - 7_200_000),
+          endsAt: new Date(hour.getTime() - 3_600_000),
+        })
+        .where(eq(appointments.id, id));
+      expect((await move(s.owner, id, 'no_show')).status).toBe(200);
+    }
+    const blocked = await post(customer, 'appointments', order(s, at(dateIn(8), '09:00')));
+    expect(code(blocked)).toBe('booking_restricted');
   });
 });
 

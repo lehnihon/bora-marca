@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 
 import type { CursorKey } from '../../common/cursor.js';
 import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
@@ -9,6 +9,7 @@ import {
   notificationDeliveries,
   notificationPreferences,
   notifications,
+  outboxEvents,
   user,
   userProfiles,
 } from '../../database/schema/index.js';
@@ -41,7 +42,8 @@ export class NotificationsRepository {
     return this.db.transaction(run);
   }
 
-  async cityName(cityId: string, db: DbOrTx) {
+  async cityName(cityId: string | null, db: DbOrTx) {
+    if (cityId === null) return '';
     const [row] = await db.select({ name: cities.name }).from(cities).where(eq(cities.id, cityId));
     return row?.name ?? '';
   }
@@ -301,6 +303,41 @@ export class NotificationsRepository {
       .where(eq(notificationDeliveries.status, 'failed'))
       .orderBy(desc(notificationDeliveries.updatedAt))
       .limit(limit);
+  }
+
+  /** Contagens por canal e status nas últimas 24 horas, sem nenhum conteúdo. */
+  async deliveryCounts(since: Date) {
+    return this.db
+      .select({
+        channel: notificationDeliveries.channel,
+        status: notificationDeliveries.status,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(notificationDeliveries)
+      .where(gte(notificationDeliveries.createdAt, since))
+      .groupBy(notificationDeliveries.channel, notificationDeliveries.status);
+  }
+
+  /** Vencimento mais antigo entre as entregas ainda sem envio. */
+  async oldestDue(now: Date): Promise<Date | null> {
+    const [row] = await this.db
+      .select({ at: sql<Date | null>`min(${notificationDeliveries.nextAttemptAt})` })
+      .from(notificationDeliveries)
+      .where(
+        and(
+          inArray(notificationDeliveries.status, ['pending', 'retrying']),
+          lte(notificationDeliveries.nextAttemptAt, now),
+        ),
+      );
+    return row?.at ? new Date(row.at) : null;
+  }
+
+  async failedEventCount(): Promise<number> {
+    const [row] = await this.db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(outboxEvents)
+      .where(eq(outboxEvents.status, 'failed'));
+    return row?.total ?? 0;
   }
 
   /** Só entregas falhas voltam à fila; a identidade de idempotência é a mesma. */

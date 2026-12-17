@@ -52,3 +52,77 @@ export type FailedDelivery = z.infer<typeof failedDeliverySchema>;
 
 export const whatsappLinkSchema = z.object({ businessName: z.string(), url: z.url() });
 export type WhatsappLink = z.infer<typeof whatsappLinkSchema>;
+
+/** Saúde das entregas nas últimas 24 horas e da fila hoje. Só contagens: sem destino, título ou conteúdo. */
+export const deliverySummarySchema = z.object({
+  last24h: z.array(
+    z.object({
+      channel: notificationChannelSchema,
+      status: z.string(),
+      count: z.number().int().min(0),
+    }),
+  ),
+  /** Idade, em segundos, da entrega vencida mais antiga ainda sem envio. `null` se a fila está em dia. */
+  oldestDueSeconds: z.number().int().min(0).nullable(),
+  failedEvents: z.number().int().min(0),
+});
+export type DeliverySummary = z.infer<typeof deliverySummarySchema>;
+
+/**
+ * Versão do contrato dos eventos de domínio da outbox e catálogo dos tipos. Todo evento novo entra aqui, com
+ * documentação em `docs/runbooks/notifications.md`; mudar o formato de um existente exige nova versão.
+ */
+export const NOTIFICATION_EVENT_VERSION = 1;
+export const NOTIFICATION_EVENT_TYPES = [
+  'appointment.requested',
+  'appointment.booked',
+  'appointment.confirmed',
+  'appointment.on_the_way',
+  'appointment.started',
+  'appointment.rejected',
+  'appointment.cancelled',
+  'appointment.expired',
+  'appointment.reschedule_proposed',
+  'appointment.rescheduled',
+  'appointment.reschedule_rejected',
+  'appointment.reassigned',
+  'appointment.completed',
+  'appointment.no_show',
+  'appointment.disputed',
+  'quote_request.created',
+  'quote_request.invited',
+  'quote_request.quoted',
+  'quote_request.accepted',
+  'quote_request.declined',
+  'quote_request.cancelled',
+  'quote_request.expired',
+  'quote_request.on_the_way',
+  'quote_request.started',
+  'quote_request.completed',
+  'quote_request.disputed',
+  'order.created',
+  'order.confirmed',
+  'order.rejected',
+  'order.preparing',
+  'order.ready_for_pickup',
+  'order.completed',
+  'order.cancelled',
+  'order.expired',
+  'order.disputed',
+  'claim.approved',
+  'claim.rejected',
+  'subscription.entitlement_changed',
+] as const;
+export const notificationEventTypeSchema = z.enum(NOTIFICATION_EVENT_TYPES);
+export type NotificationEventType = z.infer<typeof notificationEventTypeSchema>;
+
+/** Envelope gravado na outbox: versão do contrato e o evento, que leva só identificadores e rótulos mínimos. */
+export const notificationEventEnvelopeSchema = z.object({
+  version: z.literal(NOTIFICATION_EVENT_VERSION),
+  event: z.looseObject({
+    type: notificationEventTypeSchema,
+    recipientUserId: z.string().min(1),
+    version: z.number().int().min(0),
+  }),
+});
+export type NotificationEventEnvelope = z.infer<typeof notificationEventEnvelopeSchema>;

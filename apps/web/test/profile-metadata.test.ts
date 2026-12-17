@@ -14,6 +14,8 @@ const profile: BusinessProfile = {
   services: [],
   products: [],
   hasWhatsapp: true,
+  hours: [],
+  acceptsBooking: false,
   professional: true,
   reviews: { average: null, count: 0 },
   communityFeatured: false,

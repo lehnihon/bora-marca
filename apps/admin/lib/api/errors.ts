@@ -56,6 +56,7 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   origin_not_allowed: 'Pedido recusado por segurança. Recarregue a página e tente novamente.',
   not_found: 'Não encontramos o que você procurava.',
   booking_limit_reached: 'Limite de horários atingido.',
+  booking_restricted: 'Reservas pausadas para esta conta.',
   insufficient_credits: 'Essa conta está sem créditos.',
   conflict: 'Esses dados mudaram enquanto você editava. Recarregue e tente novamente.',
   idempotency_key_reused: 'Este envio já foi processado com outros dados. Recarregue a página.',

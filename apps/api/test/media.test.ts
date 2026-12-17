@@ -185,12 +185,10 @@ describe('intenção de upload', () => {
     expect(upload.url).not.toContain(row?.storageKey ?? '');
   });
 
-  it('finalidade sem resolvedor registrado responde indisponível (422)', async () => {
+  it('foto de serviço só sai para quem administra o negócio informado', async () => {
+    // Toda finalidade tem resolvedor; o do catálogo nega negócio alheio ou inexistente.
     const res = await intent(owner.agent, { purpose: 'service_photo' });
-    expect(res.status).toBe(422);
-    expect((res.body as { error: { fieldErrors: unknown[] } }).error.fieldErrors).toEqual([
-      expect.objectContaining({ path: 'purpose', code: 'purpose_unavailable' }),
-    ]);
+    expect(res.status).toBe(404);
   });
 
   it('recusa formato, tamanho e PDF fora da finalidade antes de emitir URL', async () => {

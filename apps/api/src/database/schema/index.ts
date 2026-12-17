@@ -10,6 +10,7 @@ export * from './appointments.js';
 export * from './service-requests.js';
 export * from './orders.js';
 export * from './reviews.js';
+export * from './events.js';
 export * from './plans.js';
 export * from './gamification.js';
 export * from './credits.js';

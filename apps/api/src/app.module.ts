@@ -12,6 +12,8 @@ import { SessionGuard } from './modules/auth/session.guard.js';
 import { AdminClaimsController } from './modules/claims/admin-claims.controller.js';
 import { ClaimReviewService } from './modules/claims/claim-review.service.js';
 import { BookingAvailability } from './modules/scheduling/bookings/booking-availability.js';
+import { AdminBookingRestrictionsController } from './modules/scheduling/bookings/booking-restrictions.controller.js';
+import { BookingRestrictions } from './modules/scheduling/bookings/booking-restrictions.js';
 import { BookingViews } from './modules/scheduling/bookings/booking-views.js';
 import { BookingController } from './modules/scheduling/bookings/booking.controller.js';
 import { BookingService } from './modules/scheduling/bookings/booking.service.js';
@@ -22,6 +24,7 @@ import {
   ProfileRequestsController,
 } from './modules/privacy/privacy.controller.js';
 import { PrivacyRepository } from './modules/privacy/privacy.repository.js';
+import { PublicDataSuppressionGuard } from './modules/privacy/public-data-suppression.guard.js';
 import { PrivacyService } from './modules/privacy/privacy.service.js';
 import {
   AdminDeliveriesController,
@@ -37,6 +40,12 @@ import { RequestAttachmentsController } from './modules/quotes/request-attachmen
 import { RequestAttachmentsRepository } from './modules/quotes/request-attachments.repository.js';
 import { RequestAttachmentsService } from './modules/quotes/request-attachments.service.js';
 import { BusinessGalleryController } from './modules/businesses/media/business-gallery.controller.js';
+import {
+  ProductPhotosController,
+  ServicePhotosController,
+} from './modules/catalog/photos/catalog-photos.controller.js';
+import { CatalogPhotosRepository } from './modules/catalog/photos/catalog-photos.repository.js';
+import { CatalogPhotosService } from './modules/catalog/photos/catalog-photos.service.js';
 import { BusinessGalleryService } from './modules/businesses/media/business-gallery.service.js';
 import { BusinessLogoController } from './modules/businesses/media/business-logo.controller.js';
 import { BusinessLogoService } from './modules/businesses/media/business-logo.service.js';
@@ -60,6 +69,9 @@ import {
   AdminPlanPricesController,
   BillingController,
 } from './modules/billing/billing.controller.js';
+import { AppEventsController } from './modules/events/app-events.controller.js';
+import { AppEventsRepository } from './modules/events/app-events.repository.js';
+import { AppEventsService } from './modules/events/app-events.service.js';
 import { EntitlementService } from './modules/plans/entitlement.service.js';
 import {
   AdminSubscriptionsController,
@@ -117,6 +129,8 @@ export class AppModule {
         BusinessLocationController,
         BusinessLogoController,
         BusinessGalleryController,
+        ServicePhotosController,
+        ProductPhotosController,
         RequestAttachmentsController,
         RequestController,
         OpenRequestController,
@@ -128,6 +142,8 @@ export class AppModule {
         AdminPromotionsController,
         AdminCreditsController,
         AdminSubscriptionsController,
+        AppEventsController,
+        AdminBookingRestrictionsController,
         BillingController,
         AdminPlanPricesController,
         ReviewController,
@@ -149,6 +165,9 @@ export class AppModule {
         AdminRolesService,
         BookingAvailability,
         BookingViews,
+        BookingRestrictions,
+        AppEventsRepository,
+        AppEventsService,
         BookingService,
         RequestService,
         OpenRequestService,
@@ -164,6 +183,7 @@ export class AppModule {
         ClaimReviewService,
         PrivacyRepository,
         PrivacyService,
+        PublicDataSuppressionGuard,
         NotificationsService,
         NeighborhoodsService,
         DiscoveryRepository,
@@ -177,6 +197,8 @@ export class AppModule {
         BusinessMediaRepository,
         BusinessLogoService,
         BusinessGalleryService,
+        CatalogPhotosRepository,
+        CatalogPhotosService,
         RequestAttachmentsRepository,
         RequestAttachmentsService,
         StaffRepository,

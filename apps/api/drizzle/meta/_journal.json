@@ -246,6 +246,20 @@
       "when": 1797535095500,
       "tag": "0034_plan_billing",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797538199687,
+      "tag": "0035_task034_closure",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797539487906,
+      "tag": "0036_catalog_media",
+      "breakpoints": true
     }
   ]
 }

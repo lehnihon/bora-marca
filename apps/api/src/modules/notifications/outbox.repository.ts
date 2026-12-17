@@ -10,6 +10,7 @@ export type OutboxRow = typeof outboxEvents.$inferSelect;
 const LEASE_MS = 60_000;
 
 function aggregateOf(event: DomainEvent): [type: string, id: string] {
+  if ('subscriptionId' in event) return ['subscription', event.subscriptionId];
   if ('claimId' in event) return ['business_claim', event.claimId];
   if ('requestId' in event) return ['service_request', event.requestId];
   if ('orderId' in event) return ['order', event.orderId];

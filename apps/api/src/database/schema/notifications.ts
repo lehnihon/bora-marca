@@ -35,6 +35,7 @@ export const notificationType = pgEnum('notification_type', [
   'tracking_update',
   'review_request',
   'gamification_update',
+  'plan_update',
   'marketing',
 ]);
 export const notificationStatus = pgEnum('notification_status', [

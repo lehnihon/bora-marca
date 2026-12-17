@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type DeviceTokenInput,
+  type DeliverySummary,
   type FailedDelivery,
   type NotificationItem,
   type NotificationPreferences,
@@ -124,6 +125,22 @@ export class NotificationsService {
       errorCode: delivery.lastErrorCode,
       updatedAt: delivery.updatedAt.toISOString(),
     }));
+  }
+
+  /** Saúde das entregas: contagens por canal e status, fila mais antiga e eventos presos. Sem conteúdo. */
+  async summary(now = new Date()): Promise<DeliverySummary> {
+    const [counts, oldest, failedEvents] = await Promise.all([
+      this.repo.deliveryCounts(new Date(now.getTime() - 86_400_000)),
+      this.repo.oldestDue(now),
+      this.repo.failedEventCount(),
+    ]);
+    return {
+      last24h: counts,
+      oldestDueSeconds: oldest
+        ? Math.max(0, Math.floor((now.getTime() - oldest.getTime()) / 1000))
+        : null,
+      failedEvents,
+    };
   }
 
   async replay(actor: Actor, deliveryId: string): Promise<{ id: string }> {

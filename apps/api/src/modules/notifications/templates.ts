@@ -103,6 +103,28 @@ function orderDraft(
   };
 }
 
+const subscriptionTitles = {
+  activated: 'Plano ativado',
+  renewed: 'Plano renovado',
+  cancelled: 'Plano cancelado',
+  expired: 'Plano encerrado',
+} as const;
+
+function subscriptionDraft(
+  event: Extract<DomainEvent, { subscriptionId: string }>,
+): NotificationDraft {
+  return {
+    userId: event.recipientUserId,
+    type: 'plan_update',
+    critical: false,
+    title: subscriptionTitles[event.change],
+    body: 'Veja o que o seu plano libera na página Plano.',
+    data: { route: '/account/plan', subject: `subscription:${event.subscriptionId}` },
+    cityId: null,
+    deduplicationKey: `${event.type}:${event.subscriptionId}:${String(event.version)}`,
+  };
+}
+
 /**
  * Texto de cada evento: compreensível, com cidade, horário local e caminho do registro, sem conteúdo privado na
  * tela bloqueada (FR-NOTIFICATION-003).
@@ -114,6 +136,7 @@ export function draftsFor(
   if ('appointmentId' in event) return [appointmentDraft(event, context.cityName)];
   if ('requestId' in event) return [requestDraft(event, context.cityName)];
   if ('orderId' in event) return [orderDraft(event, context.cityName)];
+  if ('subscriptionId' in event) return [subscriptionDraft(event)];
   const approved = event.type === 'claim.approved';
   return [
     {

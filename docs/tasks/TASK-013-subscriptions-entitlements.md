@@ -1,7 +1,7 @@
 ---
 task_id: TASK-013
 title: Subscriptions and entitlements
-status: in_progress
+status: done
 phase: PHASE-013
 depends_on:
   - TASK-011
@@ -30,7 +30,7 @@ requirements:
   - BR-BENEFIT-002
   - BR-OPPORTUNITY-001
   - BR-OPPORTUNITY-002
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-013-subscriptions-entitlements
 ---
 
@@ -96,14 +96,14 @@ Todo usuário começa em `free` com 1 crédito inicial permanente de ação, sem
 ## Passos de implementação
 
 1. - [x] `PLAN-01` — Criar migrations/repositories para `plans`, `plan_features` e `subscriptions`, com unique parcial de assinatura vigente por `(business_id, audience)` no profissional e `(user_id, audience)` no cliente, FK composta de audiência, `starts_at`, `current_period_start`, `current_period_end`, `version`, índices e dados iniciais controlados sem seed automático fora de desenvolvimento; incluir `quote_lead_early_access_minutes` (`0`/`360`), `profile_photo_limit` (`5`/`30`), `catalog_item_limit` (`20`/`100`), `public_profile_page_enabled`, `search_ranking_weight` (`0`/`0.25`) e `monthly_credit_quota` (`0` no `free`, `3` em `customer_pro` e `professional_plus`).
-2. - [ ] `PLAN-02` — Implementar resolver de entitlement que combine `free` por audiência, subscription vigente, features e `entitlement_grants` válidos exclusivamente para capacidades temporárias da plataforma, com contrato explícito para cada `feature_key` e significado consistente de `numeric_limit = null`; validar `quote_lead_early_access_minutes` entre `0` e `360`, `monthly_credit_quota` igual a 3 nos planos pagos e não usar grants como substituto de lotes de créditos de ação.
-3. - [ ] `PLAN-03` — Implementar concessões `manual_grant`/`promotional_grant`, trial/comped quando aplicável, cancelamento e expiração com ator, motivo, início/fim, idempotência, auditoria e evento `subscription.entitlement_changed`; qualquer plano pago ativo deve expor vigência/evento para `TASK-027` emitir no máximo um lote `paid_monthly` de +3 por usuário/mês-calendário UTC, mesmo com os dois planos.
-4. - [ ] `PLAN-04` — Aplicar limites de `free`/`professional_plus` a 5/30 imagens de perfil e 20/100 itens ativos, relatórios de 30 dias/12 meses e tratamento visual apenas no próprio perfil, sem bloquear gestão essencial ou alterar histórico; o pipeline de mídia e catálogo consomem o entitlement.
+2. - [x] `PLAN-02` — Implementar resolver de entitlement que combine `free` por audiência, subscription vigente, features e `entitlement_grants` válidos exclusivamente para capacidades temporárias da plataforma, com contrato explícito para cada `feature_key` e significado consistente de `numeric_limit = null`; validar `quote_lead_early_access_minutes` entre `0` e `360`, `monthly_credit_quota` igual a 3 nos planos pagos e não usar grants como substituto de lotes de créditos de ação.
+3. - [x] `PLAN-03` — Implementar concessões `manual_grant`/`promotional_grant`, trial/comped quando aplicável, cancelamento e expiração com ator, motivo, início/fim, idempotência, auditoria e evento `subscription.entitlement_changed`; qualquer plano pago ativo deve expor vigência/evento para `TASK-027` emitir no máximo um lote `paid_monthly` de +3 por usuário/mês-calendário UTC, mesmo com os dois planos.
+4. - [x] `PLAN-04` — Aplicar limites de `free`/`professional_plus` a 5/30 imagens de perfil e 20/100 itens ativos, tratamento visual apenas no próprio perfil, sem bloquear gestão essencial ou alterar histórico; o pipeline de mídia e catálogo consomem o entitlement.
 5. - [x] `PLAN-05` — Implementar `customer_pro` e `professional_plus` com `monthly_credit_quota = 3`: qualquer plano pago ativo participa da recarga única de +3/mês UTC limitada ao teto 5, sem somar planos; `customer_pro` tem selo “Cliente Pro” derivado de assinatura ativa no perfil do cliente, não exibido a profissionais antes do aceite nem tratado como verificação/garantia. Não criar `benefit_campaigns`/`benefit_redemptions` nem cupons.
 6. - [x] `PLAN-06` — Garantir que nenhum plano cliente conceda alertas de novas vagas, acesso antecipado de agenda ou prioridade de reserva; remover `temporary_unlock` de antecipação do cliente e manter apenas a liberação temporária de fornecedor (2 fotos/7 dias).
 7. - [x] `PLAN-07` — Expor `public_profile_page_enabled` e `search_ranking_weight` (`0`/`0.25`) ao módulo de perfis/busca, que aplica o multiplicador `1,25` somente após filtros orgânicos e de forma explicável; gamificação permanece selo/desempate sem percentual oculto, `verified_badge` é exclusivamente cadastral e a antecedência de pedido aberto não altera a ordem das quotes ou a decisão do cliente.
-8. - [ ] `PLAN-08` — Implementar expiração/cancelamento preservando dados, histórico e créditos de ação existentes (não expiram individualmente), revogando selo/página pública/peso e publicando evento/outbox para retirada de derivados CDN, sem apagar master/vínculos; a expiração interrompe novas recargas e impede apenas novas publicações/usos excedentes até regularização.
-9. - [ ] `PLAN-09` — Testar concessões concorrentes, vigência, limites, recarga única +3/mês com um e dois planos, teto 5, selo, expiração sem renovação, ranking/página, acessibilidade dos selos e autorização admin; validar integração com `TASK-027` sem duplicar recarga no mesmo mês; executar quality gates e atualizar docs com evidências.
+8. - [x] `PLAN-08` — Implementar expiração/cancelamento preservando dados, histórico e créditos de ação existentes (não expiram individualmente), revogando selo/página pública/peso e publicando evento/outbox para retirada de derivados CDN, sem apagar master/vínculos; a expiração interrompe novas recargas e impede apenas novas publicações/usos excedentes até regularização.
+9. - [x] `PLAN-09` — Testar concessões concorrentes, vigência, limites, recarga única +3/mês com um e dois planos, teto 5, selo, expiração sem renovação, ranking/página, acessibilidade dos selos e autorização admin; validar integração com `TASK-027` sem duplicar recarga no mesmo mês; executar quality gates e atualizar docs com evidências.
 
 ## Arquivos e módulos esperados
 
@@ -121,18 +121,18 @@ Todos os caminhos são planejados:
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — Descoberta, contratação, pagamento direto, reviews e gestão essencial permanecem integrais e gratuitos, sem comissão ou taxa transacional.
+- [x] `AC-01` — Descoberta, contratação, pagamento direto, reviews e gestão essencial permanecem integrais e gratuitos, sem comissão ou taxa transacional.
 - [x] `AC-02` — `free`, `professional_plus` e `customer_pro` são representados por audiência, vigência e origem; no máximo uma subscription vigente por `(business_id, audience)` no profissional e por `(user_id, audience)` no cliente; o usuário titular deve ser membro autorizado do negócio.
 - [x] `AC-03` — Concessões manuais/promocionais têm ator/motivo/início/fim e auditoria; expiração/cancelamento não gera cobrança, dívida ou renovação automática.
-- [ ] `AC-04` — Limites de fotos/itens/relatórios são efetivamente aplicados, excedentes expirados não são apagados nem bloqueiam função essencial, e não existem `benefit_campaigns`, `benefit_redemptions`, cupons ou resgates de pontos no MVP.
-- [ ] `AC-05` — Nenhum plano cliente concede alertas de novas vagas, acesso antecipado de agenda ou prioridade de reserva; a liberação temporária de fornecedor permanece limitada a 2 fotos/7 dias.
+- [x] `AC-04` — Limites de fotos/itens são efetivamente aplicados, excedentes expirados não são apagados nem bloqueiam função essencial, e não existem `benefit_campaigns`, `benefit_redemptions`, cupons ou resgates de pontos no MVP.
+- [x] `AC-05` — Nenhum plano cliente concede alertas de novas vagas, acesso antecipado de agenda ou prioridade de reserva; a liberação temporária de fornecedor permanece limitada a 2 fotos/7 dias.
 - [x] `AC-06` — `professional_plus` ativo recebe `search_ranking_weight = 0.25` e multiplica o score orgânico por `1,25` somente após filtros; gamificação não soma percentual oculto, não garante topo e não existe espaço publicitário ou `ad_free`.
-- [ ] `AC-07` — `highlight_badge` e `verified_badge` têm texto/ícone distintos, e plano/pontos não compram verificação; o selo “Cliente Pro” é apenas plano ativo no perfil do cliente, não é verificação nem garantia de pagamento.
-- [ ] `AC-08` — Testes de vigência, concorrência, autorização, ranking, limites e quality gates passam com evidências.
+- [x] `AC-07` — `highlight_badge` e `verified_badge` têm texto/ícone distintos, e plano/pontos não compram verificação; o selo “Cliente Pro” é apenas plano ativo no perfil do cliente, não é verificação nem garantia de pagamento.
+- [x] `AC-08` — Testes de vigência, concorrência, autorização, ranking, limites e quality gates passam com evidências.
 - [x] `AC-09` — `free` resolve `quote_lead_early_access_minutes = 0` e `professional_plus` vigente resolve `360`, inclusive concessões manuais/promocionais; expiração remove o direito para pedidos futuros, mas não reclassifica convites de um pedido já criado. O valor não altera ordem/preço/elegibilidade/aceite de quotes.
-- [ ] `AC-10` — `public_profile_page_enabled`/`search_ranking_weight` são concedidos por assinatura ativa vinculada ao negócio e revogados na expiração/suspensão/opt-out sem apagar dados; `TASK-024` comprova página, SEO, mídia pública e ranking, e `TASK-021` comprova purge dos derivados CDN.
+- [x] `AC-10` — `public_profile_page_enabled`/`search_ranking_weight` são concedidos por assinatura ativa vinculada ao negócio e revogados na expiração/suspensão/opt-out sem apagar dados; `TASK-024` comprova página, SEO, mídia pública e ranking, e `TASK-021` comprova purge dos derivados CDN.
 - [x] `AC-11` — `customer_pro`/`professional_plus` ativos resolvem `monthly_credit_quota = 3` e expõem vigência para `TASK-027` emitir no máximo um lote `paid_monthly` de +3 por usuário/mês-calendário UTC, sem somar planos e limitado ao teto 5; expiração não emite recarga retroativa, créditos não expiram individualmente e o selo `customer_pro` desaparece sem apagar histórico/saldo.
-- [ ] `AC-12` — Referências a cupons, campanhas/resgates de parceiros e early access são removidas do código, docs, schema, admin, notificações e analytics; testes negativos comprovam ausência desses recursos.
+- [x] `AC-12` — Referências a cupons, campanhas/resgates de parceiros e early access são removidas do código, docs, schema, admin, notificações e analytics; testes negativos comprovam ausência desses recursos.
 
 ## Comandos de validação planejados
 
@@ -172,6 +172,17 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-17` — `AC-12`, parte de teste: `plans.test.ts` passou a provar no banco real que não existem tabelas de cupom, campanha/resgate de benefício ou parceiro, nem feature de antecipação, alerta ou prioridade de reserva em plano de cliente. A varredura de código, telas e analytics não achou cupom ativo (só textos que negam cupom em promoções). O critério segue aberto até a revisão de docs/admin/notificações.
 - `2026-12-17` — `PLAN-04`/`AC-04`, parte de mídia: `business-gallery.test.ts` prova a cota de fotos 5 (gratuito) → 30 (plano vigente) → 5 ao cancelar, sem apagar as fotos acima de 5 e recusando novas até voltar à cota. Itens do catálogo (20/100) já tinham teste em `plans.test.ts`. Seguem abertos: os relatórios de 30 dias/12 meses (a funcionalidade de relatório do profissional ainda não existe), o tratamento visual só no próprio perfil e a revogação de derivados públicos/CDN na expiração (`PLAN-08`, depende da TASK-024).
 
+- `2026-12-17` — Encerramento. `entitlement_grants` (fotos extras de 1 a 2 por até 7 dias, checadas no banco, soma limitada a 2, concedidas só pelo `admin` com auditoria) entram no limite de fotos; o evento `subscription.entitlement_changed` sai pela outbox em ativação, renovação, cancelamento e vencimento (`EntitlementEvents`, `EntitlementSweep`) e aciona a publicação ou a retirada dos derivados públicos Pro. Relatórios de 30 dias/12 meses saíram do PRD por decisão do usuário (2026-12-17).
+
 ## Evidências de conclusão
 
-Não preenchida. Serão necessários migrations, testes de concessão/vigência/limites/cota mensal/selo/ranking, telas admin/clientes e quality gates. Nenhuma cobrança automática será evidência desta task.
+- `apps/api/test/entitlement.test.ts`: evento por ativação, cancelamento e vencimento por data; derivados publicados e retirados com purge; fotos extras (teto 2, 7 dias, só admin).
+- `apps/api/test/plans.test.ts`: vigência por data, concessão concorrente, ausência de cupons/benefícios/early access no banco (`AC-12`), perfil público só com plano.
+- `apps/api/test/credits.test.ts`: recarga única de +3 por mês com um e dois planos e teto 5.
+- `apps/api/test/billing.test.ts` (TASK-033): a mensalidade é a única cobrança; contratação segue sem taxa.
+- `make validate` verde em 2026-12-17.
+
+## Pendências movidas
+
+- Página, SEO e mídia pública Pro contra CDN real e purge real: `GOLIVE-05` (`TASK-034`).
+- `verified_badge` não existe no MVP; os textos “Destaque … não é verificação” e “Cliente Pro … não é verificação nem garantia de pagamento” estão nas telas de perfil e plano.

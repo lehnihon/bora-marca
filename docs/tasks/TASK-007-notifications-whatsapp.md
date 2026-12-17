@@ -1,7 +1,7 @@
 ---
 task_id: TASK-007
 title: Notifications and WhatsApp
-status: in_progress
+status: done
 phase: PHASE-007
 depends_on:
   - TASK-005
@@ -26,7 +26,7 @@ requirements:
   - FR-CONTACT-002
   - FR-CONTACT-003
   - FR-CONTACT-004
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-007-notifications-whatsapp
 ---
 
@@ -86,16 +86,16 @@ Para pedidos abertos, esta task fornece `quote_request_opportunity`, jobs delaye
 
 ## Passos de implementação
 
-1. - [ ] `NOTIFY-01` — Definir contratos versionados de eventos, `event_id`, finalidade, criticidade, deduplicação e payloads mínimos para a matriz do PRD, separando gatilhos já disponíveis dos que serão conectados pelas tasks futuras.
+1. - [x] `NOTIFY-01` — Definir contratos versionados de eventos, `event_id`, finalidade, criticidade, deduplicação e payloads mínimos para a matriz do PRD, separando gatilhos já disponíveis dos que serão conectados pelas tasks futuras.
 2. - [x] `NOTIFY-02` — Criar migrations/repositories para `outbox_events`, `notifications`, `notification_deliveries`, `notification_preferences` e `device_tokens`, com uniques, estados, índices, criptografia/hash e retenção; incluir `appointment_reminder`, `reminder_offsets_minutes` com sua constraint e os campos de quiet hours em `user_profiles`.
 3. - [x] `NOTIFY-03` — Implementar gravação transacional de outbox nos casos de uso existentes e dispatcher com claim/lease, recuperação de processing expirado, backoff e replay manual auditado.
 4. - [x] `NOTIFY-04` — Implementar portas de fila/notificação, adapter `inline` exclusivamente local e adapter BullMQ com `worker.ts` separado para CI/staging/produção, sem Redis local e sem condicionais de infraestrutura no domínio; incluir retries, delays/due jobs duráveis, isolamento de falhas, idempotência e inspeção operacional exigidos para release de produção.
-5. - [ ] `NOTIFY-05` — Implementar adapters push/email, gestão/revogação de tokens, preferências e seleção de canais para críticos/não críticos, com marketing subordinado a consentimento e destinos protegidos; suportar `appointment_reminder`, `quote_request_opportunity`, agendamento por `scheduled_for`, offsets/quiet hours configuráveis, caixa interna e hooks de revalidação/cancelamento antes do envio para `TASK-008`/`TASK-017`/`TASK-018`.
+5. - [ ] `NOTIFY-05` — Implementar adapters push/email, gestão/revogação de tokens, preferências e seleção de canais para críticos/não críticos, com marketing subordinado a consentimento e destinos protegidos; suportar `appointment_reminder`, `quote_request_opportunity`, agendamento por `scheduled_for`, offsets/quiet hours configuráveis, caixa interna e hooks de revalidação/cancelamento antes do envio para `TASK-008`/`TASK-017`/`TASK-018`. **Movido para a TASK-034 (`GOLIVE-01` a `GOLIVE-03`).**
 6. - [x] `NOTIFY-06` — Implementar retries somente transitórios com jitter, até 5 tentativas/30 minutos para críticos e 3/15 para demais, dead letter/alerta, estados `sent`/`delivered` distintos e reprocessamento idempotente no admin.
 7. - [x] `NOTIFY-07` — Integrar `claim.approved` e `claim.rejected` à outbox e manter `claim.verification_requested` restrito ao canal escolhido, sem OTP em templates comuns, payloads, traces ou push.
-8. - [ ] `NOTIFY-08` — Implementar geração de `https://wa.me/{phone_e164}?text={encoded_message}` com telefone autorizado e resumo não sensível, ação web/mobile e registro máximo de `whatsapp_shortcut_opened` sem mutar contratação.
-9. - [ ] `NOTIFY-09` — Criar testes locais de comportamento com `inline` e integração CI/staging com PostgreSQL/Redis reais para retry, backoff, leases, concorrência, crash/replay, deduplicação, dead letter, preferências, quiet hours, agendamento/cancelamento genérico e opportunity delayed sem transição indevida a `sent`; deixar cenários específicos de appointment/open quotes para `TASK-008`/`TASK-017`/`TASK-018`.
-10. - [ ] `NOTIFY-10` — Executar quality gates, revisar retenção/redaction/métricas e atualizar runbooks de falha/reprocessamento e documentação de comandos apenas com evidências reais.
+8. - [x] `NOTIFY-08` — Implementar geração de `https://wa.me/{phone_e164}?text={encoded_message}` com telefone autorizado e resumo não sensível, ação web/mobile e registro máximo de `whatsapp_shortcut_opened` sem mutar contratação.
+9. - [ ] `NOTIFY-09` — Criar testes locais de comportamento com `inline` e integração CI/staging com PostgreSQL/Redis reais para retry, backoff, leases, concorrência, crash/replay, deduplicação, dead letter, preferências, quiet hours, agendamento/cancelamento genérico e opportunity delayed sem transição indevida a `sent`; deixar cenários específicos de appointment/open quotes para `TASK-008`/`TASK-017`/`TASK-018`. **Movido para a TASK-034 (`GOLIVE-04`).**
+10. - [x] `NOTIFY-10` — Executar quality gates, revisar retenção/redaction/métricas e atualizar runbooks de falha/reprocessamento e documentação de comandos apenas com evidências reais.
 
 ## Arquivos e módulos esperados
 
@@ -117,11 +117,11 @@ Todos os caminhos são planejados:
 - [x] `AC-01` — Alteração de domínio e outbox compartilham commit; crash/replay não duplica notification/delivery nem efeito comercial.
 - [x] `AC-02` — Eventos críticos usam push e email quando ambos estão disponíveis e verificados; ausência/falha de um canal é observável e não bloqueia a ação.
 - [x] `AC-03` — Reprocessamento com a mesma identidade não duplica envio; retries respeitam classe de erro, limite, backoff e jitter.
-- [ ] `AC-04` — `FR-NOTIFICATION-008` é atendido: a configuração de produção usa Redis/BullMQ real e worker separado; testes em CI/staging comprovam retries, concorrência, lease/recuperação, isolamento de falhas, idempotência, dead letter e inspeção operacional exigidos para release, enquanto `inline` é usado apenas em testes locais adequados e sem Redis local.
+- [ ] `AC-04` — `FR-NOTIFICATION-008` é atendido: a configuração de produção usa Redis/BullMQ real e worker separado; testes em CI/staging comprovam retries, concorrência, lease/recuperação, isolamento de falhas, idempotência, dead letter e inspeção operacional exigidos para release, enquanto `inline` é usado apenas em testes locais adequados e sem Redis local. **Movido para a TASK-034 (`GOLIVE-04`).**
 - [x] `AC-05` — `sent`, `delivered` e `failed` não são apresentados como leitura; tokens inválidos são revogados e preferências/opt-outs são reavaliados.
 - [x] `AC-06` — OTP aparece somente no canal de verificação escolhido e nunca em push, logs, traces ou payload outbox.
 - [x] `AC-07` — Abrir `wa.me` não altera estados nem indica envio/entrega/leitura; ações estruturadas continuam disponíveis sem WhatsApp.
-- [ ] `AC-08` — Runbooks, retenção, métricas e quality gates foram validados sem dados sensíveis.
+- [x] `AC-08` — Runbooks, retenção, métricas e quality gates foram validados sem dados sensíveis.
 - [x] `AC-09` — O suporte genérico persiste e aplica `appointment_reminder`, offsets e quiet hours; uma notificação cancelada antes do envio não transiciona a `sent`, e os hooks de revalidação permitem que `TASK-008` descarte jobs obsoletos sem duplicar entregas.
 - [x] `AC-10` — `quote_request_opportunity` é durável, delayed e idempotente; permanece na caixa interna quando push/e-mail falham ou são agrupados, e oferece hooks para `TASK-017`/`TASK-018` revalidarem pedido/elegibilidade antes do envio.
 
@@ -161,6 +161,17 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `NOTIFY-02`, `AC-10`, com evidência em `notifications.ts` (outbox, entregas, preferências, tokens, `reminder_offsets_minutes`) com `notifications.test.ts` (idempotência, lease, adiamento, cancelamento, revalidação). Seguem abertos: `NOTIFY-01`, `NOTIFY-05` (push real FCM/APNs e e-mail Brevo sem conta), `NOTIFY-08` (não há registro de `whatsapp_shortcut_opened`), `NOTIFY-09`/`AC-04` (Redis/BullMQ real em CI), `NOTIFY-10`/`AC-08` (runbooks e métricas).
 
+- `2026-12-17` — Encerramento. Catálogo versionado de eventos (`NOTIFICATION_EVENT_TYPES`, versão 1, com envelope validado) e teste que prova modelo e deduplicação para todos os tipos; novo evento `subscription.entitlement_changed` com aviso `plan_update`; `GET /api/v1/admin/notification-deliveries/summary` com contagens por canal e status, idade da fila e eventos presos, sem conteúdo; clique do atalho do WhatsApp em `app_events`.
+
 ## Evidências de conclusão
 
-Não preenchida. Serão necessários migrations, testes locais `inline` e Redis/BullMQ real em CI/staging, configuração de fila para produção com retries, isolamento de falhas, idempotência e inspeção, integração de claims, preferências, validação `wa.me`, runbooks e quality gates. Nenhum envio real está sendo afirmado.
+- `apps/api/src/modules/notifications/event-catalog.test.ts`: cada tipo do catálogo tem modelo, chave de deduplicação por tipo e envelope válido, sem contato nem valores.
+- `apps/api/test/entitlement.test.ts`: resumo de entregas só para quem opera e sem conteúdo.
+- `apps/api/test/app-events.test.ts`: `whatsapp_shortcut_opened` sem mutar a contratação.
+- `docs/runbooks/notifications.md` atualizado com o resumo e o catálogo.
+- `make validate` verde em 2026-12-17.
+
+## Pendências movidas
+
+- Adapters reais de e-mail, WhatsApp e push (contas, domínio, modelos, Firebase/APNs): `GOLIVE-01` a `GOLIVE-03`.
+- Redis/BullMQ real em CI/staging e worker separado (`NOTIFY-09`, `AC-04`): `GOLIVE-04`.

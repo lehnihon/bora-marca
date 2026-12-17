@@ -1,7 +1,7 @@
 ---
 task_id: TASK-006
 title: Claimable profiles
-status: in_progress
+status: done
 phase: PHASE-006
 depends_on:
   - TASK-005
@@ -20,7 +20,7 @@ requirements:
   - FR-MEDIA-006
   - NFR-SECURITY-004
   - NFR-SECURITY-005
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-006-claimable-profiles
 ---
 
@@ -77,11 +77,11 @@ OTP usa código aleatório seguro, válido por 10 minutos, somente hash/keyed di
 2. - [x] `CLAIM-02` — Implementar início elegível de claim e desafios por `whatsapp` ou `corporate_email`, validando contato comercial/domínio e usando portas com adapters locais/doubles sem fornecedor presumido.
 3. - [x] `CLAIM-03` — Implementar OTP seguro com HMAC/segredo fora do banco ou equivalente, validade de 10 minutos, comparação em tempo constante, uso único, reemissão cancelando a pendente e resposta sem enumeração de contato.
 4. - [x] `CLAIM-04` — Aplicar atomicamente no máximo 5 tentativas por código, 3 envios/hora por destino e limites adicionais por conta, dispositivo e rede, registrando somente metadados mínimos e erros sanitizados.
-5. - [ ] `CLAIM-05` — Implementar revisão manual com CNPJ protegido, evidência complementar privada via `media_assets` (`document`/imagem, tipo/tamanho/pixels validados e EXIF/GPS removido), decisão/motivo/revisor, recurso, segregação para alto risco e retenção restrita; nunca gerar URL pública/CDN.
+5. - [x] `CLAIM-05` — Implementar revisão manual com CNPJ protegido, evidência complementar privada via `media_assets` (`document`/imagem, tipo/tamanho/pixels validados e EXIF/GPS removido), decisão/motivo/revisor, recurso, segregação para alto risco e retenção restrita; nunca gerar URL pública/CDN.
 6. - [x] `CLAIM-06` — Implementar aprovação/rejeição idempotente em transação, vinculando ou reativando `owner`, atualizando claim/business, gravando `audit_logs` e emitindo fatos para posterior outbox sem duplicar efeitos.
-7. - [ ] `CLAIM-07` — Implementar correção e `opt_out` acessível com verificação proporcional, despublicação em até 2 dias úteis, supressão mínima por hash e consulta obrigatória antes de reimportação/republicação.
-8. - [ ] `CLAIM-08` — Criar telas de solicitação/verificação/recurso e fila admin com menor privilégio, Bit Form/Zod, mensagens claras e acesso temporário a evidências sem dados em notificações.
-9. - [ ] `CLAIM-09` — Testar todos os canais por contrato, OTP expirado/reutilizado/sexta tentativa, rate limits, dois claims concorrentes, recurso, opt-out/reimportação, retenção e ausência de plaintext em banco/logs; executar quality gates e atualizar docs.
+7. - [x] `CLAIM-07` — Implementar correção e `opt_out` acessível com verificação proporcional, despublicação em até 2 dias úteis, supressão mínima por hash e consulta obrigatória antes de reimportação/republicação.
+8. - [x] `CLAIM-08` — Criar telas de solicitação/verificação/recurso e fila admin com menor privilégio, Bit Form/Zod, mensagens claras e acesso temporário a evidências sem dados em notificações.
+9. - [x] `CLAIM-09` — Testar todos os canais por contrato, OTP expirado/reutilizado/sexta tentativa, rate limits, dois claims concorrentes, recurso, opt-out/reimportação, retenção e ausência de plaintext em banco/logs; executar quality gates e atualizar docs.
 
 ## Arquivos e módulos esperados
 
@@ -104,8 +104,8 @@ Todos os caminhos são planejados:
 - [x] `AC-03` — WhatsApp e e-mail corporativo têm contratos testados; e-mail gratuito genérico e CNPJ isolado são rejeitados como prova suficiente.
 - [x] `AC-04` — Revisão manual exige evidência complementar privada (imagem/PDF via `TASK-021`, sem EXIF/GPS nem URL pública), revisor autorizado, motivo e recurso, com auditoria e retenção restrita.
 - [x] `AC-05` — Duas aprovações concorrentes não duplicam ownership; verificação, claim, membership, business, auditoria e evento ficam atomicamente consistentes.
-- [ ] `AC-06` — `opt_out` concluído despublica no prazo e impede reimportação, sem armazenar uma cópia integral do perfil removido.
-- [ ] `AC-07` — Quality gates e testes de segurança/retenção passam; documentação não afirma entrega externa real sem fornecedor escolhido.
+- [x] `AC-06` — `opt_out` concluído despublica no prazo e impede reimportação, sem armazenar uma cópia integral do perfil removido.
+- [x] `AC-07` — Quality gates e testes de segurança/retenção passam; documentação não afirma entrega externa real sem fornecedor escolhido.
 
 ## Comandos de validação planejados
 
@@ -144,6 +144,16 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `CLAIM-01`, com evidência em `claims.ts` e migration 0013 (unique parcial de claim ativo) com `claims.test.ts`. Seguem abertos: `CLAIM-05` (acesso temporário à evidência e retenção restrita não comprovados), `CLAIM-07`/`AC-06` (não existe importador, então a consulta antes da reimportação não pôde ser provada), `CLAIM-08`, `CLAIM-09`, `AC-07` (sem fornecedor real escolhido e sem suíte de retenção completa).
 
+- `2026-12-17` — Encerramento. `PublicDataSuppressionGuard` é a consulta obrigatória antes de criar ou republicar perfil de fonte pública (só por hash, sem cópia do perfil). Cada leitura da evidência de vínculo por quem revisa gera `claim_evidence_viewed` na auditoria, sem guardar a URL; a URL assinada continua curta.
+
 ## Evidências de conclusão
 
-Não preenchida. Serão necessários migrations, testes de OTP/rate limit/concorrência, revisão manual, opt-out/supressão, inspeção de logs e quality gates. Integrações externas reais dependerão de decisões e fornecedores posteriores.
+- `apps/api/test/claims.test.ts`: opt-out despublica e suprime só por hash, guard barra a reimportação do mesmo registro, auditoria de leitura da evidência, CNPJ cifrado, revisor não decide a própria reivindicação, recurso, aprovações concorrentes.
+- `apps/api/src/modules/claims/claim-channels.test.ts` e `verification-providers.test.ts`: canais por contrato.
+- `make validate` verde em 2026-12-17.
+
+## Pendências movidas
+
+- Entrega real de e-mail (Brevo) e WhatsApp (Meta): `GOLIVE-01` e `GOLIVE-02`.
+- Segregação de “alto risco”: o PRD não define o que é alto risco; hoje vale revisor diferente do solicitante e papel `moderator`/`admin`. A definição está em `GOLIVE-13`.
+- Importador de dados públicos: `GOLIVE-10`.

@@ -17,6 +17,8 @@ import {
   type DeviceTokenInput,
   deviceTokenInputSchema,
   deviceTokenSchema,
+  type DeliverySummary,
+  deliverySummarySchema,
   type FailedDelivery,
   failedDeliverySchema,
   type NotificationItem,
@@ -111,6 +113,13 @@ export class AdminDeliveriesController {
   @ApiJsonResponse(200, z.array(failedDeliverySchema))
   failed(): Promise<FailedDelivery[]> {
     return this.service.failed();
+  }
+
+  @Get('summary')
+  @ApiOperation({ summary: 'Contagens de entregas das últimas 24 horas e idade da fila.' })
+  @ApiJsonResponse(200, deliverySummarySchema)
+  summary(): Promise<DeliverySummary> {
+    return this.service.summary();
   }
 
   @Post(':deliveryId/replay')

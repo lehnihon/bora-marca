@@ -4,6 +4,28 @@ import Link from 'next/link';
 import { ButtonLink } from '../../components/ButtonLink';
 import { PageHeading } from '../../components/PageHeading';
 import { formatPrice } from '../../lib/price';
+import { profileJsonLd, serializeJsonLd } from './profile-jsonld';
+
+const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'] as const;
+
+function Hours({ hours }: { readonly hours: BusinessProfile['hours'] }) {
+  if (hours.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="font-brand text-xl font-semibold text-ink">Horários</h2>
+      <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-1">
+        {hours.map((slot) => (
+          <div key={`${String(slot.weekday)}-${slot.start}`} className="contents">
+            <dt className="text-ink-secondary">{WEEKDAYS[slot.weekday]}</dt>
+            <dd className="text-ink">
+              {slot.start} às {slot.end}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
 
 function Offers({
   title,
@@ -36,9 +58,12 @@ function Offers({
 export function BusinessProfileScreen({
   profile,
   visitor,
+  canonicalUrl,
 }: {
   readonly profile: BusinessProfile;
   readonly visitor: boolean;
+  /** Endereço absoluto da página, para os dados estruturados. Ausente fora de produção. */
+  readonly canonicalUrl?: string | undefined;
 }) {
   const base = `/profiles/${profile.slug}`;
   const { average, count } = profile.reviews;
@@ -50,6 +75,15 @@ export function BusinessProfileScreen({
   ];
   return (
     <div className="flex max-w-xl flex-col gap-6">
+      {visitor && profile.professional && canonicalUrl ? (
+        <script
+          type="application/ld+json"
+          // Conteúdo próprio já escapado por `serializeJsonLd`.
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd(profileJsonLd(profile, canonicalUrl)),
+          }}
+        />
+      ) : null}
       {profile.logoUrl ? (
         // URL assinada e curta: não passa pelo otimizador. O nome vem logo abaixo.
         // eslint-disable-next-line @next/next/no-img-element
@@ -95,6 +129,10 @@ export function BusinessProfileScreen({
           </>
         )}
       </p>
+      {profile.acceptsBooking ? (
+        <p className="text-ink">Aceita reserva de horário. Entre na conta para escolher o seu.</p>
+      ) : null}
+      <Hours hours={profile.hours} />
       <Offers title="Serviços" items={profile.services} />
       <Offers title="Produtos" items={profile.products} />
       {visitor ? (

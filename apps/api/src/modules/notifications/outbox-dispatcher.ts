@@ -6,6 +6,7 @@ import { FieldCrypto } from '../../common/field-crypto.js';
 import { APP_CONFIG, type AppConfig } from '../../config/env.js';
 import type { DbOrTx } from '../../database/client.js';
 import { toLocalDateTime } from '../scheduling/zoned-time.js';
+import { PublicMediaPublisher } from '../media/public/public-media.publisher.js';
 import { PUSH_SENDER, type PushSender } from './channels.js';
 import type { DomainEvent, NotificationDraft } from './events.js';
 import { NotificationsRepository } from './notifications.repository.js';
@@ -32,6 +33,7 @@ export class OutboxDispatcher {
     @Inject(OutboxRepository) private readonly outbox: OutboxRepository,
     @Inject(NotificationsRepository) private readonly repo: NotificationsRepository,
     @Inject(PUSH_SENDER) private readonly push: PushSender,
+    @Inject(PublicMediaPublisher) private readonly publisher: PublicMediaPublisher,
     @Inject(APP_CONFIG) config: AppConfig,
   ) {
     this.crypto = new FieldCrypto(config.authSecret);
@@ -60,6 +62,10 @@ export class OutboxDispatcher {
       const localTime = `${local.slice(8, 10)}/${local.slice(5, 7)} às ${local.slice(11)}`;
       for (const draft of draftsFor(event, { cityName, localTime })) {
         await this.notify(draft, now, tx);
+      }
+      // Mídia pública Pro acompanha o plano; se falhar, a outbox tenta de novo.
+      if (event.type === 'subscription.entitlement_changed' && event.businessId) {
+        await this.publisher.sync(event.businessId, now);
       }
       await this.outbox.published(row.id, now, tx);
     });

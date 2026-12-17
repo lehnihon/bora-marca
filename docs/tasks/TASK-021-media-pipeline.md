@@ -1,7 +1,7 @@
 ---
 task_id: TASK-021
 title: Media storage and optimization pipeline
-status: in_progress
+status: done
 phase: PHASE-004B
 depends_on:
   - TASK-002
@@ -18,7 +18,7 @@ requirements:
   - AC-MVP-034
   - NFR-SECURITY-006
   - NFR-PERFORMANCE-004
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-021-media-pipeline
 ---
 
@@ -64,20 +64,20 @@ Implementar pipeline central de mídia com upload direto ao DigitalOcean Spaces 
 ## Passos de implementação
 
 1. - [x] `MEDIA-01` — Criar migrations para `media_assets` evoluído, `media_variants`, `media_purpose`, estados, `retention_until`, ownership/FKs e índice de retenção.
-2. - [ ] `MEDIA-02` — Implementar `ObjectStoragePort` com adapter local/test double e `SpacesObjectStorageAdapter` S3, `forcePathStyle:false`, prefixos privado/público, URL assinada e lifecycle.
+2. - [x] `MEDIA-02` — Implementar `ObjectStoragePort` com adapter local/test double e `SpacesObjectStorageAdapter` S3, `forcePathStyle:false`, prefixos privado/público, URL assinada e lifecycle.
 3. - [x] `MEDIA-03` — Implementar `POST media/uploads` com purpose, quotas, key imprevisível e URL pré-assinada; `complete` valida objeto e enfileira processamento idempotente.
 4. - [x] `MEDIA-04` — Implementar worker Sharp: magic bytes, limites de pixels, orientação, remoção universal de EXIF/GPS, WebP normalizado, checksum e variantes por purpose.
-5. - [ ] `MEDIA-05` — Integrar `expo-image-manipulator`/`expo-image`: resize/compressão WebP, fallback JPEG/WebP Safari, HEIC no cliente, progresso, retry e preview.
-6. - [ ] `MEDIA-06` — Integrar vínculos por negócio/serviço/produto/request/claim, única logo principal por negócio, privacidade e bloqueio de vínculo cruzado.
-7. - [ ] `MEDIA-07` — Implementar publicação/revogação de variantes públicas por entitlement Pro, purge CDN na expiração e purge físico por retenção/lifecycle.
-8. - [ ] `MEDIA-08` — Testar EXIF, decompression bomb, MIME falso, tamanho/dimensões, falhas de upload/processamento, acesso cruzado, URL expirada, retry, CDN/purge e quality gates.
+5. - [ ] `MEDIA-05` — Integrar `expo-image-manipulator`/`expo-image`: resize/compressão WebP, fallback JPEG/WebP Safari, HEIC no cliente, progresso, retry e preview. **Movido para a TASK-034 (`GOLIVE-11`).**
+6. - [x] `MEDIA-06` — Integrar vínculos por negócio/serviço/produto/request/claim, única logo principal por negócio, privacidade e bloqueio de vínculo cruzado.
+7. - [x] `MEDIA-07` — Implementar publicação/revogação de variantes públicas por entitlement Pro, purge CDN na expiração e purge físico por retenção/lifecycle.
+8. - [x] `MEDIA-08` — Testar EXIF, decompression bomb, MIME falso, tamanho/dimensões, falhas de upload/processamento, acesso cruzado, URL expirada, retry, CDN/purge e quality gates.
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — Upload direto privado, processamento server-side e variantes são idempotentes; nenhum binário confiável fica público sem `ready`/autorização.
-- [ ] `AC-02` — WebP é entregue em tamanhos corretos sem upscale; fallback funciona e EXIF/GPS são removidos de toda imagem.
-- [ ] `AC-03` — Acesso privado exige autorização assinada; derivados Pro saem do ar/purge ao expirar; retenção remove objetos/DB.
-- [ ] `AC-04` — UI mobile/web, limites, erros e quality gates passam com evidências.
+- [x] `AC-01` — Upload direto privado, processamento server-side e variantes são idempotentes; nenhum binário confiável fica público sem `ready`/autorização.
+- [ ] `AC-02` — WebP é entregue em tamanhos corretos sem upscale; fallback funciona e EXIF/GPS são removidos de toda imagem. **Movido para a TASK-034 (`GOLIVE-11`, fallback do cliente).**
+- [x] `AC-03` — Acesso privado exige autorização assinada; derivados Pro saem do ar/purge ao expirar; retenção remove objetos/DB.
+- [ ] `AC-04` — UI mobile/web, limites, erros e quality gates passam com evidências. **Movido para a TASK-034 (`GOLIVE-11` e `GOLIVE-08`).**
 
 ## Arquivos e módulos esperados
 
@@ -119,6 +119,16 @@ Implementar pipeline central de mídia com upload direto ao DigitalOcean Spaces 
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `MEDIA-04`, com evidência em `media.test.ts` (EXIF/GPS, orientação, WebP sem upscale, MIME falso, decompression bomb). Seguem abertos: `MEDIA-02` (falta o adaptador S3 do Spaces), `MEDIA-05` (cliente mobile), `MEDIA-06`, `MEDIA-07` (publicação e purge de derivados Pro), `MEDIA-08`, `AC-01` a `AC-04`.
 - `2026-12-16` — `SpacesObjectStorage` (`STORAGE_DRIVER=spaces`, SigV4 com `node:crypto`, estilo virtual-host) escrito e testado contra o vetor oficial da AWS e com `fetch` simulado em `spaces-object-storage.test.ts`. `MEDIA-02` segue aberto: falta exercitar contra um Space real e configurar o lifecycle do bucket. Capa e galeria do negócio (`business_cover`/`business_gallery`, migration `0031`, `business-gallery.test.ts`) usam o pipeline e a cota `profile_photo_limit` do plano (5 gratuito, 30 Professional+).
 
+- `2026-12-17` — Encerramento. Vínculos por negócio, serviço e produto (`catalog_media`, até 5 imagens por item, mídia de outro negócio ou finalidade ou já em uso é recusada, inclusive por chave estrangeira composta); publicação e retirada dos derivados públicos Pro por plano vigente (`PublicMediaPublisher`) com `CdnPurgePort`; purge também ao descartar mídia publicada. O envio pelo app (`expo-image-picker`/`expo-image-manipulator`) exige novo build nativo e ficou na `TASK-034`.
+
 ## Evidências de conclusão
 
-Não preenchida.
+- `apps/api/test/catalog-photos.test.ts`: limite de 5, vínculo cruzado, mídia já em uso, outro negócio, autorização e remoção com apagamento.
+- `apps/api/test/entitlement.test.ts`: derivados públicos publicados ao ativar o plano, retirados e purgados ao cancelar e ao vencer, master privado preservado.
+- `apps/api/test/media.test.ts`, `business-logo.test.ts`, `retention.test.ts`: EXIF/GPS, MIME falso, decompression bomb, logo única, retenção.
+- `make validate` verde em 2026-12-17.
+
+## Pendências movidas
+
+- `MEDIA-05`, `AC-02` (fallback no cliente) e `AC-04` (UI mobile): `GOLIVE-11` (pickers e compressão no app, telas de fotos de serviço/produto, novo build nativo).
+- Space e CDN reais, `CdnPurgePort` real e `SpacesObjectStorage` contra um Space: `GOLIVE-05`.

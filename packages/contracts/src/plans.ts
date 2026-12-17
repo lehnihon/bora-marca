@@ -105,3 +105,17 @@ export const adminPlanPriceSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 export type AdminPlanPrice = z.infer<typeof adminPlanPriceSchema>;
+
+/** Capacidade temporária da plataforma: até 2 fotos extras por até 7 dias (ADR 0013). Não é cupom nem crédito. */
+export const grantPhotoBonusSchema = z.object({
+  businessSlug: z.string().min(1).max(140),
+  amount: z.number().int().min(1).max(2),
+  days: z.number().int().min(1).max(7),
+  reason: z.string().trim().min(5).max(300),
+});
+export type GrantPhotoBonus = z.infer<typeof grantPhotoBonusSchema>;
+
+export const photoBonusGrantedSchema = z.object({
+  id: uuidSchema,
+  endsAt: z.iso.datetime(),
+});

@@ -21,7 +21,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth.generated.js';
-import { businesses } from './businesses.js';
+import { businesses, products, services } from './businesses.js';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
@@ -199,5 +199,38 @@ export const businessMedia = pgTable(
     uniqueIndex('business_media_cover_key')
       .on(t.businessId)
       .where(sql`${t.role} = 'cover'`),
+  ],
+);
+
+/**
+ * Fotos de serviço e produto (até 5 por item, FR-MEDIA-005). O vínculo composto com `media_assets` impede usar
+ * mídia de outro negócio; `media_id` único impede reaproveitar a mesma imagem em dois itens.
+ */
+export const catalogMedia = pgTable(
+  'catalog_media',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'restrict' }),
+    serviceId: uuid('service_id').references(() => services.id, { onDelete: 'cascade' }),
+    productId: uuid('product_id').references(() => products.id, { onDelete: 'cascade' }),
+    mediaId: uuid('media_id').notNull(),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'catalog_media_media_fk',
+      columns: [t.mediaId, t.businessId],
+      foreignColumns: [mediaAssets.id, mediaAssets.businessId],
+    }).onDelete('restrict'),
+    unique('catalog_media_media_key').on(t.mediaId),
+    index('catalog_media_service_idx').on(t.serviceId),
+    index('catalog_media_product_idx').on(t.productId),
+    check(
+      'catalog_media_target_check',
+      sql`(${t.serviceId} IS NOT NULL) <> (${t.productId} IS NOT NULL)`,
+    ),
   ],
 );

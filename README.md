@@ -176,7 +176,7 @@ pnpm --filter @bora-marca/admin test     # papéis, guards, tela de acessos com 
 pnpm --filter @bora-marca/admin start    # serve o build em http://localhost:3003
 ```
 
-O web app e o admin encaminham `/api/auth/*` e `/api/v1/*` para `API_INTERNAL_URL` (padrão `http://localhost:3000` só em `APP_ENV=development`/`ci`/`test`; obrigatória nos demais). Sem a API no ar, as telas mostram o estado de indisponibilidade. O admin não tem cadastro. Em desenvolvimento, `make db-seed` cria contas com papéis administrativos, e os demais papéis são concedidos em `/access`. O procedimento para o primeiro `admin` de staging/produção ainda não está definido.
+O web app e o admin encaminham `/api/auth/*` e `/api/v1/*` para `API_INTERNAL_URL` (padrão `http://localhost:3000` só em `APP_ENV=development`/`ci`/`test`; obrigatória nos demais). `WEB_PUBLIC_URL` (origem pública do web app, obrigatória fora de development/ci) monta o sitemap e os dados estruturados das páginas públicas de perfil Pro. Sem a API no ar, as telas mostram o estado de indisponibilidade. O admin não tem cadastro. Em desenvolvimento, `make db-seed` cria contas com papéis administrativos, e os demais papéis são concedidos em `/access`. O procedimento para o primeiro `admin` de staging/produção ainda não está definido.
 
 `SITE_URL` e `WEB_APP_URL` (e, opcionalmente, `APP_STORE_URL`/`PLAY_STORE_URL`) são lidas no build do site; fora de `APP_ENV=development`/`ci` são obrigatórias e https.
 

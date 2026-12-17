@@ -10,6 +10,7 @@ import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
+import { recordShortcutOpened } from '../../lib/api/events';
 import { formatWhen, PAYMENT_LABEL, shareUrl, statusText } from '../../lib/appointments';
 import { formatPrice } from '../../lib/price';
 import { text, theme } from '../../lib/theme';
@@ -111,7 +112,10 @@ function Details({ initial }: { readonly initial: Appointment }) {
         <Button
           label="Compartilhar no WhatsApp"
           variant="secondary"
-          onPress={() => void Linking.openURL(shareUrl(item))}
+          onPress={() => {
+            recordShortcutOpened('appointment', item.id);
+            void Linking.openURL(shareUrl(item));
+          }}
         />
       ) : null}
       {item.proposal ? (

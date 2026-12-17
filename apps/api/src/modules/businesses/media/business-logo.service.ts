@@ -4,6 +4,7 @@ import type { BusinessLogo } from '@bora-marca/contracts';
 import { AuditLogRepository } from '../../audit/audit-log.repository.js';
 import type { Actor } from '../../authz/actor.js';
 import { MediaAssetsRepository } from '../../media/media-assets.repository.js';
+import { PublicMediaPublisher } from '../../media/public/public-media.publisher.js';
 import { MediaService } from '../../media/media.service.js';
 import { OBJECT_STORAGE, type ObjectStoragePort } from '../../media/storage/object-storage.port.js';
 import { BusinessAccess } from '../management/business-access.js';
@@ -22,6 +23,7 @@ export class BusinessLogoService {
     @Inject(MediaService) private readonly media: MediaService,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStoragePort,
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
+    @Inject(PublicMediaPublisher) private readonly publisher: PublicMediaPublisher,
   ) {}
 
   /** URLs por negócio, para as listas; quem não tem logo fica de fora. */
@@ -60,6 +62,7 @@ export class BusinessLogoService {
     }
     const replaced = await this.repo.replaceLogo(businessId, mediaId);
     if (replaced) await this.media.discard(replaced);
+    await this.publisher.sync(businessId);
     await this.audit.record({
       actorUserId: actor.userId,
       actorType: 'user',

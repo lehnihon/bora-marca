@@ -27,6 +27,7 @@ import {
   unbookable,
 } from './booking.errors.js';
 import { type AppointmentRow, BookingRepository, type ServiceRow } from './booking.repository.js';
+import { BookingRestrictions } from './booking-restrictions.js';
 import { allowedActions, type Role, TRANSITIONS, type TransitionAction } from './lifecycle.js';
 
 const HORIZON_DAYS = 90;
@@ -50,6 +51,7 @@ export class BookingService {
     @Inject(BookingViews) private readonly views: BookingViews,
     @Inject(AppointmentNotices) private readonly notices: AppointmentNotices,
     @Inject(NotificationPipeline) private readonly pipeline: NotificationPipeline,
+    @Inject(BookingRestrictions) private readonly restrictions: BookingRestrictions,
   ) {}
 
   async options(slug: string): Promise<BookingOptions> {
@@ -106,6 +108,7 @@ export class BookingService {
 
   async create(actor: Actor, input: CreateAppointment, key: string): Promise<Appointment> {
     let row: AppointmentRow;
+    await this.restrictions.assertAllowed(actor);
     try {
       row = await this.insert(actor, input, key);
     } catch (error) {

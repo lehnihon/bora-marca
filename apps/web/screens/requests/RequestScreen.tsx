@@ -73,7 +73,7 @@ export function RequestScreen({ initial }: { readonly initial: ServiceRequest })
       {error ? <Notice tone="error" role="alert" title={error} /> : null}
       <InviteWaveNotice wave={item.inviteWave} />
       <Details item={item} />
-      <PostAcceptLink contact={postAcceptContact(item)} />
+      <PostAcceptLink contact={postAcceptContact(item)} requestId={item.id} />
       <AttachmentsSection requestId={item.id} />
       {item.quotes.length > 0 ? <Quotes item={item} /> : null}
       {item.status === 'completed' && item.role === 'customer' ? (

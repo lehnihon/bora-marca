@@ -3,6 +3,8 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type BusinessProfile,
   businessProfileSchema,
+  type PublicProfileIndex,
+  publicProfileIndexSchema,
   slugSchema,
   type UnclaimedProfile,
   unclaimedProfileSchema,
@@ -19,6 +21,16 @@ import { DiscoveryService } from './discovery.service.js';
 @Controller('profiles')
 export class ProfilesController {
   constructor(@Inject(DiscoveryService) private readonly service: DiscoveryService) {}
+
+  @Get()
+  @Public()
+  @ApiOperation({
+    summary: 'Perfis com página pública (plano profissional vigente), para o sitemap.',
+  })
+  @ApiJsonResponse(200, publicProfileIndexSchema)
+  index(): Promise<PublicProfileIndex> {
+    return this.service.publicProfileIndex();
+  }
 
   @Get(':slug')
   @Public()

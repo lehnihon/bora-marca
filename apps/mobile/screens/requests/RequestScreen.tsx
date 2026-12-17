@@ -50,7 +50,7 @@ function Request({ initial }: { readonly initial: ServiceRequest }) {
       </Text>
       {customer ? <InviteWaveNotice wave={item.inviteWave} timezone={item.timezone} /> : null}
       <Text style={text.body}>{item.description}</Text>
-      <PostAcceptLink contact={postAcceptContact(item)} />
+      <PostAcceptLink contact={postAcceptContact(item)} requestId={item.id} />
       {item.actions.includes('accept')
         ? sent.map((quote) => (
             <View key={quote.id} style={{ gap: theme.space[3] }}>

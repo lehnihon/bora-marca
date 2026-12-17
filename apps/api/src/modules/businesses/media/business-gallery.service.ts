@@ -4,6 +4,7 @@ import type { BusinessGallery, BusinessGalleryRole } from '@bora-marca/contracts
 import { AuditLogRepository } from '../../audit/audit-log.repository.js';
 import type { Actor } from '../../authz/actor.js';
 import { MediaAssetsRepository } from '../../media/media-assets.repository.js';
+import { PublicMediaPublisher } from '../../media/public/public-media.publisher.js';
 import { MediaService } from '../../media/media.service.js';
 import { OBJECT_STORAGE, type ObjectStoragePort } from '../../media/storage/object-storage.port.js';
 import { EntitlementService } from '../../plans/entitlement.service.js';
@@ -25,6 +26,7 @@ export class BusinessGalleryService {
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStoragePort,
     @Inject(EntitlementService) private readonly entitlements: EntitlementService,
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
+    @Inject(PublicMediaPublisher) private readonly publisher: PublicMediaPublisher,
   ) {}
 
   async get(actor: Actor, businessId: string): Promise<BusinessGallery> {
@@ -52,6 +54,7 @@ export class BusinessGalleryService {
     const result = await this.repo.add(businessId, mediaId, role, limit);
     if (!result.ok) throw galleryLimit(limit);
     if (result.replaced) await this.media.discard(result.replaced);
+    await this.publisher.sync(businessId);
     await this.audit.record({
       actorUserId: actor.userId,
       actorType: 'user',
@@ -66,6 +69,7 @@ export class BusinessGalleryService {
     await this.access.assertManages(actor, businessId);
     if (!(await this.repo.remove(businessId, mediaId))) throw galleryItemNotFound();
     await this.media.discard(mediaId);
+    await this.publisher.sync(businessId);
     await this.audit.record({
       actorUserId: actor.userId,
       actorType: 'user',

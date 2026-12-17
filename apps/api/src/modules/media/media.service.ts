@@ -14,6 +14,8 @@ import {
   MediaAssetsRepository,
   type MediaVariantRow,
 } from './media-assets.repository.js';
+import { AuditLogRepository } from '../audit/audit-log.repository.js';
+import { CDN_PURGE, type CdnPurgePort } from './public/cdn-purge.port.js';
 import { MEDIA_CONTEXT_RESOLVERS, type MediaContextResolver } from './media-context.port.js';
 import { MEDIA_PROCESSING_QUEUE, type MediaProcessingQueue } from './media-queue.port.js';
 import {
@@ -42,6 +44,8 @@ export class MediaService {
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStoragePort,
     @Inject(MEDIA_PROCESSING_QUEUE) private readonly queue: MediaProcessingQueue,
     @Inject(MEDIA_CONTEXT_RESOLVERS) private readonly resolvers: readonly MediaContextResolver[],
+    @Inject(CDN_PURGE) private readonly cdn: CdnPurgePort,
+    @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
   ) {}
 
   async createUpload(actor: Actor, input: CreateMediaUploadRequest): Promise<MediaUploadIntent> {
@@ -112,6 +116,16 @@ export class MediaService {
     if (!asset || asset.status === 'deleted' || !(await this.canView(actor, asset))) {
       throw mediaNotFound();
     }
+    // Evidência de vínculo é dado sensível: cada acesso de quem revisa deixa rastro, sem guardar a URL.
+    if (asset.purpose === 'claim_evidence' && asset.ownerUserId !== actor.userId) {
+      await this.audit.record({
+        actorUserId: actor.userId,
+        actorType: 'admin',
+        action: 'claim_evidence_viewed',
+        targetType: 'media_asset',
+        targetId: asset.id,
+      });
+    }
     return this.toDto(asset);
   }
 
@@ -136,6 +150,10 @@ export class MediaService {
     for (const key of [asset.storageKey, ...variants.map((variant) => variant.storageKey)]) {
       await this.storage.delete(key);
     }
+    const published = variants
+      .filter((variant) => variant.storageScope === 'public')
+      .map((variant) => variant.storageKey);
+    if (published.length > 0) await this.cdn.purge(published);
   }
 
   private resolverFor(purpose: MediaAssetRow['purpose']): MediaContextResolver | undefined {
@@ -151,7 +169,11 @@ export class MediaService {
   private async toDto(asset: MediaAssetRow): Promise<MediaAsset> {
     const variants =
       asset.status === 'ready'
-        ? await this.signVariants(await this.assets.listVariants(asset.id))
+        ? await this.signVariants(
+            (await this.assets.listVariants(asset.id)).filter(
+              (variant) => variant.storageScope === 'private',
+            ),
+          )
         : [];
     return {
       id: asset.id,

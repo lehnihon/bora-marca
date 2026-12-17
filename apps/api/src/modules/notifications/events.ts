@@ -30,6 +30,8 @@ export type RequestNotice =
   | 'completed'
   | 'disputed';
 
+export type EntitlementChange = 'activated' | 'renewed' | 'cancelled' | 'expired';
+
 export type OrderNotice =
   | 'created'
   | 'confirmed'
@@ -71,6 +73,16 @@ export type DomainEvent =
       readonly recipientUserId: string;
       readonly businessName: string;
       readonly cityId: string;
+      readonly version: number;
+    }
+  | {
+      /** Fato de plano: libera ou retira capacidades (mídia pública Pro). Sem texto de cobrança no payload. */
+      readonly type: 'subscription.entitlement_changed';
+      readonly subscriptionId: string;
+      readonly recipientUserId: string;
+      readonly businessId: string | null;
+      readonly change: EntitlementChange;
+      readonly cityId: null;
       readonly version: number;
     }
   | {

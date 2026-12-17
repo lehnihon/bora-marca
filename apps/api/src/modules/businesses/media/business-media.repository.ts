@@ -40,6 +40,7 @@ export class BusinessMediaRepository {
           eq(businessMedia.role, 'logo'),
           eq(mediaAssets.status, 'ready'),
           eq(mediaVariants.variantKey, LOGO_VARIANT),
+          eq(mediaVariants.storageScope, 'private'),
         ),
       );
   }
@@ -61,6 +62,7 @@ export class BusinessMediaRepository {
           ne(businessMedia.role, 'logo'),
           eq(mediaAssets.status, 'ready'),
           eq(mediaVariants.variantKey, 'card_480'),
+          eq(mediaVariants.storageScope, 'private'),
         ),
       )
       .orderBy(asc(businessMedia.role), asc(businessMedia.sortOrder), asc(businessMedia.createdAt));

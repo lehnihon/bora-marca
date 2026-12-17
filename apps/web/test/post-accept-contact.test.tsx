@@ -44,7 +44,7 @@ describe('contato depois do aceite', () => {
       role: 'provider',
       customerPhone: '+5519987654321',
     });
-    render(<PostAcceptLink contact={contact} />);
+    render(<PostAcceptLink contact={contact} requestId="req-1" />);
     expect(screen.getByRole('link', { name: 'Falar com Pessoa Teste no WhatsApp' })).toBeTruthy();
     expect(document.body.textContent).toContain('não confirma envio nem muda o pedido');
     const results = await axe.run(document.body, { rules: { region: { enabled: false } } });

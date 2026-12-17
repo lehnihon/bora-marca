@@ -37,6 +37,14 @@ Antes de reenviar, a causa precisa estar corrigida; as tentativas recomeçam (5 
 
 Os prazos são os de `DATABASE_SCHEMA.md` §9.2 e dependem de revisão legal antes do piloto. Não há hoje retenção por investigação (`legal hold`): se precisar preservar algo, desligar a purga antes do prazo.
 
+## Saúde das entregas
+
+`GET /api/v1/admin/notification-deliveries/summary` (`support_agent` ou `admin`) devolve contagens por canal e status nas últimas 24 horas, a idade em segundos da entrega vencida mais antiga ainda sem envio e quantos eventos da outbox estão em `failed`. Não traz título, destino nem texto. Fila parada aparece como `oldestDueSeconds` crescendo; falha de fornecedor, como contagem alta de `failed` em um canal.
+
+## Catálogo de eventos
+
+Os tipos de evento da outbox e a versão do contrato ficam em `packages/contracts/src/notifications.ts` (`NOTIFICATION_EVENT_TYPES`, versão 1). Evento novo entra nessa lista, ganha modelo em `templates.ts` e passa pelo teste `event-catalog.test.ts`, que exige modelo, deduplicação por tipo e ausência de contato ou valores no payload. `subscription.entitlement_changed` também aciona a publicação ou a retirada de mídia pública Pro.
+
 ## O que falta para operar
 
 - Métricas e alertas (fila parada, taxa de falha, idade da entrega mais antiga): dependem da escolha de observabilidade.

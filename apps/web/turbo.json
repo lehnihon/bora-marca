@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "env": ["APP_ENV", "API_INTERNAL_URL", "WEB_APP_URL"]
+      "env": ["APP_ENV", "API_INTERNAL_URL", "WEB_APP_URL", "WEB_PUBLIC_URL"]
     }
   }
 }

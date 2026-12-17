@@ -1,7 +1,7 @@
 ---
 task_id: TASK-024
 title: Professional public profile and visibility
-status: in_progress
+status: done
 phase: PHASE-013C
 depends_on:
   - TASK-005
@@ -25,7 +25,7 @@ requirements:
   - FR-SUBSCRIPTION-006
   - AC-MVP-035
   - AC-MVP-036
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-024-professional-public-profile-and-visibility
 ---
 
@@ -77,21 +77,21 @@ Visitante vê apenas perfis Pro ativos e páginas mínimas de claim; cliente log
 
 1. - [x] `PROFILE-01` — Evoluir assinaturas/plan features para vínculo ao negócio, `public_profile_page_enabled` e `search_ranking_weight` 0.25/0 com auditoria.
 2. - [x] `PROFILE-02` — Implementar política de acesso unclaimed/free/Pro/suspenso/opt-out em busca, página e mídia, incluindo login e noindex.
-3. - [ ] `PROFILE-03` — Implementar página pública Pro SSR/SEO/OG com logo, bio, categorias, catálogo, área/horários, reviews, disponibilidade e CTAs.
+3. - [x] `PROFILE-03` — Implementar página pública Pro SSR/SEO/OG com logo, bio, categorias, catálogo, área/horários, reviews, disponibilidade e CTAs.
 4. - [x] `PROFILE-04` — Implementar página mínima `unclaimed` com origem/claim, sem mídia/catálogo/agenda/WhatsApp.
 5. - [x] `PROFILE-05` — Implementar ranking orgânico 30/25/15/15/10/5, Bayesian reviews, desempates e multiplicador 1,25 com explicação.
-6. - [ ] `PROFILE-06` — Integrar publicação/revogação de derivados de mídia e purge CDN na ativação/expiração do plano.
-7. - [ ] `PROFILE-07` — Integrar booking instantâneo para logado e compartilhamento WhatsApp, bloqueando confirmação anônima.
-8. - [ ] `PROFILE-08` — Implementar fallback de mídia, acessibilidade, cache/SSR e métricas de busca sem dados sensíveis.
-9. - [ ] `PROFILE-09` — Testar matriz de visibilidade, peso, empates, reviews frias, expiração/renovação, SEO, mídia e autorização.
-10. - [ ] `PROFILE-10` — Executar E2E/quality gates e reconciliar docs com evidências.
+6. - [x] `PROFILE-06` — Integrar publicação/revogação de derivados de mídia e purge CDN na ativação/expiração do plano.
+7. - [x] `PROFILE-07` — Integrar booking instantâneo para logado e compartilhamento WhatsApp, bloqueando confirmação anônima.
+8. - [ ] `PROFILE-08` — Implementar fallback de mídia, acessibilidade, cache/SSR e métricas de busca sem dados sensíveis. **Movido para a TASK-034 (`GOLIVE-12`, métricas de busca e QA de acessibilidade).**
+9. - [x] `PROFILE-09` — Testar matriz de visibilidade, peso, empates, reviews frias, expiração/renovação, SEO, mídia e autorização.
+10. - [ ] `PROFILE-10` — Executar E2E/quality gates e reconciliar docs com evidências. **Movido para a TASK-034 (`GOLIVE-12`, E2E e QA visual).**
 
 ## Critérios de aceite
 
 - [x] `AC-01` — Visitante vê apenas Pro/unclaimed mínimo; logado vê todos aprovados; unclaimed não recebe peso nem booking.
-- [ ] `AC-02` — Página/link/SEO e mídia pública existem apenas com Pro ativo e são revogados na expiração sem apagar dados.
+- [x] `AC-02` — Página/link/SEO e mídia pública existem apenas com Pro ativo e são revogados na expiração sem apagar dados.
 - [x] `AC-03` — Ranking aplica hard filters, pesos, Bayesian reviews e +25% transparente; avaliação não é critério único.
-- [ ] `AC-04` — Booking público exige login, usa fluxo instantâneo e share não altera estado.
+- [x] `AC-04` — Booking público exige login, usa fluxo instantâneo e share não altera estado.
 
 ## Arquivos e módulos esperados
 
@@ -119,6 +119,16 @@ Visitante vê apenas perfis Pro ativos e páginas mínimas de claim; cliente log
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `PROFILE-01`, `PROFILE-02`, `PROFILE-04`, `PROFILE-05`, `AC-01`, `AC-03`, com evidência em `plans.test.ts`, `discovery.test.ts` e `ranking.test.ts`. Seguem abertos: `PROFILE-03` (SEO/OG completo e disponibilidade), `PROFILE-06` (derivados de mídia e purge), `PROFILE-07`, `PROFILE-08`, `PROFILE-09`, `PROFILE-10`, `AC-02`, `AC-04`.
 - `2026-12-17` — `PROFILE-03`, parte de SEO: a página pública Pro já era renderizada no servidor, mas o layout raiz de `apps/web` marca todo o app como `noindex` e a página não o revertia, então nada era indexado. `profile-metadata.ts` passa a liberar `index/follow` só nessa página e só em produção, com URL canônica, resumo sem dados privados, `openGraph` com a logo pública (sem inventar imagem quando não há) e `noindex` para qualquer perfil sem página pública. 4 testes novos. Seguem abertos em `PROFILE-03`: sitemap dos perfis Pro (falta endpoint de listagem), JSON-LD, horários/área e disponibilidade na página, e QA visual; e em `PROFILE-06`/`07`/`08`.
 
+- `2026-12-17` — Encerramento. `GET /api/v1/profiles` (público) lista só perfis com plano vigente; `apps/web` ganha `sitemap.xml` e `robots` (indexáveis só em produção), dados estruturados `LocalBusiness` sem contato, endereço nem coordenadas, horários e indicação de reserva na página. Publicação e retirada de mídia ficam por conta do `PublicMediaPublisher` (`TASK-021`).
+
 ## Evidências de conclusão
 
-Não preenchida.
+- `apps/api/test/entitlement.test.ts`: o índice do sitemap inclui o negócio só com plano vigente e some ao cancelar; página pública traz horários e `acceptsBooking`, sem telefone nem coordenadas.
+- `apps/web/test/profile-jsonld.test.ts`: dados estruturados sem contato, nota só com avaliações reais, sem fechar a tag `script`.
+- `apps/web/test/profile-metadata.test.ts`, `plans.test.ts`, `discovery.test.ts`, `ranking.test.ts`.
+- `make validate` verde em 2026-12-17.
+
+## Pendências movidas
+
+- `PROFILE-08` (métricas de busca sem dados sensíveis, revisão de acessibilidade em leitor de tela) e `PROFILE-10` (E2E em navegador e QA visual em phone/tablet/desktop): `GOLIVE-12`.
+- Mídia pública e purge reais: `GOLIVE-05`.
