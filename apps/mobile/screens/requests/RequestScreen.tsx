@@ -15,7 +15,9 @@ import { PAYMENT_LABEL } from '../../lib/appointments';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { formatAmount, REQUEST_STATUS } from '../../lib/requests';
 import { text, theme } from '../../lib/theme';
+import { postAcceptContact } from './contact';
 import { InviteWaveNotice } from './InviteWaveNotice';
+import { PostAcceptLink } from './PostAcceptLink';
 import { type AcceptFormValues, acceptFormSchema, cancelFormSchema } from './request-forms';
 
 const send = (id: string, path: string, body: unknown): Promise<ServiceRequest> =>
@@ -48,6 +50,7 @@ function Request({ initial }: { readonly initial: ServiceRequest }) {
       </Text>
       {customer ? <InviteWaveNotice wave={item.inviteWave} timezone={item.timezone} /> : null}
       <Text style={text.body}>{item.description}</Text>
+      <PostAcceptLink contact={postAcceptContact(item)} />
       {item.actions.includes('accept')
         ? sent.map((quote) => (
             <View key={quote.id} style={{ gap: theme.space[3] }}>

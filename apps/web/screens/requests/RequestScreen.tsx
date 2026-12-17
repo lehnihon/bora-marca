@@ -9,6 +9,8 @@ import { InviteWaveNotice } from './InviteWaveNotice';
 import { describeApiError } from '../../lib/api/errors';
 import { PAYMENT_LABEL } from '../appointments/labels';
 import { AttachmentsSection } from './AttachmentsSection';
+import { postAcceptContact } from './contact';
+import { PostAcceptLink } from './PostAcceptLink';
 import { ReviewSection } from '../reviews/ReviewSection';
 import { formatAmount, formatDate, REQUEST_STATUS, URGENCY } from './labels';
 import { AcceptForm, QuoteForm, ReasonForm, send } from './RequestForms';
@@ -71,6 +73,7 @@ export function RequestScreen({ initial }: { readonly initial: ServiceRequest })
       {error ? <Notice tone="error" role="alert" title={error} /> : null}
       <InviteWaveNotice wave={item.inviteWave} />
       <Details item={item} />
+      <PostAcceptLink contact={postAcceptContact(item)} />
       <AttachmentsSection requestId={item.id} />
       {item.quotes.length > 0 ? <Quotes item={item} /> : null}
       {item.status === 'completed' && item.role === 'customer' ? (
