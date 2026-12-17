@@ -572,6 +572,8 @@ Possui `id`, `grant_id`, `user_id`, `action_type`, `service_request_id` nullable
 
 Toda ação que consome crédito executa na mesma transação: bloqueia os lotes `active` do usuário em ordem determinística, verifica saldo > 0, escolhe o lote FIFO mais antigo por `(created_at, id)` com `consumed_quantity < quantity`, insere a ação, insere `credit_consumptions` único para o recurso e incrementa `consumed_quantity`. `service_requests` direto/aberto usa `action_type = quote_request`; a publicação de `promotion_posts` usa `action_type = promotion_publish`. Falha de validação ou erro técnico reverte tudo sem consumo; retry com a mesma chave de idempotência retorna a ação/consumo existente sem novo débito. Cancelar/expirar request ou pausar/encerrar/expirar promoção não devolve crédito; somente `admin_adjustment` auditado compensa erro comprovado da plataforma ou revoga saldo não usado em fraude. O contador/barra `X/5` do app é projeção dos lotes/consumos ativos, sem tabela de saldo mutável paralela; créditos não alteram busca, propostas, agenda ou ranking.
 
+> Implementação (`TASK-017`, migration `0026`): no modo aberto `business_id` e o nome do negócio são preenchidos no aceite; o local público é `public_area_label` (bairro da lista); convites são criados na transação do pedido e ainda não há onda/`scheduled` (`TASK-018`).
+
 #### `service_request_invitations`
 
 | Coluna | Tipo lógico e regras |

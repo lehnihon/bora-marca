@@ -21,6 +21,7 @@ export default async function Page() {
   return (
     <RequestsScreen
       title="Meus pedidos"
+      askHref={`${routes.requests}/new`}
       items={data.requests}
       empty="Você ainda não pediu nenhum orçamento."
     />

@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import type { Sweep } from '../notifications/sweep.js';
+import { InvitationRepository } from './invitation.repository.js';
 import { RequestNotices } from './request-notices.js';
 import { RequestRepository } from './request.repository.js';
 
@@ -9,6 +10,7 @@ import { RequestRepository } from './request.repository.js';
 export class RequestExpirySweep implements Sweep {
   constructor(
     @Inject(RequestRepository) private readonly repo: RequestRepository,
+    @Inject(InvitationRepository) private readonly invitations: InvitationRepository,
     @Inject(RequestNotices) private readonly notices: RequestNotices,
   ) {}
 
@@ -24,6 +26,7 @@ export class RequestExpirySweep implements Sweep {
           tx,
         );
         await this.repo.closeQuotes(row.id, 'expired', null, tx);
+        await this.invitations.close(row.id, 'expired', null, tx);
         await this.notices.send('expired', expired, [row.customerUserId], tx);
       }
     });

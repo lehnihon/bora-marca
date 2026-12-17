@@ -72,9 +72,18 @@ export function RequestScreen({ initial }: { readonly initial: ServiceRequest })
       {item.status === 'completed' && item.role === 'customer' ? (
         <ReviewSection sourceType="service_request" sourceId={item.id} />
       ) : null}
-      {item.actions.includes('accept') && current ? (
-        <AcceptForm key={current.id} requestId={item.id} quoteId={current.id} onDone={done} />
-      ) : null}
+      {item.actions.includes('accept')
+        ? item.quotes
+            .filter((quote) => quote.status === 'sent')
+            .map((quote) => (
+              <section key={quote.id} className="flex flex-col gap-2">
+                <h2 className="font-semibold break-words text-ink">
+                  {quote.businessName}: {formatAmount(quote.amountMinor)}
+                </h2>
+                <AcceptForm requestId={item.id} quoteId={quote.id} onDone={done} />
+              </section>
+            ))
+        : null}
       {item.actions.includes('quote') ? (
         <section aria-labelledby="offer-title" className="flex flex-col gap-3">
           <h2 id="offer-title" className="font-brand text-lg font-semibold text-ink">
@@ -144,7 +153,7 @@ function Details({ item }: { readonly item: ServiceRequest }) {
       provider ? 'Cliente' : 'Negócio',
       provider
         ? [item.customerName, item.customerPhone].filter(Boolean).join(' · ')
-        : item.businessName,
+        : (item.businessName ?? 'Aguardando sua escolha'),
     ],
     ['Serviço', item.serviceName],
     ['Pedido', item.description],
@@ -183,7 +192,8 @@ function Quotes({ item }: { readonly item: ServiceRequest }) {
         {item.quotes.map((quote) => (
           <li key={quote.id} className="flex flex-col gap-1 py-3">
             <p className="font-semibold text-ink">
-              Versão {String(quote.version)}: {formatAmount(quote.amountMinor)}
+              {item.mode === 'open_category' ? `${quote.businessName} · ` : ''}Versão{' '}
+              {String(quote.version)}: {formatAmount(quote.amountMinor)}
               {QUOTE_NOTE[quote.status]}
             </p>
             <p className="break-words whitespace-pre-line">{quote.description}</p>

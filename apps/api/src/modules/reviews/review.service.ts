@@ -57,11 +57,12 @@ export class ReviewService {
         if (previous.rating === input.rating && previous.comment === input.comment) return previous;
         throw alreadyReviewed();
       }
-      if (!(await this.eligible(actor, source, tx))) throw notReviewable();
+      const { businessId } = source;
+      if (!businessId || !(await this.eligible(actor, source, tx))) throw notReviewable();
       return this.repo.insert(
         {
           authorUserId: actor.userId,
-          businessId: source.businessId,
+          businessId,
           appointmentId: input.sourceType === 'appointment' ? input.sourceId : null,
           serviceRequestId: input.sourceType === 'service_request' ? input.sourceId : null,
           orderId: input.sourceType === 'order' ? input.sourceId : null,
@@ -158,6 +159,7 @@ export class ReviewService {
 
   private async eligible(actor: Actor, source: SourceFacts, tx?: DbOrTx): Promise<boolean> {
     return (
+      source.businessId !== null &&
       source.status === 'completed' &&
       source.completedAt !== null &&
       source.completedAt.getTime() > Date.now() - SUBMIT_DAYS * DAY &&

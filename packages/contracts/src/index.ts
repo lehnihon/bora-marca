@@ -379,3 +379,6 @@ export type { PlanCode, GrantSubscription, AdminSubscription, MyPlan } from './p
 
 export { businessProfileSchema } from './business-profile.js';
 export type { BusinessProfile } from './business-profile.js';
+
+export { createOpenRequestSchema, leadPreferenceSchema } from './service-requests.js';
+export type { CreateOpenRequest, LeadPreference } from './service-requests.js';

@@ -6,6 +6,10 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Pedido aberto por categoria — `TASK-017` (em andamento)
+
+- O cliente pede orçamentos a todos os elegíveis; cada negócio propõe sem ver os outros e só o escolhido recebe endereço e contato.
+
 ### Página do negócio e ranking — `TASK-024` (em andamento)
 
 - Visitante vê a página de quem tem Profissional Plus vigente; perfil gratuito exige login. Avaliações entram no ranking por média bayesiana.

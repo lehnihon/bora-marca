@@ -14,6 +14,7 @@ import type { DbOrTx } from '../../database/client.js';
 import type { Actor } from '../authz/actor.js';
 import { NotificationPipeline } from '../notifications/notification-pipeline.js';
 import { toLocalDateTime, zonedToUtc } from '../scheduling/zoned-time.js';
+import { InvitationRepository } from './invitation.repository.js';
 import { actionsFor, NEGOTIATING } from './request-lifecycle.js';
 import { RequestNotices } from './request-notices.js';
 import {
@@ -37,6 +38,7 @@ const DAY = 86_400_000;
 export class RequestService {
   constructor(
     @Inject(RequestRepository) private readonly repo: RequestRepository,
+    @Inject(InvitationRepository) private readonly invitations: InvitationRepository,
     @Inject(RequestNotices) private readonly notices: RequestNotices,
     @Inject(NotificationPipeline) private readonly pipeline: NotificationPipeline,
   ) {}
@@ -144,7 +146,8 @@ export class RequestService {
   ): Promise<ServiceRequest> {
     return this.change(actor, requestId, 'provider', async (row, tx) => {
       // Reenvio da mesma proposta não cria versão nova.
-      if (await this.repo.quoteByKey(row.id, key, tx)) return row;
+      const businessId = assigned(row);
+      if (await this.repo.quoteByKey(row.id, businessId, key, tx)) return row;
       await this.assertAllowed(row, 'provider', 'quote', tx);
       const timezone = row.preferredTimezone;
       this.assertNotPast(input.validUntil, 'validUntil', timezone);
@@ -156,7 +159,7 @@ export class RequestService {
       await this.repo.insertQuote(
         {
           serviceRequestId: row.id,
-          businessId: row.businessId,
+          businessId,
           createdByUserId: actor.userId,
           quoteVersion: (previous[0]?.quoteVersion ?? 0) + 1,
           amountMinor: input.amountMinor,
@@ -192,17 +195,26 @@ export class RequestService {
       }
       await this.repo.closeQuotes(row.id, 'accepted', actor.userId, tx, quoteId);
       await this.repo.closeQuotes(row.id, 'rejected', actor.userId, tx);
+      const names = await this.repo.businessNames([chosen.businessId]);
       const accepted = await this.move(
         row,
         'accepted',
         actor,
-        { acceptedQuoteId: quoteId, paymentMethod: input.paymentMethod },
+        {
+          acceptedQuoteId: quoteId,
+          paymentMethod: input.paymentMethod,
+          // No pedido aberto, é aqui que o negócio passa a participar.
+          businessId: chosen.businessId,
+          businessNameSnapshot:
+            row.businessNameSnapshot ?? names.get(chosen.businessId)?.name ?? null,
+        },
         tx,
       );
+      await this.invitations.close(row.id, 'cancelled', actor.userId, tx, chosen.businessId);
       await this.notices.send(
         'accepted',
         accepted,
-        await this.repo.managerIds(row.businessId, tx),
+        await this.repo.managerIds(chosen.businessId, tx),
         tx,
       );
       return accepted;
@@ -227,8 +239,7 @@ export class RequestService {
       const { action, reason } = input;
       await this.assertAllowed(row, role, action, tx);
       if ((action === 'decline' || action === 'cancel') && !reason) throw reasonRequired();
-      const other =
-        role === 'customer' ? await this.repo.managerIds(row.businessId, tx) : [row.customerUserId];
+      const other = role === 'customer' ? await this.providers(row, tx) : [row.customerUserId];
 
       switch (action) {
         case 'decline':
@@ -236,6 +247,7 @@ export class RequestService {
           const status = action === 'decline' ? 'declined' : 'cancelled';
           await this.repo.closeQuotes(row.id, 'rejected', actor.userId, tx);
           const closed = await this.move(row, status, actor, { statusReason: reason }, tx);
+          await this.invitations.close(row.id, 'cancelled', actor.userId, tx);
           await this.notices.send(status, closed, other, tx);
           return closed;
         }
@@ -281,11 +293,19 @@ export class RequestService {
         },
         tx,
       );
-      const other =
-        role === 'customer' ? await this.repo.managerIds(row.businessId, tx) : [row.customerUserId];
+      const other = role === 'customer' ? await this.providers(row, tx) : [row.customerUserId];
       await this.notices.send('disputed', disputed, other, tx);
       return disputed;
     });
+  }
+
+  /** Quem atende: o negócio do pedido ou, se aberto e sem escolha, quem já propôs. */
+  private async providers(row: RequestRow, tx: DbOrTx): Promise<string[]> {
+    const ids = row.businessId
+      ? [row.businessId]
+      : (await this.repo.quotesOf([row.id], tx)).map((quote) => quote.businessId);
+    const managers = await Promise.all([...new Set(ids)].map((id) => this.repo.managerIds(id, tx)));
+    return managers.flat();
   }
 
   private async open(actor: Actor, slug: string, tx?: DbOrTx) {
@@ -302,6 +322,8 @@ export class RequestService {
     const row = await this.repo.lock(requestId, tx);
     if (!row) throw notFound();
     if (row.customerUserId === actor.userId) return { row, role: 'customer' as Role };
+    // Pedido aberto sem escolha: o profissional entra só pelas rotas de oportunidade.
+    if (!row.businessId) throw notFound();
     const managers = await this.repo.managerIds(row.businessId, tx);
     if (!managers.includes(actor.userId)) throw notFound();
     return { row, role: 'provider' as Role };
@@ -354,7 +376,7 @@ export class RequestService {
     if (date && date < toLocalDateTime(new Date(), timezone).slice(0, 10)) throw pastDate(path);
   }
 
-  private actions(row: RequestRow, role: Role, quotes: readonly QuoteRow[]): RequestAction[] {
+  actions(row: RequestRow, role: Role, quotes: readonly QuoteRow[]): RequestAction[] {
     return actionsFor(role, {
       status: row.status,
       context: row.contextType,
@@ -366,66 +388,105 @@ export class RequestService {
     });
   }
 
-  private async view(row: RequestRow, role: Role): Promise<ServiceRequest> {
-    const [view] = await this.views([row], role);
+  async view(row: RequestRow, role: Role, asBusinessId?: string): Promise<ServiceRequest> {
+    const [view] = await this.views([row], role, asBusinessId);
     if (!view) throw notFound();
     return view;
   }
 
-  private async views(rows: readonly RequestRow[], role: Role): Promise<ServiceRequest[]> {
-    const quotes = await this.repo.quotesOf(rows.map((row) => row.id));
-    return Promise.all(
-      rows.map(async (row) => {
-        const own = quotes.filter((quote) => quote.serviceRequestId === row.id);
-        const hired = row.acceptedQuoteId !== null;
-        // Antes do aceite o negócio vê só o bairro; rua, número e telefone vêm depois (FR-REQUEST-001).
-        const reveal = role === 'customer' || (hired && row.status !== 'cancelled');
-        return {
-          id: row.id,
-          role,
-          status: row.status,
-          businessName: row.businessNameSnapshot,
-          businessSlug: await this.repo.slug(row.businessId),
-          categoryName: row.categoryNameSnapshot,
-          serviceName: row.serviceNameSnapshot,
-          customerName: row.customerNameSnapshot,
-          customerPhone: reveal ? row.customerPhoneSnapshot : null,
-          description: row.description,
-          urgency: row.urgency,
-          context: row.contextType,
-          district: row.serviceAddress?.district ?? null,
-          address: reveal ? (row.serviceAddress?.line ?? null) : null,
-          destination:
-            reveal && row.destinationAddress
-              ? `${row.destinationAddress.line}, ${row.destinationAddress.district}`
-              : null,
-          preferredDate: row.preferredDate,
-          timezone: row.preferredTimezone,
-          quotes: own.map((quote) => ({
-            id: quote.id,
-            version: quote.quoteVersion,
-            status: quote.status,
-            amountMinor: quote.amountMinor,
-            currency: quote.currency,
-            description: quote.description,
-            conditions: quote.conditionsText,
-            travelTerms: quote.travelTermsText,
-            durationMinutes: quote.estimatedDurationMinutes,
-            proposedStartsAt: quote.proposedStartsAt?.toISOString() ?? null,
-            validUntil: quote.validUntil.toISOString(),
-            createdAt: quote.createdAt.toISOString(),
-          })),
-          acceptedQuoteId: row.acceptedQuoteId,
-          paymentMethod: row.paymentMethod,
-          paymentStatus: row.paymentStatus,
-          onTheWayAt: row.onTheWayAt?.toISOString() ?? null,
-          arrivedAt: row.arrivedAt?.toISOString() ?? null,
-          statusReason: row.statusReason,
-          disputed: row.disputeOpenedAt !== null,
-          actions: this.actions(row, role, own),
-          createdAt: row.createdAt.toISOString(),
-        };
-      }),
-    );
+  /** `asBusinessId` é a visão de um convidado: só as próprias propostas e nenhum dado pessoal. */
+  async views(
+    rows: readonly RequestRow[],
+    role: Role,
+    asBusinessId?: string,
+  ): Promise<ServiceRequest[]> {
+    const all = await this.repo.quotesOf(rows.map((row) => row.id));
+    const names = await this.repo.businessNames([
+      ...new Set([
+        ...all.map((quote) => quote.businessId),
+        ...rows.flatMap((row) => row.businessId ?? []),
+      ]),
+    ]);
+    const slugs = await this.repo.categorySlugs([...new Set(rows.map((row) => row.categoryId))]);
+    return rows.map((row) => {
+      const invited = asBusinessId !== undefined && row.businessId !== asBusinessId;
+      const own = all.filter(
+        (quote) =>
+          quote.serviceRequestId === row.id && (!invited || quote.businessId === asBusinessId),
+      );
+      const hired = row.acceptedQuoteId !== null;
+      // Antes do aceite o negócio vê só o bairro; rua, número e telefone vêm depois (FR-REQUEST-001).
+      const reveal = role === 'customer' || (!invited && hired && row.status !== 'cancelled');
+      const business = row.businessId ? names.get(row.businessId) : undefined;
+      // O convidado não descobre se um concorrente já respondeu.
+      const status =
+        invited && NEGOTIATING.includes(row.status)
+          ? own.length > 0
+            ? ('quoted' as const)
+            : ('viewed' as const)
+          : row.status;
+      return {
+        id: row.id,
+        role,
+        status,
+        mode: row.requestMode,
+        businessName: row.businessNameSnapshot,
+        businessSlug: business?.slug ?? null,
+        categorySlug: slugs.get(row.categoryId) ?? '',
+        categoryName: row.categoryNameSnapshot,
+        serviceName: row.serviceNameSnapshot,
+        customerName: invited ? initials(row.customerNameSnapshot) : row.customerNameSnapshot,
+        customerPhone: reveal ? row.customerPhoneSnapshot : null,
+        description: row.description,
+        urgency: row.urgency,
+        context: row.contextType,
+        district: row.serviceAddress?.district ?? row.publicAreaLabel,
+        address: reveal ? (row.serviceAddress?.line ?? null) : null,
+        destination:
+          reveal && row.destinationAddress
+            ? `${row.destinationAddress.line}, ${row.destinationAddress.district}`
+            : null,
+        preferredDate: row.preferredDate,
+        timezone: row.preferredTimezone,
+        quotes: own.map((quote) => ({
+          id: quote.id,
+          businessName: names.get(quote.businessId)?.name ?? '',
+          version: quote.quoteVersion,
+          status: quote.status,
+          amountMinor: quote.amountMinor,
+          currency: quote.currency,
+          description: quote.description,
+          conditions: quote.conditionsText,
+          travelTerms: quote.travelTermsText,
+          durationMinutes: quote.estimatedDurationMinutes,
+          proposedStartsAt: quote.proposedStartsAt?.toISOString() ?? null,
+          validUntil: quote.validUntil.toISOString(),
+          createdAt: quote.createdAt.toISOString(),
+        })),
+        acceptedQuoteId: invited ? null : row.acceptedQuoteId,
+        paymentMethod: invited ? null : row.paymentMethod,
+        paymentStatus: row.paymentStatus,
+        onTheWayAt: row.onTheWayAt?.toISOString() ?? null,
+        arrivedAt: row.arrivedAt?.toISOString() ?? null,
+        statusReason: row.statusReason,
+        disputed: row.disputeOpenedAt !== null,
+        actions: this.actions(row, role, own),
+        createdAt: row.createdAt.toISOString(),
+      };
+    });
   }
+}
+
+/** Sem avatar nem nome completo antes do aceite. */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => `${part.charAt(0).toUpperCase()}.`)
+    .join(' ');
+
+export function assigned(row: RequestRow): string {
+  if (!row.businessId) throw notFound();
+  return row.businessId;
 }

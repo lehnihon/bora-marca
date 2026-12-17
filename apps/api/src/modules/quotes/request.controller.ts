@@ -3,6 +3,10 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type AcceptQuote,
   acceptQuoteSchema,
+  type CreateOpenRequest,
+  createOpenRequestSchema,
+  type LeadPreference,
+  leadPreferenceSchema,
   type CreateQuote,
   createQuoteSchema,
   type CreateServiceRequest,
@@ -29,6 +33,7 @@ import {
 import { ZodPipe } from '../../common/zod.pipe.js';
 import { CurrentActor } from '../auth/auth.decorators.js';
 import type { Actor } from '../authz/actor.js';
+import { OpenRequestService } from './open-request.service.js';
 import { RequestService } from './request.service.js';
 
 const id = new ZodPipe(uuidSchema);
@@ -171,5 +176,106 @@ export class RequestController {
     @Body(new ZodPipe(requestDisputeSchema)) body: { reason: string },
   ): Promise<ServiceRequest> {
     return this.service.dispute(actor, key, body.reason);
+  }
+}
+
+@ApiTags('service-requests')
+@Controller()
+@ApiErrors(401, 404)
+export class OpenRequestController {
+  constructor(@Inject(OpenRequestService) private readonly service: OpenRequestService) {}
+
+  @Post('open-service-requests')
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Pede orçamentos a todos os elegíveis de uma categoria.' })
+  @ApiIdempotencyKey()
+  @ApiJsonBody(createOpenRequestSchema)
+  @ApiJsonResponse(201, serviceRequestSchema)
+  @ApiErrors(409, 422)
+  create(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodPipe(createOpenRequestSchema)) body: CreateOpenRequest,
+    @IdempotencyKey() key: string,
+  ): Promise<ServiceRequest> {
+    return this.service.create(actor, body, key);
+  }
+
+  @Get('businesses/:businessId/opportunities')
+  @ApiOperation({ summary: 'Pedidos abertos em que o negócio foi convidado.' })
+  @ApiJsonResponse(200, z.array(serviceRequestSchema))
+  list(
+    @CurrentActor() actor: Actor,
+    @Param('businessId', id) businessId: string,
+  ): Promise<ServiceRequest[]> {
+    return this.service.opportunities(actor, businessId);
+  }
+
+  @Get('businesses/:businessId/opportunities/:requestId')
+  @ApiOperation({ summary: 'Uma oportunidade, sem dados pessoais do cliente.' })
+  @ApiJsonResponse(200, serviceRequestSchema)
+  get(
+    @CurrentActor() actor: Actor,
+    @Param('businessId', id) businessId: string,
+    @Param('requestId', id) requestId: string,
+  ): Promise<ServiceRequest> {
+    return this.service.opportunity(actor, businessId, requestId);
+  }
+
+  @Post('businesses/:businessId/opportunities/:requestId/quotes')
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Proposta de um convidado; uma nova substitui a própria.' })
+  @ApiIdempotencyKey()
+  @ApiJsonBody(createQuoteSchema)
+  @ApiJsonResponse(201, serviceRequestSchema)
+  @ApiErrors(409, 422)
+  quote(
+    @CurrentActor() actor: Actor,
+    @Param('businessId', id) businessId: string,
+    @Param('requestId', id) requestId: string,
+    @Body(new ZodPipe(createQuoteSchema)) body: CreateQuote,
+    @IdempotencyKey() key: string,
+  ): Promise<ServiceRequest> {
+    return this.service.quote(actor, businessId, requestId, body, key);
+  }
+
+  @Post('businesses/:businessId/opportunities/:requestId/quotes/:quoteId/withdraw')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Retira a própria proposta.' })
+  @ApiJsonResponse(200, serviceRequestSchema)
+  @ApiErrors(409)
+  withdraw(
+    @CurrentActor() actor: Actor,
+    @Param('businessId', id) businessId: string,
+    @Param('requestId', id) requestId: string,
+    @Param('quoteId', id) quoteId: string,
+  ): Promise<ServiceRequest> {
+    return this.service.withdraw(actor, businessId, requestId, quoteId);
+  }
+
+  @Post('businesses/:businessId/opportunities/:requestId/decline')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Dispensa o convite.' })
+  @ApiJsonResponse(200, serviceRequestSchema)
+  @ApiErrors(409)
+  decline(
+    @CurrentActor() actor: Actor,
+    @Param('businessId', id) businessId: string,
+    @Param('requestId', id) requestId: string,
+  ): Promise<ServiceRequest> {
+    return this.service.decline(actor, businessId, requestId);
+  }
+
+  @Post('businesses/:businessId/lead-preferences')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Liga ou desliga convites de uma categoria.' })
+  @ApiJsonBody(leadPreferenceSchema)
+  @ApiJsonResponse(200, leadPreferenceSchema)
+  @ApiErrors(422)
+  preference(
+    @CurrentActor() actor: Actor,
+    @Param('businessId', id) businessId: string,
+    @Body(new ZodPipe(leadPreferenceSchema)) body: LeadPreference,
+  ): Promise<LeadPreference> {
+    return this.service.preference(actor, businessId, body);
   }
 }

@@ -19,6 +19,7 @@ export type AppointmentNotice =
 
 export type RequestNotice =
   | 'created'
+  | 'invited'
   | 'quoted'
   | 'accepted'
   | 'declined'
@@ -56,6 +57,7 @@ export type DomainEvent =
   | {
       readonly type: `quote_request.${RequestNotice}`;
       readonly requestId: string;
+      readonly inviteeBusinessId?: string;
       readonly recipientUserId: string;
       readonly businessName: string;
       readonly categoryName: string;

@@ -11,3 +11,5 @@ export const unknownRequestService = () =>
 export const pastDate = (path: string) =>
   fieldInvalid(path, 'past_date', 'Escolha uma data a partir de hoje.');
 export const reasonRequired = () => fieldInvalid('reason', 'required', 'Explique o motivo.');
+export const unknownNeighborhoodForRequest = () =>
+  fieldInvalid('neighborhoodSlug', 'unknown_neighborhood', 'Escolha um bairro da lista.');

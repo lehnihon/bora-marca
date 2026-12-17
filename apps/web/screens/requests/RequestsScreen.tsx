@@ -9,14 +9,24 @@ export function RequestsScreen({
   title,
   items,
   empty,
+  askHref,
 }: {
   readonly title: string;
   readonly items: readonly ServiceRequest[];
   readonly empty: string;
+  readonly askHref?: string;
 }) {
   return (
     <div className="flex max-w-xl flex-col gap-4">
       <PageHeading title={title} />
+      {askHref ? (
+        <Link
+          href={askHref}
+          className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+        >
+          Pedir orçamentos a vários profissionais
+        </Link>
+      ) : null}
       {items.length === 0 ? <p>{empty}</p> : null}
       <ul className="flex flex-col divide-y divide-border-subtle">
         {items.map((item) => (
@@ -26,7 +36,9 @@ export function RequestsScreen({
               className="font-semibold break-words text-ink underline"
             >
               {item.categoryName} ·{' '}
-              {item.role === 'provider' ? item.customerName : item.businessName}
+              {item.role === 'provider'
+                ? item.customerName
+                : (item.businessName ?? 'vários negócios')}
             </Link>
             <p className="text-sm text-ink-secondary">
               {REQUEST_STATUS[item.status]} · pedido em {formatDate(item.createdAt, item.timezone)}

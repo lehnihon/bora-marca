@@ -35,6 +35,13 @@ export const loadInbox = (businessId: string) =>
     return { requests: await api.request(path, list) };
   });
 
+export const loadOpportunities = (businessId: string) =>
+  guarded(async () => {
+    const api = await serverClient();
+    const path = `/businesses/${encodeURIComponent(businessId)}/opportunities`;
+    return { requests: await api.request(path, list) };
+  });
+
 export const loadRequest = (requestId: string) =>
   guarded(async () => {
     const api = await serverClient();

@@ -1,6 +1,7 @@
-/** Pedidos sob demanda e orçamentos do modo direto (DATABASE_SCHEMA §4.6, TASK-009). */
+/** Pedidos sob demanda, diretos ou abertos, e seus orçamentos (DATABASE_SCHEMA §4.6, TASK-009/017). */
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   integer,
@@ -35,6 +36,15 @@ export const serviceRequestStatus = pgEnum('service_request_status', [
   'cancelled',
   'expired',
 ]);
+export const requestMode = pgEnum('service_request_mode', ['direct', 'open_category']);
+export const invitationStatus = pgEnum('service_request_invitation_status', [
+  'invited',
+  'viewed',
+  'quoted',
+  'declined',
+  'expired',
+  'cancelled',
+]);
 export const requestUrgency = pgEnum('request_urgency', ['flexible', 'standard', 'urgent']);
 export const serviceRequestContext = pgEnum('service_request_context', [
   'general',
@@ -65,9 +75,11 @@ export const serviceRequests = pgTable(
     customerUserId: text('customer_user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'restrict' }),
-    businessId: uuid('business_id')
-      .notNull()
-      .references(() => businesses.id, { onDelete: 'restrict' }),
+    requestMode: requestMode('request_mode').notNull().default('direct'),
+    /** No pedido aberto só é preenchido no aceite, com o negócio escolhido. */
+    businessId: uuid('business_id').references(() => businesses.id, { onDelete: 'restrict' }),
+    /** Bairro, o único dado de lugar que os convidados veem. */
+    publicAreaLabel: text('public_area_label'),
     categoryId: uuid('category_id')
       .notNull()
       .references(() => categories.id, { onDelete: 'restrict' }),
@@ -93,7 +105,7 @@ export const serviceRequests = pgTable(
       onDelete: 'restrict',
     }),
     disputeOpenedAt: timestamptz('dispute_opened_at'),
-    businessNameSnapshot: text('business_name_snapshot').notNull(),
+    businessNameSnapshot: text('business_name_snapshot'),
     categoryNameSnapshot: text('category_name_snapshot').notNull(),
     serviceNameSnapshot: text('service_name_snapshot'),
     customerNameSnapshot: text('customer_name_snapshot').notNull(),
@@ -109,6 +121,14 @@ export const serviceRequests = pgTable(
     index('service_requests_expiry_idx')
       .on(t.expiresAt)
       .where(sql`${t.status} IN ('submitted', 'viewed', 'quoted')`),
+    check(
+      'service_requests_mode_check',
+      sql`${t.requestMode} = 'open_category' OR ${t.businessId} IS NOT NULL`,
+    ),
+    check(
+      'service_requests_hired_business_check',
+      sql`${t.status} NOT IN ('accepted', 'in_progress', 'completed') OR ${t.businessId} IS NOT NULL`,
+    ),
     check(
       'service_requests_accepted_check',
       sql`${t.status} NOT IN ('accepted', 'in_progress', 'completed') OR ${t.acceptedQuoteId} IS NOT NULL`,
@@ -148,7 +168,7 @@ export const quotes = pgTable(
   },
   (t) => [
     uniqueIndex('quotes_version_key').on(t.serviceRequestId, t.businessId, t.quoteVersion),
-    uniqueIndex('quotes_idempotency_key').on(t.serviceRequestId, t.idempotencyKey),
+    uniqueIndex('quotes_idempotency_key').on(t.serviceRequestId, t.businessId, t.idempotencyKey),
     // No máximo um aceite por pedido, mesmo sob concorrência (BR-QUOTE).
     uniqueIndex('quotes_accepted_key')
       .on(t.serviceRequestId)
@@ -179,3 +199,49 @@ export const quoteStatusHistory = pgTable('quote_status_history', {
   changedByUserId: text('changed_by_user_id').references(() => user.id, { onDelete: 'restrict' }),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
 });
+
+export const serviceRequestInvitations = pgTable(
+  'service_request_invitations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    serviceRequestId: uuid('service_request_id')
+      .notNull()
+      .references(() => serviceRequests.id, { onDelete: 'restrict' }),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'restrict' }),
+    status: invitationStatus('status').notNull().default('invited'),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex('service_request_invitations_key').on(t.serviceRequestId, t.businessId),
+    index('service_request_invitations_business_idx').on(t.businessId, t.createdAt.desc()),
+  ],
+);
+
+export const invitationStatusHistory = pgTable('service_request_invitation_status_history', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  invitationId: uuid('invitation_id')
+    .notNull()
+    .references(() => serviceRequestInvitations.id, { onDelete: 'restrict' }),
+  fromStatus: invitationStatus('from_status'),
+  toStatus: invitationStatus('to_status').notNull(),
+  changedByUserId: text('changed_by_user_id').references(() => user.id, { onDelete: 'restrict' }),
+  createdAt: timestamptz('created_at').notNull().defaultNow(),
+});
+
+export const businessLeadPreferences = pgTable(
+  'business_lead_preferences',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    businessId: uuid('business_id')
+      .notNull()
+      .references(() => businesses.id, { onDelete: 'restrict' }),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => categories.id, { onDelete: 'restrict' }),
+    isEnabled: boolean('is_enabled').notNull(),
+    ...timestamps(),
+  },
+  (t) => [uniqueIndex('business_lead_preferences_key').on(t.businessId, t.categoryId)],
+);

@@ -4,7 +4,7 @@ import { slugSchema } from './location.js';
 import { directPaymentMethodSchema } from './booking.js';
 import { instantSchema, uuidSchema } from './primitives.js';
 
-/** Pedido sob demanda no modo direto (PRD §9.4, DATABASE_SCHEMA §4.6). */
+/** Pedido sob demanda, direto ou aberto por categoria (PRD §9.4, DATABASE_SCHEMA §4.6). */
 export const serviceRequestStatusSchema = z.enum([
   'submitted',
   'viewed',
@@ -64,6 +64,40 @@ export const createServiceRequestSchema = z
   });
 export type CreateServiceRequest = z.infer<typeof createServiceRequestSchema>;
 
+/** Telefone ou e-mail no texto entregaria o contato antes do aceite (FR-REQUEST-001). */
+const hasContact = (text: string) =>
+  /\d{8,}/.test(text.replace(/[\s().-]/g, '')) || /\S+@\S+\.\S+/.test(text);
+
+export const createOpenRequestSchema = z
+  .strictObject({
+    citySlug: slugSchema,
+    categorySlug: slugSchema,
+    neighborhoodSlug: slugSchema,
+    description: z
+      .string()
+      .trim()
+      .min(10)
+      .max(1000)
+      .refine((text) => !hasContact(text), 'Não inclua telefone nem e-mail.'),
+    urgency: requestUrgencySchema,
+    context: z.enum(['general', 'home_service']),
+    /** Rua e número: só o profissional escolhido recebe, depois do aceite. */
+    addressLine: z.string().trim().min(5).max(160).nullable(),
+    preferredDate: z.iso.date().nullable(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.context === 'home_service' && !value.addressLine) {
+      ctx.addIssue({ code: 'custom', path: ['addressLine'], message: 'Informe o endereço' });
+    }
+  });
+export type CreateOpenRequest = z.infer<typeof createOpenRequestSchema>;
+
+export const leadPreferenceSchema = z.strictObject({
+  categorySlug: slugSchema,
+  enabled: z.boolean(),
+});
+export type LeadPreference = z.infer<typeof leadPreferenceSchema>;
+
 export const createQuoteSchema = z.strictObject({
   amountMinor: z.int().min(0).max(100_000_000),
   description: z.string().trim().min(10).max(1000),
@@ -119,6 +153,7 @@ export const quoteSchema = z.object({
   proposedStartsAt: instantSchema.nullable(),
   validUntil: instantSchema,
   createdAt: instantSchema,
+  businessName: z.string(),
 });
 export type Quote = z.infer<typeof quoteSchema>;
 
@@ -126,8 +161,11 @@ export const serviceRequestSchema = z.object({
   id: uuidSchema,
   role: z.enum(['customer', 'provider']),
   status: serviceRequestStatusSchema,
-  businessName: z.string(),
-  businessSlug: slugSchema,
+  mode: z.enum(['direct', 'open_category']),
+  /** Nulos no pedido aberto até o cliente aceitar uma proposta. */
+  businessName: z.string().nullable(),
+  businessSlug: slugSchema.nullable(),
+  categorySlug: slugSchema,
   categoryName: z.string(),
   serviceName: z.string().nullable(),
   customerName: z.string(),

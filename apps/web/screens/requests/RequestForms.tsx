@@ -56,7 +56,12 @@ async function submitting(
   }
 }
 
-export function QuoteForm({ requestId, onDone, revision }: Props & { readonly revision: boolean }) {
+export function QuoteForm({
+  requestId,
+  onDone,
+  revision,
+  path,
+}: Props & { readonly revision: boolean; readonly path?: string }) {
   const [store] = useState(() =>
     createBitStore<QuoteFormValues>({
       initialValues: {
@@ -79,10 +84,15 @@ export function QuoteForm({ requestId, onDone, revision }: Props & { readonly re
         const content = JSON.stringify(body);
         const key = attempts.get(content) ?? crypto.randomUUID();
         attempts.set(content, key);
-        return submitting(() => send(requestId, 'quotes', body, key), onDone, [
-          'description',
-          'validUntil',
-        ]);
+        const post = () =>
+          path
+            ? api.request(path, serviceRequestSchema, {
+                method: 'POST',
+                body,
+                idempotencyKey: key,
+              })
+            : send(requestId, 'quotes', body, key);
+        return submitting(post, onDone, ['description', 'validUntil']);
       }}
       submitLabel={revision ? 'Enviar nova versão' : 'Enviar orçamento'}
       pendingLabel="Enviando…"

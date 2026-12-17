@@ -19,7 +19,7 @@ import {
 export type ReviewRow = typeof reviews.$inferSelect;
 
 export interface SourceFacts {
-  readonly businessId: string;
+  readonly businessId: string | null;
   readonly customerUserId: string;
   readonly status: string;
   readonly completedAt: Date | null;

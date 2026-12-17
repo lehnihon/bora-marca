@@ -15,6 +15,8 @@ export class RequestNotices {
     row: RequestRow,
     recipients: readonly string[],
     tx: DbOrTx,
+    /** No pedido aberto, o negócio de que o aviso trata; `invitee` leva à caixa de oportunidades. */
+    about?: { readonly businessName: string; readonly inviteeBusinessId?: string },
   ): Promise<void> {
     for (const recipientUserId of new Set(recipients)) {
       await this.outbox.append(
@@ -22,7 +24,8 @@ export class RequestNotices {
           type: `quote_request.${kind}`,
           requestId: row.id,
           recipientUserId,
-          businessName: row.businessNameSnapshot,
+          businessName: about?.businessName ?? row.businessNameSnapshot ?? 'Pedido aberto',
+          ...(about?.inviteeBusinessId ? { inviteeBusinessId: about.inviteeBusinessId } : {}),
           categoryName: row.categoryNameSnapshot,
           cityId: row.cityId,
           version: row.version,

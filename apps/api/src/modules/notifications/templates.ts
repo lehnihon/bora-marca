@@ -39,6 +39,7 @@ function appointmentDraft(
 }
 
 const requestTitles = {
+  invited: 'Novo pedido de orçamento na sua categoria',
   created: 'Novo pedido de orçamento',
   quoted: 'Você recebeu um orçamento',
   accepted: 'Orçamento aceito',
@@ -63,7 +64,9 @@ function requestDraft(
     title: requestTitles[kind],
     body: `${event.businessName} (${cityName}): ${event.categoryName}.`,
     data: {
-      route: `/requests/${event.requestId}`,
+      route: event.inviteeBusinessId
+        ? `/business/${event.inviteeBusinessId}/opportunities`
+        : `/requests/${event.requestId}`,
       subject: `service_request:${event.requestId}`,
     },
     cityId: event.cityId,

@@ -28,6 +28,7 @@ import { ManagementRepository } from './modules/businesses/management/management
 import { OrderExpirySweep } from './modules/orders/order-expiry.sweep.js';
 import { OrderNotices } from './modules/orders/order-notices.js';
 import { OrderRepository } from './modules/orders/order.repository.js';
+import { InvitationRepository } from './modules/quotes/invitation.repository.js';
 import { RequestExpirySweep } from './modules/quotes/request-expiry.sweep.js';
 import { RequestNotices } from './modules/quotes/request-notices.js';
 import { RequestRepository } from './modules/quotes/request.repository.js';
@@ -168,6 +169,7 @@ export class CoreModule {
         ReminderRevalidator,
         ExpirySweep,
         RequestRepository,
+        InvitationRepository,
         RequestNotices,
         RequestExpirySweep,
         OrderRepository,
@@ -277,6 +279,7 @@ export class CoreModule {
         AUTH,
         BookingRepository,
         AppointmentNotices,
+        InvitationRepository,
         RequestRepository,
         RequestNotices,
         OrderRepository,

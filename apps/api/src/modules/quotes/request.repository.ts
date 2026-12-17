@@ -187,19 +187,35 @@ export class RequestRepository {
       .orderBy(desc(quotes.quoteVersion));
   }
 
-  async slug(businessId: string, db: DbOrTx = this.db): Promise<string> {
-    const [row] = await db
-      .select({ slug: businesses.slug })
+  async businessNames(ids: readonly string[]) {
+    if (ids.length === 0) return new Map<string, { name: string; slug: string }>();
+    const rows = await this.db
+      .select({ id: businesses.id, name: businesses.name, slug: businesses.slug })
       .from(businesses)
-      .where(eq(businesses.id, businessId));
-    return row?.slug ?? '';
+      .where(inArray(businesses.id, [...ids]));
+    return new Map(rows.map((row) => [row.id, row]));
   }
 
-  async quoteByKey(requestId: string, key: string, tx: DbOrTx) {
+  async categorySlugs(ids: readonly string[]) {
+    if (ids.length === 0) return new Map<string, string>();
+    const rows = await this.db
+      .select({ id: categories.id, slug: categories.slug })
+      .from(categories)
+      .where(inArray(categories.id, [...ids]));
+    return new Map(rows.map((row) => [row.id, row.slug]));
+  }
+
+  async quoteByKey(requestId: string, businessId: string, key: string, tx: DbOrTx) {
     const [row] = await tx
       .select()
       .from(quotes)
-      .where(and(eq(quotes.serviceRequestId, requestId), eq(quotes.idempotencyKey, key)));
+      .where(
+        and(
+          eq(quotes.serviceRequestId, requestId),
+          eq(quotes.businessId, businessId),
+          eq(quotes.idempotencyKey, key),
+        ),
+      );
     return row;
   }
 
@@ -219,6 +235,7 @@ export class RequestRepository {
     changedByUserId: string | null,
     tx: DbOrTx,
     only?: string,
+    businessId?: string,
   ): Promise<number> {
     const rows = await tx
       .update(quotes)
@@ -228,6 +245,7 @@ export class RequestRepository {
           eq(quotes.serviceRequestId, requestId),
           eq(quotes.status, 'sent'),
           only ? eq(quotes.id, only) : undefined,
+          businessId ? eq(quotes.businessId, businessId) : undefined,
         ),
       )
       .returning({ id: quotes.id });

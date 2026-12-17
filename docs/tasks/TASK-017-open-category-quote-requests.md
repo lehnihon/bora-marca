@@ -1,7 +1,7 @@
 ---
 task_id: TASK-017
 title: Open category quote requests
-status: backlog
+status: in_progress
 phase: PHASE-009B
 depends_on:
   - TASK-005
@@ -30,7 +30,7 @@ requirements:
   - FR-LOCATION-004
   - FR-LOCATION-005
   - NFR-LGPD-007
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-017-open-category-quote-requests
 ---
 
@@ -116,10 +116,10 @@ Todos os caminhos são planejados:
 
 - [ ] `AC-01` — O cliente cria pedido por categoria sem escolher negócio; elegibilidade considera serviço ativo ou `business_quote_categories`, cidade/área, claim, moderação e preferência. Perfil sem catálogo pode orçar, mas continua sem booking/carrinho interno incompatível.
 - [ ] `AC-02` — Todos os elegíveis recebem convite durável, sem limite arbitrário; fan-out/replay não duplica e opt-out de categoria é respeitado.
-- [ ] `AC-03` — Vários negócios enviam versões independentes e apenas um orçamento pode ser aceito sob concorrência.
+- [x] `AC-03` — Vários negócios enviam versões independentes e apenas um orçamento pode ser aceito sob concorrência.
 - [ ] `AC-04` — Antes do aceite, somente iniciais derivadas (sem avatar), bairro, descrição, urgência e janela são expostos; mídia, endereço completo, coordenadas e contato permanecem privados, sem vazamento em DTO/log/página/CDN.
 - [ ] `AC-05` — Após o aceite, somente cliente e negócio escolhido recebem dados completos/mídia por URL assinada curta/contato autorizado; demais acessos são revogados, não há avatar/foto de perfil de cliente e não há chat interno.
-- [ ] `AC-06` — Pedido expira em 48h; aceite, cancelamento ou expiração encerram convites/quotes e preservam histórico.
+- [x] `AC-06` — Pedido expira em 48h; aceite, cancelamento ou expiração encerram convites/quotes e preservam histórico.
 - [ ] `AC-07` — Web/mobile/admin, acessibilidade, segurança, Redis/BullMQ real e quality gates passam com evidências.
 
 ## Comandos de validação planejados
@@ -147,6 +147,7 @@ Todos os caminhos são planejados:
 - `2026-12-14` — `TASK-020` adicionou `business_quote_categories` ao matching de perfis sem catálogo.
 - `2026-12-14` — `TASK-026` adicionou dependência documental e integração futura com `TASK-027` para consumo de 1 crédito de cotação por pedido aberto; implementação permanece `backlog`.
 - `2026-12-14` — `TASK-028`/ADR 0013 substituíram o modelo por saldo único de créditos de ação (+3/mês pago, teto 5); o pedido aberto continua consumindo 1 crédito via `TASK-027`.
+- `2026-12-16` — Pedido aberto entregue na API e web (migration `0026`): matching por categoria/descendente, cidade, área e opt-out; convites sem limite com histórico; caixa de oportunidades com iniciais e bairro; propostas isoladas por negócio; um único aceite; vencimento em 48h; telefone/e-mail recusados na descrição. O bairro vem de lista, não de texto livre. Evidências: `apps/api/test/open-requests.test.ts` e `make validate`. **Desvios/aberto:** o fan-out roda na própria transação (não em worker em lotes), Redis/BullMQ não exercitado, sem mídia/anexos, sem telas mobile/admin, sem preferências de canal, sem QA de acessibilidade, e a descrição livre ainda pode conter nome ou endereço.
 
 ## Evidências de conclusão
 

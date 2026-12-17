@@ -48,7 +48,8 @@ import {
 } from './modules/plans/subscription.controller.js';
 import { SubscriptionRepository } from './modules/plans/subscription.repository.js';
 import { SubscriptionService } from './modules/plans/subscription.service.js';
-import { RequestController } from './modules/quotes/request.controller.js';
+import { OpenRequestService } from './modules/quotes/open-request.service.js';
+import { OpenRequestController, RequestController } from './modules/quotes/request.controller.js';
 import { RequestService } from './modules/quotes/request.service.js';
 import { ManagementController } from './modules/businesses/management/management.controller.js';
 import { ManagementRepository } from './modules/businesses/management/management.repository.js';
@@ -98,6 +99,7 @@ export class AppModule {
         BusinessLocationController,
         BusinessLogoController,
         RequestController,
+        OpenRequestController,
         OrderController,
         PlanController,
         AdminSubscriptionsController,
@@ -121,6 +123,7 @@ export class AppModule {
         BookingViews,
         BookingService,
         RequestService,
+        OpenRequestService,
         OrderService,
         SubscriptionRepository,
         SubscriptionService,
