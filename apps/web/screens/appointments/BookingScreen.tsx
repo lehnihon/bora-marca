@@ -9,6 +9,7 @@ import {
 import { createBitStore } from '@lehnihon/bit-form';
 import { useBitField } from '@lehnihon/bit-form/react';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { z } from 'zod';
@@ -23,6 +24,7 @@ import {
 } from '../../components/form';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
+import { ApiRequestError } from '../../lib/api/errors';
 import { toIsoDate } from '../../lib/forms/canonical';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
@@ -157,6 +159,7 @@ function ConfirmSlot({
   );
   // Uma chave por busca: repetir o envio não cria dois pedidos.
   const [attempt] = useState(() => new Map<string, string>());
+  const [limitReached, setLimitReached] = useState(false);
   const first = search.slots[0];
   const atCustomer =
     options.services.find((item) => item.id === search.serviceId)?.fulfillment === 'at_customer';
@@ -189,6 +192,7 @@ function ConfirmSlot({
       router.push(`${routes.appointments}/${created.id}`);
       return undefined;
     } catch (error) {
+      setLimitReached(error instanceof ApiRequestError && error.code === 'booking_limit_reached');
       const mapping = mapSubmitError(error, { fields: ['startsAt', 'paymentMethod', 'notes'] });
       if (mapping.summary.some((message) => message.includes('horário'))) {
         store.write.setField('startsAt', '');
@@ -209,13 +213,23 @@ function ConfirmSlot({
         submitLabel="Reservar este horário"
         pendingLabel="Enviando…"
         footer={
-          <button
-            type="button"
-            onClick={onTaken}
-            className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-blue underline"
-          >
-            Escolher outra data
-          </button>
+          <>
+            {limitReached ? (
+              <Link
+                href={routes.appointments}
+                className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-blue underline"
+              >
+                Ver meus horários para cancelar um
+              </Link>
+            ) : null}
+            <button
+              type="button"
+              onClick={onTaken}
+              className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-blue underline"
+            >
+              Escolher outra data
+            </button>
+          </>
         }
       >
         <RadioGroupField

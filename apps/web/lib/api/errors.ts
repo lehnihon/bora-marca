@@ -55,6 +55,8 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   forbidden: 'Você não tem permissão para fazer isso.',
   origin_not_allowed: 'Pedido recusado por segurança. Recarregue a página e tente novamente.',
   not_found: 'Não encontramos o que você procurava.',
+  booking_limit_reached:
+    'Você já tem o máximo de horários marcados. Cancele um deles em Meus horários para marcar outro.',
   insufficient_credits: 'Você está sem créditos. Cada pedido de orçamento usa 1.',
   conflict: 'Esses dados mudaram enquanto você editava. Recarregue e tente novamente.',
   idempotency_key_reused: 'Este envio já foi processado com outros dados. Recarregue a página.',

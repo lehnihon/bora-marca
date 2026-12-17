@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 
+import { ApiRequestError } from '../lib/api/errors';
 import { AppointmentScreen } from '../screens/appointments/AppointmentScreen';
 import { BookingScreen } from '../screens/appointments/BookingScreen';
 import { SearchScreen } from '../screens/search/SearchScreen';
@@ -152,6 +153,43 @@ describe('marcação no app', () => {
         notes: null,
       },
     });
+  });
+
+  it('no limite de horários mostra o motivo e leva a Meus horários para cancelar', async () => {
+    mockRequest.mockImplementation((path: string) => {
+      if (path.endsWith('/booking')) {
+        return Promise.resolve({
+          businessSlug: 'eletrica-exemplo',
+          businessName: 'Elétrica Exemplo',
+          timezone: 'America/Sao_Paulo',
+          services: [service],
+        });
+      }
+      if (path.includes('/slots?')) {
+        return Promise.resolve([
+          { startsAt: '2030-01-10T13:00:00.000Z', localStart: '2030-01-10T10:00' },
+        ]);
+      }
+      return Promise.reject(
+        new ApiRequestError({
+          code: 'booking_limit_reached',
+          status: 409,
+          message: 'Você já tem 3 horários marcados. Cancele um para marcar outro.',
+        }),
+      );
+    });
+    await render(<BookingScreen slug="eletrica-exemplo" />);
+    await fireEvent.changeText(await screen.findByLabelText('Data'), '10012030');
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver horários' }));
+    await fireEvent.press(await screen.findByRole('radio', { name: '10:00' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Pix' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reservar este horário' }));
+
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Ver meus horários para cancelar um' }),
+    );
+    expect(push).toHaveBeenCalledWith('/appointments');
+    expect(replace).not.toHaveBeenCalled();
   });
 });
 

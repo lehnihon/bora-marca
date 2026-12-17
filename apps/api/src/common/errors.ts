@@ -10,6 +10,7 @@ export const DEFAULT_MESSAGE_BY_CODE: Readonly<Record<ApiErrorCode, string>> = {
   conflict: 'Conflito com o estado atual do recurso.',
   idempotency_key_reused: 'Idempotency-Key já usada com outro conteúdo.',
   insufficient_credits: 'Você está sem créditos.',
+  booking_limit_reached: 'Você atingiu o limite de horários marcados.',
   validation_failed: 'Dados inválidos.',
   rate_limited: 'Muitas tentativas. Tente novamente em instantes.',
   internal_error: 'Erro interno. Tente novamente.',

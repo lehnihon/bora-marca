@@ -209,7 +209,12 @@ describe('limites de reservas', () => {
 
     const first = await reserve(0);
     expect(first.status).toBe(201);
-    expect((await reserve(0, '11:00')).status).toBe(409);
+    const sameProvider = await reserve(0, '11:00');
+    expect(sameProvider.status).toBe(409);
+    // O código estável deixa o app oferecer "cancelar e reservar" sem ler a mensagem.
+    expect((sameProvider.body as { error: { code: string } }).error.code).toBe(
+      'booking_limit_reached',
+    );
     expect((await reserve(1, '11:00')).status).toBe(201);
 
     // Reservas simultâneas disputam a última vaga: só uma entra.

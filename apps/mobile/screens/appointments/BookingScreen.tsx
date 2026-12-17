@@ -29,9 +29,11 @@ import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
+import { ApiRequestError } from '../../lib/api/errors';
 import { formatDay, formatTime, PAYMENT_LABEL } from '../../lib/appointments';
 import { toIsoDate } from '../../lib/forms/canonical';
 import { mapSubmitError } from '../../lib/forms/server-errors';
+import { routes } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
 import { text, theme } from '../../lib/theme';
 import {
@@ -178,6 +180,7 @@ function ConfirmSlot({
   );
   // Uma chave por escolha: repetir o envio não cria dois pedidos.
   const [attempts] = useState(() => new Map<string, string>());
+  const [limitReached, setLimitReached] = useState(false);
   const first = search.slots[0];
   const atCustomer =
     options.services.find((item) => item.id === search.serviceId)?.fulfillment === 'at_customer';
@@ -209,6 +212,7 @@ function ConfirmSlot({
       });
       return undefined;
     } catch (error) {
+      setLimitReached(error instanceof ApiRequestError && error.code === 'booking_limit_reached');
       return mapSubmitError(error, { fields: ['startsAt', 'paymentMethod', 'notes'] });
     }
   }
@@ -249,6 +253,15 @@ function ConfirmSlot({
           }
         />
       </Form>
+      {limitReached ? (
+        <Button
+          label="Ver meus horários para cancelar um"
+          variant="secondary"
+          onPress={() => {
+            router.push(routes.appointments);
+          }}
+        />
+      ) : null}
       <Button label="Escolher outra data" variant="secondary" onPress={onReset} />
     </View>
   );

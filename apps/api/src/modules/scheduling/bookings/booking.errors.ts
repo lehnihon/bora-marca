@@ -1,4 +1,4 @@
-import { conflict, fieldInvalid } from '../../../common/errors.js';
+import { DomainError, conflict, fieldInvalid } from '../../../common/errors.js';
 
 export const slotTaken = () =>
   conflict('Este horário acabou de ser ocupado ou não está mais disponível. Escolha outro.');
@@ -9,6 +9,12 @@ export const unbookable = () => conflict('Este serviço não está aceitando age
 
 /** Limites anti-abuso (TASK-023): só contam horários que ainda não terminaram. */
 export const sameProviderLimit = () =>
-  conflict('Você já tem um horário marcado com este profissional. Cancele para marcar outro.');
+  new DomainError(
+    'booking_limit_reached',
+    'Você já tem um horário marcado com este profissional. Cancele para marcar outro.',
+  );
 export const futureLimit = () =>
-  conflict('Você já tem 3 horários marcados. Cancele um para marcar outro.');
+  new DomainError(
+    'booking_limit_reached',
+    'Você já tem 3 horários marcados. Cancele um para marcar outro.',
+  );

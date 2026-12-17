@@ -10,6 +10,7 @@ export const apiErrorCodeSchema = z.enum([
   'conflict',
   'idempotency_key_reused',
   'insufficient_credits',
+  'booking_limit_reached',
   'validation_failed',
   'rate_limited',
   'internal_error',
