@@ -23,6 +23,13 @@ export class EntitlementService {
     return (await this.repo.professionalAmong([businessId], new Date())).has(businessId);
   }
 
+  /** Quem recebe pedido aberto antes dos demais, e com quanta antecedência (ADR 0010). */
+  async quoteLead(businessIds: readonly string[]) {
+    const priority = await this.repo.professionalAmong(businessIds, new Date());
+    const minutes = await this.repo.feature('professional_plus', 'quote_lead_early_access_minutes');
+    return { priority, delayMs: (minutes ?? 0) * 60_000 };
+  }
+
   /** Multiplicador de busca por negócio; aplicado depois dos filtros e do score orgânico. */
   async searchWeights(businessIds: readonly string[]): Promise<ReadonlyMap<string, number>> {
     const paid = await this.repo.professionalAmong(businessIds, new Date());

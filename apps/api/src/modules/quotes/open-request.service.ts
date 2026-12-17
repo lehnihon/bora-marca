@@ -12,6 +12,8 @@ import type { Actor } from '../authz/actor.js';
 import { evaluateCoverage, type ServiceArea } from '../businesses/location/coverage.js';
 import { NotificationPipeline } from '../notifications/notification-pipeline.js';
 import { toLocalDateTime, zonedToUtc } from '../scheduling/zoned-time.js';
+import { EntitlementService } from '../plans/entitlement.service.js';
+import { categoryScope } from './category-scope.js';
 import { InvitationRepository, type InvitationRow } from './invitation.repository.js';
 import { NEGOTIATING } from './request-lifecycle.js';
 import { RequestNotices } from './request-notices.js';
@@ -38,6 +40,7 @@ export class OpenRequestService {
     @Inject(RequestService) private readonly requests: RequestService,
     @Inject(RequestNotices) private readonly notices: RequestNotices,
     @Inject(NotificationPipeline) private readonly pipeline: NotificationPipeline,
+    @Inject(EntitlementService) private readonly entitlements: EntitlementService,
   ) {}
 
   async create(actor: Actor, input: CreateOpenRequest, key: string): Promise<ServiceRequest> {
@@ -224,23 +227,8 @@ export class OpenRequestService {
     neighborhood: NonNullable<Awaited<ReturnType<InvitationRepository['neighborhood']>>>,
     tx: DbOrTx,
   ): Promise<void> {
-    const below = new Set([category.id]);
-    for (let size = 0; size !== below.size;) {
-      size = below.size;
-      for (const item of all) if (item.parentId && below.has(item.parentId)) below.add(item.id);
-    }
-    const above = [category.id];
-    for (let parent = category.parentId; parent && !above.includes(parent);) {
-      above.push(parent);
-      parent = all.find((item) => item.id === parent)?.parentId ?? null;
-    }
-    const found = await this.invitations.eligible(
-      row.cityId,
-      [...below],
-      above,
-      row.customerUserId,
-      tx,
-    );
+    const { below, above } = categoryScope(all, category.id);
+    const found = await this.invitations.eligible(row.cityId, below, above, row.customerUserId, tx);
     const areas = await this.invitations.areas(
       found.map((item) => item.id),
       tx,
@@ -268,12 +256,22 @@ export class OpenRequestService {
         evaluateCoverage(own, { cityId: row.cityId, location }) !== 'not_covered'
       );
     });
+    // Onda materializada agora: quem tem plano profissional recebe antes; sem ninguém, todos já recebem.
+    const { priority, delayMs } = await this.entitlements.quoteLead(covered.map((item) => item.id));
+    const now = new Date();
+    const later = new Date(now.getTime() + delayMs);
+    const waits = (id: string) => priority.size > 0 && !priority.has(id);
     await this.invitations.invite(
       row.id,
-      covered.map((item) => item.id),
+      covered.map((item) => ({
+        businessId: item.id,
+        wave: priority.has(item.id) ? 'priority' : 'standard',
+        status: waits(item.id) ? 'scheduled' : 'invited',
+        availableAt: waits(item.id) ? later : now,
+      })),
       tx,
     );
-    for (const business of covered) {
+    for (const business of covered.filter((item) => !waits(item.id))) {
       await this.notices.send('invited', row, await this.repo.managerIds(business.id, tx), tx, {
         businessName: business.name,
         inviteeBusinessId: business.id,

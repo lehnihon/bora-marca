@@ -9,6 +9,8 @@ import {
   businessQuoteCategories,
   categories,
   neighborhoods,
+  plans,
+  subscriptions,
   serviceRequestInvitations,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
@@ -192,6 +194,52 @@ describe('pedido aberto por categoria', () => {
       [first, second].map((provider) => provider.agent.get(`${provider.base}/${id}`)),
     );
     expect(after.map((res) => res.status).sort()).toEqual([200, 404]);
+  });
+
+  it('com um plano profissional elegível, os demais só recebem 6 horas depois', async () => {
+    const [plan] = await t.db.select().from(plans).where(eq(plans.code, 'professional_plus'));
+    if (!plan) throw new Error('plan missing');
+    const [owner] = await t.db
+      .select()
+      .from(businessMembers)
+      .where(eq(businessMembers.businessId, first.businessId));
+    const now = new Date();
+    const [subscription] = await t.db
+      .insert(subscriptions)
+      .values({
+        userId: owner?.userId ?? '',
+        planId: plan.id,
+        audience: 'professional',
+        businessId: first.businessId,
+        status: 'comped',
+        source: 'manual_grant',
+        startsAt: now,
+        currentPeriodStart: now,
+        currentPeriodEnd: new Date(now.getTime() + 86_400_000),
+      })
+      .returning();
+
+    const { id } = data(await ask());
+    const later = data(await ask()).id;
+    expect((await first.agent.get(`${first.base}/${id}`)).status).toBe(200);
+    expect((await second.agent.get(`${second.base}/${id}`)).status).toBe(404);
+
+    // Pedido cancelado antes da hora não chega a ninguém.
+    await customer
+      .post(`/api/v1/service-requests/${later}/transitions`)
+      .send({ action: 'cancel', reason: 'Desisti.' });
+    const sweep = t.app.get(RequestExpirySweep);
+    await sweep.run(new Date(Date.now() + 5 * 3_600_000));
+    expect((await second.agent.get(`${second.base}/${id}`)).status).toBe(404);
+    await sweep.run(new Date(Date.now() + 6 * 3_600_000 + 1000));
+    await sweep.run(new Date(Date.now() + 6 * 3_600_000 + 2000));
+    expect((await second.agent.get(`${second.base}/${id}`)).status).toBe(200);
+    expect((await second.agent.get(`${second.base}/${later}`)).status).toBe(404);
+
+    await t.db
+      .update(subscriptions)
+      .set({ status: 'cancelled' })
+      .where(eq(subscriptions.id, subscription?.id ?? ''));
   });
 
   it('quem recusa sai, o opt-out não é convidado e o pedido vence em 48 horas', async () => {

@@ -61,7 +61,7 @@ export function OpenRequestScreen({
     <div className="flex max-w-xl flex-col gap-6">
       <PageHeading
         title="Pedir orçamentos"
-        lead={`Os profissionais de ${city.name} que atendem a categoria recebem o pedido. Antes de você escolher, eles veem só suas iniciais e o bairro.`}
+        lead={`Os profissionais de ${city.name} que atendem a categoria recebem o pedido. Antes de você escolher, eles veem só suas iniciais e o bairro. Quem tem plano Profissional Plus recebe 6 horas antes; isso não muda a ordem das propostas nem a sua escolha.`}
       />
       <Form
         store={store}

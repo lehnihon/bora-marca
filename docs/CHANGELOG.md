@@ -6,6 +6,10 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Antecedência do plano profissional — `TASK-018` (em andamento)
+
+- Havendo elegível com Profissional Plus, os demais recebem o convite 6 horas depois, se o pedido seguir aberto. A ordem das propostas não muda.
+
 ### Pedido aberto por categoria — `TASK-017` (em andamento)
 
 - O cliente pede orçamentos a todos os elegíveis; cada negócio propõe sem ver os outros e só o escolhido recebe endereço e contato.

@@ -4,7 +4,7 @@
 
 Este diretório decompõe o [ROADMAP](../ROADMAP.md) em unidades pequenas, rastreáveis e verificáveis. As fontes de comportamento são o [PRD](../../PRD.md), a [arquitetura](../../ARCHITECTURE.md), o [schema](../../DATABASE_SCHEMA.md) e os [ADRs](../adr/README.md).
 
-Em `2026-12-16`, o repositório tem a fundação do monorepo e a fundação de `apps/api` (banco, autenticação e autorização-base) concluídas, sem funcionalidades de produto. `TASK-001`, `TASK-002`, `TASK-003`, `TASK-015`, `TASK-016`, `TASK-019`, `TASK-020`, `TASK-025`, `TASK-026`, `TASK-028` e `TASK-030` estão `done`; `TASK-031` (refactor de camadas e erros de domínio da API) está `done`; `TASK-032` (envelope de respostas da API) está `done`; `TASK-004`, `TASK-005`, `TASK-006`, `TASK-007`, `TASK-008`, `TASK-009`, `TASK-010`, `TASK-021`, `TASK-011`, `TASK-013`, `TASK-022`, `TASK-017`, `TASK-023` e `TASK-024` estão `in_progress`; `TASK-012`, `TASK-014`, `TASK-017`, `TASK-018`, `TASK-024`, `TASK-027` e `TASK-029` estão `backlog`, com `implementation_status: not_started`. Comandos Make/package citados nas tasks só estão disponíveis quando listados no [README](../../README.md#7-automação).
+Em `2026-12-16`, o repositório tem a fundação do monorepo e a fundação de `apps/api` (banco, autenticação e autorização-base) concluídas, sem funcionalidades de produto. `TASK-001`, `TASK-002`, `TASK-003`, `TASK-015`, `TASK-016`, `TASK-019`, `TASK-020`, `TASK-025`, `TASK-026`, `TASK-028` e `TASK-030` estão `done`; `TASK-031` (refactor de camadas e erros de domínio da API) está `done`; `TASK-032` (envelope de respostas da API) está `done`; `TASK-004`, `TASK-005`, `TASK-006`, `TASK-007`, `TASK-008`, `TASK-009`, `TASK-010`, `TASK-021`, `TASK-011`, `TASK-013`, `TASK-022`, `TASK-017`, `TASK-018`, `TASK-023` e `TASK-024` estão `in_progress`; `TASK-012`, `TASK-014`, `TASK-017`, `TASK-018`, `TASK-024`, `TASK-027` e `TASK-029` estão `backlog`, com `implementation_status: not_started`. Comandos Make/package citados nas tasks só estão disponíveis quando listados no [README](../../README.md#7-automação).
 
 ## 2. Índice
 
@@ -27,7 +27,7 @@ Em `2026-12-16`, o repositório tem a fundação do monorepo e a fundação de `
 | [TASK-015](TASK-015-experience-and-brand-foundation.md) | Experience and brand foundation | `done` | `TASK-001` | `completed` |
 | [TASK-016](TASK-016-stacked-logo-redesign.md) | Stacked logo redesign | `done` | `TASK-015` | `completed` |
 | [TASK-017](TASK-017-open-category-quote-requests.md) | Open category quote requests | `in_progress` | `TASK-005`, `TASK-007`, `TASK-009`, `TASK-019`, `TASK-020`, `TASK-021`, `TASK-022`, `TASK-026`, `TASK-028` | `in_progress` |
-| [TASK-018](TASK-018-priority-quote-waves.md) | Priority quote waves | `backlog` | `TASK-013`, `TASK-017`, `TASK-019` | `not_started` |
+| [TASK-018](TASK-018-priority-quote-waves.md) | Priority quote waves | `in_progress` | `TASK-013`, `TASK-017`, `TASK-019` | `in_progress` |
 | [TASK-019](TASK-019-open-quote-request-planning.md) | Open quote request planning | `done` | `TASK-015`, `TASK-016` | `completed` |
 | [TASK-020](TASK-020-optional-catalog-and-whatsapp-commerce-planning.md) | Optional catalog and WhatsApp commerce planning | `done` | `TASK-019` | `completed` |
 | [TASK-021](TASK-021-media-pipeline.md) | Media storage and optimization pipeline | `in_progress` | `TASK-002`, `TASK-003`, `TASK-025` | `in_progress` |

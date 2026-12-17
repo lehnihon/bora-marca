@@ -44,7 +44,9 @@ export const invitationStatus = pgEnum('service_request_invitation_status', [
   'declined',
   'expired',
   'cancelled',
+  'scheduled',
 ]);
+export const invitationWave = pgEnum('service_request_invitation_wave', ['priority', 'standard']);
 export const requestUrgency = pgEnum('request_urgency', ['flexible', 'standard', 'urgent']);
 export const serviceRequestContext = pgEnum('service_request_context', [
   'general',
@@ -211,6 +213,9 @@ export const serviceRequestInvitations = pgTable(
       .notNull()
       .references(() => businesses.id, { onDelete: 'restrict' }),
     status: invitationStatus('status').notNull().default('invited'),
+    /** Materializada na criação do pedido; mudança de plano não reclassifica (TASK-018). */
+    wave: invitationWave('wave').notNull().default('standard'),
+    availableAt: timestamptz('available_at').notNull().defaultNow(),
     ...timestamps(),
   },
   (t) => [

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, exists, inArray, isNull, ne, notExists, or, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, inArray, isNull, lte, ne, notExists, or, sql } from 'drizzle-orm';
 
 import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
 import {
@@ -21,6 +21,7 @@ export type InvitationRow = typeof serviceRequestInvitations.$inferSelect;
 type InvitationStatus = InvitationRow['status'];
 
 const OPEN: InvitationStatus[] = ['invited', 'viewed', 'quoted'];
+const CLOSABLE: InvitationStatus[] = [...OPEN, 'scheduled'];
 
 @Injectable()
 export class InvitationRepository {
@@ -150,17 +151,39 @@ export class InvitationRepository {
       );
   }
 
-  async invite(requestId: string, businessIds: string[], tx: DbOrTx): Promise<void> {
-    if (businessIds.length === 0) return;
+  async invite(
+    requestId: string,
+    invitations: readonly Pick<
+      typeof serviceRequestInvitations.$inferInsert,
+      'businessId' | 'wave' | 'status' | 'availableAt'
+    >[],
+    tx: DbOrTx,
+  ): Promise<void> {
+    if (invitations.length === 0) return;
     const rows = await tx
       .insert(serviceRequestInvitations)
-      .values(businessIds.map((businessId) => ({ serviceRequestId: requestId, businessId })))
+      .values(invitations.map((item) => ({ ...item, serviceRequestId: requestId })))
       .onConflictDoNothing()
       .returning();
     if (rows.length === 0) return;
     await tx
       .insert(invitationStatusHistory)
       .values(rows.map((row) => ({ invitationId: row.id, toStatus: row.status })));
+  }
+
+  /** Convites da onda padrão cuja hora chegou, travados para um único liberador. */
+  due(now: Date, tx: DbOrTx) {
+    return tx
+      .select()
+      .from(serviceRequestInvitations)
+      .where(
+        and(
+          eq(serviceRequestInvitations.status, 'scheduled'),
+          lte(serviceRequestInvitations.availableAt, now),
+        ),
+      )
+      .limit(500)
+      .for('update', { skipLocked: true });
   }
 
   async find(requestId: string, businessId: string, db: DbOrTx = this.db) {
@@ -224,7 +247,7 @@ export class InvitationRepository {
       .where(
         and(
           eq(serviceRequestInvitations.serviceRequestId, requestId),
-          inArray(serviceRequestInvitations.status, OPEN),
+          inArray(serviceRequestInvitations.status, CLOSABLE),
           keep ? ne(serviceRequestInvitations.businessId, keep) : undefined,
         ),
       );

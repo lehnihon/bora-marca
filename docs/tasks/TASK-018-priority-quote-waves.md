@@ -1,7 +1,7 @@
 ---
 task_id: TASK-018
 title: Priority quote waves
-status: backlog
+status: in_progress
 phase: PHASE-013B
 depends_on:
   - TASK-013
@@ -14,7 +14,7 @@ requirements:
   - FR-SUBSCRIPTION-004
   - FR-SUBSCRIPTION-006
   - BR-OPPORTUNITY-001
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-018-priority-quote-waves
 ---
 
@@ -86,9 +86,9 @@ Todos os caminhos são planejados:
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — `professional_plus` ativo na criação recebe convite imediatamente; concessões manuais/promocionais contam no MVP.
-- [ ] `AC-02` — Com ao menos um prioritário elegível, os demais são notificados em `t0+6h` apenas se o pedido continuar aberto e sem aceite.
-- [ ] `AC-03` — Sem prioritário elegível, todos os elegíveis são notificados imediatamente.
+- [x] `AC-01` — `professional_plus` ativo na criação recebe convite imediatamente; concessões manuais/promocionais contam no MVP.
+- [x] `AC-02` — Com ao menos um prioritário elegível, os demais são notificados em `t0+6h` apenas se o pedido continuar aberto e sem aceite.
+- [x] `AC-03` — Sem prioritário elegível, todos os elegíveis são notificados imediatamente.
 - [ ] `AC-04` — A prioridade não exclui gratuitos, não altera ordem de propostas, elegibilidade, distância, reputação ou aceite.
 - [ ] `AC-05` — Jobs atrasados são idempotentes, revalidam estado/preferência e são cancelados sem envio obsoleto.
 - [ ] `AC-06` — Cliente/profissional entendem a regra de 6h e a inexistência de ranking pago; acessibilidade e quality gates passam com evidências.
@@ -113,6 +113,7 @@ Todos os caminhos são planejados:
 ## Progress log
 
 - `2026-12-14` — Task criada em `backlog` com `implementation_status: not_started`; nenhuma prioridade ou onda foi implementada.
+- `2026-12-16` — Ondas entregues (migration `0027`): classificação materializada na criação, padrão após o prazo de `quote_lead_early_access_minutes` só quando há prioritário, liberação pelo sweep com revalidação de estado e elegibilidade, cancelamento das pendentes e texto da regra na web. Evidências: `apps/api/test/open-requests.test.ts` e `make validate`. Em aberto: job durável em Redis/BullMQ (hoje é o sweep), deduplicação por canal, estado da onda visível ao cliente, telas mobile/admin e QA de acessibilidade.
 
 ## Evidências de conclusão
 
