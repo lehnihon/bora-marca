@@ -19,6 +19,7 @@ import { user } from './auth.generated.js';
 import { businesses, categories, services } from './businesses.js';
 import { cities } from './geography.js';
 import { mediaAssets } from './media.js';
+import { disputeResolutionColumns } from './dispute-resolution.js';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 const timestamps = () => ({
@@ -108,6 +109,7 @@ export const serviceRequests = pgTable(
       onDelete: 'restrict',
     }),
     disputeOpenedAt: timestamptz('dispute_opened_at'),
+    ...disputeResolutionColumns(),
     businessNameSnapshot: text('business_name_snapshot'),
     categoryNameSnapshot: text('category_name_snapshot').notNull(),
     serviceNameSnapshot: text('service_name_snapshot'),

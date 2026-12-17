@@ -90,7 +90,7 @@ Depois do aceite, início, `on_the_way`, conclusão e cancelamento seguem a máq
 4. - [x] `QUOTE-04` — Implementar `submitted`, `viewed`, recusa fundamentada e proposta com escopo, valor em minor units, condições, deslocamento, disponibilidade e `valid_until`, mantendo autorização de membership e histórico.
 5. - [x] `QUOTE-05` — Implementar revisões como novas `quote_version` imutáveis, superseding da anterior, expiração e regras de cancelamento antes/depois do aceite sem reescrever o combinado histórico.
 6. - [x] `QUOTE-06` — Implementar aceite transacional com lock de request/quote, validação de cliente/status/validade, unique de aceite, `accepted_quote_id`, snapshots, fechamento das demais propostas, histórico e outbox idempotentes.
-7. - [ ] `QUOTE-07` — Implementar início, `on_the_way_at`, chegada manual, conclusão, cancelamento, disputa e reversão; registrar método/status direto declarado sem acoplar pagamento à execução ou criar tracking antes de `TASK-012`.
+7. - [x] `QUOTE-07` — Implementar início, `on_the_way_at`, chegada manual, conclusão, cancelamento, disputa e reversão; registrar método/status direto declarado sem acoplar pagamento à execução ou criar tracking antes de `TASK-012`.
 8. - [ ] `QUOTE-08` — Criar telas de briefing, anexos, propostas e acompanhamento com Bit Form/Zod/`422`, visibilidade por parte e eventos `quote_request.*`; falha de notificação não bloqueia estados.
 9. - [ ] `QUOTE-09` — Testar requests com/sem mídia, limites, acesso cruzado, duas propostas/aceites concorrentes, validade, retries, retenção e transições; executar quality gates e atualizar documentação com evidências.
 
@@ -150,6 +150,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Nada novo pôde ser marcado com evidência. Seguem abertos: `QUOTE-01`/`QUOTE-03`/`AC-02` (anexos de foto e áudio não existem), `QUOTE-07` (reversão de disputa não comprovada), `QUOTE-08`, `QUOTE-09`, `AC-07`, `AC-08`.
 - `2026-12-16` — `QUOTE-03`/`AC-02` ganharam as fotos (até 3, 720/1280 WebP via pipeline privado, ownership e URL curta) em `request-attachments.test.ts`; seguem abertos o áudio de 2 minutos e a variante de 320 px.
+- `2026-12-17` — `QUOTE-07`: faltava decidir uma contestação, que antes ficava aberta para sempre sem ação possível. Migration `0033` e módulo `disputes`: o suporte (`support_agent`/`admin`) vê a fila de conclusões contestadas dos três tipos (horário, pedido de orçamento, pedido de produto) e decide com motivo auditado: rejeitar a contestação (a conclusão volta a valer para avaliação e pontos) ou reverter a conclusão (`completion_reversed_at`, segue fora de avaliação e pontos). Nenhuma decisão altera pagamento, nota ou histórico, e uma contestação já decidida responde 409. Tela admin "Conclusões contestadas". Evidências: 3 testes em `reviews.test.ts` (média antes/depois, autorização 403 para cliente e moderação, 409 em decisão repetida, 422 sem motivo, 404 inexistente), `admin-rules.test.ts` e `make validate`. `QUOTE-01`, `03`, `08`, `09` seguem abertos; o estorno de pontos pela reversão é recalculado na leitura do extrato, como já era com a contestação.
 
 ## Evidências de conclusão
 

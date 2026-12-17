@@ -44,6 +44,9 @@ import { BusinessMediaRepository } from './modules/businesses/media/business-med
 import { OrderController } from './modules/orders/order.controller.js';
 import { OrderService } from './modules/orders/order.service.js';
 import { AdminReviewsController, ReviewController } from './modules/reviews/review.controller.js';
+import { AdminDisputesController } from './modules/disputes/dispute.controller.js';
+import { DisputeRepository } from './modules/disputes/dispute.repository.js';
+import { DisputeService } from './modules/disputes/dispute.service.js';
 import { ReviewRepository } from './modules/reviews/review.repository.js';
 import { ReviewService } from './modules/reviews/review.service.js';
 import { GamificationController } from './modules/gamification/gamification.controller.js';
@@ -123,6 +126,7 @@ export class AppModule {
         AdminSubscriptionsController,
         ReviewController,
         AdminReviewsController,
+        AdminDisputesController,
         ProductsController,
         StaffController,
         AvailabilityController,
@@ -147,6 +151,8 @@ export class AppModule {
         EntitlementService,
         PromotionService,
         ReviewRepository,
+        DisputeRepository,
+        DisputeService,
         ReviewService,
         ClaimsService,
         ClaimReviewService,

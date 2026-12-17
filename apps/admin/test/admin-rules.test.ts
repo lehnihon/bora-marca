@@ -18,6 +18,7 @@ describe('papéis e navegação do backoffice', () => {
   it('cada papel vê só os módulos permitidos', () => {
     expect(modulesFor(['support_agent']).map((m) => m.href)).toEqual([
       routes.overview,
+      routes.disputes,
       routes.deliveries,
     ]);
     const review = [
@@ -30,6 +31,7 @@ describe('papéis e navegação do backoffice', () => {
     expect(modulesFor(['moderator']).map((m) => m.href)).toEqual(review);
     expect(modulesFor(['admin']).map((m) => m.href)).toEqual([
       ...review,
+      routes.disputes,
       routes.deliveries,
       routes.subscriptions,
       routes.access,

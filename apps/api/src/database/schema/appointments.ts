@@ -15,6 +15,7 @@ import {
 import { user } from './auth.generated.js';
 import { businesses, businessLocations, priceType, services, staffMembers } from './businesses.js';
 import { cities } from './geography.js';
+import { disputeResolutionColumns } from './dispute-resolution.js';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 const timestamps = () => ({
@@ -111,6 +112,7 @@ export const appointments = pgTable(
       onDelete: 'restrict',
     }),
     disputeOpenedAt: timestamptz('dispute_opened_at'),
+    ...disputeResolutionColumns(),
     paymentMethod: directPaymentMethod('payment_method').notNull(),
     paymentStatus: directPaymentStatus('payment_status').notNull().default('pending'),
     paymentReportedByUserId: text('payment_reported_by_user_id').references(() => user.id, {

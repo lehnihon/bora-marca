@@ -440,3 +440,11 @@ export type {
   PublicPromotion,
   ReportPromotion,
 } from './promotions.js';
+export {
+  adminDisputeSchema,
+  disputeSourceSchema,
+  resolveDisputeSchema,
+  type AdminDispute,
+  type DisputeSource,
+  type ResolveDispute,
+} from './disputes.js';

@@ -646,6 +646,8 @@ Implementado em `2026-12-16` para retirada (migration `0023`). `delivery` existe
 
 `orders` representa apenas o pedido interno criado a partir de um carrinho totalmente calculável. O `cart_handoff` por WhatsApp é construído no cliente a partir dos itens/opções e enviado ao contato comercial; não insere `orders`, não reserva capacidade/estoque, não cria histórico de pedido e não habilita review/pontos. Nenhuma URL de WhatsApp ou conteúdo da mensagem é armazenado como pedido.
 
+> Implementação parcial (migration `0033`, `2026-12-17`): `appointments`, `service_requests` e `orders` ganharam `dispute_resolution` (`dismissed` ou `execution_invalidated`), `dispute_resolution_notes`, `dispute_resolved_by_user_id`, `dispute_resolved_at` e `completion_reversed_at`. O enum `engagement_dispute_status` ainda não existe: a contestação aberta é `dispute_opened_at` não nulo; rejeitá-la o zera (o histórico fica nessas colunas e na auditoria) e reverter a conclusão mantém `dispute_opened_at` e preenche `completion_reversed_at`.
+
 Nos três engajamentos, enum `engagement_dispute_status`: `none`, `open`, `resolved`, `execution_invalidated`. Disputa não sobrescreve o histórico operacional nem prova pagamento. `execution_invalidated` exige `completion_reversed_at`, ator/motivo e dispara revisão de elegibilidade, review e estorno idempotente de pontos; `resolved` preserva elegibilidade somente se a execução continuar válida.
 
 #### `order_items` e `order_item_options`

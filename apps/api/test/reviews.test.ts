@@ -20,6 +20,7 @@ let t: TestApp;
 let provider: Agent;
 let customer: Agent;
 let moderator: Agent;
+let support: Agent;
 let slug: string;
 
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
@@ -83,6 +84,9 @@ beforeAll(async () => {
   const staff = await signUpVerified(t);
   moderator = staff.agent;
   await t.db.insert(adminRoleAssignments).values({ userId: staff.userId, role: 'moderator' });
+  const agent = await signUpVerified(t);
+  support = agent.agent;
+  await t.db.insert(adminRoleAssignments).values({ userId: agent.userId, role: 'support_agent' });
   await seedDirectory(t.db, owner.userId);
   const [business] = await t.db
     .select()
@@ -157,5 +161,72 @@ describe('avaliações', () => {
     expect((await decide()).status).toBe(200);
     expect((await decide()).status).toBe(409);
     expect((await profile()).count).toBe(before.count - 1);
+  });
+});
+
+describe('contestação da conclusão', () => {
+  const dispute = (id: string) =>
+    customer
+      .post(`/api/v1/service-requests/${id}/dispute`)
+      .send({ reason: 'O serviço ficou incompleto.' });
+  const queue = async () =>
+    data<{ sourceType: string; sourceId: string; openedBy: string }[]>(
+      await support.get('/api/v1/admin/disputes'),
+    );
+  const decide = (id: string, decision: 'dismiss' | 'invalidate', agent = support) =>
+    agent
+      .post(`/api/v1/admin/disputes/service_request/${id}/resolution`)
+      .send({ decision, reason: 'Conferido com as duas partes.' });
+
+  it('suporte rejeita a contestação e a avaliação volta à média; decidir de novo é 409', async () => {
+    const before = (await profile()).count;
+    const id = await completed();
+    await review(id, 5);
+    expect((await profile()).count).toBe(before + 1);
+    expect((await dispute(id)).status).toBe(200);
+    expect((await profile()).count).toBe(before);
+
+    // Contestações abertas por testes anteriores também aparecem na fila.
+    expect((await queue()).filter((item) => item.sourceId === id)).toEqual([
+      expect.objectContaining({
+        sourceType: 'service_request',
+        sourceId: id,
+        openedBy: 'customer',
+      }),
+    ]);
+    expect((await decide(id, 'dismiss', customer)).status).toBe(403);
+    expect((await decide(id, 'dismiss', moderator)).status).toBe(403);
+    expect((await decide(id, 'dismiss')).status).toBe(200);
+    expect((await decide(id, 'dismiss')).status).toBe(409);
+    expect((await profile()).count).toBe(before + 1);
+    expect((await queue()).some((item) => item.sourceId === id)).toBe(false);
+  });
+
+  it('suporte reverte a conclusão: continua fora da média e não abre nova contestação', async () => {
+    const before = (await profile()).count;
+    const id = await completed();
+    await review(id, 4);
+    await dispute(id);
+    expect((await decide(id, 'invalidate')).status).toBe(200);
+    expect((await profile()).count).toBe(before);
+    expect((await queue()).some((item) => item.sourceId === id)).toBe(false);
+    expect((await decide(id, 'invalidate')).status).toBe(409);
+    expect((await decide(id, 'dismiss')).status).toBe(409);
+    const [row] = await t.db.select().from(serviceRequests).where(eq(serviceRequests.id, id));
+    expect(row?.completionReversedAt).toBeInstanceOf(Date);
+    expect(row?.disputeResolution).toBe('execution_invalidated');
+  });
+
+  it('exige motivo e rejeita origem inexistente', async () => {
+    const id = await completed();
+    await dispute(id);
+    const short = await support
+      .post(`/api/v1/admin/disputes/service_request/${id}/resolution`)
+      .send({ decision: 'dismiss', reason: 'ok' });
+    expect(short.status).toBe(422);
+    const missing = await support
+      .post(`/api/v1/admin/disputes/service_request/${randomUUID()}/resolution`)
+      .send({ decision: 'dismiss', reason: 'Conferido com as duas partes.' });
+    expect(missing.status).toBe(404);
   });
 });

@@ -17,6 +17,7 @@ import { directPaymentMethod, directPaymentStatus } from './appointments.js';
 import { user } from './auth.generated.js';
 import { businesses, productOptions, products } from './businesses.js';
 import { cities } from './geography.js';
+import { disputeResolutionColumns } from './dispute-resolution.js';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
@@ -73,6 +74,7 @@ export const orders = pgTable(
       onDelete: 'restrict',
     }),
     disputeOpenedAt: timestamptz('dispute_opened_at'),
+    ...disputeResolutionColumns(),
     idempotencyKey: text('idempotency_key').notNull(),
     version: integer('version').notNull().default(1),
     createdAt: timestamptz('created_at').notNull().defaultNow(),

@@ -6,6 +6,10 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Contestação de conclusão (TASK-009)
+
+- Migration `0033` e `GET /api/v1/admin/disputes` + `POST /api/v1/admin/disputes/:sourceType/:sourceId/resolution`: o suporte decide contestações de horário, pedido de orçamento e pedido de produto, rejeitando-as ou revertendo a conclusão (`completion_reversed_at`), com motivo e auditoria; a decisão não altera pagamento, nota nem histórico. Tela admin "Conclusões contestadas".
+
 ### Localização (TASK-022)
 
 - Busca por bairro com a posição do aparelho a pedido: `POST /api/v1/cities/:citySlug/neighborhoods/nearest` devolve só o bairro mais próximo, sem gravar nem registrar a posição; botão no web e no app, com fluxo manual quando a posição é negada, imprecisa ou a API falha.
