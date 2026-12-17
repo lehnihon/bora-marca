@@ -81,15 +81,15 @@ Socorro-SP será a cidade inicial, mas regras e queries não podem fixá-la. O `
 
 ## Passos de implementação
 
-1. - [ ] `CATALOG-01` — Criar migrations e repositories para `cities`, `categories`, `businesses`, `business_locations`, `business_members`, `business_capabilities`, `business_quote_categories`, categorias de negócio e service areas, com FKs, soft delete e constraints de tenant.
-2. - [ ] `CATALOG-02` — Implementar seeds sintéticos idempotentes para Socorro-SP, uma segunda cidade de teste, categorias e negócios variados, sem dados pessoais reais ou ativação operacional de nova cidade.
-3. - [ ] `CATALOG-03` — Implementar serviços, `staff_members`/`service_staff`, produtos, option groups/options e regras/exceções de disponibilidade, validando capability, `price_type` `fixed`/`from`/`range`/`on_request`, mín/máx e nota em minor units, duração/buffer, preparo e fulfillment; preço ausente nunca vira zero.
+1. - [x] `CATALOG-01` — Criar migrations e repositories para `cities`, `categories`, `businesses`, `business_locations`, `business_members`, `business_capabilities`, `business_quote_categories`, categorias de negócio e service areas, com FKs, soft delete e constraints de tenant.
+2. - [x] `CATALOG-02` — Implementar seeds sintéticos idempotentes para Socorro-SP, uma segunda cidade de teste, categorias e negócios variados, sem dados pessoais reais ou ativação operacional de nova cidade.
+3. - [x] `CATALOG-03` — Implementar serviços, `staff_members`/`service_staff`, produtos, option groups/options e regras/exceções de disponibilidade, validando capability, `price_type` `fixed`/`from`/`range`/`on_request`, mín/máx e nota em minor units, duração/buffer, preparo e fulfillment; preço ausente nunca vira zero.
 4. - [ ] `CATALOG-04` — Consumir `media_assets` e `ObjectStoragePort` de `TASK-021` para logo única, capa/galeria, serviços e produtos, com ownership, quotas, texto alternativo e URL CDN somente quando o perfil `professional_plus` estiver ativo; não reimplementar o pipeline nem publicar mídia de perfil gratuito.
-5. - [ ] `CATALOG-05` — Implementar proveniência com `business_sources`, estados de moderação e apresentação de `unclaimed`, incluindo origem/coleta/ausência de verificação e entrypoints para correção, denúncia, claim e oposição.
+5. - [x] `CATALOG-05` — Implementar proveniência com `business_sources`, estados de moderação e apresentação de `unclaimed`, incluindo origem/coleta/ausência de verificação e entrypoints para correção, denúncia, claim e oposição.
 6. - [x] `CATALOG-06` — Implementar descoberta paginada com filtros obrigatórios de cidade ativa, moderação, opt-out, publicação e visibilidade; adicionar busca textual em português, categorias de item/orçamento, tipo, preço conhecido/sob consulta e proximidade aproximada via `TASK-022` sem expor localização exata. Perfil sem itens usa categorias de orçamento e não aparece como vazio; score orgânico e peso explícito de plano são completados/integrados por `TASK-024`.
-7. - [ ] `CATALOG-07` — Implementar gestão de apresentação, contatos comerciais, equipe, áreas, categorias de orçamento, catálogo/preços e disponibilidade somente com membership/permissão válidos; fixture pode representar negócios `claimed` e sem itens até `TASK-006`.
+7. - [x] `CATALOG-07` — Implementar gestão de apresentação, contatos comerciais, equipe, áreas, categorias de orçamento, catálogo/preços e disponibilidade somente com membership/permissão válidos; fixture pode representar negócios `claimed` e sem itens até `TASK-006`.
 8. - [ ] `CATALOG-08` — Criar telas públicas/gestão web/mobile e admin com Bit Form/Zod, erros `422` e acessibilidade; exibir perfil sem catálogo como “Atende sob consulta”, CTAs de orçamento/WhatsApp, preços/faixa/sob consulta e ações adequadas a cada tipo.
-9. - [ ] `CATALOG-09` — Testar constraints, publicação inválida, ownership cruzado, isolamento entre cidades, buscas, ranking, perfil sem itens, preços `on_request`/faixa e filtros com “sob consulta”; executar quality gates e reconciliar migrations/índices/docs com evidências.
+9. - [x] `CATALOG-09` — Testar constraints, publicação inválida, ownership cruzado, isolamento entre cidades, buscas, ranking, perfil sem itens, preços `on_request`/faixa e filtros com “sob consulta”; executar quality gates e reconciliar migrations/índices/docs com evidências.
 
 ## Arquivos e módulos esperados
 
@@ -190,6 +190,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
   - `AC-01`: `test/discovery.test.ts` (cidades sem perfil em comum; bairro de outra cidade recusado; nenhuma outra ação recebe cidade). `AC-02`: busca sem item nem contato e atalho `404`; correção, claim e oposição em `test/claims.test.ts`. `AC-03` e `AC-04`: `test/services.test.ts`, `test/products.test.ts`; o total calculável só terá uso com carrinho. `AC-05`: `ranking.test.ts`. `AC-09`: `offer-match.test.ts` e conferência no navegador (variação salva e reaberta, filtro, 320px).
   - Abertos: `AC-06` (foto de serviço e produto e CDN para Pro não estão ligados ao catálogo) e `AC-08` (não há CTA de orçamento, que depende de pedidos).
 - `2026-12-16` — Busca no app (cidade, texto, categoria, bairro, tipo e preço, paginação, WhatsApp e atalho para agendar), conferida no emulador Android API 33 com a API local; `test/journeys.test.tsx`. iOS não verificado.
+
+- `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `CATALOG-01`, `CATALOG-02`, `CATALOG-03`, `CATALOG-05`, `CATALOG-07`, `CATALOG-09`, com evidência em tabelas e migrations 0001–0012/0020/0021, `seed-directory.ts` idempotente com segunda cidade, `discovery`, `business-management`, `services`, `products`, `staff-availability`, `locations` e `business-logo`. Seguem abertos: `CATALOG-04` e `AC-06` (só a logo usa o pipeline; capa, galeria e fotos de serviço/produto não existem, e a URL é assinada, não CDN), `CATALOG-08` (mobile e admin do catálogo não existem) e `AC-08` (CTA de orçamento/WhatsApp de perfil sem itens não foi conferido ponta a ponta).
 
 ## Evidências de conclusão
 

@@ -82,12 +82,12 @@ O pedido interno é uma ação secundária oferecida apenas quando todos os iten
 ## Passos de implementação
 
 1. - [ ] `ORDER-01` — Definir o contrato do carrinho de um único `business_id`, com decisão explícita ao trocar fornecedor, resumo e mensagem WhatsApp-first, fallback de cópia/compartilhamento e ausência de tabela de carrinho persistente.
-2. - [ ] `ORDER-02` — Criar migrations/repositories para o pedido interno (`orders`, `order_items`, `order_item_options` e histórico), com `order_number` não previsível, snapshots, totais inteiros, idempotency key, `version`, FKs e índices; usar o enum canônico `direct_payment_method`.
-3. - [ ] `ORDER-03` — Implementar recálculo server-side do pedido interno apenas com itens/opções de preço efetivo, validando quantidade, disponibilidade, min/max, `line_total_minor`, subtotal, taxa, desconto autorizado, total e moeda única.
+2. - [x] `ORDER-02` — Criar migrations/repositories para o pedido interno (`orders`, `order_items`, `order_item_options` e histórico), com `order_number` não previsível, snapshots, totais inteiros, idempotency key, `version`, FKs e índices; usar o enum canônico `direct_payment_method`.
+3. - [x] `ORDER-03` — Implementar recálculo server-side do pedido interno apenas com itens/opções de preço efetivo, validando quantidade, disponibilidade, min/max, `line_total_minor`, subtotal, taxa, desconto autorizado, total e moeda única.
 4. - [ ] `ORDER-04` — Implementar validação de `preorder` por antecedência, horário de corte, capacidade e data, além de `expires_at`, somente no caminho de pedido interno.
 5. - [ ] `ORDER-05` — Implementar intenção de `pickup`/`delivery` no carrinho e validação completa no pedido interno; delivery exige endereço privado, área, taxa e previsão, enquanto retirada não recebe endereço nem `out_for_delivery`.
-6. - [ ] `ORDER-06` — Implementar pedido interno em `pending_provider`, confirmação/rejeição/expiração idempotentes e congelamento de nomes, preços, preparo, endereço e totais; nunca criar order a partir do clique de WhatsApp.
-7. - [ ] `ORDER-07` — Implementar preparo e ramos `ready_for_pickup`/`ready_for_delivery -> out_for_delivery`, conclusão/contestação, cancelamento e ciência do fornecedor/suporte para o pedido interno existente.
+6. - [x] `ORDER-06` — Implementar pedido interno em `pending_provider`, confirmação/rejeição/expiração idempotentes e congelamento de nomes, preços, preparo, endereço e totais; nunca criar order a partir do clique de WhatsApp.
+7. - [x] `ORDER-07` — Implementar preparo e ramos `ready_for_pickup`/`ready_for_delivery -> out_for_delivery`, conclusão/contestação, cancelamento e ciência do fornecedor/suporte para o pedido interno existente.
 8. - [ ] `ORDER-08` — Criar UI de carrinho com prévia da mensagem, preços conhecidos/“a confirmar”, CTA WhatsApp e cópia para URL longa; oferecer “Registrar pedido” somente com total calculável, com Bit Form/Zod, acessibilidade e eventos `order.*` apenas no caminho interno.
 9. - [ ] `ORDER-09` — Implementar método/status direto declarativo e testar troca de fornecedor, itens sem preço, WhatsApp handoff, fallback de cópia, opções, preços fixos, quantidades/capacidade concorrentes, cálculos, prazos, estados, retries e acesso cruzado; executar quality gates.
 
@@ -143,6 +143,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-11` — Task criada em `backlog` com `implementation_status: not_started`; nenhum carrinho, pedido ou cálculo foi implementado.
 - `2026-12-14` — `TASK-020` definiu WhatsApp como finalização principal e pedido interno condicional a total calculável.
 - `2026-12-16` — Entregues carrinho com mensagem WhatsApp e cópia (só na web) e pedido interno **para retirada**: migration `0023`, módulo `apps/api/src/modules/orders/`, expiração, eventos `order.*` e telas de acompanhamento. Total recalculado no servidor; antecedência, corte do mesmo dia e capacidade diária validados sob lock. Evidências: `apps/api/test/orders.test.ts` (PostgreSQL real, inclui capacidade concorrente), `order-pricing.test.ts`, `apps/web/test/cart.test.ts`, `make validate` e percurso no navegador a 320 px. Em aberto: pedido interno com entrega (não há configuração de área, taxa e previsão; `AC-04`), decisão explícita ao trocar de fornecedor (o carrinho se perde ao sair da página), ciência/suporte no cancelamento após preparo pelo cliente, reversão pelo admin, telas mobile, retenção de telefone/observações e teste com Redis. Condições: `discount_minor` fica sempre zero.
+
+- `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `ORDER-02`, `ORDER-03`, `ORDER-06`, `ORDER-07`, com evidência em `orders.test.ts` (recálculo no servidor, capacidade simultânea, chave idempotente, fluxo até a retirada, recusa e expiração). Seguem abertos: `ORDER-01`, `ORDER-04`, `ORDER-05`, `ORDER-08`, `ORDER-09` e os critérios `AC-01`, `AC-03`, `AC-04`, `AC-07`, `AC-08`, `AC-10` (antecedência, corte, taxa e área de entrega e a troca de fornecedor no carrinho não têm teste próprio; Redis real em CI).
 
 ## Evidências de conclusão
 

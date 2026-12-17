@@ -179,6 +179,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
   - Abertos: `BOOKING-05`/`AC-08` (fila no CI), `BOOKING-08`/`AC-09` (mobile e leitor de tela), `BOOKING-10` (retries HTTP e WCAG).
 - `2026-12-16` — Cliente no app: marcação, lista, detalhe, cancelar, propor e decidir novo horário, declarar pagamento e contestar. No emulador Android: marcação confirmada e cancelamento com motivo; as demais ações só por código e testes do web/API. Agenda do profissional segue só no web. A tela passou a recuar com o teclado também no Android. Sem leitor de tela (`AC-09` segue aberto).
 
+- `2026-12-16` — Auditoria dos critérios contra código e testes. Nada novo pôde ser marcado com evidência. Seguem abertos: `BOOKING-05` (fila real em CI), `BOOKING-08` (mobile, visão semana/mês), `BOOKING-10`, `AC-08`, `AC-09`.
+
 ## Evidências de conclusão
 
 Parciais, em `2026-12-16`: `make validate` com código 0; `apps/api/test/booking.test.ts` (concorrência no mesmo horário, exclusão no banco, idempotência, rodízio entre profissionais, snapshot sob consulta, acesso cruzado, confirmação/lembretes/cancelamento, expiração, remarcação, bloqueio e reatribuição, conclusão e contestação), `slots.test.ts`, `lifecycle.test.ts` e `apps/web/test/appointments.test.ts`. No navegador a 320px: reserva, agenda mensal e confirmação. `make test-queue` (Redis real): expiração pela varredura periódica e lembrete válido entregue ou obsoleto descartado.

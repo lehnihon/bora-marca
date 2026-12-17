@@ -73,7 +73,7 @@ OTP usa código aleatório seguro, válido por 10 minutos, somente hash/keyed di
 
 ## Passos de implementação
 
-1. - [ ] `CLAIM-01` — Criar migrations/repositories para `business_claims`, `claim_verifications`, `public_data_suppressions` e `privacy_requests`, incluindo unique parcial de claim ativo, checks de forma, versionamento e índices de expiração.
+1. - [x] `CLAIM-01` — Criar migrations/repositories para `business_claims`, `claim_verifications`, `public_data_suppressions` e `privacy_requests`, incluindo unique parcial de claim ativo, checks de forma, versionamento e índices de expiração.
 2. - [x] `CLAIM-02` — Implementar início elegível de claim e desafios por `whatsapp` ou `corporate_email`, validando contato comercial/domínio e usando portas com adapters locais/doubles sem fornecedor presumido.
 3. - [x] `CLAIM-03` — Implementar OTP seguro com HMAC/segredo fora do banco ou equivalente, validade de 10 minutos, comparação em tempo constante, uso único, reemissão cancelando a pendente e resposta sem enumeração de contato.
 4. - [x] `CLAIM-04` — Aplicar atomicamente no máximo 5 tentativas por código, 3 envios/hora por destino e limites adicionais por conta, dispositivo e rede, registrando somente metadados mínimos e erros sanitizados.
@@ -141,6 +141,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-16` — `AC-05`: `test/claims.test.ts` prova duas aprovações simultâneas (um `200`, um `409`, um responsável, um evento e uma auditoria) e duas contas reivindicando juntas.
 
 - `2026-12-16` — `AC-02`: limite por aparelho (cookie aleatório, migration `0019`) somado a destino, conta e rede, cada um com teste. `AC-04`: comprovante e CNPJ saem 180 dias após a decisão (`test/retention.test.ts`); acesso auditado, mídia privada sem EXIF (`TASK-021`). Abertos: segregação de alto risco (`CLAIM-05`), supressão sem consumidor por não haver importador (`AC-06`) e revisão com leitor de tela.
+
+- `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `CLAIM-01`, com evidência em `claims.ts` e migration 0013 (unique parcial de claim ativo) com `claims.test.ts`. Seguem abertos: `CLAIM-05` (acesso temporário à evidência e retenção restrita não comprovados), `CLAIM-07`/`AC-06` (não existe importador, então a consulta antes da reimportação não pôde ser provada), `CLAIM-08`, `CLAIM-09`, `AC-07` (sem fornecedor real escolhido e sem suíte de retenção completa).
 
 ## Evidências de conclusão
 

@@ -36,9 +36,9 @@ Em `2026-12-16`, o repositório tem a fundação do monorepo e a fundação de `
 | [TASK-024](TASK-024-professional-public-profile-and-visibility.md) | Professional public profile and visibility | `in_progress` | `TASK-005`, `TASK-006`, `TASK-013`, `TASK-021`, `TASK-022`, `TASK-023`, `TASK-025` | `in_progress` |
 | [TASK-025](TASK-025-media-profile-booking-geography-planning.md) | Media, public profile, booking and geography planning | `done` | `TASK-020` | `completed` |
 | [TASK-026](TASK-026-customer-pro-and-quote-credits-planning.md) | Customer Pro plan and quote credits planning | `done` | `TASK-025` | `completed` |
-| [TASK-027](TASK-027-quote-credit-quota-and-counter.md) | Unified action credits and counter | `in_progress` | `TASK-009`, `TASK-011`, `TASK-013`, `TASK-017`, `TASK-026`, `TASK-028` | `not_started` |
+| [TASK-027](TASK-027-quote-credit-quota-and-counter.md) | Unified action credits and counter | `in_progress` | `TASK-009`, `TASK-011`, `TASK-013`, `TASK-017`, `TASK-026`, `TASK-028` | `in_progress` |
 | [TASK-028](TASK-028-unified-credits-and-promotions-planning.md) | Unified credits and professional promotions planning | `done` | `TASK-026` | `completed` |
-| [TASK-029](TASK-029-professional-promotions-and-public-home.md) | Professional promotions and public home | `in_progress` | `TASK-005`, `TASK-006`, `TASK-011`, `TASK-013`, `TASK-021`, `TASK-024`, `TASK-027`, `TASK-028` | `not_started` |
+| [TASK-029](TASK-029-professional-promotions-and-public-home.md) | Professional promotions and public home | `in_progress` | `TASK-005`, `TASK-006`, `TASK-011`, `TASK-013`, `TASK-021`, `TASK-024`, `TASK-027`, `TASK-028` | `in_progress` |
 | [TASK-030](TASK-030-brand-identity-option-04.md) | Brand identity option 04 | `done` | `TASK-015`, `TASK-016` | `completed` |
 | [TASK-031](TASK-031-api-layering-and-domain-errors.md) | API layering and domain errors | `done` | `TASK-003` | `completed` |
 | [TASK-032](TASK-032-api-response-envelope.md) | API response envelope | `done` | `TASK-031` | `completed` |

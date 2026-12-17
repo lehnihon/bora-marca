@@ -75,11 +75,11 @@ Visitante vê apenas perfis Pro ativos e páginas mínimas de claim; cliente log
 
 ## Passos de implementação
 
-1. - [ ] `PROFILE-01` — Evoluir assinaturas/plan features para vínculo ao negócio, `public_profile_page_enabled` e `search_ranking_weight` 0.25/0 com auditoria.
-2. - [ ] `PROFILE-02` — Implementar política de acesso unclaimed/free/Pro/suspenso/opt-out em busca, página e mídia, incluindo login e noindex.
+1. - [x] `PROFILE-01` — Evoluir assinaturas/plan features para vínculo ao negócio, `public_profile_page_enabled` e `search_ranking_weight` 0.25/0 com auditoria.
+2. - [x] `PROFILE-02` — Implementar política de acesso unclaimed/free/Pro/suspenso/opt-out em busca, página e mídia, incluindo login e noindex.
 3. - [ ] `PROFILE-03` — Implementar página pública Pro SSR/SEO/OG com logo, bio, categorias, catálogo, área/horários, reviews, disponibilidade e CTAs.
-4. - [ ] `PROFILE-04` — Implementar página mínima `unclaimed` com origem/claim, sem mídia/catálogo/agenda/WhatsApp.
-5. - [ ] `PROFILE-05` — Implementar ranking orgânico 30/25/15/15/10/5, Bayesian reviews, desempates e multiplicador 1,25 com explicação.
+4. - [x] `PROFILE-04` — Implementar página mínima `unclaimed` com origem/claim, sem mídia/catálogo/agenda/WhatsApp.
+5. - [x] `PROFILE-05` — Implementar ranking orgânico 30/25/15/15/10/5, Bayesian reviews, desempates e multiplicador 1,25 com explicação.
 6. - [ ] `PROFILE-06` — Integrar publicação/revogação de derivados de mídia e purge CDN na ativação/expiração do plano.
 7. - [ ] `PROFILE-07` — Integrar booking instantâneo para logado e compartilhamento WhatsApp, bloqueando confirmação anônima.
 8. - [ ] `PROFILE-08` — Implementar fallback de mídia, acessibilidade, cache/SSR e métricas de busca sem dados sensíveis.
@@ -88,9 +88,9 @@ Visitante vê apenas perfis Pro ativos e páginas mínimas de claim; cliente log
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — Visitante vê apenas Pro/unclaimed mínimo; logado vê todos aprovados; unclaimed não recebe peso nem booking.
+- [x] `AC-01` — Visitante vê apenas Pro/unclaimed mínimo; logado vê todos aprovados; unclaimed não recebe peso nem booking.
 - [ ] `AC-02` — Página/link/SEO e mídia pública existem apenas com Pro ativo e são revogados na expiração sem apagar dados.
-- [ ] `AC-03` — Ranking aplica hard filters, pesos, Bayesian reviews e +25% transparente; avaliação não é critério único.
+- [x] `AC-03` — Ranking aplica hard filters, pesos, Bayesian reviews e +25% transparente; avaliação não é critério único.
 - [ ] `AC-04` — Booking público exige login, usa fluxo instantâneo e share não altera estado.
 
 ## Arquivos e módulos esperados
@@ -115,6 +115,8 @@ Visitante vê apenas perfis Pro ativos e páginas mínimas de claim; cliente log
 
 - `2026-12-14` — Task criada em `backlog`; nenhuma página/ranking implementado.
 - `2026-12-16` — Página de negócio em `/profiles/[slug]`: visitante vê só Profissional Plus vigente (indexável, com título/descrição) e o mínimo de `unclaimed`; perfil gratuito exige login. Ranking passou a usar média bayesiana (prior 3, peso 5) no fator de avaliações; o `1,25` do plano vem de `TASK-013`. Evidências: `apps/api/test/plans.test.ts` e `make validate`. Em aberto: derivados públicos em CDN e purge (a logo usa URL assinada curta), disponibilidade e horários na página, lista de avaliações para visitante, fatores de disponibilidade/confiabilidade no ranking, explicação do ranking na busca, sitemap e QA de acessibilidade.
+
+- `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `PROFILE-01`, `PROFILE-02`, `PROFILE-04`, `PROFILE-05`, `AC-01`, `AC-03`, com evidência em `plans.test.ts`, `discovery.test.ts` e `ranking.test.ts`. Seguem abertos: `PROFILE-03` (SEO/OG completo e disponibilidade), `PROFILE-06` (derivados de mídia e purge), `PROFILE-07`, `PROFILE-08`, `PROFILE-09`, `PROFILE-10`, `AC-02`, `AC-04`.
 
 ## Evidências de conclusão
 

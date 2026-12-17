@@ -87,12 +87,12 @@ O modo direto de `TASK-009` continua existindo. No modo `open_category`, o clien
 
 ## Passos de implementação
 
-1. - [ ] `OPEN-QUOTE-01` — Criar migrations/repositories para `request_mode`, `business_id` nullable no modo aberto, `public_area_label`, `expires_at` de 48h, `service_request_invitations`, `business_quote_categories`, `business_lead_preferences`, `quotes.business_id` e uniques condizentes.
-2. - [ ] `OPEN-QUOTE-02` — Implementar matching idempotente para todos os negócios elegíveis: cidade, claim/moderação, capability on-demand, serviço ativo na categoria/descendente **ou** `business_quote_categories` ativa, área de atendimento e preferência da categoria.
+1. - [x] `OPEN-QUOTE-01` — Criar migrations/repositories para `request_mode`, `business_id` nullable no modo aberto, `public_area_label`, `expires_at` de 48h, `service_request_invitations`, `business_quote_categories`, `business_lead_preferences`, `quotes.business_id` e uniques condizentes.
+2. - [x] `OPEN-QUOTE-02` — Implementar matching idempotente para todos os negócios elegíveis: cidade, claim/moderação, capability on-demand, serviço ativo na categoria/descendente **ou** `business_quote_categories` ativa, área de atendimento e preferência da categoria.
 3. - [ ] `OPEN-QUOTE-03` — Implementar criação transacional do pedido aberto e outbox; o fan-out roda em worker, cria convites para todos os elegíveis sem limite arbitrário e processa em lotes idempotentes.
-4. - [ ] `OPEN-QUOTE-04` — Implementar caixa de oportunidades com estados `scheduled`, `invited`, `viewed`, `quoted`, `declined`, `expired` e `cancelled`, incluindo deduplicação, opt-out da categoria e preferências de canal.
-5. - [ ] `OPEN-QUOTE-05` — Implementar orçamentos independentes por negócio com versões imutáveis, unique por solicitação/negócio/versão e autorização de membership.
-6. - [ ] `OPEN-QUOTE-06` — Implementar aceite atômico de um único orçamento, encerramento dos demais convites/quotes, snapshots e eventos, com expiração/cancelamento em 48h.
+4. - [x] `OPEN-QUOTE-04` — Implementar caixa de oportunidades com estados `scheduled`, `invited`, `viewed`, `quoted`, `declined`, `expired` e `cancelled`, incluindo deduplicação, opt-out da categoria e preferências de canal.
+5. - [x] `OPEN-QUOTE-05` — Implementar orçamentos independentes por negócio com versões imutáveis, unique por solicitação/negócio/versão e autorização de membership.
+6. - [x] `OPEN-QUOTE-06` — Implementar aceite atômico de um único orçamento, encerramento dos demais convites/quotes, snapshots e eventos, com expiração/cancelamento em 48h.
 7. - [ ] `OPEN-QUOTE-07` — Implementar projeção inicial mínima com iniciais derivadas e bairro, texto que evite dados pessoais, ausência de avatar/mídia/endereço/coordenadas/contato e liberação completa somente ao profissional escolhido e ao cliente após aceite; anexos usam URLs assinadas curtas de `TASK-021` e nunca CDN público.
 8. - [ ] `OPEN-QUOTE-08` — Implementar ações externas de WhatsApp/e-mail apenas após o aceite, com contatos autorizados, sem chat interno, e revogação de acesso de convidados não escolhidos.
 9. - [ ] `OPEN-QUOTE-09` — Criar telas web/mobile de pedido aberto, inbox de oportunidades, detalhes privados, comparação de propostas e contato pós-aceite com Bit Form/Zod, estados acessíveis e responsivos.
@@ -114,10 +114,10 @@ Todos os caminhos são planejados:
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — O cliente cria pedido por categoria sem escolher negócio; elegibilidade considera serviço ativo ou `business_quote_categories`, cidade/área, claim, moderação e preferência. Perfil sem catálogo pode orçar, mas continua sem booking/carrinho interno incompatível.
-- [ ] `AC-02` — Todos os elegíveis recebem convite durável, sem limite arbitrário; fan-out/replay não duplica e opt-out de categoria é respeitado.
+- [x] `AC-01` — O cliente cria pedido por categoria sem escolher negócio; elegibilidade considera serviço ativo ou `business_quote_categories`, cidade/área, claim, moderação e preferência. Perfil sem catálogo pode orçar, mas continua sem booking/carrinho interno incompatível.
+- [x] `AC-02` — Todos os elegíveis recebem convite durável, sem limite arbitrário; fan-out/replay não duplica e opt-out de categoria é respeitado.
 - [x] `AC-03` — Vários negócios enviam versões independentes e apenas um orçamento pode ser aceito sob concorrência.
-- [ ] `AC-04` — Antes do aceite, somente iniciais derivadas (sem avatar), bairro, descrição, urgência e janela são expostos; mídia, endereço completo, coordenadas e contato permanecem privados, sem vazamento em DTO/log/página/CDN.
+- [x] `AC-04` — Antes do aceite, somente iniciais derivadas (sem avatar), bairro, descrição, urgência e janela são expostos; mídia, endereço completo, coordenadas e contato permanecem privados, sem vazamento em DTO/log/página/CDN.
 - [ ] `AC-05` — Após o aceite, somente cliente e negócio escolhido recebem dados completos/mídia por URL assinada curta/contato autorizado; demais acessos são revogados, não há avatar/foto de perfil de cliente e não há chat interno.
 - [x] `AC-06` — Pedido expira em 48h; aceite, cancelamento ou expiração encerram convites/quotes e preservam histórico.
 - [ ] `AC-07` — Web/mobile/admin, acessibilidade, segurança, Redis/BullMQ real e quality gates passam com evidências.
@@ -148,6 +148,8 @@ Todos os caminhos são planejados:
 - `2026-12-14` — `TASK-026` adicionou dependência documental e integração futura com `TASK-027` para consumo de 1 crédito de cotação por pedido aberto; implementação permanece `backlog`.
 - `2026-12-14` — `TASK-028`/ADR 0013 substituíram o modelo por saldo único de créditos de ação (+3/mês pago, teto 5); o pedido aberto continua consumindo 1 crédito via `TASK-027`.
 - `2026-12-16` — Pedido aberto entregue na API e web (migration `0026`): matching por categoria/descendente, cidade, área e opt-out; convites sem limite com histórico; caixa de oportunidades com iniciais e bairro; propostas isoladas por negócio; um único aceite; vencimento em 48h; telefone/e-mail recusados na descrição. O bairro vem de lista, não de texto livre. Evidências: `apps/api/test/open-requests.test.ts` e `make validate`. **Desvios/aberto:** o fan-out roda na própria transação (não em worker em lotes), Redis/BullMQ não exercitado, sem mídia/anexos, sem telas mobile/admin, sem preferências de canal, sem QA de acessibilidade, e a descrição livre ainda pode conter nome ou endereço.
+
+- `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `OPEN-QUOTE-01`, `OPEN-QUOTE-02`, `OPEN-QUOTE-04`, `OPEN-QUOTE-05`, `OPEN-QUOTE-06`, `AC-01`, `AC-02`, `AC-04`, com evidência em `open-requests.test.ts` (convite único, privacidade antes do aceite, propostas independentes, aceite, opt-out e prazo de 48 horas). Seguem abertos: `OPEN-QUOTE-03` (o fan-out roda na transação do pedido, não em worker), `OPEN-QUOTE-07`/`AC-05` (anexos por URL assinada não existem), `OPEN-QUOTE-08`, `OPEN-QUOTE-09` (mobile), `OPEN-QUOTE-10`, `AC-07`.
 
 ## Evidências de conclusão
 

@@ -66,7 +66,7 @@ Implementar pipeline central de mídia com upload direto ao DigitalOcean Spaces 
 1. - [x] `MEDIA-01` — Criar migrations para `media_assets` evoluído, `media_variants`, `media_purpose`, estados, `retention_until`, ownership/FKs e índice de retenção.
 2. - [ ] `MEDIA-02` — Implementar `ObjectStoragePort` com adapter local/test double e `SpacesObjectStorageAdapter` S3, `forcePathStyle:false`, prefixos privado/público, URL assinada e lifecycle.
 3. - [x] `MEDIA-03` — Implementar `POST media/uploads` com purpose, quotas, key imprevisível e URL pré-assinada; `complete` valida objeto e enfileira processamento idempotente.
-4. - [ ] `MEDIA-04` — Implementar worker Sharp: magic bytes, limites de pixels, orientação, remoção universal de EXIF/GPS, WebP normalizado, checksum e variantes por purpose.
+4. - [x] `MEDIA-04` — Implementar worker Sharp: magic bytes, limites de pixels, orientação, remoção universal de EXIF/GPS, WebP normalizado, checksum e variantes por purpose.
 5. - [ ] `MEDIA-05` — Integrar `expo-image-manipulator`/`expo-image`: resize/compressão WebP, fallback JPEG/WebP Safari, HEIC no cliente, progresso, retry e preview.
 6. - [ ] `MEDIA-06` — Integrar vínculos por negócio/serviço/produto/request/claim, única logo principal por negócio, privacidade e bloqueio de vínculo cruzado.
 7. - [ ] `MEDIA-07` — Implementar publicação/revogação de variantes públicas por entitlement Pro, purge CDN na expiração e purge físico por retenção/lifecycle.
@@ -115,6 +115,8 @@ Implementar pipeline central de mídia com upload direto ao DigitalOcean Spaces 
 - `2026-12-16` — `MEDIA-01` concluído: a migration `0004_task005_businesses` adicionou a FK de `media_assets.business_id`.
 - `2026-12-16` — A varredura de retenção passou a chamar `expirePendingUploads`: upload vencido e não concluído tem o arquivo apagado (`test/retention.test.ts`).
 - `2026-12-16` — `MEDIA-06` parcial: logo do negócio (`business_media`, migration `0021`, uma por negócio; `GET`/`PUT`/`DELETE /api/v1/businesses/:businessId/logo`), envio na edição web e exibição na busca web e app. Trocar ou remover apaga os objetos anteriores (`test/business-logo.test.ts`). Faltam fotos de serviço/produto, capa/galeria, cotas por plano e o envio pelo app.
+
+- `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `MEDIA-04`, com evidência em `media.test.ts` (EXIF/GPS, orientação, WebP sem upscale, MIME falso, decompression bomb). Seguem abertos: `MEDIA-02` (falta o adaptador S3 do Spaces), `MEDIA-05` (cliente mobile), `MEDIA-06`, `MEDIA-07` (publicação e purge de derivados Pro), `MEDIA-08`, `AC-01` a `AC-04`.
 
 ## Evidências de conclusão
 

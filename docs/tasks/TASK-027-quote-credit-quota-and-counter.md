@@ -19,7 +19,7 @@ requirements:
   - BR-QUOTA-001
   - AC-MVP-039
   - NFR-RELIABILITY-001
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-027-quote-credit-quota-and-counter
 ---
 

@@ -27,7 +27,7 @@ requirements:
   - BR-QUOTA-001
   - AC-MVP-040
   - NFR-A11Y-001
-implementation_status: not_started
+implementation_status: in_progress
 branch_suggestion: feat/TASK-029-professional-promotions-and-public-home
 ---
 

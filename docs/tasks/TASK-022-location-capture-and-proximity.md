@@ -61,19 +61,19 @@ Os campos de localização já existem, mas faltam fluxo de captura, metadados d
 
 ## Passos de implementação
 
-1. - [ ] `LOCATION-01` — Criar migrations para `neighborhoods`, metadados de precisão/fonte/visibilidade e índices geográficos básicos.
-2. - [ ] `LOCATION-02` — Implementar `GeocodingPort`, cache e carga administrativa de bairros/centroides de Socorro-SP com fonte e baixa confiança revisável.
-3. - [ ] `LOCATION-03` — Implementar onboarding do profissional: CEP/endereço, GPS opcional, pin/confirmação, fallback bairro/cidade e distinção `exact`/`neighborhood_only`.
+1. - [x] `LOCATION-01` — Criar migrations para `neighborhoods`, metadados de precisão/fonte/visibilidade e índices geográficos básicos.
+2. - [x] `LOCATION-02` — Implementar `GeocodingPort`, cache e carga administrativa de bairros/centroides de Socorro-SP com fonte e baixa confiança revisável.
+3. - [x] `LOCATION-03` — Implementar onboarding do profissional: CEP/endereço, GPS opcional, pin/confirmação, fallback bairro/cidade e distinção `exact`/`neighborhood_only`.
 4. - [ ] `LOCATION-04` — Implementar localização do cliente na busca (bairro/GPS efêmero com consentimento) e endereço protegido no pedido.
 5. - [x] `LOCATION-05` — Implementar bounding box + Haversine, cobertura por raio/município, distância aproximada e tratamento de precisão/ausência.
-6. - [ ] `LOCATION-06` — Exibir distância em faixas aproximadas, sem coordenadas/endereço antes do aceite, e integrar `proximity_score` ao ranking.
+6. - [x] `LOCATION-06` — Exibir distância em faixas aproximadas, sem coordenadas/endereço antes do aceite, e integrar `proximity_score` ao ranking.
 7. - [ ] `LOCATION-07` — Testar precisão, bairro rural, coordenadas inválidas, sem localização, privacidade, concorrência e quality gates.
 
 ## Critérios de aceite
 
 - [ ] `AC-01` — Profissional cadastra localização por endereço/GPS/pin e distância funciona sem chamada paga em runtime.
-- [ ] `AC-02` — Dados ausentes/baixa precisão recebem tratamento neutro e não inventam distância; raio/município são validados.
-- [ ] `AC-03` — Coordenadas/endereço exatos não vazam em API pública; `unclaimed` e cliente seguem projeções mínimas.
+- [x] `AC-02` — Dados ausentes/baixa precisão recebem tratamento neutro e não inventam distância; raio/município são validados.
+- [x] `AC-03` — Coordenadas/endereço exatos não vazam em API pública; `unclaimed` e cliente seguem projeções mínimas.
 - [ ] `AC-04` — Testes de geo, privacidade e UI passam com evidências.
 
 ## Arquivos e módulos esperados
@@ -109,6 +109,8 @@ Os campos de localização já existem, mas faltam fluxo de captura, metadados d
 
 - `2026-12-16` — ADR 0016 aceito e aplicado na busca da `TASK-005`: `LOCATION-06` parcial (faixa de distância e `proximity_score` na API; falta a UI). `business_locations` nasceu com precisão, fonte e visibilidade (`LOCATION-01` segue parcial pelos requests). O usuário autorizou o download dos bairros no OpenStreetMap; a lista foi confirmada e gravada em `apps/api/src/database/data/socorro-neighborhoods.ts`, com `source_reference` por item, e substituiu os três bairros fictícios no seed de desenvolvimento. Ainda não há carga para staging/produção.
 - `2026-12-16` — `LOCATION-03` parcial: `GET`/`PUT /api/v1/businesses/:businessId/location` e tela web “Onde você atende” (bairro da base local, CEP e endereço, GPS opcional do navegador a pedido, visibilidade). Leitura com precisão pior que 500 m ou a mais de 15 km do bairro é recusada; coordenadas não voltam na resposta nem entram na auditoria (`test/business-location.test.ts`). Faltam busca por CEP, pin no mapa, tela no app e a localização do cliente por GPS (`LOCATION-04`).
+
+- `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `LOCATION-01`, `LOCATION-02`, `LOCATION-03`, `LOCATION-06`, `AC-02`, `AC-03`, com evidência em `locations.test.ts`, `business-location.test.ts` e `discovery.test.ts` (faixa de distância, sem coordenadas, sem distância inventada). Seguem abertos: `LOCATION-04` (GPS efêmero do cliente), `LOCATION-07`, `AC-01`, `AC-04` (UI).
 
 ## Evidências de conclusão
 

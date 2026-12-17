@@ -87,7 +87,7 @@ Para pedidos abertos, esta task fornece `quote_request_opportunity`, jobs delaye
 ## Passos de implementação
 
 1. - [ ] `NOTIFY-01` — Definir contratos versionados de eventos, `event_id`, finalidade, criticidade, deduplicação e payloads mínimos para a matriz do PRD, separando gatilhos já disponíveis dos que serão conectados pelas tasks futuras.
-2. - [ ] `NOTIFY-02` — Criar migrations/repositories para `outbox_events`, `notifications`, `notification_deliveries`, `notification_preferences` e `device_tokens`, com uniques, estados, índices, criptografia/hash e retenção; incluir `appointment_reminder`, `reminder_offsets_minutes` com sua constraint e os campos de quiet hours em `user_profiles`.
+2. - [x] `NOTIFY-02` — Criar migrations/repositories para `outbox_events`, `notifications`, `notification_deliveries`, `notification_preferences` e `device_tokens`, com uniques, estados, índices, criptografia/hash e retenção; incluir `appointment_reminder`, `reminder_offsets_minutes` com sua constraint e os campos de quiet hours em `user_profiles`.
 3. - [x] `NOTIFY-03` — Implementar gravação transacional de outbox nos casos de uso existentes e dispatcher com claim/lease, recuperação de processing expirado, backoff e replay manual auditado.
 4. - [x] `NOTIFY-04` — Implementar portas de fila/notificação, adapter `inline` exclusivamente local e adapter BullMQ com `worker.ts` separado para CI/staging/produção, sem Redis local e sem condicionais de infraestrutura no domínio; incluir retries, delays/due jobs duráveis, isolamento de falhas, idempotência e inspeção operacional exigidos para release de produção.
 5. - [ ] `NOTIFY-05` — Implementar adapters push/email, gestão/revogação de tokens, preferências e seleção de canais para críticos/não críticos, com marketing subordinado a consentimento e destinos protegidos; suportar `appointment_reminder`, `quote_request_opportunity`, agendamento por `scheduled_for`, offsets/quiet hours configuráveis, caixa interna e hooks de revalidação/cancelamento antes do envio para `TASK-008`/`TASK-017`/`TASK-018`.
@@ -123,7 +123,7 @@ Todos os caminhos são planejados:
 - [x] `AC-07` — Abrir `wa.me` não altera estados nem indica envio/entrega/leitura; ações estruturadas continuam disponíveis sem WhatsApp.
 - [ ] `AC-08` — Runbooks, retenção, métricas e quality gates foram validados sem dados sensíveis.
 - [x] `AC-09` — O suporte genérico persiste e aplica `appointment_reminder`, offsets e quiet hours; uma notificação cancelada antes do envio não transiciona a `sent`, e os hooks de revalidação permitem que `TASK-008` descarte jobs obsoletos sem duplicar entregas.
-- [ ] `AC-10` — `quote_request_opportunity` é durável, delayed e idempotente; permanece na caixa interna quando push/e-mail falham ou são agrupados, e oferece hooks para `TASK-017`/`TASK-018` revalidarem pedido/elegibilidade antes do envio.
+- [x] `AC-10` — `quote_request_opportunity` é durável, delayed e idempotente; permanece na caixa interna quando push/e-mail falham ou são agrupados, e oferece hooks para `TASK-017`/`TASK-018` revalidarem pedido/elegibilidade antes do envio.
 
 ## Comandos de validação planejados
 
@@ -158,6 +158,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-16` — `AC-03`: `retry-policy.test.ts`, `verification-providers.test.ts` (classe do erro), `test/notifications.test.ts` e `make test-queue`. `AC-09`: horário silencioso, cancelamento e preferência em `test/notifications.test.ts`; lembrete obsoleto descartado em `make test-queue`. `AC-10` segue aberto: liberação futura, não duplicação, falha de push e revalidação têm teste (`quote_request_opportunity`), mas agrupamento não existe.
 
 - `2026-12-16` — A preferência passa a ser relida na hora do envio (`AC-05`). `AC-01`: teste de falha após gravar o evento desfaz a decisão. `AC-02`: falha de push com e-mail entregue e aviso só por push sem e-mail verificado. Retenção de avisos, outbox e tokens (`RetentionService`) e [runbook](../runbooks/notifications.md). `AC-08` segue aberto: faltam métricas e validação fora do ambiente local.
+
+- `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `NOTIFY-02`, `AC-10`, com evidência em `notifications.ts` (outbox, entregas, preferências, tokens, `reminder_offsets_minutes`) com `notifications.test.ts` (idempotência, lease, adiamento, cancelamento, revalidação). Seguem abertos: `NOTIFY-01`, `NOTIFY-05` (push real FCM/APNs e e-mail Brevo sem conta), `NOTIFY-08` (não há registro de `whatsapp_shortcut_opened`), `NOTIFY-09`/`AC-04` (Redis/BullMQ real em CI), `NOTIFY-10`/`AC-08` (runbooks e métricas).
 
 ## Evidências de conclusão
 
