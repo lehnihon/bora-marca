@@ -120,11 +120,11 @@ Todos os caminhos são planejados:
 - [x] `AC-02` — Rating é inteiro de 1 a 5, comentário é opcional e edição por 7 dias mantém histórico; média sempre aparece com quantidade e usa somente revisão publicada atual elegível.
 - [ ] `AC-03` — Denúncia, ocultação, recurso e restauração são auditados; moderação não favorece uma parte nem remove conteúdo apenas por nota negativa.
 - [ ] `AC-04` — Reprocessar evento não duplica pontos/badges/grants, `entitlement_grants` contém somente capacidades temporárias da plataforma, e limites/regras versionadas seguem os valores e frequências do PRD.
-- [ ] `AC-05` — Reversão cria lançamento compensatório e nunca apaga ledger; somente reversão pode gerar saldo negativo, sem dívida ou cobrança.
+- [x] `AC-05` — Reversão cria lançamento compensatório e nunca apaga ledger; somente reversão pode gerar saldo negativo, sem dívida ou cobrança.
 - [ ] `AC-06` — Pontos independem da nota, não têm valor financeiro, não são resgatáveis por cupons/bens/serviços/créditos/dinheiro e não compram `verified_badge`; badges e liberações temporárias de fornecedor por `entitlement_grants` são efetivamente concedidos e utilizáveis conforme critérios e vigências do PRD.
 - [ ] `AC-07` — Gamificação atua como selo/desempate sem somar percentual numérico oculto ao score; reviews só são texto, sem avatar/foto/comprovante, e não existe posição patrocinada, cupom ou publicidade.
 - [ ] `AC-08` — Testes de concorrência, elegibilidade, estorno, antiabuso, autorização e quality gates passam com evidências.
-- [ ] `AC-09` — Cada nível 2–4 conquistado pela primeira vez emite exatamente um fato/evento idempotente para `TASK-027` conceder +1 crédito permanente de ação; retry/replay não duplica, queda de nível não revoga o crédito e fraude/ajuste auditado é o único caminho de revogação dos créditos não usados.
+- [x] `AC-09` — Cada nível 2–4 conquistado pela primeira vez emite exatamente um fato/evento idempotente para `TASK-027` conceder +1 crédito permanente de ação; retry/replay não duplica, queda de nível não revoga o crédito e fraude/ajuste auditado é o único caminho de revogação dos créditos não usados.
 
 ## Comandos de validação planejados
 
@@ -152,6 +152,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-11` — Task criada em `backlog` com `implementation_status: not_started`; nenhuma review, pontuação ou gamificação foi implementada.
 - `2026-12-14` — `TASK-026` definiu `levels.credit_bonus = 1` nos níveis 2–4, evento idempotente de +1 crédito permanente e remoção de cupons/benefícios de parceiros/early access; implementação permanece `backlog`.
 - `2026-12-16` — Avaliações entregues na API, web e admin (migration `0024`): criação só de agendamento, orçamento ou pedido `completed` em até 30 dias, edição por 7 dias com revisões, média com quantidade no perfil, denúncia e ocultação auditada. Evidências: `apps/api/test/reviews.test.ts` e `make validate`. Em aberto: recurso e restauração (`AC-03`), bloqueio de origem com conclusão revertida além da contestação, convite/aviso para avaliar, fator de reputação no ranking, mobile e **toda a gamificação** (pontos, níveis, selos, grants e o fato de level-up).
+- `2026-12-16` — Pontos e níveis (migration `0028`, com os quatro níveis): extrato append-only conciliado com os fatos a cada leitura, as quatro regras com limites mensais, estorno quando a origem é contestada ou a avaliação sai, primeira conquista de cada nível em `level_achievements` e página `/points` na web. Decisões a confirmar: fornecedor que pontua é o dono mais antigo do negócio; pontualidade aceita início de 60 min antes a 10 min depois; limite mensal usa o mês UTC do fato. Evidências: `apps/api/test/points.test.ts` e `make validate`. Em aberto: selos (`community_featured`, `verified_badge`), liberação temporária de fornecedor (depende de galeria, que não existe), ajuste administrativo, conciliação periódica/outbox do level-up e mobile.
 
 ## Evidências de conclusão
 

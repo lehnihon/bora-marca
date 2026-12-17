@@ -173,6 +173,12 @@ export function AccountScreen({
           Meus horários
         </Link>
         <Link
+          href="/points"
+          className="inline-flex min-h-11 items-center text-brand-blue underline"
+        >
+          Pontos e nível
+        </Link>
+        <Link
           href={routes.requests}
           className="inline-flex min-h-11 items-center text-brand-blue underline"
         >

@@ -1,0 +1,223 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+
+import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
+import {
+  appointments,
+  appointmentStatusHistory,
+  availabilityRules,
+  businesses,
+  businessLocations,
+  businessMedia,
+  businessMembers,
+  businessServiceAreas,
+  levelAchievements,
+  levels,
+  mediaAssets,
+  orders,
+  pointTransactions,
+  products,
+  quotes,
+  reviews,
+  serviceRequests,
+  serviceRequestStatusHistory,
+  services,
+} from '../../database/schema/index.js';
+import { countedReview } from '../reviews/review.repository.js';
+
+@Injectable()
+export class GamificationRepository {
+  constructor(@Inject(DATABASE) private readonly db: Database) {}
+
+  /** Uma conciliação por usuário de cada vez. */
+  transaction<T>(userId: string, run: (tx: DbOrTx) => Promise<T>): Promise<T> {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`points:${userId}`}))`);
+      return run(tx);
+    });
+  }
+
+  /** Contratações concluídas e sem contestação em que o usuário foi o cliente, fora do próprio negócio. */
+  async completions(userId: string, db: DbOrTx) {
+    const found = [];
+    for (const [type, table] of [
+      ['appointment', appointments],
+      ['service_request', serviceRequests],
+      ['order', orders],
+    ] as const) {
+      const rows = await db
+        .select({ id: table.id, businessId: table.businessId, at: table.completedAt })
+        .from(table)
+        .where(
+          and(
+            eq(table.customerUserId, userId),
+            eq(table.status, 'completed'),
+            isNotNull(table.completedAt),
+            isNull(table.disputeOpenedAt),
+            sql`not exists (select 1 from ${businessMembers}
+              where ${businessMembers.businessId} = ${table.businessId}
+                and ${businessMembers.userId} = ${userId})`,
+          ),
+        );
+      for (const row of rows) {
+        if (row.businessId && row.at) {
+          found.push({ key: `${type}:${row.id}`, businessId: row.businessId, at: row.at });
+        }
+      }
+    }
+    return found;
+  }
+
+  publishedReviews(userId: string, db: DbOrTx) {
+    return db
+      .select({ id: reviews.id, at: reviews.submittedAt })
+      .from(reviews)
+      .where(and(eq(reviews.authorUserId, userId), countedReview));
+  }
+
+  /** Negócios em que o usuário é o dono mais antigo: é quem pontua como fornecedor. */
+  async ownedBusinesses(userId: string, db: DbOrTx): Promise<string[]> {
+    const rows = await db
+      .selectDistinctOn([businessMembers.businessId], {
+        businessId: businessMembers.businessId,
+        userId: businessMembers.userId,
+      })
+      .from(businessMembers)
+      .where(
+        and(
+          eq(businessMembers.role, 'owner'),
+          eq(businessMembers.status, 'active'),
+          sql`${businessMembers.businessId} in (select ${businessMembers.businessId}
+            from ${businessMembers} where ${businessMembers.userId} = ${userId})`,
+        ),
+      )
+      .orderBy(businessMembers.businessId, asc(businessMembers.createdAt), asc(businessMembers.id));
+    return rows.filter((row) => row.userId === userId).map((row) => row.businessId);
+  }
+
+  /** Atendimentos concluídos com o horário confirmado e o instante do início ou da chegada. */
+  async starts(businessIds: string[], userId: string, db: DbOrTx) {
+    if (businessIds.length === 0) return [];
+    const booked = await db
+      .select({
+        id: appointments.id,
+        confirmed: appointments.startsAt,
+        started: appointmentStatusHistory.createdAt,
+        at: appointments.completedAt,
+      })
+      .from(appointments)
+      .innerJoin(
+        appointmentStatusHistory,
+        and(
+          eq(appointmentStatusHistory.appointmentId, appointments.id),
+          eq(appointmentStatusHistory.toStatus, 'in_progress'),
+        ),
+      )
+      .where(
+        and(
+          inArray(appointments.businessId, businessIds),
+          eq(appointments.status, 'completed'),
+          isNull(appointments.disputeOpenedAt),
+          sql`${appointments.customerUserId} <> ${userId}`,
+        ),
+      );
+    const requested = await db
+      .select({
+        id: serviceRequests.id,
+        confirmed: quotes.proposedStartsAt,
+        arrived: serviceRequests.arrivedAt,
+        started: serviceRequestStatusHistory.createdAt,
+        at: serviceRequests.completedAt,
+      })
+      .from(serviceRequests)
+      .innerJoin(quotes, eq(quotes.id, serviceRequests.acceptedQuoteId))
+      .innerJoin(
+        serviceRequestStatusHistory,
+        and(
+          eq(serviceRequestStatusHistory.serviceRequestId, serviceRequests.id),
+          eq(serviceRequestStatusHistory.toStatus, 'in_progress'),
+        ),
+      )
+      .where(
+        and(
+          inArray(serviceRequests.businessId, businessIds),
+          eq(serviceRequests.status, 'completed'),
+          isNull(serviceRequests.disputeOpenedAt),
+          sql`${serviceRequests.customerUserId} <> ${userId}`,
+        ),
+      );
+    return [
+      ...booked.map((row) => ({ ...row, key: `appointment:${row.id}` })),
+      ...requested.map((row) => ({
+        key: `service_request:${row.id}`,
+        confirmed: row.confirmed,
+        started: row.arrived ?? row.started,
+        at: row.at,
+      })),
+    ];
+  }
+
+  /** Descrição, telefone, cidade, horários, área, foto e um item publicado. */
+  async completeProfiles(businessIds: string[], db: DbOrTx) {
+    if (businessIds.length === 0) return [];
+    return db
+      .select({ id: businesses.id })
+      .from(businesses)
+      .where(
+        and(
+          inArray(businesses.id, businessIds),
+          eq(businesses.claimState, 'claimed'),
+          eq(businesses.moderationStatus, 'approved'),
+          isNotNull(businesses.description),
+          isNotNull(businesses.phoneE164),
+          sql`exists (select 1 from ${availabilityRules}
+            where ${availabilityRules.businessId} = ${businesses.id})`,
+          or(
+            sql`exists (select 1 from ${businessServiceAreas}
+              where ${businessServiceAreas.businessId} = ${businesses.id}
+                and ${businessServiceAreas.deletedAt} is null)`,
+            sql`exists (select 1 from ${businessLocations}
+              where ${businessLocations.businessId} = ${businesses.id}
+                and ${businessLocations.deletedAt} is null)`,
+          ),
+          sql`exists (select 1 from ${businessMedia}
+            join ${mediaAssets} on ${mediaAssets.id} = ${businessMedia.mediaId}
+            where ${businessMedia.businessId} = ${businesses.id}
+              and ${businessMedia.role} = 'logo' and ${mediaAssets.status} = 'ready')`,
+          or(
+            sql`exists (select 1 from ${services}
+              where ${services.businessId} = ${businesses.id}
+                and ${services.status} = 'published' and ${services.deletedAt} is null)`,
+            sql`exists (select 1 from ${products}
+              where ${products.businessId} = ${businesses.id}
+                and ${products.status} = 'published' and ${products.deletedAt} is null)`,
+          ),
+        ),
+      );
+  }
+
+  ledger(userId: string, db: DbOrTx) {
+    return db
+      .select()
+      .from(pointTransactions)
+      .where(eq(pointTransactions.userId, userId))
+      .orderBy(desc(pointTransactions.createdAt), desc(pointTransactions.id));
+  }
+
+  async append(values: (typeof pointTransactions.$inferInsert)[], tx: DbOrTx): Promise<void> {
+    if (values.length === 0) return;
+    await tx.insert(pointTransactions).values(values).onConflictDoNothing();
+  }
+
+  levels(db: DbOrTx) {
+    return db.select().from(levels).orderBy(asc(levels.sortOrder));
+  }
+
+  async achieve(userId: string, levelIds: string[], tx: DbOrTx): Promise<void> {
+    if (levelIds.length === 0) return;
+    await tx
+      .insert(levelAchievements)
+      .values(levelIds.map((levelId) => ({ userId, levelId })))
+      .onConflictDoNothing();
+  }
+}

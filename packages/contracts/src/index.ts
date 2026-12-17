@@ -382,3 +382,6 @@ export type { BusinessProfile } from './business-profile.js';
 
 export { createOpenRequestSchema, leadPreferenceSchema } from './service-requests.js';
 export type { CreateOpenRequest, LeadPreference } from './service-requests.js';
+
+export { pointRuleSchema, pointsSummarySchema } from './points.js';
+export type { PointRule, PointsSummary } from './points.js';

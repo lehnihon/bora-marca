@@ -836,6 +836,8 @@ Resposta do profissional e review bilateral são extensões futuras; não se adi
 
 ### 4.11 Gamificação — MVP
 
+> Implementação (`TASK-011`, migration `0028`): `point_transactions` guarda também `occurred_at` (instante do fato, base do limite mensal); a primeira conquista de nível fica em `level_achievements` (`unique (user_id, level_id)`), consumida por `TASK-027`. `badges`, `user_badges` e `entitlement_grants` ainda não existem.
+
 #### `point_transactions`
 
 | Coluna | Tipo lógico e regras |

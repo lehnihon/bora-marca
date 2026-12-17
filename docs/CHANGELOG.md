@@ -25,7 +25,8 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 ### Avaliações — `TASK-011` (em andamento)
 
 - Só quem concluiu uma contratação avalia, uma vez, com edição por 7 dias; contestação tira a nota da média.
-- Denúncia com moderação auditada no admin, que oculta sem alterar nota ou texto. Pontos e níveis ainda não existem.
+- Denúncia com moderação auditada no admin, que oculta sem alterar nota ou texto.
+- Pontos e níveis: extrato com estorno automático, quatro regras com limite mensal e página “Pontos e nível”. Selos ainda não existem.
 
 ### Reserva imediata — `TASK-023` (em andamento)
 

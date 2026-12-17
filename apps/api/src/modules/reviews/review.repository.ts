@@ -33,7 +33,7 @@ const SOURCES = {
 } as const;
 
 /** Só conta avaliação publicada de contratação que segue sem contestação. */
-const counted = sql`${reviews.status} = 'published'
+export const countedReview = sql`${reviews.status} = 'published'
   AND NOT EXISTS (SELECT 1 FROM ${appointments} WHERE ${appointments.id} = ${reviews.appointmentId} AND ${appointments.disputeOpenedAt} IS NOT NULL)
   AND NOT EXISTS (SELECT 1 FROM ${serviceRequests} WHERE ${serviceRequests.id} = ${reviews.serviceRequestId} AND ${serviceRequests.disputeOpenedAt} IS NOT NULL)
   AND NOT EXISTS (SELECT 1 FROM ${orders} WHERE ${orders.id} = ${reviews.orderId} AND ${orders.disputeOpenedAt} IS NOT NULL)`;
@@ -142,7 +142,7 @@ export class ReviewRepository {
         count: sql<number>`count(*)::int`,
       })
       .from(reviews)
-      .where(and(eq(reviews.businessId, businessId), counted));
+      .where(and(eq(reviews.businessId, businessId), countedReview));
     return row ?? { average: null, count: 0 };
   }
 
@@ -156,7 +156,7 @@ export class ReviewRepository {
         count: sql<number>`count(*)::int`,
       })
       .from(reviews)
-      .where(and(inArray(reviews.businessId, [...businessIds]), counted))
+      .where(and(inArray(reviews.businessId, [...businessIds]), countedReview))
       .groupBy(reviews.businessId);
     return new Map(rows.map((row) => [row.businessId, row]));
   }
@@ -171,7 +171,7 @@ export class ReviewRepository {
       .from(reviews)
       .innerJoin(user, eq(user.id, reviews.authorUserId))
       .leftJoin(userProfiles, eq(userProfiles.userId, reviews.authorUserId))
-      .where(and(eq(reviews.businessId, businessId), counted))
+      .where(and(eq(reviews.businessId, businessId), countedReview))
       .orderBy(desc(reviews.submittedAt))
       .limit(50);
   }

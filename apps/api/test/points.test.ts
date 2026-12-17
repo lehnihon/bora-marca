@@ -1,0 +1,264 @@
+import { randomUUID } from 'node:crypto';
+
+import { and, eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+
+import {
+  availabilityRules,
+  businesses,
+  businessLocations,
+  businessMedia,
+  businessMembers,
+  businessQuoteCategories,
+  categories,
+  levelAchievements,
+  mediaAssets,
+  pointTransactions,
+  serviceRequests,
+} from '../src/database/schema/index.js';
+import { seedDirectory } from '../src/database/seed-directory.js';
+import { plan, punctual } from '../src/modules/gamification/point-rules.js';
+import { createTestDatabase } from './global-setup.js';
+import { type Agent, signUpVerified, startTestApp, type TestApp } from './helpers.js';
+
+interface Summary {
+  points: number;
+  level: { code: string };
+  entries: { rule: string; points: number }[];
+}
+
+let database: Awaited<ReturnType<typeof createTestDatabase>>;
+let t: TestApp;
+let provider: Agent;
+let customer: Agent;
+let customerId: string;
+let slug: string;
+
+const data = (res: { body: unknown }) => (res.body as { data: { id: string } }).data;
+const points = async (agent: Agent) => {
+  const res = await agent.get('/api/v1/me/points');
+  expect(res.status).toBe(200);
+  return (res.body as { data: Summary }).data;
+};
+
+/** Contratação concluída pela própria API, com o horário proposto para agora. */
+async function completed(): Promise<string> {
+  const created = await customer
+    .post('/api/v1/service-requests')
+    .set('idempotency-key', randomUUID())
+    .send({
+      businessSlug: slug,
+      categorySlug: 'eletrica',
+      serviceId: null,
+      description: 'Trocar o disjuntor do quadro.',
+      urgency: 'standard',
+      context: 'general',
+      address: null,
+      destination: null,
+      preferredDate: null,
+    });
+  const { id } = data(created);
+  const offered = await provider
+    .post(`/api/v1/service-requests/${id}/quotes`)
+    .set('idempotency-key', randomUUID())
+    .send({
+      amountMinor: 1000,
+      description: 'Troca do disjuntor.',
+      conditions: null,
+      travelTerms: null,
+      durationMinutes: null,
+      proposedStartsAt: null,
+      validUntil: new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10),
+    });
+  const quoteId = (offered.body as { data: { quotes: { id: string }[] } }).data.quotes[0]?.id ?? '';
+  await customer
+    .post(`/api/v1/service-requests/${id}/quotes/${quoteId}/accept`)
+    .send({ paymentMethod: 'pix' });
+  for (const action of ['start', 'complete']) {
+    await provider
+      .post(`/api/v1/service-requests/${id}/transitions`)
+      .send({ action, reason: null });
+  }
+  return id;
+}
+
+beforeAll(async () => {
+  database = await createTestDatabase(inject('adminDatabaseUrl'));
+  t = await startTestApp({ DATABASE_URL: database.url }, { sweeps: [] });
+  const owner = await signUpVerified(t);
+  provider = owner.agent;
+  const session = await signUpVerified(t);
+  customer = session.agent;
+  customerId = session.userId;
+  await seedDirectory(t.db, (await signUpVerified(t)).userId);
+  const [business] = await t.db
+    .select()
+    .from(businesses)
+    .where(eq(businesses.slug, 'eletrica-exemplo-central'));
+  const [category] = await t.db
+    .select()
+    .from(categories)
+    .where(and(eq(categories.slug, 'eletrica'), eq(categories.kind, 'service')));
+  if (!business || !category) throw new Error('seed missing');
+  slug = business.slug;
+  await t.db.delete(businessMembers).where(eq(businessMembers.businessId, business.id));
+  await t.db
+    .insert(businessMembers)
+    .values({ businessId: business.id, userId: owner.userId, role: 'owner', status: 'active' });
+  await t.db
+    .insert(businessQuoteCategories)
+    .values({ businessId: business.id, categoryId: category.id, isActive: true })
+    .onConflictDoNothing();
+});
+
+afterAll(async () => {
+  await t.close();
+  await database.drop();
+});
+
+describe('pontos e níveis', () => {
+  it('premia recorrência e avaliação uma única vez e estorna quando há contestação', async () => {
+    await completed();
+    expect((await points(customer)).points).toBe(0);
+    const second = await completed();
+    await customer
+      .post('/api/v1/reviews')
+      .send({ sourceType: 'service_request', sourceId: second, rating: 1, comment: null })
+      .expect(201);
+
+    const [first, again] = await Promise.all([points(customer), points(customer)]);
+    expect(first.points).toBe(25);
+    expect(again.points).toBe(25);
+    expect(first.entries.map((entry) => entry.rule).sort()).toEqual([
+      'recurrence_completed',
+      'review_published',
+    ]);
+
+    await t.db
+      .update(serviceRequests)
+      .set({ disputeOpenedAt: new Date() })
+      .where(eq(serviceRequests.id, second));
+    const after = await points(customer);
+    expect(after.points).toBe(0);
+    expect(after.entries.filter((entry) => entry.rule === 'reversal')).toHaveLength(2);
+    expect((await points(customer)).entries).toHaveLength(4);
+  });
+
+  it('o dono pontua por perfil completo, sem repetir ao editar', async () => {
+    const [business] = await t.db.select().from(businesses).where(eq(businesses.slug, slug));
+    if (!business) throw new Error('business missing');
+    const [owner] = await t.db
+      .select()
+      .from(businessMembers)
+      .where(eq(businessMembers.businessId, business.id));
+    const earned = async () =>
+      (await points(provider)).entries.filter((entry) => entry.rule === 'profile_completed');
+    await t.db
+      .update(businesses)
+      .set({ description: 'Elétrica residencial.', phoneE164: '+5519990000000' })
+      .where(eq(businesses.id, business.id));
+    await t.db.insert(availabilityRules).values({
+      businessId: business.id,
+      weekday: 1,
+      startLocalTime: '08:00',
+      endLocalTime: '18:00',
+      timezone: 'America/Sao_Paulo',
+    });
+    await t.db
+      .insert(businessLocations)
+      .values({ businessId: business.id, name: 'Sede' })
+      .onConflictDoNothing();
+    await provider
+      .post(`/api/v1/businesses/${business.id}/products`)
+      .send({
+        name: 'Item do perfil',
+        description: null,
+        categorySlug: 'materiais-eletricos',
+        productKind: 'product',
+        fulfillmentMode: 'pickup',
+        priceType: 'fixed',
+        priceMinMinor: 100,
+        priceMaxMinor: null,
+        priceNote: null,
+        isAvailable: true,
+        preparationMinutes: 0,
+        minimumLeadTimeMinutes: 0,
+        status: 'published',
+      })
+      .expect(201);
+    // Sem logo o perfil ainda não está completo.
+    expect(await earned()).toHaveLength(0);
+
+    const [logo] = await t.db
+      .insert(mediaAssets)
+      .values({
+        ownerUserId: owner?.userId ?? '',
+        businessId: business.id,
+        purpose: 'business_logo',
+        mediaKind: 'image',
+        storageProvider: 'local',
+        storageKey: 'private/test/logo',
+        mimeType: 'image/webp',
+        byteSize: 10,
+        width: 192,
+        height: 192,
+        checksumSha256: 'a'.repeat(64),
+        status: 'ready',
+        uploadExpiresAt: new Date(),
+        uploadedAt: new Date(),
+        processedAt: new Date(),
+      })
+      .returning();
+    await t.db
+      .insert(businessMedia)
+      .values({ businessId: business.id, mediaId: logo?.id ?? '', role: 'logo', isPrimary: true });
+    expect(await earned()).toHaveLength(1);
+
+    await t.db.update(businesses).set({ description: null }).where(eq(businesses.id, business.id));
+    expect(await earned()).toHaveLength(1);
+  });
+
+  it('cada nível com bônus é conquistado uma vez e não se perde na queda', async () => {
+    const [entry] = await t.db
+      .insert(pointTransactions)
+      .values({
+        userId: customerId,
+        points: 120,
+        transactionType: 'adjustment',
+        eventType: 'admin_adjustment',
+        sourceEventKey: 'test:adjustment',
+        occurredAt: new Date(),
+      })
+      .returning();
+    expect((await points(customer)).level.code).toBe('level_2');
+    await points(customer);
+    await t.db.insert(pointTransactions).values({
+      userId: customerId,
+      points: -120,
+      transactionType: 'reversal',
+      eventType: 'admin_adjustment',
+      sourceEventKey: 'reversal:test:adjustment',
+      occurredAt: new Date(),
+      reversesTransactionId: entry?.id ?? null,
+    });
+    expect((await points(customer)).level.code).toBe('level_1');
+    const reached = await t.db
+      .select()
+      .from(levelAchievements)
+      .where(eq(levelAchievements.userId, customerId));
+    expect(reached).toHaveLength(1);
+  });
+
+  it('o limite mensal vale para prêmios novos e o horário tem janela nos dois lados', () => {
+    const at = new Date('2026-03-10T12:00:00Z');
+    const facts = Array.from({ length: 7 }, (_, index) => ({
+      rule: 'review_published' as const,
+      key: `review:${String(index)}`,
+      at,
+    }));
+    expect(plan(facts, []).awards).toHaveLength(5);
+    expect(punctual(at, new Date('2026-03-10T12:10:00Z'))).toBe(true);
+    expect(punctual(at, new Date('2026-03-10T12:11:00Z'))).toBe(false);
+    expect(punctual(at, new Date('2026-03-10T10:00:00Z'))).toBe(false);
+  });
+});
