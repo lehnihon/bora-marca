@@ -4,6 +4,8 @@ import { notFound, redirect } from 'next/navigation';
 import { loadBusinessProfile, loadUnclaimedProfile } from '../../../lib/api/profiles';
 import { getSession } from '../../../lib/api/server';
 import { routes } from '../../../lib/navigation';
+import { resolveServerEnv } from '../../../lib/server-env';
+import { profileMetadata } from '../../../screens/profiles/profile-metadata';
 import { BusinessProfileScreen } from '../../../screens/profiles/BusinessProfileScreen';
 import { UnclaimedProfileScreen } from '../../../screens/profiles/UnclaimedProfileScreen';
 import { ServiceUnavailableScreen } from '../../../screens/ServiceUnavailableScreen';
@@ -14,10 +16,8 @@ export async function generateMetadata({
 }: PageProps<'/profiles/[slug]'>): Promise<Metadata> {
   const { slug } = await params;
   const data = await loadBusinessProfile(slug, true);
-  if (data.status !== 'ok') return { title: 'Perfil', robots: { index: false } };
-  const { name, description, cityName, categories } = data.profile;
-  const summary = description ?? `${categories.join(', ')} em ${cityName}.`;
-  return { title: name, description: summary, openGraph: { title: name, description: summary } };
+  const { indexable } = resolveServerEnv(process.env);
+  return profileMetadata(slug, data.status === 'ok' ? data.profile : null, indexable);
 }
 
 export default async function Page({ params }: PageProps<'/profiles/[slug]'>) {
