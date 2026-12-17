@@ -1,6 +1,8 @@
 import 'server-only';
 
 import {
+  type BusinessGallery,
+  businessGallerySchema,
   type BusinessLogo,
   businessLogoSchema,
   businessLocationSchema,
@@ -40,20 +42,22 @@ export type BusinessEditData =
       readonly business: ManagedBusiness;
       readonly categories: readonly ServiceCategory[];
       readonly logo: BusinessLogo;
+      readonly gallery: BusinessGallery;
     };
 
 export async function loadBusinessEdit(businessId: string): Promise<BusinessEditData> {
   try {
     const api = await serverClient();
-    const [business, { items: categories }, logo] = await Promise.all([
+    const [business, { items: categories }, logo, gallery] = await Promise.all([
       api.request(
         `/businesses/${encodeURIComponent(businessId)}/management`,
         managedBusinessSchema,
       ),
       api.requestPage(`/categories${all}`, serviceCategorySchema),
       api.request(`/businesses/${encodeURIComponent(businessId)}/logo`, businessLogoSchema),
+      api.request(`/businesses/${encodeURIComponent(businessId)}/gallery`, businessGallerySchema),
     ]);
-    return { status: 'ok', business, categories, logo };
+    return { status: 'ok', business, categories, logo, gallery };
   } catch (error) {
     const missing =
       error instanceof ApiRequestError &&

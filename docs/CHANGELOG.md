@@ -6,6 +6,12 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Mídia (TASK-021/005/017)
+
+- Adapter `SpacesObjectStorage` (SigV4 sem SDK) atrás do `ObjectStoragePort`, escolhido por `STORAGE_DRIVER=spaces`; fora do ambiente local a API agora sobe com ele em vez de recusar.
+- Capa e galeria do negócio dentro da cota `profile_photo_limit` do plano (migration `0031`, índice único de capa) e fotos privadas do pedido, até 3 (migration `0032`), com telas na web.
+
+
 ### Antecedência do plano profissional — `TASK-018` (em andamento)
 
 - Havendo elegível com Profissional Plus, os demais recebem o convite 6 horas depois, se o pedido seguir aberto. A ordem das propostas não muda.

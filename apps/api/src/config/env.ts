@@ -1,3 +1,4 @@
+import type { SpacesSettings } from '../modules/media/storage/spaces-object-storage.js';
 import { z } from 'zod';
 
 import type { WhatsAppSettings } from '../modules/claims/whatsapp-cloud.js';
@@ -85,7 +86,12 @@ const envSchema = z
     ),
     WHATSAPP_TEMPLATE_NAME: z.string().min(1).default('bora_marca_verification'),
     WHATSAPP_TEMPLATE_LANGUAGE: z.string().min(2).default('pt_BR'),
-    STORAGE_DRIVER: z.enum(['local']).default('local'),
+    STORAGE_DRIVER: z.enum(['local', 'spaces']).default('local'),
+    SPACES_ENDPOINT_HOST: z.preprocess(blankAsMissing, z.string().min(3).optional()),
+    SPACES_REGION: z.preprocess(blankAsMissing, z.string().min(2).optional()),
+    SPACES_BUCKET: z.preprocess(blankAsMissing, z.string().min(3).optional()),
+    SPACES_ACCESS_KEY_ID: z.preprocess(blankAsMissing, z.string().min(3).optional()),
+    SPACES_SECRET_ACCESS_KEY: z.preprocess(blankAsMissing, z.string().min(8).optional()),
     STORAGE_LOCAL_DIR: z.string().default('.dev-storage'),
     ADMIN_SESSION_MAX_AGE_SECONDS: z.coerce
       .number()
@@ -121,12 +127,23 @@ const envSchema = z
           ctx.addIssue({ code: 'custom', path: [name], message: 'obrigatória para o WhatsApp' });
       }
     }
-    if (!local) {
+    if (env.STORAGE_DRIVER === 'spaces') {
+      for (const name of [
+        'SPACES_ENDPOINT_HOST',
+        'SPACES_REGION',
+        'SPACES_BUCKET',
+        'SPACES_ACCESS_KEY_ID',
+        'SPACES_SECRET_ACCESS_KEY',
+      ] as const) {
+        if (!env[name])
+          ctx.addIssue({ code: 'custom', path: [name], message: 'obrigatória com spaces' });
+      }
+    } else if (!local) {
       // O driver local de mídia não protege objetos como o Spaces: fora do ambiente local a API não sobe.
       ctx.addIssue({
         code: 'custom',
         path: ['STORAGE_DRIVER'],
-        message: `driver "${env.STORAGE_DRIVER}" só é permitido em development/test/ci; o adapter Spaces chega com credenciais de um Space`,
+        message: `driver "${env.STORAGE_DRIVER}" só é permitido em development/test/ci; use spaces`,
       });
     }
     const driver = env.QUEUE_DRIVER ?? (local ? 'inline' : 'bullmq');
@@ -176,7 +193,9 @@ export interface AppConfig {
     | ({ readonly transport: 'brevo'; readonly fileDir: string } & BrevoSettings);
   /** `null` sem credenciais da Meta: fora do ambiente local o canal não é oferecido. */
   readonly whatsapp: WhatsAppSettings | null;
-  readonly storage: { readonly driver: 'local'; readonly localDir: string };
+  readonly storage:
+    | { readonly driver: 'local'; readonly localDir: string }
+    | { readonly driver: 'spaces'; readonly localDir: string; readonly spaces: SpacesSettings };
   readonly adminSessionMaxAgeSeconds: number;
 }
 
@@ -233,7 +252,25 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
             templateLanguage: e.WHATSAPP_TEMPLATE_LANGUAGE,
           }
         : null,
-    storage: { driver: e.STORAGE_DRIVER, localDir: e.STORAGE_LOCAL_DIR },
+    storage:
+      e.STORAGE_DRIVER === 'spaces' &&
+      e.SPACES_ENDPOINT_HOST &&
+      e.SPACES_REGION &&
+      e.SPACES_BUCKET &&
+      e.SPACES_ACCESS_KEY_ID &&
+      e.SPACES_SECRET_ACCESS_KEY
+        ? {
+            driver: 'spaces',
+            localDir: e.STORAGE_LOCAL_DIR,
+            spaces: {
+              endpointHost: e.SPACES_ENDPOINT_HOST,
+              region: e.SPACES_REGION,
+              bucket: e.SPACES_BUCKET,
+              accessKeyId: e.SPACES_ACCESS_KEY_ID,
+              secretAccessKey: e.SPACES_SECRET_ACCESS_KEY,
+            },
+          }
+        : { driver: 'local', localDir: e.STORAGE_LOCAL_DIR },
     adminSessionMaxAgeSeconds: e.ADMIN_SESSION_MAX_AGE_SECONDS,
   };
 }

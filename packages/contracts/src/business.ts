@@ -50,5 +50,30 @@ export const businessLogoSchema = z.object({
 });
 export type BusinessLogo = z.infer<typeof businessLogoSchema>;
 
+export const businessGalleryRoleSchema = z.enum(['cover', 'gallery']);
+export type BusinessGalleryRole = z.infer<typeof businessGalleryRoleSchema>;
+
+export const businessGalleryItemSchema = z.object({
+  mediaId: uuidSchema,
+  role: businessGalleryRoleSchema,
+  /** URL assinada curta do derivado de cartão. */
+  url: z.url(),
+});
+export type BusinessGalleryItem = z.infer<typeof businessGalleryItemSchema>;
+
+export const businessGallerySchema = z.object({
+  items: z.array(businessGalleryItemSchema),
+  /** Mídias de apresentação em uso (logo, capa e galeria) e o limite do plano vigente. */
+  used: z.int().min(0),
+  limit: z.int().positive(),
+});
+export type BusinessGallery = z.infer<typeof businessGallerySchema>;
+
+export const addBusinessGalleryItemSchema = z.strictObject({
+  mediaId: uuidSchema,
+  role: businessGalleryRoleSchema,
+});
+export type AddBusinessGalleryItem = z.infer<typeof addBusinessGalleryItemSchema>;
+
 export const setBusinessLogoSchema = z.strictObject({ mediaId: uuidSchema });
 export type SetBusinessLogo = z.infer<typeof setBusinessLogoSchema>;

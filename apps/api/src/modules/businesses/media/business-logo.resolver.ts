@@ -6,10 +6,14 @@ import type { MediaAssetRow } from '../../media/media-assets.repository.js';
 import type { MediaContextResolver, MediaUploadContext } from '../../media/media-context.port.js';
 import { BusinessAccess } from '../management/business-access.js';
 
-/** Logo do negócio: `contextId` é o negócio e só `owner`/`manager` envia. */
+/** Logo, capa e galeria do negócio: `contextId` é o negócio e só `owner`/`manager` envia. */
 @Injectable()
 export class BusinessLogoResolver implements MediaContextResolver {
-  readonly purposes: readonly MediaPurpose[] = ['business_logo'];
+  readonly purposes: readonly MediaPurpose[] = [
+    'business_logo',
+    'business_cover',
+    'business_gallery',
+  ];
 
   constructor(@Inject(BusinessAccess) private readonly access: BusinessAccess) {}
 

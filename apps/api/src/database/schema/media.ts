@@ -196,5 +196,8 @@ export const businessMedia = pgTable(
     uniqueIndex('business_media_logo_key')
       .on(t.businessId)
       .where(sql`${t.role} = 'logo'`),
+    uniqueIndex('business_media_cover_key')
+      .on(t.businessId)
+      .where(sql`${t.role} = 'cover'`),
   ],
 );

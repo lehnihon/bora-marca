@@ -122,11 +122,27 @@ export type {
 } from './discovery.js';
 
 export {
+  addRequestAttachmentSchema,
+  MAX_REQUEST_ATTACHMENTS,
+  requestAttachmentSchema,
+  requestAttachmentsSchema,
+} from './service-request-attachments.js';
+export type {
+  AddRequestAttachment,
+  RequestAttachment,
+  RequestAttachments,
+} from './service-request-attachments.js';
+
+export {
   businessManagerRoleSchema,
   businessModerationStatusSchema,
   managedBusinessSchema,
   managedBusinessSummarySchema,
   updateBusinessRequestSchema,
+  businessGalleryItemSchema,
+  businessGalleryRoleSchema,
+  businessGallerySchema,
+  addBusinessGalleryItemSchema,
   businessLogoSchema,
   setBusinessLogoSchema,
 } from './business.js';
@@ -137,6 +153,10 @@ export type {
   ManagedBusinessSummary,
   UpdateBusinessRequest,
   BusinessLogo,
+  BusinessGallery,
+  BusinessGalleryItem,
+  BusinessGalleryRole,
+  AddBusinessGalleryItem,
   SetBusinessLogo,
 } from './business.js';
 

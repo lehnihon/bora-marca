@@ -54,7 +54,9 @@ import {
   MEDIA_PROCESSING_QUEUE,
 } from './modules/media/media-queue.port.js';
 import { MediaService } from './modules/media/media.service.js';
+import { RequestAttachmentResolver } from './modules/quotes/request-attachments.resolver.js';
 import { LocalObjectStorage } from './modules/media/storage/local-object-storage.js';
+import { SpacesObjectStorage } from './modules/media/storage/spaces-object-storage.js';
 import {
   OBJECT_STORAGE,
   type ObjectStoragePort,
@@ -160,7 +162,13 @@ export class CoreModule {
         {
           provide: OBJECT_STORAGE,
           useFactory: (): ObjectStoragePort =>
-            new LocalObjectStorage(config.storage.localDir, config.authSecret, config.publicUrl),
+            config.storage.driver === 'spaces'
+              ? new SpacesObjectStorage(config.storage.spaces)
+              : new LocalObjectStorage(
+                  config.storage.localDir,
+                  config.authSecret,
+                  config.publicUrl,
+                ),
         },
         OutboxRepository,
         NotificationsRepository,
@@ -237,17 +245,20 @@ export class CoreModule {
         ManagementRepository,
         BusinessAccess,
         BusinessLogoResolver,
+        RequestAttachmentResolver,
         {
           provide: MEDIA_CONTEXT_RESOLVERS,
-          inject: [ClaimEvidenceResolver, BusinessLogoResolver],
+          inject: [ClaimEvidenceResolver, BusinessLogoResolver, RequestAttachmentResolver],
           // Os dos testes vêm primeiro e vencem para a mesma finalidade.
           useFactory: (
             claims: ClaimEvidenceResolver,
             logos: BusinessLogoResolver,
+            attachments: RequestAttachmentResolver,
           ): readonly MediaContextResolver[] => [
             ...(overrides.mediaContextResolvers ?? []),
             claims,
             logos,
+            attachments,
           ],
         },
         {

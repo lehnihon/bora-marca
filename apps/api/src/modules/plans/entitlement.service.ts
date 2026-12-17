@@ -19,6 +19,12 @@ export class EntitlementService {
     if (limit !== null && published >= limit) throw catalogLimit(limit);
   }
 
+  /** Mídias de apresentação do perfil (logo, capa e galeria) conforme o plano vigente. */
+  async photoLimit(businessId: string): Promise<number> {
+    const code = (await this.isProfessional(businessId)) ? 'professional_plus' : 'free';
+    return (await this.repo.feature(code, 'profile_photo_limit')) ?? 5;
+  }
+
   async isProfessional(businessId: string): Promise<boolean> {
     return (await this.repo.professionalAmong([businessId], new Date())).has(businessId);
   }

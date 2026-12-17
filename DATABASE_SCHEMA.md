@@ -379,7 +379,7 @@ A constraint `claim_verification_shape_check` exige, para `otp`, canal, destino,
 
 - `business_media`: `id`, `business_id`, `media_id`, `role` (`logo`, `cover`, `gallery`), `sort_order`, `is_primary`, `created_at`, `unique (business_id, media_id)`; no máximo uma logo ativa e um primary por papel aplicável.
 - `service_media`/`product_media`: `id`, `business_id`, `service_id`/`product_id`, `media_id`, `sort_order`, `created_at`; FKs compostas com o negócio impedem usar mídia de outro tenant. Até 5 imagens ativas por serviço/produto no MVP.
-- `service_request_attachments`: até 3 imagens e 1 áudio privados; `retention_until` conforme encerramento.
+- `service_request_attachments`: até 3 imagens e 1 áudio privados; `retention_until` conforme encerramento. Implementado em `2026-12-16` (migration `0032`) somente para imagens, sem `retention_until`; o áudio não existe.
 - `claim_verifications.manual_evidence_media_id`: FK para mídia `claim_evidence` privada, `image` ou `document` PDF; ownership pelo claimant/negócio e retenção de até 180 dias.
 - Perfil: cota inicial 5 mídias de apresentação no `free` e 30 no `professional_plus`, incluindo única logo, capa e galeria, com extensão temporária conforme gamificação.
 

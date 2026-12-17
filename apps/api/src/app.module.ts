@@ -33,6 +33,11 @@ import { NeighborhoodsController } from './modules/businesses/location/neighborh
 import { BusinessLocationController } from './modules/businesses/location/business-location.controller.js';
 import { BusinessLocationRepository } from './modules/businesses/location/business-location.repository.js';
 import { BusinessLocationService } from './modules/businesses/location/business-location.service.js';
+import { RequestAttachmentsController } from './modules/quotes/request-attachments.controller.js';
+import { RequestAttachmentsRepository } from './modules/quotes/request-attachments.repository.js';
+import { RequestAttachmentsService } from './modules/quotes/request-attachments.service.js';
+import { BusinessGalleryController } from './modules/businesses/media/business-gallery.controller.js';
+import { BusinessGalleryService } from './modules/businesses/media/business-gallery.service.js';
 import { BusinessLogoController } from './modules/businesses/media/business-logo.controller.js';
 import { BusinessLogoService } from './modules/businesses/media/business-logo.service.js';
 import { BusinessMediaRepository } from './modules/businesses/media/business-media.repository.js';
@@ -104,6 +109,8 @@ export class AppModule {
         ManagementController,
         BusinessLocationController,
         BusinessLogoController,
+        BusinessGalleryController,
+        RequestAttachmentsController,
         RequestController,
         OpenRequestController,
         OrderController,
@@ -157,6 +164,9 @@ export class AppModule {
         BusinessLocationService,
         BusinessMediaRepository,
         BusinessLogoService,
+        BusinessGalleryService,
+        RequestAttachmentsRepository,
+        RequestAttachmentsService,
         StaffRepository,
         AvailabilityRepository,
         ServicesRepository,

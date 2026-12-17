@@ -117,6 +117,7 @@ Implementar pipeline central de mídia com upload direto ao DigitalOcean Spaces 
 - `2026-12-16` — `MEDIA-06` parcial: logo do negócio (`business_media`, migration `0021`, uma por negócio; `GET`/`PUT`/`DELETE /api/v1/businesses/:businessId/logo`), envio na edição web e exibição na busca web e app. Trocar ou remover apaga os objetos anteriores (`test/business-logo.test.ts`). Faltam fotos de serviço/produto, capa/galeria, cotas por plano e o envio pelo app.
 
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `MEDIA-04`, com evidência em `media.test.ts` (EXIF/GPS, orientação, WebP sem upscale, MIME falso, decompression bomb). Seguem abertos: `MEDIA-02` (falta o adaptador S3 do Spaces), `MEDIA-05` (cliente mobile), `MEDIA-06`, `MEDIA-07` (publicação e purge de derivados Pro), `MEDIA-08`, `AC-01` a `AC-04`.
+- `2026-12-16` — `SpacesObjectStorage` (`STORAGE_DRIVER=spaces`, SigV4 com `node:crypto`, estilo virtual-host) escrito e testado contra o vetor oficial da AWS e com `fetch` simulado em `spaces-object-storage.test.ts`. `MEDIA-02` segue aberto: falta exercitar contra um Space real e configurar o lifecycle do bucket. Capa e galeria do negócio (`business_cover`/`business_gallery`, migration `0031`, `business-gallery.test.ts`) usam o pipeline e a cota `profile_photo_limit` do plano (5 gratuito, 30 Professional+).
 
 ## Evidências de conclusão
 

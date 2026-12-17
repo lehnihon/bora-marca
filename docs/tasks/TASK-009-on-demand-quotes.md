@@ -149,6 +149,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-16` — Modo direto entregue na API e na web: migration `0022`, módulo `apps/api/src/modules/quotes/`, varredura de validade/expiração, eventos `quote_request.*` e telas de pedido, caixa do negócio e acompanhamento. Evidências: `apps/api/test/service-requests.test.ts` (PostgreSQL real, inclui aceites concorrentes e visibilidade), `request-lifecycle.test.ts`, `apps/web/test/request-forms.test.ts`, `make validate` e percurso manual no navegador (pedir, propor, aceitar; 320 px sem rolagem horizontal). Decisões: pedido sem contratação vence em 14 dias; a proposta vale até 23h59 da data informada, no fuso da cidade. Em aberto: anexos (fotos e áudio, `QUOTE-03`/`AC-02`; o pipeline de mídia ainda não aceita áudio), reversão de conclusão pelo admin, telas mobile, consumo de crédito (`TASK-027`), retenção/anonimização de endereço e telefone do pedido, data proposta/duração nas telas (a API já aceita) e teste de fila com Redis.
 
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Nada novo pôde ser marcado com evidência. Seguem abertos: `QUOTE-01`/`QUOTE-03`/`AC-02` (anexos de foto e áudio não existem), `QUOTE-07` (reversão de disputa não comprovada), `QUOTE-08`, `QUOTE-09`, `AC-07`, `AC-08`.
+- `2026-12-16` — `QUOTE-03`/`AC-02` ganharam as fotos (até 3, 720/1280 WebP via pipeline privado, ownership e URL curta) em `request-attachments.test.ts`; seguem abertos o áudio de 2 minutos e a variante de 320 px.
 
 ## Evidências de conclusão
 

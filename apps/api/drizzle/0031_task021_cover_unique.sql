@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "business_media_cover_key" ON "business_media" USING btree ("business_id") WHERE "business_media"."role" = 'cover';

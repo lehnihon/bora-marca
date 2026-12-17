@@ -192,6 +192,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-16` — Busca no app (cidade, texto, categoria, bairro, tipo e preço, paginação, WhatsApp e atalho para agendar), conferida no emulador Android API 33 com a API local; `test/journeys.test.tsx`. iOS não verificado.
 
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `CATALOG-01`, `CATALOG-02`, `CATALOG-03`, `CATALOG-05`, `CATALOG-07`, `CATALOG-09`, com evidência em tabelas e migrations 0001–0012/0020/0021, `seed-directory.ts` idempotente com segunda cidade, `discovery`, `business-management`, `services`, `products`, `staff-availability`, `locations` e `business-logo`. Seguem abertos: `CATALOG-04` e `AC-06` (só a logo usa o pipeline; capa, galeria e fotos de serviço/produto não existem, e a URL é assinada, não CDN), `CATALOG-08` (mobile e admin do catálogo não existem) e `AC-08` (CTA de orçamento/WhatsApp de perfil sem itens não foi conferido ponta a ponta).
+- `2026-12-16` — Capa e galeria do perfil entregues (`GET/POST/DELETE /businesses/{id}/gallery`, tela na edição do negócio, cota do plano com lock): `CATALOG-04` segue aberto pelas fotos de serviço e produto e pela URL de CDN só para Pro.
 
 ## Evidências de conclusão
 

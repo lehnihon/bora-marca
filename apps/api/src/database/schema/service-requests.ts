@@ -18,6 +18,7 @@ import { directPaymentMethod, directPaymentStatus } from './appointments.js';
 import { user } from './auth.generated.js';
 import { businesses, categories, services } from './businesses.js';
 import { cities } from './geography.js';
+import { mediaAssets } from './media.js';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 const timestamps = () => ({
@@ -249,4 +250,24 @@ export const businessLeadPreferences = pgTable(
     ...timestamps(),
   },
   (t) => [uniqueIndex('business_lead_preferences_key').on(t.businessId, t.categoryId)],
+);
+
+/** Fotos privadas do pedido (DATABASE_SCHEMA §4.6): até 3, visíveis só ao cliente e ao negócio que atende. */
+export const serviceRequestAttachments = pgTable(
+  'service_request_attachments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    serviceRequestId: uuid('service_request_id')
+      .notNull()
+      .references(() => serviceRequests.id, { onDelete: 'restrict' }),
+    mediaId: uuid('media_id')
+      .notNull()
+      .references(() => mediaAssets.id, { onDelete: 'restrict' }),
+    uploadedByUserId: text('uploaded_by_user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('service_request_attachments_key').on(t.serviceRequestId, t.mediaId)],
 );

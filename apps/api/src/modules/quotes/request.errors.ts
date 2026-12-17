@@ -13,3 +13,11 @@ export const pastDate = (path: string) =>
 export const reasonRequired = () => fieldInvalid('reason', 'required', 'Explique o motivo.');
 export const unknownNeighborhoodForRequest = () =>
   fieldInvalid('neighborhoodSlug', 'unknown_neighborhood', 'Escolha um bairro da lista.');
+export const attachmentsFull = (limit: number) =>
+  conflict(`O pedido aceita até ${String(limit)} fotos. Remova uma para enviar outra.`);
+export const attachmentNotReady = () =>
+  fieldInvalid(
+    'mediaId',
+    'media_not_ready',
+    'A foto ainda não está pronta. Envie outra ou tente de novo.',
+  );
