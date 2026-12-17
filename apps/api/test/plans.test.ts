@@ -137,7 +137,11 @@ describe('planos sem cobrança', () => {
     const created = await grant();
     const page = await visitor.get(`${path}/public`);
     expect(page.status).toBe(200);
-    expect(data<Record<string, unknown>>(page)).toMatchObject({ slug: SLUG, professional: true });
+    expect(data<Record<string, unknown>>(page)).toMatchObject({
+      slug: SLUG,
+      professional: true,
+      communityFeatured: false,
+    });
     expect(JSON.stringify(page.body)).not.toMatch(/phone|latitude|longitude|addressLine/i);
 
     await admin

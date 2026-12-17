@@ -72,6 +72,12 @@ export function BusinessProfileScreen({
           Destaque do plano Profissional Plus. Não é uma verificação.
         </p>
       ) : null}
+      {profile.communityFeatured ? (
+        <p className="text-ink-secondary">
+          Destaque da comunidade: muitos atendimentos recentes e boas avaliações. Não é uma
+          verificação nem um anúncio.
+        </p>
+      ) : null}
       {profile.description ? <p className="break-words">{profile.description}</p> : null}
       <p className="text-ink">
         {average === null ? (

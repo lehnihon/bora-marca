@@ -24,6 +24,7 @@ import { type BusinessRow, DiscoveryRepository } from './discovery.repository.js
 import { matchesOffer } from './offer-match.js';
 import { decodeRankCursor, encodeRankCursor } from './rank-cursor.js';
 import { EntitlementService } from '../../plans/entitlement.service.js';
+import { GamificationService } from '../../gamification/gamification.service.js';
 import { ReviewRepository } from '../../reviews/review.repository.js';
 import { byRank, organicScore, proximityScore, reputationScore } from './ranking.js';
 import { mentions, searchTerms, textMatch } from './text-match.js';
@@ -92,6 +93,7 @@ export class DiscoveryService {
   constructor(
     @Inject(EntitlementService) private readonly entitlements: EntitlementService,
     @Inject(ReviewRepository) private readonly reviews: ReviewRepository,
+    @Inject(GamificationService) private readonly gamification: GamificationService,
     @Inject(DiscoveryRepository) private readonly repo: DiscoveryRepository,
     @Inject(NeighborhoodsRepository) private readonly neighborhoods: NeighborhoodsRepository,
     @Inject(BusinessLogoService) private readonly logos: BusinessLogoService,
@@ -176,6 +178,10 @@ export class DiscoveryService {
       hasWhatsapp: business.phoneE164 !== null,
       professional,
       reviews,
+      communityFeatured: await this.gamification.communityFeatured(business.id, {
+        average: (await this.reviews.summaries([business.id])).get(business.id)?.average ?? null,
+        count: reviews.count,
+      }),
     };
   }
 

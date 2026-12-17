@@ -4,6 +4,7 @@ import type { PointRule, PointsSummary } from '@bora-marca/contracts';
 import type { DbOrTx } from '../../database/client.js';
 import type { Actor } from '../authz/actor.js';
 import { GamificationRepository } from './gamification.repository.js';
+import { FEATURED, isCommunityFeatured } from './community-featured.js';
 import { type Fact, plan, punctual, recurrences, RULES } from './point-rules.js';
 
 /**
@@ -29,6 +30,28 @@ export class GamificationService {
           createdAt: row.createdAt.toISOString(),
         })),
       };
+    });
+  }
+
+  /**
+   * Selo `community_featured` de um negócio, calculado na leitura. Usa os pontos já lançados do dono (o extrato é
+   * conciliado quando ele abre os pontos), então não escreve nada numa página pública.
+   */
+  async communityFeatured(
+    businessId: string,
+    reviews: { average: number | null; count: number },
+  ): Promise<boolean> {
+    const since = new Date(Date.now() - FEATURED.windowDays * 86_400_000);
+    const facts = await this.repo.featuredFacts(businessId, since);
+    if (!facts.hasOwner) return false;
+    const all = await this.repo.levels();
+    const reached = all.filter((level) => level.minimumLifetimePoints <= facts.points);
+    return isCommunityFeatured({
+      levelOrder: reached.at(-1)?.sortOrder ?? 1,
+      completedInWindow: facts.completed,
+      reviewCount: reviews.count,
+      reviewAverage: reviews.average,
+      sanctioned: facts.sanctioned,
     });
   }
 

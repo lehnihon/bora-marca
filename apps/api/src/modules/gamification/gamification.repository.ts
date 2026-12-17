@@ -197,6 +197,55 @@ export class GamificationRepository {
       );
   }
 
+  /** Dono mais antigo, pontos válidos dele, concluídas em 90 dias e se o negócio está sob sanção. */
+  async featuredFacts(businessId: string, since: Date, db: DbOrTx = this.db) {
+    const [owner] = await db
+      .select({ userId: businessMembers.userId })
+      .from(businessMembers)
+      .where(
+        and(
+          eq(businessMembers.businessId, businessId),
+          eq(businessMembers.role, 'owner'),
+          eq(businessMembers.status, 'active'),
+        ),
+      )
+      .orderBy(asc(businessMembers.createdAt), asc(businessMembers.id))
+      .limit(1);
+    const [business] = await db
+      .select({ status: businesses.moderationStatus })
+      .from(businesses)
+      .where(eq(businesses.id, businessId));
+    let completed = 0;
+    for (const table of [appointments, serviceRequests, orders]) {
+      const [row] = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(table)
+        .where(
+          and(
+            eq(table.businessId, businessId),
+            eq(table.status, 'completed'),
+            isNull(table.disputeOpenedAt),
+            sql`${table.completedAt} >= ${since}`,
+          ),
+        );
+      completed += row?.count ?? 0;
+    }
+    let points = 0;
+    if (owner) {
+      const [sum] = await db
+        .select({ total: sql<number>`coalesce(sum(${pointTransactions.points}), 0)::int` })
+        .from(pointTransactions)
+        .where(eq(pointTransactions.userId, owner.userId));
+      points = sum?.total ?? 0;
+    }
+    return {
+      hasOwner: owner !== undefined,
+      points,
+      completed,
+      sanctioned: business?.status !== 'approved',
+    };
+  }
+
   ledger(userId: string, db: DbOrTx) {
     return db
       .select()
@@ -210,7 +259,7 @@ export class GamificationRepository {
     await tx.insert(pointTransactions).values(values).onConflictDoNothing();
   }
 
-  levels(db: DbOrTx) {
+  levels(db: DbOrTx = this.db) {
     return db.select().from(levels).orderBy(asc(levels.sortOrder));
   }
 
