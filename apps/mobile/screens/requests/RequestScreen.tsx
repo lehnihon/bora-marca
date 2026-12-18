@@ -1,4 +1,8 @@
-import { type ServiceRequest, serviceRequestSchema } from '@bora-marca/contracts';
+import {
+  type RequestAction,
+  type ServiceRequest,
+  serviceRequestSchema,
+} from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
@@ -7,14 +11,17 @@ import { Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Form, RadioGroupField, TextareaField } from '../../components/form';
 import { Heading } from '../../components/Heading';
+import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
+import { describeApiError } from '../../lib/api/errors';
 import { PAYMENT_LABEL } from '../../lib/appointments';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { formatAmount, REQUEST_STATUS } from '../../lib/requests';
 import { text, theme } from '../../lib/theme';
+import { TrackingSection } from '../tracking/TrackingSection';
 import { postAcceptContact } from './contact';
 import { InviteWaveNotice } from './InviteWaveNotice';
 import { PostAcceptLink } from './PostAcceptLink';
@@ -50,6 +57,20 @@ function Request({ initial }: { readonly initial: ServiceRequest }) {
       </Text>
       {customer ? <InviteWaveNotice wave={item.inviteWave} timezone={item.timezone} /> : null}
       <Text style={text.body}>{item.description}</Text>
+      {customer ? null : <ProviderActions item={item} onDone={setItem} />}
+      <TrackingSection
+        key={`${item.status}:${item.onTheWayAt ?? ''}:${item.arrivedAt ?? ''}`}
+        source={`/service-requests/${item.id}`}
+        canStart={item.actions.includes('on_the_way')}
+        show={item.status === 'accepted' && item.onTheWayAt !== null}
+        onStart={(trackingConsentVersion) =>
+          void send(item.id, 'transitions', {
+            action: 'on_the_way',
+            reason: null,
+            trackingConsentVersion,
+          }).then(setItem, () => undefined)
+        }
+      />
       <PostAcceptLink contact={postAcceptContact(item)} requestId={item.id} />
       {item.actions.includes('accept')
         ? sent.map((quote) => (
@@ -84,6 +105,40 @@ function Request({ initial }: { readonly initial: ServiceRequest }) {
         </>
       ) : null}
     </View>
+  );
+}
+
+const PROVIDER_BUTTONS: Partial<Record<RequestAction, string>> = {
+  arrive: 'Cheguei',
+  start: 'Iniciar serviço',
+  complete: 'Concluir serviço',
+};
+
+function ProviderActions({
+  item,
+  onDone,
+}: {
+  readonly item: ServiceRequest;
+  readonly onDone: (request: ServiceRequest) => void;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  async function run(action: RequestAction) {
+    setError(null);
+    try {
+      onDone(await send(item.id, 'transitions', { action, reason: null }));
+    } catch (caught) {
+      setError(describeApiError(caught));
+    }
+  }
+  return (
+    <>
+      {error ? <Notice tone="error" live="assertive" title={error} /> : null}
+      {item.actions.map((action) =>
+        PROVIDER_BUTTONS[action] ? (
+          <Button key={action} label={PROVIDER_BUTTONS[action]} onPress={() => void run(action)} />
+        ) : null,
+      )}
+    </>
   );
 }
 

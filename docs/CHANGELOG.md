@@ -36,6 +36,8 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 - `TASK-011`: estorno manual de pontos no admin, com motivo e auditoria.
 
+- `TASK-017`: convites do pedido aberto passam a sair no worker, em lotes.
+- `TASK-012`: API de rastreamento consentido (sessão, envio, leitura, revogação e retenção) e telas de consentimento e acompanhamento no app e na web.
 - `TASK-010`: carrinho, WhatsApp e pedidos de produto no app.
 
 ### Avisos só por push e alerta no app (ADR 0020)

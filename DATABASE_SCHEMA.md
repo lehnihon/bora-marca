@@ -780,6 +780,8 @@ Chegada, conclusão, cancelamento ou expiração encerra a coleta. Chegada/concl
 
 A revogação de consentimento, tanto a partir de `inactive` quanto de `active`, transiciona a sessão para `cancelled` na mesma transação, grava `consent_revoked_at`, `revocation_reason` e `ended_at` e passa a rejeitar imediatamente novos pontos. Nessa mesma escrita, `access_expires_at` é definido ou mantido de modo a não ultrapassar 15 minutos após `ended_at`. Não há coleta antes da ativação nem após `ended_at`; nenhum estado terminal para coleta retorna a `active` ou reabre a sessão.
 
+Na migration `0038` ainda não existem `access_token_hash` (não há leitura por token), `speed_mps` nem `heading_degrees`; entram quando houver quem os use.
+
 #### `tracking_points`
 
 | Coluna | Tipo lógico e regras |

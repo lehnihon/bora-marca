@@ -26,6 +26,11 @@ import { BusinessLogoResolver } from './modules/businesses/media/business-logo.r
 import { BusinessAccess } from './modules/businesses/management/business-access.js';
 import { ManagementRepository } from './modules/businesses/management/management.repository.js';
 import { OrderExpirySweep } from './modules/orders/order-expiry.sweep.js';
+import { EntitlementService } from './modules/plans/entitlement.service.js';
+import { OpenRequestFanOutSweep } from './modules/quotes/open-request-fanout.sweep.js';
+import { TrackingExpirySweep } from './modules/tracking/tracking-expiry.sweep.js';
+import { TrackingSessions } from './modules/tracking/tracking-sessions.js';
+import { TrackingRepository } from './modules/tracking/tracking.repository.js';
 import { OrderNotices } from './modules/orders/order-notices.js';
 import { OrderRepository } from './modules/orders/order.repository.js';
 import { InvitationRepository } from './modules/quotes/invitation.repository.js';
@@ -210,9 +215,14 @@ export class CoreModule {
         InvitationRepository,
         RequestNotices,
         RequestExpirySweep,
+        EntitlementService,
+        OpenRequestFanOutSweep,
         OrderRepository,
         OrderNotices,
         OrderExpirySweep,
+        TrackingRepository,
+        TrackingSessions,
+        TrackingExpirySweep,
         SubscriptionRepository,
         BillingRepository,
         BillingService,
@@ -269,6 +279,8 @@ export class CoreModule {
             PromotionExpirySweep,
             BillingReconcileSweep,
             EntitlementSweep,
+            TrackingExpirySweep,
+            OpenRequestFanOutSweep,
           ],
           useFactory: (
             expiry: ExpirySweep,
@@ -279,8 +291,11 @@ export class CoreModule {
             promotions: PromotionExpirySweep,
             billing: BillingReconcileSweep,
             entitlement: EntitlementSweep,
+            tracking: TrackingExpirySweep,
+            fanOut: OpenRequestFanOutSweep,
           ) =>
             overrides.sweeps ?? [
+              fanOut,
               expiry,
               requests,
               orders,
@@ -289,6 +304,7 @@ export class CoreModule {
               promotions,
               billing,
               entitlement,
+              tracking,
             ],
         },
         OutboxDispatcher,
@@ -374,7 +390,10 @@ export class CoreModule {
         RequestRepository,
         RequestNotices,
         OrderRepository,
+        TrackingRepository,
+        TrackingSessions,
         SubscriptionRepository,
+        EntitlementService,
         BillingService,
         EntitlementEvents,
         PublicMediaPublisher,

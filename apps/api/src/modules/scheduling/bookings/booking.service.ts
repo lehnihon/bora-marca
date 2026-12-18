@@ -8,6 +8,7 @@ import type {
   CreateAppointment,
   Slot,
   SlotQuery,
+  AppointmentStatus,
 } from '@bora-marca/contracts';
 
 import { fieldInvalid, idempotencyKeyReused, notFound } from '../../../common/errors.js';
@@ -15,6 +16,7 @@ import type { DbOrTx } from '../../../database/client.js';
 import type { Actor } from '../../authz/actor.js';
 import { NotificationPipeline } from '../../notifications/notification-pipeline.js';
 import { toLocalDateTime, zonedToUtc } from '../zoned-time.js';
+import { type TrackingEnd, TrackingSessions } from '../../tracking/tracking-sessions.js';
 import { AppointmentNotices } from './appointment-notices.js';
 import { addDays, BookingAvailability } from './booking-availability.js';
 import { BookingViews } from './booking-views.js';
@@ -43,6 +45,13 @@ function pgCode(error: unknown): unknown {
 /** Reservas futuras que um cliente pode ter ao mesmo tempo. */
 const FUTURE_LIMIT = 3;
 
+const TRACKING_END: Partial<Record<AppointmentStatus, TrackingEnd>> = {
+  in_progress: 'arrived',
+  completed: 'completed',
+  cancelled: 'cancelled',
+  no_show: 'cancelled',
+};
+
 @Injectable()
 export class BookingService {
   constructor(
@@ -52,6 +61,7 @@ export class BookingService {
     @Inject(AppointmentNotices) private readonly notices: AppointmentNotices,
     @Inject(NotificationPipeline) private readonly pipeline: NotificationPipeline,
     @Inject(BookingRestrictions) private readonly restrictions: BookingRestrictions,
+    @Inject(TrackingSessions) private readonly tracking: TrackingSessions,
   ) {}
 
   async options(slug: string): Promise<BookingOptions> {
@@ -136,6 +146,7 @@ export class BookingService {
     id: string,
     action: TransitionAction,
     reason: string | null,
+    consentVersion?: string,
   ): Promise<Appointment> {
     return this.change(actor, id, async (row, role, tx) => {
       const target = TRANSITIONS[action].to;
@@ -159,6 +170,12 @@ export class BookingService {
         tx,
       );
       await this.record(row, updated, actor, reason, tx);
+      const source = { appointmentId: row.id };
+      if (action === 'on_the_way' && consentVersion) {
+        await this.tracking.start(source, actor.userId, consentVersion, tx);
+      }
+      const ended = TRACKING_END[target];
+      if (ended) await this.tracking.close(source, ended, tx);
       if (target !== 'confirmed' && target !== 'on_the_way') {
         await this.notices.cancelReminders(row.id, tx);
       }

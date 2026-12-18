@@ -8,6 +8,7 @@ import { PageHeading } from '../../components/PageHeading';
 import { InviteWaveNotice } from './InviteWaveNotice';
 import { describeApiError } from '../../lib/api/errors';
 import { PAYMENT_LABEL } from '../appointments/labels';
+import { TrackingSection } from '../tracking/TrackingSection';
 import { AttachmentsSection } from './AttachmentsSection';
 import { postAcceptContact } from './contact';
 import { PostAcceptLink } from './PostAcceptLink';
@@ -16,7 +17,6 @@ import { formatAmount, formatDate, REQUEST_STATUS, URGENCY } from './labels';
 import { AcceptForm, QuoteForm, ReasonForm, send } from './RequestForms';
 
 const BUTTONS: Partial<Record<RequestAction, string>> = {
-  on_the_way: 'Estou a caminho',
   arrive: 'Cheguei',
   start: 'Iniciar atendimento',
   complete: 'Concluir atendimento',
@@ -104,9 +104,19 @@ export function RequestScreen({ initial }: { readonly initial: ServiceRequest })
           />
         </section>
       ) : null}
+      <TrackingSection
+        key={`${item.status}:${item.onTheWayAt ?? ''}:${item.arrivedAt ?? ''}`}
+        source={`/service-requests/${item.id}`}
+        canStart={item.actions.includes('on_the_way')}
+        show={item.status === 'accepted' && item.onTheWayAt !== null}
+        pending={pending}
+        onStart={(trackingConsentVersion) =>
+          void run('transitions', { action: 'on_the_way', reason: null, trackingConsentVersion })
+        }
+      />
       <div className="flex flex-wrap gap-3">
         {item.actions.map((action) =>
-          BUTTONS[action] ? (
+          action !== 'on_the_way' && BUTTONS[action] ? (
             <button
               key={action}
               type="button"

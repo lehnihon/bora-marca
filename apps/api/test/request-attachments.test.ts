@@ -15,6 +15,8 @@ import {
   mediaAssets,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
+import { NotificationPipeline } from '../src/modules/notifications/notification-pipeline.js';
+import { OpenRequestFanOutSweep } from '../src/modules/quotes/open-request-fanout.sweep.js';
 import { createTestDatabase } from './global-setup.js';
 import { type Agent, fundCredits, signUpVerified, startTestApp, type TestApp } from './helpers.js';
 
@@ -38,7 +40,7 @@ let second: { agent: Agent; base: string; businessId: string };
 let district: string;
 
 const data = (res: { body: unknown }) => (res.body as { data: Request }).data;
-const ask = (patch: Record<string, unknown> = {}, key: string = randomUUID()) =>
+const post = (patch: Record<string, unknown> = {}, key: string = randomUUID()) =>
   customer
     .post('/api/v1/open-service-requests')
     .set('idempotency-key', key)
@@ -53,6 +55,18 @@ const ask = (patch: Record<string, unknown> = {}, key: string = randomUUID()) =>
       preferredDate: null,
       ...patch,
     });
+/** Roda o worker que convida, como faria a fila. */
+const fanOut = async () => {
+  await t.app.get(NotificationPipeline).drain();
+  await t.app.get(OpenRequestFanOutSweep).run(new Date());
+  t.app.get(NotificationPipeline).kick();
+  await t.app.get(NotificationPipeline).drain();
+};
+const ask = async (patch: Record<string, unknown> = {}, key: string = randomUUID()) => {
+  const res = await post(patch, key);
+  await fanOut();
+  return res;
+};
 const offer = (provider: typeof first, requestId: string, amountMinor: number) =>
   provider.agent
     .post(`${provider.base}/${requestId}/quotes`)

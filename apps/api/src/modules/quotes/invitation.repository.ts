@@ -49,6 +49,19 @@ export class InvitationRepository {
     return row;
   }
 
+  async neighborhoodById(id: string, db: DbOrTx) {
+    const [row] = await db.select().from(neighborhoods).where(eq(neighborhoods.id, id));
+    return row;
+  }
+
+  async invitedIds(requestId: string, db: DbOrTx): Promise<Set<string>> {
+    const rows = await db
+      .select({ businessId: serviceRequestInvitations.businessId })
+      .from(serviceRequestInvitations)
+      .where(eq(serviceRequestInvitations.serviceRequestId, requestId));
+    return new Set(rows.map((row) => row.businessId));
+  }
+
   serviceCategories(db: DbOrTx = this.db) {
     return db
       .select()

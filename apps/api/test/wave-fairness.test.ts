@@ -7,7 +7,7 @@ const quotes = join(import.meta.dirname, '../src/modules/quotes');
 const read = (name: string) => readFileSync(join(quotes, name), 'utf8');
 
 describe('prioridade de convite não muda propostas nem aceite', () => {
-  it('só a criação do pedido aberto consulta o plano; ordem, elegibilidade e aceite não', () => {
+  it('só o convite do pedido aberto consulta o plano; ordem, elegibilidade e aceite não', () => {
     for (const file of [
       'request.repository.ts',
       'invitation.repository.ts',
@@ -15,6 +15,7 @@ describe('prioridade de convite não muda propostas nem aceite', () => {
     ]) {
       expect(read(file), file).not.toMatch(/entitlement|professional_plus|quoteLead/i);
     }
-    expect(read('open-request.service.ts')).toMatch(/quoteLead/);
+    expect(read('open-request-fanout.sweep.ts')).toMatch(/quoteLead/);
+    expect(read('open-request.service.ts')).not.toMatch(/quoteLead/);
   });
 });

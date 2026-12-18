@@ -10,11 +10,8 @@ import { idempotencyKeyReused, notFound } from '../../common/errors.js';
 import type { DbOrTx } from '../../database/client.js';
 import type { Actor } from '../authz/actor.js';
 import { CreditService } from '../credits/credit.service.js';
-import { coveredBy } from './neighborhood-coverage.js';
 import { NotificationPipeline } from '../notifications/notification-pipeline.js';
 import { toLocalDateTime, zonedToUtc } from '../scheduling/zoned-time.js';
-import { EntitlementService } from '../plans/entitlement.service.js';
-import { categoryScope } from './category-scope.js';
 import { InvitationRepository, type InvitationRow } from './invitation.repository.js';
 import { NEGOTIATING } from './request-lifecycle.js';
 import { RequestNotices } from './request-notices.js';
@@ -30,7 +27,6 @@ import { RequestService } from './request.service.js';
 
 const OPEN_HOURS = 48;
 const HOUR = 3_600_000;
-type Category = Awaited<ReturnType<InvitationRepository['serviceCategories']>>[number];
 
 /** Pedido aberto por categoria: convites, caixa de oportunidades e propostas dos convidados (TASK-017). */
 @Injectable()
@@ -41,7 +37,6 @@ export class OpenRequestService {
     @Inject(RequestService) private readonly requests: RequestService,
     @Inject(RequestNotices) private readonly notices: RequestNotices,
     @Inject(NotificationPipeline) private readonly pipeline: NotificationPipeline,
-    @Inject(EntitlementService) private readonly entitlements: EntitlementService,
     @Inject(CreditService) private readonly credits: CreditService,
   ) {}
 
@@ -90,6 +85,7 @@ export class OpenRequestService {
           customerNameSnapshot: customer?.displayName ?? customer?.name ?? 'Cliente',
           customerPhoneSnapshot: customer?.phone ?? null,
           idempotencyKey: key,
+          fanOutNeighborhoodId: neighborhood.id,
         },
         tx,
       );
@@ -102,7 +98,7 @@ export class OpenRequestService {
         { serviceRequestId: created.id, toStatus: 'submitted', changedByUserId: actor.userId },
         tx,
       );
-      await this.fanOut(created, all, category, neighborhood, tx);
+      // Os convites saem no worker, em lotes (`OpenRequestFanOutSweep`).
       return created;
     });
     this.pipeline.kick();
@@ -226,43 +222,6 @@ export class OpenRequestService {
     if (!category) throw unknownRequestCategory();
     await this.invitations.setPreference(businessId, category.id, input.enabled);
     return input;
-  }
-
-  private async fanOut(
-    row: RequestRow,
-    all: readonly Category[],
-    category: Category,
-    neighborhood: NonNullable<Awaited<ReturnType<InvitationRepository['neighborhood']>>>,
-    tx: DbOrTx,
-  ): Promise<void> {
-    const { below, above } = categoryScope(all, category.id);
-    const found = await this.invitations.eligible(row.cityId, below, above, row.customerUserId, tx);
-    const areas = await this.invitations.areas(
-      found.map((item) => item.id),
-      tx,
-    );
-    const covered = coveredBy(found, areas, row.cityId, neighborhood);
-    // Onda materializada agora: quem tem plano profissional recebe antes; sem ninguém, todos já recebem.
-    const { priority, delayMs } = await this.entitlements.quoteLead(covered.map((item) => item.id));
-    const now = new Date();
-    const later = new Date(now.getTime() + delayMs);
-    const waits = (id: string) => priority.size > 0 && !priority.has(id);
-    await this.invitations.invite(
-      row.id,
-      covered.map((item) => ({
-        businessId: item.id,
-        wave: priority.has(item.id) ? 'priority' : 'standard',
-        status: waits(item.id) ? 'scheduled' : 'invited',
-        availableAt: waits(item.id) ? later : now,
-      })),
-      tx,
-    );
-    for (const business of covered.filter((item) => !waits(item.id))) {
-      await this.notices.send('invited', row, await this.repo.managerIds(business.id, tx), tx, {
-        businessName: business.name,
-        inviteeBusinessId: business.id,
-      });
-    }
   }
 
   private assertOpen(row: RequestRow): void {

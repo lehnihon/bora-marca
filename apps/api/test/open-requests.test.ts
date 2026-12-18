@@ -12,9 +12,13 @@ import {
   plans,
   subscriptions,
   serviceRequestInvitations,
+  invitationStatusHistory,
+  serviceRequests,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
 import { RequestExpirySweep } from '../src/modules/quotes/request-expiry.sweep.js';
+import { NotificationPipeline } from '../src/modules/notifications/notification-pipeline.js';
+import { OpenRequestFanOutSweep } from '../src/modules/quotes/open-request-fanout.sweep.js';
 import { createTestDatabase } from './global-setup.js';
 import { creditGrants } from '../src/database/schema/index.js';
 import { type Agent, fundCredits, signUpVerified, startTestApp, type TestApp } from './helpers.js';
@@ -41,7 +45,7 @@ let customerId: string;
 
 const data = (res: { body: unknown }) => (res.body as { data: Request }).data;
 const list = (res: { body: unknown }) => (res.body as { data: Request[] }).data;
-const ask = (patch: Record<string, unknown> = {}, key: string = randomUUID()) =>
+const post = (patch: Record<string, unknown> = {}, key: string = randomUUID()) =>
   customer
     .post('/api/v1/open-service-requests')
     .set('idempotency-key', key)
@@ -56,6 +60,18 @@ const ask = (patch: Record<string, unknown> = {}, key: string = randomUUID()) =>
       preferredDate: null,
       ...patch,
     });
+/** Roda o worker que convida, como faria a fila. */
+const fanOut = async () => {
+  await t.app.get(NotificationPipeline).drain();
+  await t.app.get(OpenRequestFanOutSweep).run(new Date());
+  t.app.get(NotificationPipeline).kick();
+  await t.app.get(NotificationPipeline).drain();
+};
+const ask = async (patch: Record<string, unknown> = {}, key: string = randomUUID()) => {
+  const res = await post(patch, key);
+  await fanOut();
+  return res;
+};
 const offer = (provider: typeof first, requestId: string, amountMinor: number) =>
   provider.agent
     .post(`${provider.base}/${requestId}/quotes`)
@@ -160,6 +176,39 @@ describe('pedido aberto por categoria', () => {
     expect((await first.agent.get(`/api/v1/service-requests/${id}`)).status).toBe(404);
     // Um convidado não usa a caixa de outro negócio.
     expect((await first.agent.get(`${second.base}/${id}`)).status).toBe(404);
+  });
+
+  it('o convite sai no worker, e retomar um fan-out interrompido só convida quem falta', async () => {
+    const created = await post();
+    expect(created.status).toBe(201);
+    const { id } = data(created);
+    const invited = () =>
+      t.db
+        .select()
+        .from(serviceRequestInvitations)
+        .where(eq(serviceRequestInvitations.serviceRequestId, id));
+    expect(await invited()).toHaveLength(0);
+    await fanOut();
+    const all = await invited();
+    expect(all.length).toBeGreaterThanOrEqual(2);
+    await fanOut();
+    expect(await invited()).toHaveLength(all.length);
+
+    // Como se o worker tivesse caído antes do último lote.
+    const missing = all[0];
+    if (!missing) throw new Error('invitation missing');
+    await t.db
+      .delete(invitationStatusHistory)
+      .where(eq(invitationStatusHistory.invitationId, missing.id));
+    await t.db
+      .delete(serviceRequestInvitations)
+      .where(eq(serviceRequestInvitations.id, missing.id));
+    await t.db.update(serviceRequests).set({ fannedOutAt: null }).where(eq(serviceRequests.id, id));
+    await Promise.all([fanOut(), fanOut()]);
+    const again = await invited();
+    expect(again.map((item) => item.businessId).sort()).toEqual(
+      all.map((item) => item.businessId).sort(),
+    );
   });
 
   it('cada negócio propõe sem ver o outro e só um orçamento é aceito', async () => {

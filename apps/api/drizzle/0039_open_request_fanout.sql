@@ -1,0 +1,3 @@
+ALTER TABLE "service_requests" ADD COLUMN "fan_out_neighborhood_id" uuid;--> statement-breakpoint
+ALTER TABLE "service_requests" ADD COLUMN "fanned_out_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "service_requests" ADD CONSTRAINT "service_requests_fan_out_neighborhood_id_neighborhoods_id_fk" FOREIGN KEY ("fan_out_neighborhood_id") REFERENCES "public"."neighborhoods"("id") ON DELETE restrict ON UPDATE no action;

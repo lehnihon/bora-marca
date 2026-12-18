@@ -8,6 +8,7 @@ import {
   appointments,
   notificationDeliveries,
   notifications,
+  trackingSessions,
 } from '../src/database/schema/index.js';
 import {
   DeliveryError,
@@ -230,6 +231,22 @@ describe('agendamentos na fila real', () => {
         return row?.status;
       }, WAIT)
       .toBe('expired');
+  });
+
+  it('vence o rastreamento esquecido pela varredura periódica', async () => {
+    const { shop, id } = await book(3);
+    await shop.owner.agent
+      .post(`/api/v1/appointments/${id}/transitions`)
+      .send({ action: 'on_the_way', reason: null, trackingConsentVersion: '2026-12-18' })
+      .expect(200);
+    const bySource = eq(trackingSessions.appointmentId, id);
+    await first.db
+      .update(trackingSessions)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(bySource);
+    await expect
+      .poll(async () => (await first.db.select().from(trackingSessions).where(bySource))[0], WAIT)
+      .toMatchObject({ status: 'expired' });
   });
 
   it('entrega o lembrete válido e descarta o de horário que mudou', async () => {

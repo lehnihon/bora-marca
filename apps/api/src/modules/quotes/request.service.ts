@@ -15,6 +15,7 @@ import type { Actor } from '../authz/actor.js';
 import { CreditService } from '../credits/credit.service.js';
 import { NotificationPipeline } from '../notifications/notification-pipeline.js';
 import { toLocalDateTime, zonedToUtc } from '../scheduling/zoned-time.js';
+import { TrackingSessions } from '../tracking/tracking-sessions.js';
 import { InvitationRepository } from './invitation.repository.js';
 import { actionsFor, NEGOTIATING } from './request-lifecycle.js';
 import { RequestNotices } from './request-notices.js';
@@ -38,6 +39,7 @@ const DAY = 86_400_000;
 @Injectable()
 export class RequestService {
   constructor(
+    @Inject(TrackingSessions) private readonly tracking: TrackingSessions,
     @Inject(RequestRepository) private readonly repo: RequestRepository,
     @Inject(InvitationRepository) private readonly invitations: InvitationRepository,
     @Inject(RequestNotices) private readonly notices: RequestNotices,
@@ -244,7 +246,8 @@ export class RequestService {
     input: RequestTransition,
   ): Promise<ServiceRequest> {
     return this.change(actor, requestId, null, async (row, tx, role) => {
-      const { action, reason } = input;
+      const { action, reason, trackingConsentVersion } = input;
+      const source = { serviceRequestId: row.id };
       await this.assertAllowed(row, role, action, tx);
       if ((action === 'decline' || action === 'cancel') && !reason) throw reasonRequired();
       const other = role === 'customer' ? await this.providers(row, tx) : [row.customerUserId];
@@ -256,23 +259,30 @@ export class RequestService {
           await this.repo.closeQuotes(row.id, 'rejected', actor.userId, tx);
           const closed = await this.move(row, status, actor, { statusReason: reason }, tx);
           await this.invitations.close(row.id, 'cancelled', actor.userId, tx);
+          await this.tracking.close(source, 'cancelled', tx);
           await this.notices.send(status, closed, other, tx);
           return closed;
         }
         case 'on_the_way': {
           const moving = await this.repo.update(row, { onTheWayAt: new Date() }, tx);
+          if (trackingConsentVersion) {
+            await this.tracking.start(source, actor.userId, trackingConsentVersion, tx);
+          }
           await this.notices.send('on_the_way', moving, other, tx);
           return moving;
         }
         case 'arrive':
+          await this.tracking.close(source, 'arrived', tx);
           return this.repo.update(row, { arrivedAt: new Date() }, tx);
         case 'start': {
           const started = await this.move(row, 'in_progress', actor, {}, tx);
+          await this.tracking.close(source, 'arrived', tx);
           await this.notices.send('started', started, other, tx);
           return started;
         }
         case 'complete': {
           const done = await this.move(row, 'completed', actor, { completedAt: new Date() }, tx);
+          await this.tracking.close(source, 'completed', tx);
           await this.notices.send('completed', done, other, tx);
           return done;
         }

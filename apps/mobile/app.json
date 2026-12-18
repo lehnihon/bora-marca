@@ -16,10 +16,7 @@
       "adaptiveIcon": {
         "backgroundColor": "#FAF8F3"
       },
-      "blockedPermissions": [
-        "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_BACKGROUND_LOCATION"
-      ]
+      "blockedPermissions": ["android.permission.ACCESS_BACKGROUND_LOCATION"]
     },
     "plugins": [
       "expo-router",
@@ -28,7 +25,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "O Bora Marca usa a sua posição só para escolher o seu bairro na busca. Ela não é guardada.",
+          "locationWhenInUsePermission": "O Bora Marca usa a sua posição para escolher o seu bairro na busca e, se você consentir, para mostrar ao cliente onde você está a caminho.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false
         }

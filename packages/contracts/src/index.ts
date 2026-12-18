@@ -509,3 +509,13 @@ export {
   type BookingRestrictionRules,
 } from './booking-restrictions.js';
 export { appEventRequestSchema, type AppEventRequest } from './app-events.js';
+export {
+  TRACKING_CONSENT_TEXT,
+  TRACKING_CONSENT_VERSION,
+  type TrackingPointInput,
+  trackingPointInputSchema,
+  type TrackingSession,
+  trackingSessionSchema,
+  type TrackingStatus,
+  trackingStatusSchema,
+} from './tracking.js';

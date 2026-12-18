@@ -12,11 +12,11 @@ import { routes } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
 import { ReviewSection } from '../reviews/ReviewSection';
 import { DisputeForm, ReasonForm, ReassignForm, RescheduleForm, sender } from './ActionForms';
+import { TrackingSection } from '../tracking/TrackingSection';
 import { formatWhen, PAYMENT_LABEL, shareUrl, statusText } from './labels';
 
 const BUTTONS: Partial<Record<AppointmentAction, string>> = {
   confirm: 'Confirmar horário',
-  on_the_way: 'Estou a caminho',
   start: 'Iniciar atendimento',
   complete: 'Concluir atendimento',
   no_show: 'Registrar ausência',
@@ -144,9 +144,19 @@ export function AppointmentScreen({
           ) : null}
         </section>
       ) : null}
+      <TrackingSection
+        key={item.status}
+        source={`/appointments/${item.id}`}
+        canStart={item.actions.includes('on_the_way')}
+        show={item.status === 'on_the_way'}
+        pending={pending}
+        onStart={(trackingConsentVersion) =>
+          void run('transitions', { action: 'on_the_way', reason: null, trackingConsentVersion })
+        }
+      />
       <div className="flex flex-wrap gap-3">
         {item.actions.map((action) =>
-          BUTTONS[action] ? (
+          action !== 'on_the_way' && BUTTONS[action] ? (
             <button
               key={action}
               type="button"

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lte, sql, gt, isNotNull } from 'drizzle-orm';
 
 import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
 import {
@@ -19,6 +19,14 @@ import {
 
 export type RequestRow = typeof serviceRequests.$inferSelect;
 export type QuoteRow = typeof quotes.$inferSelect;
+
+const pendingFanOut = (now: Date) =>
+  and(
+    isNotNull(serviceRequests.fanOutNeighborhoodId),
+    isNull(serviceRequests.fannedOutAt),
+    inArray(serviceRequests.status, ['submitted', 'viewed', 'quoted']),
+    gt(serviceRequests.expiresAt, now),
+  );
 
 @Injectable()
 export class RequestRepository {
@@ -133,6 +141,27 @@ export class RequestRepository {
       .from(serviceRequests)
       .where(eq(serviceRequests.id, id))
       .for('update');
+    return row;
+  }
+
+  /** Pedidos abertos ainda respondíveis cujos convites não terminaram de sair. */
+  async pendingFanOut(now: Date): Promise<string[]> {
+    const rows = await this.db
+      .select({ id: serviceRequests.id })
+      .from(serviceRequests)
+      .where(pendingFanOut(now))
+      .orderBy(asc(serviceRequests.createdAt))
+      .limit(50);
+    return rows.map((row) => row.id);
+  }
+
+  /** Um worker por pedido; quem chegar depois segue sem esperar. */
+  async lockFanOut(id: string, now: Date, tx: DbOrTx): Promise<RequestRow | undefined> {
+    const [row] = await tx
+      .select()
+      .from(serviceRequests)
+      .where(and(eq(serviceRequests.id, id), pendingFanOut(now)))
+      .for('update', { skipLocked: true });
     return row;
   }
 

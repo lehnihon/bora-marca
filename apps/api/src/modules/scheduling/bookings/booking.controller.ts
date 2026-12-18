@@ -113,7 +113,13 @@ export class BookingController {
     @Param('appointmentId', id) key: string,
     @Body(new ZodPipe(appointmentTransitionSchema)) body: AppointmentTransition,
   ): Promise<Appointment> {
-    return this.service.transition(actor, key, body.action, body.reason);
+    return this.service.transition(
+      actor,
+      key,
+      body.action,
+      body.reason,
+      body.trackingConsentVersion,
+    );
   }
 
   @Post('appointments/:appointmentId/reschedule')

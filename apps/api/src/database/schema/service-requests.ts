@@ -17,7 +17,7 @@ import {
 import { directPaymentMethod, directPaymentStatus } from './appointments.js';
 import { user } from './auth.generated.js';
 import { businesses, categories, services } from './businesses.js';
-import { cities } from './geography.js';
+import { cities, neighborhoods } from './geography.js';
 import { mediaAssets } from './media.js';
 import { disputeResolutionColumns } from './dispute-resolution.js';
 
@@ -100,6 +100,11 @@ export const serviceRequests = pgTable(
     paymentMethod: directPaymentMethod('payment_method'),
     paymentStatus: directPaymentStatus('payment_status').notNull().default('pending'),
     onTheWayAt: timestamptz('on_the_way_at'),
+    /** Bairro usado para convidar; só pedidos abertos. */
+    fanOutNeighborhoodId: uuid('fan_out_neighborhood_id').references(() => neighborhoods.id, {
+      onDelete: 'restrict',
+    }),
+    fannedOutAt: timestamptz('fanned_out_at'),
     arrivedAt: timestamptz('arrived_at'),
     completedAt: timestamptz('completed_at'),
     expiresAt: timestamptz('expires_at').notNull(),

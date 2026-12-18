@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { TRACKING_CONSENT_VERSION } from './tracking.js';
+
 import { slugSchema } from './location.js';
 import { directPaymentMethodSchema } from './booking.js';
 import { instantSchema, uuidSchema } from './primitives.js';
@@ -135,6 +137,8 @@ export type RequestAction = z.infer<typeof requestActionSchema>;
 export const requestTransitionSchema = z.strictObject({
   action: z.enum(['decline', 'on_the_way', 'arrive', 'start', 'complete', 'cancel']),
   reason: z.string().trim().min(3).max(300).nullable(),
+  /** Só com `on_the_way`: consentimento para compartilhar a posição neste deslocamento. */
+  trackingConsentVersion: z.literal(TRACKING_CONSENT_VERSION).optional(),
 });
 export type RequestTransition = z.infer<typeof requestTransitionSchema>;
 

@@ -267,6 +267,20 @@
       "when": 1797557702593,
       "tag": "0037_provider_unlocks",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797613561694,
+      "tag": "0038_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797615515880,
+      "tag": "0039_open_request_fanout",
+      "breakpoints": true
     }
   ]
 }

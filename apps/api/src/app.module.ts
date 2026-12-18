@@ -55,6 +55,8 @@ import { BusinessLogoService } from './modules/businesses/media/business-logo.se
 import { BusinessMediaRepository } from './modules/businesses/media/business-media.repository.js';
 import { OrderController } from './modules/orders/order.controller.js';
 import { OrderService } from './modules/orders/order.service.js';
+import { TrackingController } from './modules/tracking/tracking.controller.js';
+import { TrackingService } from './modules/tracking/tracking.service.js';
 import { AdminReviewsController, ReviewController } from './modules/reviews/review.controller.js';
 import { AdminDisputesController } from './modules/disputes/dispute.controller.js';
 import { DisputeRepository } from './modules/disputes/dispute.repository.js';
@@ -78,7 +80,6 @@ import {
 import { AppEventsController } from './modules/events/app-events.controller.js';
 import { AppEventsRepository } from './modules/events/app-events.repository.js';
 import { AppEventsService } from './modules/events/app-events.service.js';
-import { EntitlementService } from './modules/plans/entitlement.service.js';
 import {
   AdminSubscriptionsController,
   PlanController,
@@ -142,6 +143,7 @@ export class AppModule {
         RequestController,
         OpenRequestController,
         OrderController,
+        TrackingController,
         PlanController,
         GamificationController,
         AdminPointsController,
@@ -182,8 +184,8 @@ export class AppModule {
         RequestService,
         OpenRequestService,
         OrderService,
+        TrackingService,
         SubscriptionService,
-        EntitlementService,
         PromotionService,
         ReviewRepository,
         DisputeRepository,

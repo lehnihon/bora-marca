@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { TRACKING_CONSENT_VERSION } from './tracking.js';
+
 import { slugSchema } from './location.js';
 import { uuidSchema } from './primitives.js';
 import { localDateTimeSchema } from './scheduling.js';
@@ -136,6 +138,8 @@ export const appointmentTransitionSchema = z
   .object({
     action: z.enum(['confirm', 'reject', 'cancel', 'on_the_way', 'start', 'complete', 'no_show']),
     reason: z.string().trim().min(3).max(300).nullable(),
+    /** Só com `on_the_way`: consentimento para compartilhar a posição neste deslocamento. */
+    trackingConsentVersion: z.literal(TRACKING_CONSENT_VERSION).optional(),
   })
   .superRefine((value, ctx) => {
     if ((value.action === 'reject' || value.action === 'cancel') && !value.reason) {
