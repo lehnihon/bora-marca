@@ -22,3 +22,17 @@ export const pointsSummarySchema = z.object({
   ),
 });
 export type PointsSummary = z.infer<typeof pointsSummarySchema>;
+
+/** Liberação temporária de fornecedor (nível 3): 2 fotos extras por 7 dias em um negócio que a pessoa administra. */
+export const providerUnlockSchema = z.object({
+  id: uuidSchema,
+  expiresAt: instantSchema,
+  status: z.enum(['available', 'activated', 'expired']),
+  photoBonusEndsAt: instantSchema.nullable(),
+});
+export type ProviderUnlock = z.infer<typeof providerUnlockSchema>;
+
+export const providerUnlocksSchema = z.array(providerUnlockSchema);
+
+export const activateProviderUnlockSchema = z.object({ businessId: uuidSchema });
+export type ActivateProviderUnlock = z.infer<typeof activateProviderUnlockSchema>;

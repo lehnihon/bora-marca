@@ -17,5 +17,7 @@ export default async function Page() {
   if (session.status === 'unavailable') return <ServiceUnavailableScreen />;
   const data = await loadPoints();
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;
-  return <PointsScreen summary={data.summary} />;
+  return (
+    <PointsScreen summary={data.summary} unlocks={data.unlocks} businesses={data.businesses} />
+  );
 }

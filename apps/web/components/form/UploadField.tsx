@@ -51,6 +51,7 @@ export function UploadField(props: UploadFieldProps) {
       <input
         id={fieldId(name)}
         type="file"
+        aria-label={label}
         accept={accept}
         onChange={(event) => void select(event.target.files?.[0])}
         className="min-h-11 w-full text-ink"

@@ -1,4 +1,4 @@
-import { type GrantSubscription } from '@bora-marca/contracts';
+import { type GrantPhotoBonus, type GrantSubscription } from '@bora-marca/contracts';
 import { z } from 'zod';
 
 export const grantFormSchema = z
@@ -29,3 +29,22 @@ export const cancelFormSchema = z.object({
   reason: z.string().trim().min(5, 'Explique o motivo.').max(300, 'Use até 300 caracteres.'),
 });
 export type CancelFormValues = z.infer<typeof cancelFormSchema>;
+
+export const photoBonusFormSchema = z.object({
+  businessSlug: z
+    .string()
+    .trim()
+    .min(1, 'Informe o endereço do negócio.')
+    .max(140, 'Use até 140 caracteres.'),
+  amount: z.enum(['1', '2'], { error: 'Escolha 1 ou 2 fotos.' }),
+  days: z.string().regex(/^[1-7]$/, 'Informe de 1 a 7 dias.'),
+  reason: z.string().trim().min(5, 'Explique o motivo.').max(300, 'Use até 300 caracteres.'),
+});
+export type PhotoBonusFormValues = z.infer<typeof photoBonusFormSchema>;
+
+export const toPhotoBonus = (values: PhotoBonusFormValues): GrantPhotoBonus => ({
+  businessSlug: values.businessSlug.trim(),
+  amount: Number(values.amount),
+  days: Number(values.days),
+  reason: values.reason.trim(),
+});

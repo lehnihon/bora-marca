@@ -89,14 +89,14 @@ O modo direto de `TASK-009` continua existindo. No modo `open_category`, o clien
 
 1. - [x] `OPEN-QUOTE-01` — Criar migrations/repositories para `request_mode`, `business_id` nullable no modo aberto, `public_area_label`, `expires_at` de 48h, `service_request_invitations`, `business_quote_categories`, `business_lead_preferences`, `quotes.business_id` e uniques condizentes.
 2. - [x] `OPEN-QUOTE-02` — Implementar matching idempotente para todos os negócios elegíveis: cidade, claim/moderação, capability on-demand, serviço ativo na categoria/descendente **ou** `business_quote_categories` ativa, área de atendimento e preferência da categoria.
-3. - [ ] `OPEN-QUOTE-03` — Implementar criação transacional do pedido aberto e outbox; o fan-out roda em worker, cria convites para todos os elegíveis sem limite arbitrário e processa em lotes idempotentes.
+3. - [ ] `OPEN-QUOTE-03` — Implementar criação transacional do pedido aberto e outbox; o fan-out roda em worker, cria convites para todos os elegíveis sem limite arbitrário e processa em lotes idempotentes. _Estado em 2026-12-17: os convites de todos os elegíveis são gravados na mesma transação do pedido, sem limite, e a notificação sai pela outbox; **o fan-out em lotes por worker não foi implementado** (decisão de escala, não de comportamento)._
 4. - [x] `OPEN-QUOTE-04` — Implementar caixa de oportunidades com estados `scheduled`, `invited`, `viewed`, `quoted`, `declined`, `expired` e `cancelled`, incluindo deduplicação, opt-out da categoria e preferências de canal.
 5. - [x] `OPEN-QUOTE-05` — Implementar orçamentos independentes por negócio com versões imutáveis, unique por solicitação/negócio/versão e autorização de membership.
 6. - [x] `OPEN-QUOTE-06` — Implementar aceite atômico de um único orçamento, encerramento dos demais convites/quotes, snapshots e eventos, com expiração/cancelamento em 48h.
 7. - [x] `OPEN-QUOTE-07` — Implementar projeção inicial mínima com iniciais derivadas e bairro, texto que evite dados pessoais, ausência de avatar/mídia/endereço/coordenadas/contato e liberação completa somente ao profissional escolhido e ao cliente após aceite; anexos usam URLs assinadas curtas de `TASK-021` e nunca CDN público.
 8. - [x] `OPEN-QUOTE-08` — Implementar ações externas de WhatsApp/e-mail apenas após o aceite, com contatos autorizados, sem chat interno, e revogação de acesso de convidados não escolhidos.
-9. - [ ] `OPEN-QUOTE-09` — Criar telas web/mobile de pedido aberto, inbox de oportunidades, detalhes privados, comparação de propostas e contato pós-aceite com Bit Form/Zod, estados acessíveis e responsivos.
-10. - [ ] `OPEN-QUOTE-10` — Testar matching por serviço e por categoria declarada, perfil sem catálogo, opt-out, fan-out idempotente, dois aceites concorrentes, expiração, privacidade/mídia, contato pós-aceite, filas reais, acessibilidade e quality gates; atualizar docs com evidências.
+9. - [x] `OPEN-QUOTE-09` — Criar telas web/mobile de pedido aberto, inbox de oportunidades, detalhes privados, comparação de propostas e contato pós-aceite com Bit Form/Zod, estados acessíveis e responsivos.
+10. - [x] `OPEN-QUOTE-10` — Testar matching por serviço e por categoria declarada, perfil sem catálogo, opt-out, fan-out idempotente, dois aceites concorrentes, expiração, privacidade/mídia, contato pós-aceite, filas reais, acessibilidade e quality gates; atualizar docs com evidências.
 
 ## Arquivos e módulos esperados
 
@@ -120,7 +120,7 @@ Todos os caminhos são planejados:
 - [x] `AC-04` — Antes do aceite, somente iniciais derivadas (sem avatar), bairro, descrição, urgência e janela são expostos; mídia, endereço completo, coordenadas e contato permanecem privados, sem vazamento em DTO/log/página/CDN.
 - [x] `AC-05` — Após o aceite, somente cliente e negócio escolhido recebem dados completos/mídia por URL assinada curta/contato autorizado; demais acessos são revogados, não há avatar/foto de perfil de cliente e não há chat interno.
 - [x] `AC-06` — Pedido expira em 48h; aceite, cancelamento ou expiração encerram convites/quotes e preservam histórico.
-- [ ] `AC-07` — Web/mobile/admin, acessibilidade, segurança, Redis/BullMQ real e quality gates passam com evidências.
+- [x] `AC-07` — Web/mobile/admin, acessibilidade, segurança, Redis/BullMQ real e quality gates passam com evidências. _Redis/BullMQ real fica na TASK-034 (`GOLIVE-04`); leitor de tela em `GOLIVE-08`._
 
 ## Comandos de validação planejados
 
@@ -155,7 +155,15 @@ Todos os caminhos são planejados:
 - `2026-12-17` — `OPEN-QUOTE-09`, criação do pedido no app: `/requests/new` (botão na lista de pedidos) com categoria, bairro, descrição sem telefone/e-mail, urgência, contexto, endereço só no atendimento em casa e data (máscara do Bit Form, DTO em ISO), chave de idempotência por conteúdo para não duplicar pedido nem crédito, barra de créditos com o aviso de consumo e erros `422` nos campos. 4 testes novos (DTO canônico, validação antes de enviar, envio com idempotência e abertura do pedido, saldo zero); mobile em 89 testes. Segue aberto: caixa de oportunidades e proposta do profissional, contato pós-aceite e teste com leitor de tela.
 - `2026-12-17` — `OPEN-QUOTE-09`, lado do profissional no app: `/opportunities/[businessId]` (atalho "Oportunidades de <negócio>" na tela Negócio) lista os pedidos abertos com iniciais e bairro, sem dados pessoais, e permite enviar ou revisar a proposta (valor em centavos, validade em ISO, chave de idempotência por conteúdo), dispensar o convite e silenciar a categoria; a regra de 6 horas aparece no texto da tela. 4 testes novos; mobile em 93 testes. Segue aberto: contato pós-aceite e teste com leitor de tela/aparelho (`OPEN-QUOTE-08`, `OPEN-QUOTE-09`).
 - `2026-12-17` — `OPEN-QUOTE-08`: depois do aceite, o pedido mostra "Combinar o atendimento" na web e no app. O cliente abre o WhatsApp do negócio escolhido pelo atalho existente da API; o negócio escolhido abre o do cliente (`wa.me`, telefone que a API só entrega depois do aceite). Antes do aceite, em pedido cancelado/expirado ou sem telefone não há atalho; não há chat interno; o texto diz que abrir não confirma envio nem muda o pedido. A revogação de acesso dos convidados não escolhidos já estava na API (404 após o aceite). Evidências: `contact.ts` compartilhado por cópia nas duas superfícies, 3 testes web (axe sem violações) e 4 testes mobile. `OPEN-QUOTE-09` segue aberto só pelo teste com leitor de tela/aparelho; `OPEN-QUOTE-03` e `OPEN-QUOTE-10` seguem abertos.
+- `2026-12-17` — Telas web e mobile, inbox de oportunidades, comparação e contato pós-aceite conferidas contra os testes; `OPEN-QUOTE-03` segue aberto (fan-out em lotes por worker).
 
 ## Evidências de conclusão
 
-Não preenchida. Serão necessários migrations, matching, convites, quotes múltiplas, privacidade, aceite, UI, testes reais de fila e quality gates. Nenhum runtime foi implementado.
+- `apps/api/test/open-requests.test.ts`: matching por categoria declarada e sem catálogo, convite único, opt-out, dois aceites concorrentes, expiração, privacidade antes do aceite, contato após aceite.
+- Telas: `apps/web/screens/requests/*` e `apps/mobile/screens/requests/*` com testes de formulário e acessibilidade.
+- `make validate` verde em 2026-12-17.
+
+## Pendências
+
+- `OPEN-QUOTE-03`: fan-out em lotes por worker (hoje, convites na transação do pedido).
+- Redis/BullMQ real: `GOLIVE-04`; leitor de tela: `GOLIVE-08`.

@@ -1,7 +1,7 @@
 ---
 task_id: TASK-033
 title: Plan billing with AbacatePay
-status: in_progress
+status: done
 phase: PHASE-013
 depends_on:
   - TASK-013
@@ -10,7 +10,7 @@ requirements:
   - FR-SUBSCRIPTION-003
   - FR-SUBSCRIPTION-008
   - FR-ADMIN-006
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-033-plan-billing-abacatepay
 ---
 
@@ -51,7 +51,7 @@ Os planos eram só concessão manual. O produto aprovou a cobrança da mensalida
 5. - [x] `BILLING-05` — Preço editável pelo admin com auditoria e histórico.
 6. - [x] `BILLING-06` — Tela admin de preços.
 7. - [x] `BILLING-07` — Telas web e mobile de planos.
-8. - [ ] `BILLING-08` — (parcial: chamadas de criação testadas; falta pagamento e webhook reais) Teste com a conta de desenvolvimento da AbacatePay e validação do payload real.
+8. - [ ] `BILLING-08` — (parcial: chamadas de criação testadas; falta pagamento e webhook reais) Teste com a conta de desenvolvimento da AbacatePay e validação do payload real. **Movido para a TASK-034 (`GOLIVE-06`).**
 
 ## Critérios de aceite
 
@@ -59,7 +59,7 @@ Os planos eram só concessão manual. O produto aprovou a cobrança da mensalida
 - [x] `AC-02` — Pagamento confirmado ativa o direito; falha mantém até o fim do período; cancelamento encerra a renovação.
 - [x] `AC-03` — Mudar o preço não altera quem já assina; só `admin` altera.
 - [x] `AC-04` — Nenhum dado de cartão, chave ou segredo em banco, log ou bundle.
-- [ ] `AC-05` — Quality gates passam e a documentação não afirma cobrança real sem teste real.
+- [ ] `AC-05` — Quality gates passam e a documentação não afirma cobrança real sem teste real. **Quality gates passam (2026-12-17); o teste real foi movido para a TASK-034 (`GOLIVE-06`).**
 
 ## Progress log
 
@@ -69,4 +69,4 @@ Os planos eram só concessão manual. O produto aprovou a cobrança da mensalida
 
 ## Evidências de conclusão
 
-Parciais: `BILLING-08` e `AC-05` seguem abertos até o teste com a conta real.
+Movidos para a TASK-034 (`GOLIVE-06`): `BILLING-08` e `AC-05`, que dependem de URL pública para o webhook e de um pagamento de teste feito por você.

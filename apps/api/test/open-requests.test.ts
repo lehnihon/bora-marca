@@ -16,6 +16,7 @@ import {
 import { seedDirectory } from '../src/database/seed-directory.js';
 import { RequestExpirySweep } from '../src/modules/quotes/request-expiry.sweep.js';
 import { createTestDatabase } from './global-setup.js';
+import { creditGrants } from '../src/database/schema/index.js';
 import { type Agent, fundCredits, signUpVerified, startTestApp, type TestApp } from './helpers.js';
 
 interface Request {
@@ -36,6 +37,7 @@ let customer: Agent;
 let first: { agent: Agent; base: string; businessId: string };
 let second: { agent: Agent; base: string; businessId: string };
 let district: string;
+let customerId: string;
 
 const data = (res: { body: unknown }) => (res.body as { data: Request }).data;
 const list = (res: { body: unknown }) => (res.body as { data: Request[] }).data;
@@ -74,6 +76,7 @@ beforeAll(async () => {
   const owners = [await signUpVerified(t), await signUpVerified(t)] as const;
   const session = await signUpVerified(t, { name: 'Maria Teste Silva' });
   customer = session.agent;
+  customerId = session.userId;
   await fundCredits(t, session.userId);
   await seedDirectory(t.db, (await signUpVerified(t)).userId);
   const [category] = await t.db
@@ -276,5 +279,68 @@ describe('pedido aberto por categoria', () => {
     await t.app.get(RequestExpirySweep).run(new Date(Date.now() + 49 * 3_600_000));
     expect(data(await customer.get(`/api/v1/service-requests/${id}`)).status).toBe('expired');
     expect(list(await second.agent.get(second.base))).toEqual([]);
+  });
+
+  it('aceite antes da onda e plano vencido: ninguém recebe tarde, e plano vencido não dá prioridade', async () => {
+    const [plan] = await t.db.select().from(plans).where(eq(plans.code, 'professional_plus'));
+    if (!plan) throw new Error('plan missing');
+    const [owner] = await t.db
+      .select()
+      .from(businessMembers)
+      .where(eq(businessMembers.businessId, first.businessId));
+    const now = new Date();
+    await t.db.insert(subscriptions).values({
+      userId: owner?.userId ?? '',
+      planId: plan.id,
+      audience: 'professional',
+      businessId: first.businessId,
+      status: 'comped',
+      source: 'manual_grant',
+      startsAt: now,
+      currentPeriodStart: now,
+      currentPeriodEnd: new Date(now.getTime() + 86_400_000),
+    });
+
+    // O caso anterior deixou a categoria desligada para o segundo negócio.
+    await second.agent
+      .post(`/api/v1/businesses/${second.businessId}/lead-preferences`)
+      .send({ categorySlug: 'eletrica', enabled: true })
+      .expect(200);
+    // Saldo único com teto 5: os casos anteriores gastaram créditos, então repõe com um ajuste novo.
+    await t.db.insert(creditGrants).values({
+      userId: customerId,
+      source: 'admin_adjustment',
+      quantity: 5,
+      grantedByUserId: customerId,
+      reason: 'Saldo de teste.',
+      sourceEventKey: 'test:refill',
+    });
+    const { id } = data(await ask());
+    expect((await offer(first, id, 1500)).status).toBe(201);
+    const [quote] = data(await customer.get(`/api/v1/service-requests/${id}`)).quotes;
+    await customer
+      .post(`/api/v1/service-requests/${id}/quotes/${quote?.id ?? ''}/accept`)
+      .send({ paymentMethod: 'pix' })
+      .expect(200);
+    const sweep = t.app.get(RequestExpirySweep);
+    await sweep.run(new Date(Date.now() + 6 * 3_600_000 + 1000));
+    await sweep.run(new Date(Date.now() + 6 * 3_600_000 + 2000));
+    expect((await second.agent.get(`${second.base}/${id}`)).status).toBe(404);
+
+    // Plano que já venceu na criação do pedido não dá prioridade: todos recebem na hora.
+    await t.db
+      .update(subscriptions)
+      .set({
+        status: 'expired',
+        startsAt: new Date(now.getTime() - 3 * 86_400_000),
+        currentPeriodStart: new Date(now.getTime() - 3 * 86_400_000),
+        currentPeriodEnd: new Date(now.getTime() - 86_400_000),
+      })
+      .where(eq(subscriptions.businessId, first.businessId));
+    const created = await ask();
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const immediate = data(created).id;
+    expect((await second.agent.get(`${second.base}/${immediate}`)).status).toBe(200);
+    expect((await first.agent.get(`${first.base}/${immediate}`)).status).toBe(200);
   });
 });

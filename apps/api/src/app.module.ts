@@ -6,6 +6,9 @@ import { ResponseEnvelopeInterceptor } from './common/response-envelope.intercep
 import type { AppConfig } from './config/env.js';
 import { CoreModule, type CoreOverrides } from './core.module.js';
 import { DatabaseHealth } from './database/health.js';
+import { AdminAlertsController } from './modules/admin/admin-alerts.controller.js';
+import { AdminAlertsRepository } from './modules/admin/admin-alerts.repository.js';
+import { AdminAlertsService } from './modules/admin/admin-alerts.service.js';
 import { AdminRolesController } from './modules/admin/admin-roles.controller.js';
 import { AdminRolesService } from './modules/admin/admin-roles.service.js';
 import { SessionGuard } from './modules/auth/session.guard.js';
@@ -119,6 +122,7 @@ export class AppModule {
         HealthController,
         UsersController,
         AdminRolesController,
+        AdminAlertsController,
         MediaController,
         CitiesController,
         NeighborhoodsController,
@@ -163,6 +167,8 @@ export class AppModule {
       ],
       providers: [
         AdminRolesService,
+        AdminAlertsService,
+        AdminAlertsRepository,
         BookingAvailability,
         BookingViews,
         BookingRestrictions,

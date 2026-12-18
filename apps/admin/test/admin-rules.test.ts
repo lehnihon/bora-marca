@@ -36,6 +36,7 @@ describe('papéis e navegação do backoffice', () => {
       routes.bookingRules,
       routes.planPrices,
       routes.subscriptions,
+      routes.credits,
       routes.access,
     ]);
     expect(modulesFor([])).toEqual([]);

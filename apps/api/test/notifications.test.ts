@@ -13,7 +13,6 @@ import {
   notificationPreferences,
   notifications,
   outboxEvents,
-  user as userTable,
 } from '../src/database/schema/index.js';
 import {
   DeliveryError,
@@ -113,7 +112,7 @@ const mailsTo = (email: string) =>
   t.mailer.sent.filter((mail) => mail.to === email && mail.kind === 'notification');
 
 describe('decisão de reivindicação', () => {
-  it('avisa por push e e-mail uma única vez, mesmo reprocessando o evento', async () => {
+  it('avisa por push uma única vez e nunca por e-mail, mesmo reprocessando o evento', async () => {
     const user = await person();
     const claimId = await rejectClaim(user.userId);
 
@@ -125,8 +124,8 @@ describe('decisão de reivindicação', () => {
     });
     expect(notice?.body).toContain('Cidade dos Avisos');
     expect(push.sent.filter((message) => message.token === user.token)).toHaveLength(1);
-    expect(mailsTo(user.email)).toHaveLength(1);
-    expect(mailsTo(user.email)[0]?.actionUrl).toContain(`/claims/${claimId}`);
+    expect(mailsTo(user.email)).toHaveLength(0);
+    expect(JSON.stringify(notice?.data)).toContain(`/claims/${claimId}`);
 
     await t.db
       .update(outboxEvents)
@@ -134,7 +133,7 @@ describe('decisão de reivindicação', () => {
       .where(eq(outboxEvents.aggregateId, claimId));
     await Promise.all([pipeline.run(), pipeline.run()]);
     expect(await noticesOf(user.userId)).toHaveLength(1);
-    expect(mailsTo(user.email)).toHaveLength(1);
+    expect(mailsTo(user.email)).toHaveLength(0);
 
     const [event] = await t.db
       .select()
@@ -177,13 +176,13 @@ describe('decisão de reivindicação', () => {
     const pushOf = async () =>
       (await deliveriesOf(notice.id)).find((delivery) => delivery.channel === 'push');
     expect(await pushOf()).toMatchObject({ status: 'retrying', attemptCount: 1 });
-    // O e-mail não espera o push.
-    expect(mailsTo(user.email)).toHaveLength(1);
+    // Aviso não vai por e-mail (ADR 0020): a caixa interna e o push são os canais.
+    expect(mailsTo(user.email)).toHaveLength(0);
 
     for (let minutes = 30; minutes <= 120; minutes += 30) await pipeline.run(later(minutes));
     const failed = await pushOf();
     expect(failed).toMatchObject({ status: 'failed', attemptCount: 5 });
-    expect((await noticesOf(user.userId))[0]?.status).toBe('partially_sent');
+    expect((await noticesOf(user.userId))[0]?.status).toBe('failed');
 
     const list = await moderator.agent.get('/api/v1/admin/notification-deliveries/failed');
     expect(JSON.stringify(list.body)).not.toContain(user.email);
@@ -274,22 +273,24 @@ describe('primitives de agendamento', () => {
     await pipeline.run(new Date(noon.getTime() + 60_000));
 
     expect(push.sent.filter((message) => message.token === user.token)).toHaveLength(0);
-    expect(mailsTo(user.email)).toHaveLength(1);
+    expect(mailsTo(user.email)).toHaveLength(0);
     const [notice] = await noticesOf(user.userId);
     const deliveries = await deliveriesOf(notice?.id ?? '');
     expect(Object.fromEntries(deliveries.map((item) => [item.channel, item.status]))).toEqual({
       push: 'suppressed',
-      email: 'sent',
     });
   });
 
-  it('sem e-mail verificado o aviso crítico sai só por push', async () => {
+  it('sem aparelho com push, o aviso fica só na caixa interna e nada sai por e-mail', async () => {
     const user = await person();
-    await t.db.update(userTable).set({ emailVerified: false }).where(eq(userTable.id, user.userId));
+    await t.db.delete(deviceTokens).where(eq(deviceTokens.userId, user.userId));
     await rejectClaim(user.userId);
     const [notice] = await noticesOf(user.userId);
-    expect((await deliveriesOf(notice?.id ?? '')).map((item) => item.channel)).toEqual(['push']);
-    expect(notice?.status).toBe('sent');
+    expect(notice).toBeDefined();
+    expect(await deliveriesOf(notice?.id ?? '')).toHaveLength(0);
+    expect(mailsTo(user.email)).toHaveLength(0);
+    const inbox = await user.agent.get('/api/v1/me/notifications');
+    expect(JSON.stringify(inbox.body)).toContain(notice?.title ?? '');
   });
 
   it('o fato só é publicado se a mudança de domínio também for', async () => {

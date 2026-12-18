@@ -113,3 +113,4 @@ A data usa ISO 8601 (`YYYY-MM-DD`) e representa a data da decisão, não a data 
 | [0017](0017-brevo-and-whatsapp-cloud-api-without-sms.md) | E-mail pela Brevo, código de verificação pela Cloud API da Meta e nenhum SMS | `Accepted` | 2026-12-16 |
 | [0018](0018-recurring-plan-billing-with-abacatepay.md) | Cobrança recorrente mensal dos planos pela AbacatePay, preço editável pelo admin | `Accepted` | 2026-12-17 |
 | [0019](0019-minimal-product-events.md) | Registro mínimo de eventos de produto (`whatsapp_shortcut_opened`), sem pipeline de analytics | `Accepted` | 2026-12-17 |
+| [0020](0020-notifications-push-and-in-app-only.md) | Avisos só por push e alerta no app; e-mail só transacional, WhatsApp só no claim | `Accepted` | 2026-12-17 |

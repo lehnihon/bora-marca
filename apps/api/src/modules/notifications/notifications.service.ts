@@ -21,13 +21,13 @@ import { NotificationPipeline } from './notification-pipeline.js';
 import { notRetryable } from './notifications.errors.js';
 import { NotificationsRepository, type PreferenceRow } from './notifications.repository.js';
 
-const DEFAULTS: Record<'push' | 'email', readonly number[]> = { push: [1440, 60], email: [1440] };
+const DEFAULT_OFFSETS: readonly number[] = [1440, 60];
 
-const reminderPreference = (rows: readonly PreferenceRow[], channel: 'push' | 'email') => {
+const reminderPreference = (rows: readonly PreferenceRow[]) => {
   const row = rows.find(
-    (item) => item.notificationType === 'appointment_reminder' && item.channel === channel,
+    (item) => item.notificationType === 'appointment_reminder' && item.channel === 'push',
   );
-  const offsets = row?.reminderOffsetsMinutes ?? DEFAULTS[channel];
+  const offsets = row?.reminderOffsetsMinutes ?? DEFAULT_OFFSETS;
   return {
     enabled: row?.enabled ?? true,
     offsetsMinutes: reminderOffsets.filter((offset) => offsets.includes(offset)),
@@ -68,10 +68,7 @@ export class NotificationsService {
   async preferences(actor: Actor): Promise<NotificationPreferences> {
     const rows = await this.repo.preferences(actor.userId);
     return {
-      reminders: {
-        push: reminderPreference(rows, 'push'),
-        email: reminderPreference(rows, 'email'),
-      },
+      reminders: { push: reminderPreference(rows) },
     };
   }
 
@@ -80,19 +77,16 @@ export class NotificationsService {
     input: NotificationPreferences,
   ): Promise<NotificationPreferences> {
     await this.repo.transaction(async (tx) => {
-      for (const channel of ['push', 'email'] as const) {
-        const value = input.reminders[channel];
-        await this.repo.savePreference(
-          {
-            userId: actor.userId,
-            notificationType: 'appointment_reminder',
-            channel,
-            enabled: value.enabled,
-            reminderOffsetsMinutes: [...value.offsetsMinutes],
-          },
-          tx,
-        );
-      }
+      await this.repo.savePreference(
+        {
+          userId: actor.userId,
+          notificationType: 'appointment_reminder',
+          channel: 'push',
+          enabled: input.reminders.push.enabled,
+          reminderOffsetsMinutes: [...input.reminders.push.offsetsMinutes],
+        },
+        tx,
+      );
     });
     return this.preferences(actor);
   }

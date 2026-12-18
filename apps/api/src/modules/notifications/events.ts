@@ -111,5 +111,5 @@ export interface NotificationDraft {
   /** Se o envio só puder ocorrer depois disto, o aviso não é criado. */
   readonly expiresAt?: Date;
   /** Restringe os canais; ausente usa as preferências. */
-  readonly channels?: readonly ('push' | 'email')[];
+  readonly channels?: readonly 'push'[];
 }

@@ -2,8 +2,6 @@ import { randomUUID } from 'node:crypto';
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { FieldCrypto } from '../../common/field-crypto.js';
-import { APP_CONFIG, type AppConfig } from '../../config/env.js';
 import type { DbOrTx } from '../../database/client.js';
 import { toLocalDateTime } from '../scheduling/zoned-time.js';
 import { PublicMediaPublisher } from '../media/public/public-media.publisher.js';
@@ -17,27 +15,18 @@ import { draftsFor } from './templates.js';
 
 const DEFAULT_ZONE = 'America/Sao_Paulo';
 
-const maskEmail = (email: string) => {
-  const [local = '', domain = ''] = email.split('@');
-  return `${local.slice(0, 1)}•••@${domain}`;
-};
-
 /** Transforma eventos da outbox em avisos e entregas, uma vez por identidade. */
 @Injectable()
 export class OutboxDispatcher {
   private readonly logger = new Logger('Outbox');
   private readonly workerId = randomUUID();
-  private readonly crypto: FieldCrypto;
 
   constructor(
     @Inject(OutboxRepository) private readonly outbox: OutboxRepository,
     @Inject(NotificationsRepository) private readonly repo: NotificationsRepository,
     @Inject(PUSH_SENDER) private readonly push: PushSender,
     @Inject(PublicMediaPublisher) private readonly publisher: PublicMediaPublisher,
-    @Inject(APP_CONFIG) config: AppConfig,
-  ) {
-    this.crypto = new FieldCrypto(config.authSecret);
-  }
+  ) {}
 
   async dispatch(now = new Date()): Promise<number> {
     const batch = await this.outbox.claimBatch(this.workerId, now);
@@ -90,7 +79,7 @@ export class OutboxDispatcher {
     if (!notification) return;
 
     const preferences = await this.repo.preferences(draft.userId, tx);
-    const enabled = (channel: 'push' | 'email') =>
+    const enabled = (channel: 'push') =>
       draft.channels
         ? draft.channels.includes(channel)
         : draft.critical ||
@@ -112,21 +101,8 @@ export class OutboxDispatcher {
         providerKey: this.push.providerKey,
         idempotencyKey: `${notification.id}:push:${token.id}`,
       })),
-      ...(enabled('email') && recipient.emailVerified
-        ? [
-            {
-              ...common,
-              channel: 'email' as const,
-              destinationCiphertext: this.crypto.encrypt(recipient.email),
-              destinationMasked: maskEmail(recipient.email),
-              providerKey: 'mail',
-              idempotencyKey: `${notification.id}:email`,
-            },
-          ]
-        : []),
     ];
-    // Sem canal o aviso fica só na caixa interna, e a falta é visível no estado.
-    if (deliveries.length === 0) await this.repo.setStatus(notification.id, 'failed', tx);
+    // Sem aparelho com push o aviso vale só na caixa interna, que é o canal de leitura (ADR 0020).
     await this.repo.insertDeliveries(deliveries, tx);
   }
 }

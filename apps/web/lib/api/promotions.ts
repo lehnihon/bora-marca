@@ -11,18 +11,21 @@ import { z } from 'zod';
 import { guarded } from './business';
 import { serverClient } from './server';
 
-/** Visitantes também chamam: a API não exige login para a vitrine. */
-export async function loadHomePromotions() {
+/** Visitantes também chamam: a API não exige login para a vitrine. `citySlug` escolhe a cidade; sem ele, a primeira. */
+export async function loadHomePromotions(citySlug?: string) {
   try {
     const api = await serverClient();
-    const { items } = await api.requestPage(`/cities?limit=${String(PAGE_LIMIT_MAX)}`, citySchema);
-    const city = items[0];
-    if (!city) return { status: 'ok' as const, city: null, promotions: [] };
+    const { items: cities } = await api.requestPage(
+      `/cities?limit=${String(PAGE_LIMIT_MAX)}`,
+      citySchema,
+    );
+    const city = cities.find((item) => item.slug === citySlug) ?? cities[0];
+    if (!city) return { status: 'ok' as const, city: null, cities, promotions: [] };
     const promotions = await api.request(
       `/cities/${encodeURIComponent(city.slug)}/promotions`,
       z.array(publicPromotionSchema),
     );
-    return { status: 'ok' as const, city, promotions };
+    return { status: 'ok' as const, city, cities, promotions };
   } catch {
     return { status: 'unavailable' as const };
   }

@@ -47,6 +47,8 @@ export default function RootLayout() {
         <Stack.Screen name="opportunities/[businessId]" options={{ title: 'Oportunidades' }} />
         <Stack.Screen name="agenda/[businessId]" options={{ title: 'Agenda' }} />
         <Stack.Screen name="promotions/[promotionId]" options={{ title: 'Promoção' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Avisos' }} />
+        <Stack.Screen name="manage-promotions/[businessId]" options={{ title: 'Promoções' }} />
         <Stack.Screen name="book/[slug]" options={{ title: 'Agendar' }} />
         <Stack.Screen name="+not-found" options={{ title: 'Página não encontrada' }} />
       </Stack>

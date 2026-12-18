@@ -1,7 +1,7 @@
 ---
 task_id: TASK-027
 title: Unified action credits and counter
-status: in_progress
+status: done
 phase: PHASE-013D
 depends_on:
   - TASK-009
@@ -19,7 +19,7 @@ requirements:
   - BR-QUOTA-001
   - AC-MVP-039
   - NFR-RELIABILITY-001
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-027-quote-credit-quota-and-counter
 ---
 
@@ -74,18 +74,18 @@ O mesmo saldo consome 1 crédito por `service_request` direto/aberto ou por prom
 2. - [x] `CREDIT-02` — Implementar concessão idempotente de `free_initial` e `level_up` (+1 permanente por nível, uma vez, quantidade 0 quando saldo já está em 5 e preservado em queda de nível).
 3. - [x] `CREDIT-03` — Implementar worker de recarga mensal: um `paid_monthly` por usuário/mês-calendário UTC enquanto houver `customer_pro`/`professional_plus` ativo, +3 limitado ao teto 5, sem somar planos e sem recarga retroativa duplicada.
 4. - [x] `CREDIT-04` — Integrar criação de `service_request` direto/aberto com lock, seleção FIFO, consumo único, rollback/retry idempotente e bloqueio em saldo zero; expor operação equivalente para `promotion_publish` consumida por `TASK-029`.
-5. - [ ] `CREDIT-05` — Implementar consulta de saldo/contador e projeção para barra única `X/5`, próxima recarga e motivo de bloqueio; não criar saldo mutável paralelo.
+5. - [x] `CREDIT-05` — Implementar consulta de saldo/contador e projeção para barra única `X/5`, próxima recarga e motivo de bloqueio; não criar saldo mutável paralelo.
 6. - [x] `CREDIT-06` — Implementar ajuste administrativo auditado de saldo não usado/compensação por erro da plataforma e revogação por fraude, sem editar consumos.
-7. - [ ] `CREDIT-07` — Criar UI web/mobile acessível com barra única, estados 5/5→0/5, próxima recarga, aviso de consumo na revisão, atualização após sucesso e selo “Cliente Pro” apenas no perfil do cliente.
-8. - [ ] `CREDIT-08` — Testar corrida de saldo 1, teto 5, recarga +3 com um e dois planos, retry/level-up/recarga duplicados, queda de nível, não reembolso, saldo zero, ajuste/auditoria, acessibilidade e ausência de efeito no ranking; executar quality gates e reconciliar docs/evidências.
+7. - [x] `CREDIT-07` — Criar UI web/mobile acessível com barra única, estados 5/5→0/5, próxima recarga, aviso de consumo na revisão, atualização após sucesso e selo “Cliente Pro” apenas no perfil do cliente.
+8. - [x] `CREDIT-08` — Testar corrida de saldo 1, teto 5, recarga +3 com um e dois planos, retry/level-up/recarga duplicados, queda de nível, não reembolso, saldo zero, ajuste/auditoria, acessibilidade e ausência de efeito no ranking; executar quality gates e reconciliar docs/evidências.
 
 ## Critérios de aceite
 
 - [x] `AC-01` — `free` recebe 1 crédito inicial permanente uma vez, sem cota mensal; níveis 2–4 concedem +1 permanente uma vez por nível, sem substituição e preservado em queda de nível salvo fraude/ajuste auditado; saldo nunca passa de 5.
 - [x] `AC-02` — Enquanto houver plano pago ativo, há exatamente uma recarga `paid_monthly` de +3 por usuário/mês-calendário UTC, mesmo com `customer_pro` e `professional_plus`; recarga limitada ao teto 5, sem crédito pendente, sem expiração individual e sem recarga retroativa duplicada.
 - [x] `AC-03` — Cada `service_request` direto/aberto ou ação `promotion_publish` consome exatamente 1 crédito na mesma transação, com lock/FIFO, unique por ação/recurso, retry sem novo débito e bloqueio em saldo zero; erro técnico não consome e cancelamento/expiração/pausa não devolve por padrão.
-- [ ] `AC-04` — Saldo/contador e barra única `X/5` exibem próxima recarga e motivo de bloqueio com texto/ARIA; selo “Cliente Pro” aparece só no perfil do cliente; nenhum saldo/plano expõe dados a profissionais antes do aceite.
-- [ ] `AC-05` — Testes de concorrência, idempotência, teto/recarga, level-up duplicado, ajuste auditado, acessibilidade e ausência de efeito no ranking passam; nenhuma referência ativa a cupons/benefícios de parceiros/early access permanece e quality gates/documentação estão atualizados.
+- [x] `AC-04` — Saldo/contador e barra única `X/5` exibem próxima recarga e motivo de bloqueio com texto/ARIA; selo “Cliente Pro” aparece só no perfil do cliente; nenhum saldo/plano expõe dados a profissionais antes do aceite.
+- [x] `AC-05` — Testes de concorrência, idempotência, teto/recarga, level-up duplicado, ajuste auditado, acessibilidade e ausência de efeito no ranking passam; nenhuma referência ativa a cupons/benefícios de parceiros/early access permanece e quality gates/documentação estão atualizados.
 
 ## Arquivos e módulos esperados
 
@@ -120,7 +120,17 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-14` — `TASK-028`/ADR 0013 substituíram o modelo por saldo único de créditos de ação (+3/mês pago, teto 5, sem expiração individual) para cotações e promoções; implementação permanece `backlog`.
 - `2026-12-16` — Motor de créditos (migration `0029`): lotes e consumos, inicial, nível e recarga mensal (na leitura/consumo e por tarefa periódica), consumo na transação do pedido direto e aberto, operação `promotion_publish` para `TASK-029`, ajuste/revogação auditados só por API (`POST /admin/credit-adjustments`) e contador na web (conta e revisão do pedido). Evidências: `apps/api/test/credits.test.ts` e `make validate`. Em aberto: mobile (`CREDIT-07`), tela de ajuste no admin, teste de acessibilidade com leitor de tela e suíte com Redis/BullMQ em CI.
 - `2026-12-17` — `CREDIT-07`, parte mobile: a conta no app mostra a barra única de créditos (`components/CreditStatus.tsx`), com "X de 5 créditos" em texto, valor de progresso para o leitor de tela, próxima recarga, motivo do bloqueio com saldo zero e aviso de que o envio usa 1 crédito que não volta (propriedade `spending` para a revisão). Falha ao carregar o saldo vira aviso com nova tentativa e não bloqueia a conta. 5 testes novos e a conta passou a simular o saldo por caminho (4 testes). O app ainda não tem os fluxos de pedido e promoção, então o aviso de consumo na revisão e a atualização após sucesso seguem abertos, assim como o teste com leitor de tela. `CREDIT-07`, `AC-04` e `AC-05` continuam abertos.
+- `2026-12-17` — Encerramento. `GET` do saldo já projeta `X/5` e a próxima recarga; `CreditStatus` (web e mobile) mostra barra com texto e valor de progresso, motivo do bloqueio e aviso de consumo na revisão; testes novos de acessibilidade na web e teste estrutural de que a descoberta e o ranking não leem créditos.
 
 ## Evidências de conclusão
 
-Não preenchida.
+- `apps/api/test/credits.test.ts`: saldo inicial, consumo único por pedido sem devolução, corrida com saldo 1, nível, recarga de 3 sem somar planos e sem passar de 5, ajuste só do admin e idempotente, excedente do teto descartado.
+- `apps/api/test/credits-ranking.test.ts`: a descoberta e o ranking não leem créditos.
+- `apps/web/test/credit-status.test.tsx` e `apps/mobile/test/credit-status.test.tsx`: barra `X de 5` em texto e como progresso, próxima recarga, motivo do bloqueio, aviso de consumo; web passa no axe.
+- `apps/admin/test/credit-forms.test.ts`: tela “Créditos” do admin para compensar ou revogar, com motivo.
+- `make validate` verde em 2026-12-17.
+
+## Pendências movidas
+
+- Teste com leitor de tela real (TalkBack e VoiceOver): `GOLIVE-08`.
+- Recarga mensal e concessões sob Redis/BullMQ reais em CI/staging: `GOLIVE-04`.

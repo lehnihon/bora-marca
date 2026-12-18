@@ -11,6 +11,7 @@ import {
   businessMembers,
   businessQuoteCategories,
   categories,
+  entitlementGrants,
   levelAchievements,
   mediaAssets,
   pointTransactions,
@@ -261,5 +262,52 @@ describe('pontos e níveis', () => {
     expect(punctual(at, new Date('2026-03-10T12:10:00Z'))).toBe(true);
     expect(punctual(at, new Date('2026-03-10T12:11:00Z'))).toBe(false);
     expect(punctual(at, new Date('2026-03-10T10:00:00Z'))).toBe(false);
+  });
+
+  it('o nível 3 libera 2 fotos extras por 7 dias, uma vez, só para quem administra o negócio', async () => {
+    const [business] = await t.db.select().from(businesses).where(eq(businesses.slug, slug));
+    if (!business) throw new Error('business missing');
+    const [member] = await t.db
+      .select()
+      .from(businessMembers)
+      .where(eq(businessMembers.businessId, business.id));
+    await t.db.insert(pointTransactions).values({
+      userId: member?.userId ?? '',
+      points: 400,
+      transactionType: 'adjustment',
+      eventType: 'admin_adjustment',
+      sourceEventKey: 'test:level-3',
+      occurredAt: new Date(),
+    });
+    expect((await points(provider)).level.code).toBe('level_3');
+    await points(provider);
+    const list = async () =>
+      (
+        (await provider.get('/api/v1/me/points/unlocks')).body as {
+          data: { id: string; status: string; photoBonusEndsAt: string | null }[];
+        }
+      ).data;
+    const [unlock] = await list();
+    expect(await list()).toHaveLength(1);
+    expect(unlock?.status).toBe('available');
+
+    const activate = (agent: Agent) =>
+      agent
+        .post(`/api/v1/me/points/unlocks/${unlock?.id ?? ''}/activate`)
+        .send({ businessId: business.id });
+    // Quem não é dono da liberação não a encontra; quem não administra o negócio não ativa.
+    expect((await activate(customer)).status).toBe(404);
+    expect((await activate(provider)).status).toBe(200);
+    expect((await activate(provider)).status).toBe(409);
+    const [after] = await list();
+    expect(after?.status).toBe('activated');
+    const days = (new Date(after?.photoBonusEndsAt ?? '').getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(6.9);
+    expect(days).toBeLessThanOrEqual(7);
+    const [grant] = await t.db
+      .select()
+      .from(entitlementGrants)
+      .where(eq(entitlementGrants.businessId, business.id));
+    expect(grant).toMatchObject({ featureKey: 'profile_photo_bonus', amount: 2 });
   });
 });

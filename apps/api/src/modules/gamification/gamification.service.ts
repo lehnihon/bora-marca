@@ -1,8 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { PointRule, PointsSummary } from '@bora-marca/contracts';
+import type {
+  ActivateProviderUnlock,
+  PointRule,
+  PointsSummary,
+  ProviderUnlock,
+} from '@bora-marca/contracts';
 
 import type { DbOrTx } from '../../database/client.js';
+import { conflict, notFound } from '../../common/errors.js';
 import type { Actor } from '../authz/actor.js';
+import { BusinessAccess } from '../businesses/management/business-access.js';
 import { GamificationRepository } from './gamification.repository.js';
 import { FEATURED, isCommunityFeatured } from './community-featured.js';
 import { type Fact, plan, punctual, recurrences, RULES } from './point-rules.js';
@@ -13,7 +20,55 @@ import { type Fact, plan, punctual, recurrences, RULES } from './point-rules.js'
  */
 @Injectable()
 export class GamificationService {
-  constructor(@Inject(GamificationRepository) private readonly repo: GamificationRepository) {}
+  constructor(
+    @Inject(GamificationRepository) private readonly repo: GamificationRepository,
+    @Inject(BusinessAccess) private readonly access: BusinessAccess,
+  ) {}
+
+  /** Liberações do fornecedor: a de nível 3 vale 30 dias e ativa 2 fotos extras por 7 dias em um negócio. */
+  async unlocks(actor: Actor): Promise<ProviderUnlock[]> {
+    const now = Date.now();
+    return (await this.repo.unlocks(actor.userId)).map(({ unlock, endsAt }) => ({
+      id: unlock.id,
+      expiresAt: unlock.expiresAt.toISOString(),
+      status: unlock.activatedAt
+        ? 'activated'
+        : unlock.expiresAt.getTime() > now
+          ? 'available'
+          : 'expired',
+      photoBonusEndsAt: endsAt ? endsAt.toISOString() : null,
+    }));
+  }
+
+  async activateUnlock(actor: Actor, id: string, input: ActivateProviderUnlock) {
+    return this.repo.transaction(async (tx) => {
+      const unlock = await this.repo.unlock(actor.userId, id, tx);
+      if (!unlock) throw notFound();
+      await this.access.assertManages(actor, input.businessId, tx);
+      const now = new Date();
+      if (unlock.activatedAt) throw conflict('Esta liberação já foi usada.');
+      if (unlock.expiresAt <= now) throw conflict('Esta liberação expirou.');
+      await this.repo.lockBusiness(input.businessId, tx);
+      if ((await this.repo.activeBonus(input.businessId, now, tx)) + 2 > 2) {
+        throw conflict('O negócio já tem fotos extras vigentes; o limite é de 2 ao mesmo tempo.');
+      }
+      const endsAt = await this.repo.activate(
+        unlock.id,
+        {
+          businessId: input.businessId,
+          featureKey: 'profile_photo_bonus',
+          amount: 2,
+          startsAt: now,
+          endsAt: new Date(now.getTime() + 7 * 86_400_000),
+          grantedByUserId: actor.userId,
+          reason: 'Liberação temporária de fornecedor (nível 3)',
+        },
+        now,
+        tx,
+      );
+      return { photoBonusEndsAt: endsAt.toISOString() };
+    });
+  }
 
   async summary(actor: Actor): Promise<PointsSummary> {
     return this.repo.transaction(async (tx) => {
@@ -75,6 +130,10 @@ export class GamificationService {
       reached.filter((level) => level.creditBonus > 0).map((level) => level.id),
       tx,
     );
+    // A liberação de fornecedor nasce na primeira conquista do nível 3 e dura 30 dias.
+    for (const level of reached.filter((item) => item.code === 'level_3')) {
+      await this.repo.createUnlock(userId, level.id, new Date(Date.now() + 30 * 86_400_000), tx);
+    }
     return { rows, all, points, current };
   }
 

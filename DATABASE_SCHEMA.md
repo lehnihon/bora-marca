@@ -840,7 +840,7 @@ Resposta do profissional e review bilateral são extensões futuras; não se adi
 
 ### 4.11 Gamificação — MVP
 
-> Implementação (`TASK-011`, migration `0028`): `point_transactions` guarda também `occurred_at` (instante do fato, base do limite mensal); a primeira conquista de nível fica em `level_achievements` (`unique (user_id, level_id)`), consumida por `TASK-027`. `badges` e `user_badges` ainda não existem. `entitlement_grants` existe desde a migration `0035` (ver §`entitlement_grants`).
+> Implementação (`TASK-011`, migration `0028`): `point_transactions` guarda também `occurred_at` (instante do fato, base do limite mensal); a primeira conquista de nível fica em `level_achievements` (`unique (user_id, level_id)`), consumida por `TASK-027`. `badges` e `user_badges` ainda não existem. `entitlement_grants` existe desde a migration `0035` (ver §`entitlement_grants`). `provider_unlocks` (migration `0037`) guarda a liberação temporária de fornecedor do nível 3: `unique (user_id, level_id)`, `expires_at` 30 dias e, ao ativar, `activated_at` + `grant_id` da concessão `profile_photo_bonus`.
 
 #### `point_transactions`
 

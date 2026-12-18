@@ -88,7 +88,8 @@ export function NotificationsScreen({
           Lembretes de horário marcado
         </h2>
         <p className="text-ink-secondary">
-          Avisos de segurança da conta são sempre enviados. O horário silencioso fica na sua conta.
+          Todo lembrete aparece aqui na caixa de avisos; o aviso no celular é o extra. Avisos de
+          segurança da conta são sempre enviados. O horário silencioso fica na sua conta.
         </p>
         {saved ? <Notice tone="success" role="status" title="Preferências salvas" /> : null}
         <Form
@@ -98,10 +99,8 @@ export function NotificationsScreen({
           submitLabel="Salvar preferências"
           pendingLabel="Salvando…"
         >
-          <CheckboxField name="push1440" label="No celular, 1 dia antes" />
-          <CheckboxField name="push60" label="No celular, 1 hora antes" />
-          <CheckboxField name="email1440" label="Por e-mail, 1 dia antes" />
-          <CheckboxField name="email60" label="Por e-mail, 1 hora antes" />
+          <CheckboxField name="push1440" label="Lembrar 1 dia antes" />
+          <CheckboxField name="push60" label="Lembrar 1 hora antes" />
         </Form>
       </section>
     </div>

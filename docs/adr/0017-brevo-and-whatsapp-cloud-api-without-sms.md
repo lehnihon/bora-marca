@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Data:** 2026-12-16
+- **Atualizado por:** [ADR 0020](0020-notifications-push-and-in-app-only.md): o e-mail deixa de ser canal de avisos e fica só transacional
 
 ## Contexto
 
@@ -9,7 +10,7 @@ O `DEP-COMMS-001` deixava em aberto os fornecedores de e-mail, SMS e WhatsApp. A
 
 ## Decisão
 
-- E-mail transacional (conta, avisos e código de reivindicação) usa a API da Brevo.
+- E-mail transacional (conta, recuperação de senha e, opcionalmente, código de reivindicação) usa a API da Brevo; avisos não usam e-mail (ADR 0020).
 - O código por telefone usa somente a Cloud API oficial do WhatsApp (Meta), com modelo de categoria `authentication`.
 - **Não há SMS.** O canal sai do contrato, da interface e do enum do banco.
 - Os adapters ficam atrás das portas existentes (`MailerPort`, `VerificationSender`). Sem credenciais, o ambiente local grava as mensagens em arquivo; fora dele a API não sobe sem a Brevo, e o canal WhatsApp simplesmente não é oferecido sem a conta da Meta.

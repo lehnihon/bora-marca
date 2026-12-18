@@ -1,0 +1,51 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { useRouter } from 'expo-router';
+
+import { destinationOf, NotificationsScreen } from '../screens/notifications/NotificationsScreen';
+
+jest.mock('expo-router', () => ({ useRouter: jest.fn(), useFocusEffect: jest.fn() }));
+const mockRequestPage = jest.fn();
+jest.mock('../lib/api/client', () => ({
+  api: { requestPage: (...args: unknown[]): unknown => mockRequestPage(...args) },
+}));
+
+const push = jest.fn();
+const ID = 'b0e4c7a2-1111-4a11-8a11-0000000000d1';
+const item = (patch: object) => ({
+  id: ID,
+  title: 'Lembrete de horário marcado',
+  body: 'Elétrica Exemplo: amanhã às 10:00.',
+  route: `/appointments/${ID}`,
+  createdAt: '2030-01-20T12:00:00.000Z',
+  ...patch,
+});
+const page = (items: unknown[]) =>
+  Promise.resolve({ items, page: { limit: 50, hasMore: false, nextCursor: null } });
+
+beforeEach(() => {
+  push.mockReset();
+  mockRequestPage.mockReset();
+  (useRouter as jest.Mock).mockReturnValue({ push });
+});
+
+describe('caixa de avisos no app', () => {
+  it('lista os avisos e abre o horário pelo destino conhecido', async () => {
+    mockRequestPage.mockReturnValue(page([item({})]));
+    await render(<NotificationsScreen />);
+    expect(await screen.findByText('Lembrete de horário marcado')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir' }));
+    expect(push).toHaveBeenCalledWith({
+      pathname: '/appointments/[appointmentId]',
+      params: { appointmentId: ID },
+    });
+  });
+
+  it('sem avisos, explica; caminho desconhecido não vira botão', async () => {
+    mockRequestPage.mockReturnValue(page([]));
+    await render(<NotificationsScreen />);
+    expect(await screen.findByText('Nenhum aviso por enquanto')).toBeOnTheScreen();
+    expect(destinationOf('/admin/tudo')).toBeNull();
+    expect(destinationOf('https://x.test/appointments/' + ID)).toBeNull();
+    expect(destinationOf(null)).toBeNull();
+  });
+});

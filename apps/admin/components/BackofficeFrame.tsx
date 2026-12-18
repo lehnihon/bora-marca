@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { loadAlerts } from '../lib/api/alerts';
 import type { StaffAccess } from '../lib/auth/guard';
 import { resolveServerEnv } from '../lib/server-env';
 import { AccessDeniedScreen } from '../screens/AccessDeniedScreen';
@@ -13,19 +14,20 @@ const { appEnv } = resolveServerEnv(process.env);
  * Moldura das páginas protegidas a partir do resultado do guard. Sem papel algum: tela de
  * acesso restrito, sem shell. Com papel, mas sem o exigido: shell + aviso, sem dados.
  */
-export function BackofficeFrame({
+export async function BackofficeFrame({
   access,
   children,
 }: {
   readonly access: StaffAccess;
   readonly children: ReactNode;
 }) {
+  const alerts = access.status === 'unavailable' ? {} : await loadAlerts();
   if (access.status === 'unavailable') return <ServiceUnavailableScreen />;
   if (access.status === 'denied' && access.me.capabilities.adminRoles.length === 0) {
     return <AccessDeniedScreen email={access.me.user.email} />;
   }
   return (
-    <AdminShell me={access.me} environment={appEnv}>
+    <AdminShell me={access.me} environment={appEnv} alerts={alerts}>
       {access.status === 'granted' ? (
         children
       ) : (

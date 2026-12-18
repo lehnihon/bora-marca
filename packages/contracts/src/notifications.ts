@@ -25,9 +25,9 @@ const reminderChannelSchema = z.object({
     .refine((list) => new Set(list).size === list.length, 'Antecedências repetidas.'),
 });
 
-/** Só o que a pessoa pode desligar; avisos de segurança não são opcionais. */
+/** Só o que a pessoa pode desligar; avisos de segurança não são opcionais. Todo aviso também vai à caixa interna. */
 export const notificationPreferencesSchema = z.object({
-  reminders: z.object({ push: reminderChannelSchema, email: reminderChannelSchema }),
+  reminders: z.object({ push: reminderChannelSchema }),
 });
 export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
 

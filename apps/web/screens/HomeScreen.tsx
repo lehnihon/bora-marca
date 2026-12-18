@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { ButtonLink } from '../components/ButtonLink';
 import { Notice } from '../components/Notice';
 import { PageHeading } from '../components/PageHeading';
@@ -33,6 +35,23 @@ export function HomeScreen({
         <h2 id="promotions-title" className="font-brand text-xl font-semibold text-ink">
           Promoções perto de você
         </h2>
+        {promotions.status === 'ok' && promotions.cities.length > 1 ? (
+          <nav aria-label="Cidade das promoções">
+            <ul className="flex flex-wrap gap-x-4">
+              {promotions.cities.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    href={`/?cidade=${item.slug}`}
+                    aria-current={promotions.city?.id === item.id ? 'true' : undefined}
+                    className="inline-flex min-h-11 items-center font-semibold text-ink underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  >
+                    {item.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
         {promotions.status === 'unavailable' ? (
           <p>Não foi possível carregar as promoções agora. Tente de novo em instantes.</p>
         ) : promotions.promotions.length === 0 ? (

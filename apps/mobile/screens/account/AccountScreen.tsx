@@ -176,6 +176,14 @@ function AccountForm({ me }: { readonly me: MeResponse }) {
         </Text>
         <Text style={text.body}>Conectado como {me.user.email}</Text>
         <Button
+          label="Avisos"
+          variant="secondary"
+          hint="Lembretes e atualizações de pedidos e horários"
+          onPress={() => {
+            router.push('/notifications');
+          }}
+        />
+        <Button
           label="Meus pedidos de orçamento"
           variant="secondary"
           onPress={() => {

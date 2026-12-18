@@ -10,7 +10,7 @@ import { toLocalDateTime } from '../zoned-time.js';
 import { type AppointmentRow, BookingRepository } from './booking.repository.js';
 
 const subjectOf = (appointmentId: string) => `appointment:${appointmentId}`;
-const DEFAULT_OFFSETS = { push: [1440, 60], email: [1440] } as const;
+const DEFAULT_OFFSETS: readonly number[] = [1440, 60];
 
 export const whenLabel = (instant: Date, timezone: string) => {
   const local = toLocalDateTime(instant, timezone);
@@ -91,33 +91,20 @@ export class AppointmentNotices {
         audience === 'customer' ? [row.customerUserId] : await this.reminderRecipients(row, tx);
       for (const userId of users) {
         if (immediate) {
-          await this.remind(row, userId, audience, 'immediate', now, ['push', 'email'], tx, now);
+          await this.remind(row, userId, audience, 'immediate', now, ['push'], tx, now);
           continue;
         }
         const preferences = await this.notifications.preferences(userId, tx);
-        const hasDevice = (await this.notifications.activeTokens(userId, tx)).length > 0;
         for (const offset of reminderOffsets) {
           const when = new Date(startsAt - offset * 60_000);
           if (when <= now) continue;
-          const channels = (['push', 'email'] as const).filter((channel) => {
-            const saved = preferences.find(
-              (item) =>
-                item.notificationType === 'appointment_reminder' && item.channel === channel,
-            );
-            const offsets: readonly number[] =
-              saved?.reminderOffsetsMinutes ?? DEFAULT_OFFSETS[channel];
-            return (saved?.enabled ?? true) && offsets.includes(offset);
-          });
-          // Sem aparelho registrado, o lembrete de push cai para o e-mail (se não foi desligado).
-          const emailOff = preferences.some(
-            (item) =>
-              item.notificationType === 'appointment_reminder' &&
-              item.channel === 'email' &&
-              !item.enabled,
+          const saved = preferences.find(
+            (item) => item.notificationType === 'appointment_reminder' && item.channel === 'push',
           );
-          if (!hasDevice && channels.includes('push') && !channels.includes('email') && !emailOff) {
-            channels.push('email');
-          }
+          const offsets: readonly number[] = saved?.reminderOffsetsMinutes ?? DEFAULT_OFFSETS;
+          // O lembrete sempre vai à caixa interna; o push é a entrega extra, se houver aparelho.
+          const channels: 'push'[] =
+            (saved?.enabled ?? true) && offsets.includes(offset) ? ['push'] : [];
           if (channels.length > 0) {
             await this.remind(row, userId, audience, String(offset), when, channels, tx, now);
           }
@@ -132,7 +119,7 @@ export class AppointmentNotices {
     audience: 'customer' | 'provider',
     offset: string,
     when: Date,
-    channels: ('push' | 'email')[],
+    channels: 'push'[],
     tx: DbOrTx,
     now: Date,
   ): Promise<void> {

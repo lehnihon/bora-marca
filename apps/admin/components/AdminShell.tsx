@@ -14,10 +14,13 @@ import { SignOutButton } from './SignOutButton';
 export function AdminShell({
   me,
   environment,
+  alerts = {},
   children,
 }: {
   readonly me: MeResponse;
   readonly environment: string;
+  /** Pendências por rota de módulo; ausente, sem contador. */
+  readonly alerts?: Record<string, number>;
   readonly children: ReactNode;
 }) {
   const modules = modulesFor(me.capabilities.adminRoles);
@@ -60,7 +63,9 @@ export function AdminShell({
           <ul className="relative flex gap-1 overflow-x-auto lg:flex-col">
             {modules.map((module) => (
               <li key={module.href} className="shrink-0">
-                <SidebarLink href={module.href}>{module.label}</SidebarLink>
+                <SidebarLink href={module.href} pending={alerts[module.href]}>
+                  {module.label}
+                </SidebarLink>
               </li>
             ))}
           </ul>

@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth.generated.js';
+import { entitlementGrants } from './plans.js';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
@@ -86,4 +87,32 @@ export const levelAchievements = pgTable(
     achievedAt: timestamptz('achieved_at').notNull().defaultNow(),
   },
   (t) => [uniqueIndex('level_achievements_key').on(t.userId, t.levelId)],
+);
+
+/**
+ * Liberação temporária de fornecedor ao alcançar o nível 3: vale 30 dias e permite ativar 2 fotos extras por 7 dias
+ * em um negócio que a pessoa administra. Uma por pessoa e nível; ativar guarda a concessão que ela gerou.
+ */
+export const providerUnlocks = pgTable(
+  'provider_unlocks',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    levelId: uuid('level_id')
+      .notNull()
+      .references(() => levels.id, { onDelete: 'restrict' }),
+    expiresAt: timestamptz('expires_at').notNull(),
+    activatedAt: timestamptz('activated_at'),
+    grantId: uuid('grant_id').references(() => entitlementGrants.id, { onDelete: 'restrict' }),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('provider_unlocks_user_level_key').on(t.userId, t.levelId),
+    check(
+      'provider_unlocks_activation_check',
+      sql`(${t.activatedAt} IS NULL) = (${t.grantId} IS NULL) AND ${t.expiresAt} > ${t.createdAt}`,
+    ),
+  ],
 );

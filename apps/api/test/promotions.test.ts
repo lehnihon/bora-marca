@@ -7,8 +7,11 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import {
   businesses,
   businessMembers,
+  categories,
   creditConsumptions,
+  products,
   promotionPosts,
+  services,
   subscriptions,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
@@ -259,5 +262,83 @@ describe('promoções profissionais', () => {
       .where(and(eq(promotionPosts.id, other.id)));
     expect(removed?.status).toBe('removed');
     expect((await home()).map((item) => item.id)).not.toContain(other.id);
+  });
+
+  it('promoção de serviço ou produto só aceita item publicado do próprio negócio', async () => {
+    await t.db
+      .update(promotionPosts)
+      .set({ status: 'ended' })
+      .where(eq(promotionPosts.businessId, businessId));
+    const [category] = await t.db
+      .select()
+      .from(categories)
+      .where(eq(categories.kind, 'service'))
+      .limit(1);
+    const [productCategory] = await t.db
+      .select()
+      .from(categories)
+      .where(eq(categories.kind, 'product'))
+      .limit(1);
+    if (!category || !productCategory) throw new Error('category missing');
+    const common = {
+      businessId,
+      categoryId: category.id,
+      description: 'Descrição do item.',
+      priceType: 'on_request' as const,
+    };
+    const [service] = await t.db
+      .insert(services)
+      .values({
+        ...common,
+        name: 'Revisão elétrica',
+        slug: 'revisao-eletrica',
+        bookingMode: 'on_demand',
+        fulfillmentMode: 'at_customer',
+        status: 'published',
+      })
+      .returning();
+    const [draft] = await t.db
+      .insert(services)
+      .values({
+        ...common,
+        name: 'Serviço em rascunho',
+        slug: 'servico-rascunho',
+        bookingMode: 'on_demand',
+        fulfillmentMode: 'at_customer',
+        status: 'draft',
+      })
+      .returning();
+    const [product] = await t.db
+      .insert(products)
+      .values({
+        ...common,
+        categoryId: productCategory.id,
+        name: 'Kit de tomadas',
+        slug: 'kit-de-tomadas',
+        productKind: 'product',
+        fulfillmentMode: 'pickup',
+        status: 'published',
+      })
+      .returning();
+    if (!service || !draft || !product) throw new Error('catalog seed failed');
+
+    const onService = await publish({
+      ...offer('Revisão com desconto'),
+      kind: 'service',
+      serviceId: service.id,
+    });
+    expect(onService.status).toBe(201);
+    const onProduct = await publish({
+      ...offer('Kit com desconto'),
+      kind: 'product',
+      productId: product.id,
+    });
+    expect(onProduct.status).toBe(201);
+    const onDraft = await publish({ ...offer('Rascunho'), kind: 'service', serviceId: draft.id });
+    expect(onDraft.status).toBeGreaterThanOrEqual(400);
+    expect((await home()).map((item) => item.title)).toEqual(
+      expect.arrayContaining(['Revisão com desconto', 'Kit com desconto']),
+    );
+    expect((await home()).map((item) => item.title)).not.toContain('Rascunho');
   });
 });

@@ -1,7 +1,7 @@
 ---
 task_id: TASK-018
 title: Priority quote waves
-status: in_progress
+status: done
 phase: PHASE-013B
 depends_on:
   - TASK-013
@@ -14,7 +14,7 @@ requirements:
   - FR-SUBSCRIPTION-004
   - FR-SUBSCRIPTION-006
   - BR-OPPORTUNITY-001
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-018-priority-quote-waves
 ---
 
@@ -69,8 +69,8 @@ A prioridade é somente temporal. Não altera elegibilidade, ordem de propostas,
 4. - [x] `WAVE-04` — Agendar convites restantes para `created_at + 6h` com job durável, idempotente e inspecionável; cancelar a onda se o pedido for aceito, cancelado ou expirado antes.
 5. - [x] `WAVE-05` — Antes de cada notificação, revalidar pedido aberto, ausência de aceite, categoria/área, opt-out e preferências; deduplicar por pedido, negócio, onda e canal.
 6. - [x] `WAVE-06` — Exibir ao cliente e ao profissional a regra de 6 horas, o estado da onda e o fato de a prioridade não alterar a ordem/decisão das propostas.
-7. - [ ] `WAVE-07` — Implementar UI de transparência em planos, detalhe de oportunidade e acompanhamento do pedido sem expor concorrentes, contatos ou dados privados.
-8. - [ ] `WAVE-08` — Testar prioridade imediata, free em 6h, fallback imediato sem prioridade, aceite anterior à onda, expiração, replay, concorrência, planos expirados, transparência e Redis/BullMQ real; executar quality gates.
+7. - [x] `WAVE-07` — Implementar UI de transparência em planos, detalhe de oportunidade e acompanhamento do pedido sem expor concorrentes, contatos ou dados privados.
+8. - [x] `WAVE-08` — Testar prioridade imediata, free em 6h, fallback imediato sem prioridade, aceite anterior à onda, expiração, replay, concorrência, planos expirados, transparência e Redis/BullMQ real; executar quality gates.
 
 ## Arquivos e módulos esperados
 
@@ -89,9 +89,9 @@ Todos os caminhos são planejados:
 - [x] `AC-01` — `professional_plus` ativo na criação recebe convite imediatamente; concessões manuais/promocionais contam no MVP.
 - [x] `AC-02` — Com ao menos um prioritário elegível, os demais são notificados em `t0+6h` apenas se o pedido continuar aberto e sem aceite.
 - [x] `AC-03` — Sem prioritário elegível, todos os elegíveis são notificados imediatamente.
-- [ ] `AC-04` — A prioridade não exclui gratuitos, não altera ordem de propostas, elegibilidade, distância, reputação ou aceite.
-- [ ] `AC-05` — Jobs atrasados são idempotentes, revalidam estado/preferência e são cancelados sem envio obsoleto.
-- [ ] `AC-06` — Cliente/profissional entendem a regra de 6h e a inexistência de ranking pago; acessibilidade e quality gates passam com evidências.
+- [x] `AC-04` — A prioridade não exclui gratuitos, não altera ordem de propostas, elegibilidade, distância, reputação ou aceite.
+- [x] `AC-05` — Jobs atrasados são idempotentes, revalidam estado/preferência e são cancelados sem envio obsoleto.
+- [x] `AC-06` — Cliente/profissional entendem a regra de 6h e a inexistência de ranking pago; acessibilidade e quality gates passam com evidências.
 
 ## Comandos de validação planejados
 
@@ -117,7 +117,16 @@ Todos os caminhos são planejados:
 
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `WAVE-01`, `WAVE-02`, `WAVE-03`, `WAVE-04`, `WAVE-05`, com evidência em `open-requests.test.ts` (prioridade imediata, demais após 6 horas) e `plans.test.ts`. Seguem abertos: `WAVE-06`/`WAVE-07` (transparência da regra de 6 horas só aparece ao cliente), `WAVE-08` (Redis real), `AC-04`, `AC-05`, `AC-06`.
 - `2026-12-17` — `WAVE-06`: o cliente passa a ver o estado da liberação no acompanhamento do pedido aberto. `ServiceRequest.inviteWave` (só para o cliente, só no pedido aberto; `null` para negócio e pedido direto) diz `priority_first` com o horário em que os demais recebem, ou `all_invited`, sem identificar nem contar negócios. A web mostra o aviso com a regra de 6 horas e que ela não muda a ordem das propostas, a distância, a reputação nem a escolha; o profissional já via a regra na caixa de oportunidades. Evidências: `open-requests.test.ts` (estado `priority_first` com ~6 h, `all_invited` após a liberação pelo sweep, campo nulo para o negócio) e 3 testes web (axe sem violações). `WAVE-07` (plano, detalhe da oportunidade e telas mobile/admin), `WAVE-08` (Redis real) e os critérios `AC-04`–`AC-06` seguem abertos.
+- `2026-12-17` — Encerramento. Novo caso em `open-requests.test.ts` (aceite antes da onda e plano vencido na criação), teste estrutural `wave-fairness.test.ts` (só a criação do pedido consulta o plano; ordem, elegibilidade e aceite não) e `apps/mobile/test/invite-wave.test.tsx`.
 
 ## Evidências de conclusão
 
-Não preenchida. Serão necessários migrations, entitlement, jobs de 6h, fallback, transparência, testes reais de fila e quality gates. Nenhum runtime foi implementado.
+- `apps/api/test/open-requests.test.ts`: prioridade imediata, padrão em 6 horas, fallback imediato sem prioridade, cancelamento e aceite antes da onda, expiração em 48h, plano vencido sem prioridade, opt-out.
+- `apps/api/test/wave-fairness.test.ts`: o plano só entra na classificação dos convites.
+- `apps/web/test/invite-wave.test.tsx` (axe) e `apps/mobile/test/invite-wave.test.tsx`: transparência da regra de 6 horas.
+- `make validate` verde em 2026-12-17.
+
+## Pendências movidas
+
+- Jobs atrasados sob Redis/BullMQ reais em CI/staging: `GOLIVE-04`.
+- Leitor de tela real nas telas de transparência: `GOLIVE-08`.

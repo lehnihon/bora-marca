@@ -18,6 +18,25 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 - Reivindicação e privacidade: `PublicDataSuppressionGuard` (consulta obrigatória, só por hash) e auditoria de cada leitura da evidência de vínculo.
 - Notificações: catálogo versionado de eventos em `packages/contracts` com teste de cobertura dos modelos e `GET /api/v1/admin/notification-deliveries/summary` (contagens, idade da fila, eventos presos, sem conteúdo).
 
+### Complementos da rodada de encerramento
+
+- `TASK-033` encerrada: o teste com pagamento e webhook reais da AbacatePay foi movido para a `GOLIVE-06` da TASK-034, pois exige URL pública e um pagamento de teste feito pelo responsável.
+- `TASK-027` encerrada: tela “Créditos” no admin (compensar ou revogar saldo, com motivo e idempotência), testes de acessibilidade da barra de créditos na web e teste estrutural de que a descoberta e o ranking não leem créditos.
+- Web: fotos de serviço e produto (até 5, com texto alternativo e remoção) nos formulários de serviço e produto; admin: formulário de fotos extras temporárias (1 a 2 fotos por até 7 dias, com motivo). O campo de envio de arquivo passou a ter rótulo acessível.
+
+- Promoções (TASK-029): gestão no app, seletor de cidade na vitrine web e testes dos modos serviço e produto; o filtro por área segue pendente.
+
+- `TASK-018` encerrada (ondas de convite): testes de aceite antes da onda, plano vencido, equidade estrutural e transparência no app. `TASK-017` segue aberta só no fan-out em lotes por worker e na fila real.
+
+- `TASK-011`: liberação temporária de fornecedor do nível 3 (`provider_unlocks`, migration `0037`): 2 fotos extras por 7 dias, ativação pela página de pontos.
+
+### Avisos só por push e alerta no app (ADR 0020)
+
+- Decisão do usuário (2026-12-17): notificações passam a ser **push e alerta dentro do app ou painel**. O e-mail fica só transacional (verificação de conta, recuperação de senha e, opcional, código de reivindicação) e o WhatsApp só no código da reivindicação. Atualiza o [ADR 0017](adr/0017-brevo-and-whatsapp-cloud-api-without-sms.md); `FR-NOTIFICATION-001` e `009` e `AC-MVP-010` e `026` reescritos.
+- API: nenhuma entrega nova por e-mail; lembretes e avisos sempre na caixa interna, push quando há aparelho; preferências de lembrete só com push. O valor `email` do enum permanece para o histórico.
+- Equipe: `GET /api/v1/admin/alerts` (só contagens por fila e papel), contador no menu do admin e na visão geral. App móvel ganhou a tela “Avisos” (caixa interna).
+- Teste do WhatsApp com o número de teste da Meta continua em `GOLIVE-02`; o token nunca entra no repositório.
+
 ### Cobrança dos planos (TASK-033)
 
 - [ADR 0018](adr/0018-recurring-plan-billing-with-abacatepay.md): `professional_plus` e `customer_pro` passam a ser cobrados por assinatura mensal recorrente da AbacatePay (checkout hospedado, cartão ou PIX Automático), com preço editável pelo admin que vale só para novas assinaturas. PRD e AGENTS deixam de vetar a mensalidade; gateway, split, custódia e taxa sobre a contratação continuam vetados. Migration `0034`, módulo `billing`, webhook `POST /api/webhooks/abacatepay`, telas admin de preços e de planos no web e no app. **Ainda não exercitado com a conta real**: falta cadastrar o webhook em URL pública e confirmar o payload dos eventos.

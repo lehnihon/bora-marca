@@ -9,7 +9,13 @@ import { modulesFor, roleLabels, routes } from '../lib/navigation';
  * Visão geral sem KPIs: não há fonte de dados operacional ainda (DESIGN_SYSTEM §6.4 exige
  * fonte, período e ação para qualquer número). Mostra papéis e módulos disponíveis.
  */
-export function OverviewScreen({ me }: { readonly me: MeResponse }) {
+export function OverviewScreen({
+  me,
+  alerts = {},
+}: {
+  readonly me: MeResponse;
+  readonly alerts?: Record<string, number>;
+}) {
   const modules = modulesFor(me.capabilities.adminRoles).filter(
     (module) => module.href !== routes.overview,
   );
@@ -45,14 +51,21 @@ export function OverviewScreen({ me }: { readonly me: MeResponse }) {
                 <Link href={module.href} className="font-semibold">
                   {module.label}
                 </Link>
+                {alerts[module.href] ? (
+                  <span className="ml-2 text-ink-secondary">
+                    {alerts[module.href]} aguardando ação
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>
         ) : null}
-        <Notice tone="info" title="Filas operacionais ainda não existem">
-          Claims, moderação, notificações e privacidade entram no backoffice junto com as tarefas
-          desses domínios.
-        </Notice>
+        {Object.keys(alerts).length > 0 && Object.values(alerts).every((total) => total === 0) ? (
+          <Notice tone="info" title="Nenhuma pendência no momento">
+            As filas dos seus módulos estão vazias. Os números aparecem aqui e no menu quando houver
+            algo para tratar.
+          </Notice>
+        ) : null}
       </section>
     </div>
   );

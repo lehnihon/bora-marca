@@ -4,6 +4,7 @@ import {
   type AdminSubscription,
   adminSubscriptionSchema,
   affectedIdSchema,
+  photoBonusGrantedSchema,
 } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
@@ -25,7 +26,10 @@ import {
   type CancelFormValues,
   grantFormSchema,
   type GrantFormValues,
+  photoBonusFormSchema,
+  type PhotoBonusFormValues,
   toGrant,
+  toPhotoBonus,
 } from './subscription-forms';
 
 const PLANS: Record<AdminSubscription['planCode'], string> = {
@@ -113,6 +117,8 @@ export function SubscriptionsScreen({ initial }: { readonly initial: AdminSubscr
         <TextareaField name="reason" label="Motivo" rows={3} maxLength={300} />
       </Form>
 
+      <PhotoBonus />
+
       <h2 className="font-brand text-lg font-semibold text-ink">Vigentes</h2>
       {rows.length === 0 ? <p className="text-ink-secondary">Nenhum plano vigente.</p> : null}
       <ul className="flex flex-col divide-y divide-border-subtle">
@@ -180,5 +186,66 @@ function CancelForm({ id, onDone }: { readonly id: string; readonly onDone: () =
     >
       <TextareaField name="reason" label="Motivo do encerramento" rows={2} maxLength={300} />
     </Form>
+  );
+}
+
+const BONUS_EMPTY: PhotoBonusFormValues = { businessSlug: '', amount: '1', days: '7', reason: '' };
+
+/** Foto extra temporária de um negócio: no máximo 2 fotos por até 7 dias, sempre com motivo. */
+function PhotoBonus() {
+  const [status, setStatus] = useState<string | null>(null);
+  const [store] = useState(() =>
+    createBitStore<PhotoBonusFormValues>({
+      initialValues: BONUS_EMPTY,
+      validation: { resolver: zodResolver(photoBonusFormSchema) },
+    }),
+  );
+  return (
+    <section aria-labelledby="photo-bonus-title" className="flex flex-col gap-3">
+      <h2 id="photo-bonus-title" className="font-brand text-lg font-semibold text-ink">
+        Fotos extras temporárias
+      </h2>
+      <p className="text-ink-secondary">
+        Libera até 2 fotos a mais por até 7 dias em um negócio. Não muda o plano nem a cobrança.
+      </p>
+      <div role="status" aria-live="polite">
+        {status ? <Notice tone="success" title={status} /> : null}
+      </div>
+      <Form
+        store={store}
+        aria-labelledby="photo-bonus-title"
+        onSubmit={async (values) => {
+          setStatus(null);
+          try {
+            const granted = await api.request(
+              '/admin/subscriptions/photo-bonus',
+              photoBonusGrantedSchema,
+              { method: 'POST', body: toPhotoBonus(values) },
+            );
+            store.write.setValues(BONUS_EMPTY, { rebase: true });
+            setStatus(`Fotos extras liberadas até ${day.format(new Date(granted.endsAt))}.`);
+            return undefined;
+          } catch (error) {
+            return mapSubmitError(error, {
+              fields: ['businessSlug', 'amount', 'days', 'reason'],
+            });
+          }
+        }}
+        submitLabel="Liberar fotos extras"
+        pendingLabel="Liberando…"
+      >
+        <TextField name="businessSlug" label="Endereço do negócio (slug)" />
+        <RadioGroupField
+          name="amount"
+          label="Fotos a mais"
+          options={[
+            { value: '1', label: '1 foto' },
+            { value: '2', label: '2 fotos' },
+          ]}
+        />
+        <TextField name="days" label="Duração em dias (1 a 7)" />
+        <TextareaField name="reason" label="Motivo" rows={3} maxLength={300} />
+      </Form>
+    </section>
   );
 }

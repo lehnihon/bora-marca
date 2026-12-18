@@ -1,6 +1,7 @@
-import type { PointRule, PointsSummary } from '@bora-marca/contracts';
+import type { PointRule, PointsSummary, ProviderUnlock as Unlock } from '@bora-marca/contracts';
 
 import { PageHeading } from '../../components/PageHeading';
+import { ProviderUnlock } from './ProviderUnlock';
 
 const RULE: Record<PointRule, string> = {
   recurrence_completed: 'Voltou a contratar o mesmo profissional',
@@ -23,7 +24,15 @@ const day = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
 });
 
-export function PointsScreen({ summary }: { readonly summary: PointsSummary }) {
+export function PointsScreen({
+  summary,
+  unlocks = [],
+  businesses = [],
+}: {
+  readonly summary: PointsSummary;
+  readonly unlocks?: readonly Unlock[];
+  readonly businesses?: readonly { readonly id: string; readonly name: string }[];
+}) {
   const { points, level, nextLevel, entries } = summary;
   return (
     <div className="flex max-w-xl flex-col gap-6">
@@ -37,6 +46,9 @@ export function PointsScreen({ summary }: { readonly summary: PointsSummary }) {
       <p className="text-ink-secondary">
         Pontos não valem dinheiro, não se transferem e não são trocados por serviços.
       </p>
+      {unlocks.map((unlock) => (
+        <ProviderUnlock key={unlock.id} unlock={unlock} businesses={businesses} />
+      ))}
       <section className="flex flex-col gap-2">
         <h2 className="font-brand text-lg font-semibold text-ink">Como ganhar</h2>
         <ul className="flex list-disc flex-col gap-1 pl-5">

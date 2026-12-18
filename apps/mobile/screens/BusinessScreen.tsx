@@ -89,6 +89,20 @@ function ManagedBusinesses() {
                 }}
               />
             ))}
+            {items.map((item) => (
+              <Button
+                key={`${item.id}-promotions`}
+                label={`Promoções de ${item.name}`}
+                variant="secondary"
+                hint="Publicar, pausar e encerrar promoções"
+                onPress={() => {
+                  router.push({
+                    pathname: '/manage-promotions/[businessId]',
+                    params: { businessId: item.id },
+                  });
+                }}
+              />
+            ))}
           </View>
         )
       }

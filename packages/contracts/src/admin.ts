@@ -31,3 +31,20 @@ export type AdminRole = z.infer<typeof adminRoleSchema>;
 export type GrantAdminRoleRequest = z.infer<typeof grantAdminRoleRequestSchema>;
 export type RevokeAdminRoleRequest = z.infer<typeof revokeAdminRoleRequestSchema>;
 export type AdminRoleAssignment = z.infer<typeof adminRoleAssignmentSchema>;
+
+/** Filas que o backoffice acompanha; cada uma aparece só para quem tem papel nela. */
+export const adminAlertModuleSchema = z.enum([
+  'claims',
+  'profile_requests',
+  'review_reports',
+  'promotion_reports',
+  'disputes',
+  'failed_deliveries',
+]);
+export type AdminAlertModule = z.infer<typeof adminAlertModuleSchema>;
+
+/** Pendências da fila, só contagem: o conteúdo continua na tela de cada módulo, com auditoria. */
+export const adminAlertsSchema = z.object({
+  items: z.array(z.object({ module: adminAlertModuleSchema, pending: z.number().int().min(0) })),
+});
+export type AdminAlerts = z.infer<typeof adminAlertsSchema>;

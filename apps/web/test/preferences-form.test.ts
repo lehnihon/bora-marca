@@ -5,10 +5,11 @@ import { toFormValues, toPreferences } from '../screens/notifications/preference
 
 describe('preferências de lembrete', () => {
   it('ida e volta, e canal sem antecedência fica desligado', () => {
-    const values = { push1440: false, push60: true, email1440: false, email60: false };
+    const values = { push1440: false, push60: false };
     const dto = toPreferences(values);
     expect(notificationPreferencesSchema.safeParse(dto).success).toBe(true);
-    expect(dto.reminders.email.enabled).toBe(false);
+    expect(dto.reminders.push.enabled).toBe(false);
+    expect(dto.reminders).not.toHaveProperty('email');
     expect(toFormValues(dto)).toEqual(values);
   });
 });

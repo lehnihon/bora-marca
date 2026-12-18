@@ -37,6 +37,10 @@ Antes de reenviar, a causa precisa estar corrigida; as tentativas recomeçam (5 
 
 Os prazos são os de `DATABASE_SCHEMA.md` §9.2 e dependem de revisão legal antes do piloto. Não há hoje retenção por investigação (`legal hold`): se precisar preservar algo, desligar a purga antes do prazo.
 
+## Canais (ADR 0020)
+
+Avisos e lembretes valem na caixa interna (`/me/notifications`) e, havendo aparelho registrado, por push. Não há entrega por e-mail nem WhatsApp. Se uma pessoa diz que “não recebeu o aviso”, confira primeiro a caixa interna dela e se há aparelho ativo; sem aparelho, o aviso existe só na caixa. A equipe vê as filas em `GET /api/v1/admin/alerts` (menu e visão geral do backoffice).
+
 ## Saúde das entregas
 
 `GET /api/v1/admin/notification-deliveries/summary` (`support_agent` ou `admin`) devolve contagens por canal e status nas últimas 24 horas, a idade em segundos da entrega vencida mais antiga ainda sem envio e quantos eventos da outbox estão em `failed`. Não traz título, destino nem texto. Fila parada aparece como `oldestDueSeconds` crescendo; falha de fornecedor, como contagem alta de `failed` em um canal.

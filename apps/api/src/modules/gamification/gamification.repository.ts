@@ -11,11 +11,13 @@ import {
   businessMedia,
   businessMembers,
   businessServiceAreas,
+  entitlementGrants,
   levelAchievements,
   levels,
   mediaAssets,
   orders,
   pointTransactions,
+  providerUnlocks,
   products,
   quotes,
   reviews,
@@ -269,5 +271,62 @@ export class GamificationRepository {
       .insert(levelAchievements)
       .values(levelIds.map((levelId) => ({ userId, levelId })))
       .onConflictDoNothing();
+  }
+
+  /** Cria a liberação do nível uma única vez por pessoa (a chave única impede repetir). */
+  async createUnlock(userId: string, levelId: string, expiresAt: Date, tx: DbOrTx): Promise<void> {
+    await tx.insert(providerUnlocks).values({ userId, levelId, expiresAt }).onConflictDoNothing();
+  }
+
+  unlocks(userId: string, db: DbOrTx = this.db) {
+    return db
+      .select({ unlock: providerUnlocks, endsAt: entitlementGrants.endsAt })
+      .from(providerUnlocks)
+      .leftJoin(entitlementGrants, eq(entitlementGrants.id, providerUnlocks.grantId))
+      .where(eq(providerUnlocks.userId, userId))
+      .orderBy(desc(providerUnlocks.createdAt));
+  }
+
+  async unlock(userId: string, id: string, tx: DbOrTx) {
+    const [row] = await tx
+      .select()
+      .from(providerUnlocks)
+      .where(and(eq(providerUnlocks.id, id), eq(providerUnlocks.userId, userId)))
+      .for('update');
+    return row;
+  }
+
+  /** Fotos extras vigentes do negócio, somadas (teto de 2 ao mesmo tempo). */
+  async activeBonus(businessId: string, now: Date, tx: DbOrTx): Promise<number> {
+    const [row] = await tx
+      .select({ total: sql<number>`coalesce(sum(${entitlementGrants.amount}), 0)::int` })
+      .from(entitlementGrants)
+      .where(
+        and(
+          eq(entitlementGrants.businessId, businessId),
+          eq(entitlementGrants.featureKey, 'profile_photo_bonus'),
+          sql`${entitlementGrants.startsAt} <= ${now} AND ${entitlementGrants.endsAt} > ${now}`,
+        ),
+      );
+    return row?.total ?? 0;
+  }
+
+  async lockBusiness(businessId: string, tx: DbOrTx): Promise<void> {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${businessId}, 11))`);
+  }
+
+  async activate(
+    unlockId: string,
+    grant: typeof entitlementGrants.$inferInsert,
+    now: Date,
+    tx: DbOrTx,
+  ): Promise<Date> {
+    const [row] = await tx.insert(entitlementGrants).values(grant).returning();
+    if (!row) throw new Error('grant not created');
+    await tx
+      .update(providerUnlocks)
+      .set({ activatedAt: now, grantId: row.id })
+      .where(eq(providerUnlocks.id, unlockId));
+    return row.endsAt;
   }
 }

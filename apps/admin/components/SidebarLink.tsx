@@ -9,9 +9,12 @@ import { cn } from '../lib/cn';
 /** Item da sidebar: atual por `aria-current` + barra lateral + peso, não só cor. */
 export function SidebarLink({
   href,
+  pending,
   children,
 }: {
   readonly href: string;
+  /** Itens aguardando ação neste módulo; mostrado em texto, nunca só por cor. */
+  readonly pending?: number | undefined;
   readonly children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -28,6 +31,12 @@ export function SidebarLink({
       )}
     >
       {children}
+      {pending ? (
+        <span className="ml-2 rounded-sm border border-border-strong px-1.5 text-xs font-semibold text-ink">
+          {pending}
+          <span className="sr-only"> pendentes</span>
+        </span>
+      ) : null}
     </Link>
   );
 }

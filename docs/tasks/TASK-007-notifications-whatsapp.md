@@ -173,5 +173,5 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 
 ## Pendências movidas
 
-- Adapters reais de e-mail, WhatsApp e push (contas, domínio, modelos, Firebase/APNs): `GOLIVE-01` a `GOLIVE-03`.
+- Adapters reais de e-mail transacional, WhatsApp do claim e push (contas, domínio, modelos, Firebase/APNs): `GOLIVE-01` a `GOLIVE-03`. Decisão de 2026-12-17 ([ADR 0020](../adr/0020-notifications-push-and-in-app-only.md)): avisos só por push e caixa interna, sem e-mail.
 - Redis/BullMQ real em CI/staging e worker separado (`NOTIFY-09`, `AC-04`): `GOLIVE-04`.

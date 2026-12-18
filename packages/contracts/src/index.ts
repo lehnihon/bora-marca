@@ -47,6 +47,10 @@ export type {
 } from './users.js';
 
 export {
+  adminAlertModuleSchema,
+  type AdminAlertModule,
+  adminAlertsSchema,
+  type AdminAlerts,
   adminRoleAssignmentSchema,
   adminRoleSchema,
   grantAdminRoleRequestSchema,
@@ -441,8 +445,14 @@ export type { BusinessProfile, PublicProfileIndex } from './business-profile.js'
 export { createOpenRequestSchema, leadPreferenceSchema } from './service-requests.js';
 export type { CreateOpenRequest, LeadPreference } from './service-requests.js';
 
-export { pointRuleSchema, pointsSummarySchema } from './points.js';
-export type { PointRule, PointsSummary } from './points.js';
+export {
+  activateProviderUnlockSchema,
+  pointRuleSchema,
+  pointsSummarySchema,
+  providerUnlockSchema,
+  providerUnlocksSchema,
+} from './points.js';
+export type { ActivateProviderUnlock, PointRule, PointsSummary, ProviderUnlock } from './points.js';
 
 export { CREDIT_LIMIT, creditAdjustmentSchema, creditBalanceSchema } from './credits.js';
 export type { CreditAdjustment, CreditBalance } from './credits.js';

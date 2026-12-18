@@ -38,6 +38,7 @@ import {
   toProductFormValues,
   toProductInput,
 } from './product-form';
+import { CatalogPhotos } from './CatalogPhotos';
 import { RemoveItem } from './RemoveItem';
 
 export function ProductFormScreen({
@@ -142,6 +143,14 @@ export function ProductFormScreen({
           description="Desmarcado, o produto fica salvo como rascunho."
         />
       </Form>
+      {product ? (
+        <CatalogPhotos
+          businessId={businessId}
+          itemId={product.id}
+          itemName={product.name}
+          kind="product"
+        />
+      ) : null}
       {product ? (
         <RemoveItem name={product.name} label="Remover produto" onRemove={remove} />
       ) : null}

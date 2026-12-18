@@ -28,6 +28,7 @@ import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
 import { BackLink } from './BackLink';
 import { PriceFields } from './PriceFields';
+import { CatalogPhotos } from './CatalogPhotos';
 import { RemoveItem } from './RemoveItem';
 import {
   serviceFormFields,
@@ -131,6 +132,14 @@ export function ServiceFormScreen({
           description="Desmarcado, o serviço fica salvo como rascunho."
         />
       </Form>
+      {service ? (
+        <CatalogPhotos
+          businessId={businessId}
+          itemId={service.id}
+          itemName={service.name}
+          kind="service"
+        />
+      ) : null}
       {service ? (
         <RemoveItem name={service.name} label="Remover serviço" onRemove={remove} />
       ) : null}
