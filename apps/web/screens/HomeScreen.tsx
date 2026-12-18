@@ -6,6 +6,7 @@ import { PageHeading } from '../components/PageHeading';
 import type { loadHomePromotions } from '../lib/api/promotions';
 import { routes } from '../lib/navigation';
 import { PromotionCard } from './promotions/PromotionCard';
+import { NeighborhoodFilter } from './promotions/NeighborhoodFilter';
 
 /** Início do web app: busca e a vitrine de promoções, que trata negócios pagos e gratuitos igual. */
 export function HomeScreen({
@@ -51,6 +52,14 @@ export function HomeScreen({
               ))}
             </ul>
           </nav>
+        ) : null}
+        {promotions.status === 'ok' && promotions.city && promotions.neighborhoods.length > 0 ? (
+          <NeighborhoodFilter
+            key={`${promotions.city.slug}:${promotions.neighborhood?.slug ?? ''}`}
+            citySlug={promotions.city.slug}
+            current={promotions.neighborhood?.slug ?? null}
+            neighborhoods={promotions.neighborhoods}
+          />
         ) : null}
         {promotions.status === 'unavailable' ? (
           <p>Não foi possível carregar as promoções agora. Tente de novo em instantes.</p>

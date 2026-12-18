@@ -89,7 +89,7 @@ O pedido interno é uma ação secundária oferecida apenas quando todos os iten
 6. - [x] `ORDER-06` — Implementar pedido interno em `pending_provider`, confirmação/rejeição/expiração idempotentes e congelamento de nomes, preços, preparo, endereço e totais; nunca criar order a partir do clique de WhatsApp.
 7. - [x] `ORDER-07` — Implementar preparo e ramos `ready_for_pickup`/`ready_for_delivery -> out_for_delivery`, conclusão/contestação, cancelamento e ciência do fornecedor/suporte para o pedido interno existente.
 8. - [ ] `ORDER-08` — Criar UI de carrinho com prévia da mensagem, preços conhecidos/“a confirmar”, CTA WhatsApp e cópia para URL longa; oferecer “Registrar pedido” somente com total calculável, com Bit Form/Zod, acessibilidade e eventos `order.*` apenas no caminho interno.
-9. - [ ] `ORDER-09` — Implementar método/status direto declarativo e testar troca de fornecedor, itens sem preço, WhatsApp handoff, fallback de cópia, opções, preços fixos, quantidades/capacidade concorrentes, cálculos, prazos, estados, retries e acesso cruzado; executar quality gates.
+9. - [x] `ORDER-09` — Implementar método/status direto declarativo e testar troca de fornecedor, itens sem preço, WhatsApp handoff, fallback de cópia, opções, preços fixos, quantidades/capacidade concorrentes, cálculos, prazos, estados, retries e acesso cruzado; executar quality gates.
 
 ## Arquivos e módulos esperados
 
@@ -112,10 +112,10 @@ Todos os caminhos são planejados:
 - [ ] `AC-04` — Delivery valida endereço, área, taxa e previsão; pickup segue ramo próprio sem `out_for_delivery`.
 - [x] `AC-05` — Cancelamento e conclusão seguem ator/motivo/data; rejeitado, expirado ou cancelado nunca vira `completed` por transição comum.
 - [x] `AC-06` — Método e estado de pagamento são independentes da execução, sem gateway/split/custódia ou dados sensíveis; migrations e contracts usam o mesmo enum canônico `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct`.
-- [ ] `AC-07` — Eventos críticos são idempotentes e falha de canal não impede acompanhar ou atualizar o pedido.
+- [x] `AC-07` — Eventos críticos são idempotentes e falha de canal não impede acompanhar ou atualizar o pedido.
 - [ ] `AC-08` — Testes de cálculo, concorrência, estados, autorização e quality gates passam com PostgreSQL/Redis real quando aplicável.
 - [x] `AC-09` — O carrinho de fornecedor único gera mensagem WhatsApp com itens/opções/quantidades, preços somente quando conhecidos e “a confirmar” para os demais; URL longa tem cópia; clique não cria order/reserva/review/pontos.
-- [ ] `AC-10` — “Registrar pedido” só aparece com todos os itens calculáveis e cria `orders` com estados/snapshots; carrinhos com qualquer item não calculável exibem apenas WhatsApp e não enviam `order.*`.
+- [x] `AC-10` — “Registrar pedido” só aparece com todos os itens calculáveis e cria `orders` com estados/snapshots; carrinhos com qualquer item não calculável exibem apenas WhatsApp e não enviam `order.*`.
 
 ## Comandos de validação planejados
 
@@ -146,6 +146,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `ORDER-02`, `ORDER-03`, `ORDER-06`, `ORDER-07`, com evidência em `orders.test.ts` (recálculo no servidor, capacidade simultânea, chave idempotente, fluxo até a retirada, recusa e expiração). Seguem abertos: `ORDER-01`, `ORDER-04`, `ORDER-05`, `ORDER-08`, `ORDER-09` e os critérios `AC-01`, `AC-03`, `AC-04`, `AC-07`, `AC-08`, `AC-10` (antecedência, corte, taxa e área de entrega e a troca de fornecedor no carrinho não têm teste próprio; Redis real em CI).
 - `2026-12-17` — Carrinho, antecedência e prazo de resposta. (1) Web: o carrinho passou a viver num store em memória (`screens/orders/cart-store.ts`), de um fornecedor por vez, que sobrevive à navegação dentro do app e some ao recarregar; sem storage do navegador nem tabela. Adicionar item de outro negócio não muda nada até a pessoa decidir no diálogo "Trocar de negócio?" (esvaziar e adicionar, ou manter o atual), e o pedido registrado esvazia o carrinho. (2) API, defeito encontrado e corrigido: depois de `expires_at`, o negócio ainda conseguia confirmar ou recusar até a varredura rodar; agora `confirm`/`reject` somem das ações e retornam 409 já no prazo vencido, e a varredura segue expirando o pedido (`order-lifecycle.ts`, `order.service.ts`). (3) Testes novos em `orders.test.ts` com PostgreSQL real: antecedência do item (recusa e aceite), maior entre antecedência e preparo de todos os itens, corte do mesmo dia sem fechar os dias seguintes, confirmação/recusa após o prazo e confirmação concorrente com a varredura (um só estado final); mais 1 unitário e 6 de web (carrinho e diálogo). O teste do prazo foi verificado falhando sem a correção. Marcados: `ORDER-01`, `ORDER-04`, `AC-01`, `AC-03`. Seguem abertos: entrega (`ORDER-05`/`AC-04`: não há configuração de área, taxa e previsão, decisão de produto pendente), telas mobile do carrinho (`ORDER-08`), `ORDER-09`, `AC-07`, `AC-08` (Redis em CI), `AC-10`.
+- `2026-12-18` — `ORDER-08`, app: produtos do negócio (a partir da busca), carrinho de um fornecedor por vez com a decisão explícita de troca, mensagem de WhatsApp com prévia e compartilhar/copiar, "Registrar pedido" só com total calculável, lista de pedidos de quem compra e do negócio, detalhe com as ações e aviso que abre o pedido. Evidência: `apps/mobile/test/orders.test.tsx` e Jest. Sem teste em emulador nem leitor de tela; por isso `ORDER-08` segue aberto (`GOLIVE-08`).
+- `2026-12-18` — Marcados `ORDER-09`, `AC-07` e `AC-10`: `orders.test.ts` (falha de envio não impede atualizar, repetição não publica evento, item sem preço não vira pedido nem evento, pagamento só declarado e negado a estranho), `whatsapp-form.test.tsx` (cópia e falha da cópia), além de `cart.test.ts` e `mobile/test/orders.test.tsx` (troca de fornecedor, total calculável). Abertos: `ORDER-05`/`AC-04` (entrega, decisão de produto), `ORDER-08` (aparelho e leitor de tela) e `AC-08` (fila real).
 
 ## Evidências de conclusão
 

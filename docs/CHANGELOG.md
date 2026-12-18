@@ -30,6 +30,14 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 - `TASK-011`: liberação temporária de fornecedor do nível 3 (`provider_unlocks`, migration `0037`): 2 fotos extras por 7 dias, ativação pela página de pontos.
 
+- `TASK-008`: app do profissional com bloqueios/folgas e troca de profissional no horário; testes da fila atualizados para avisos só por push.
+
+- `TASK-029`: filtro de promoções por bairro na API, web e app.
+
+- `TASK-011`: estorno manual de pontos no admin, com motivo e auditoria.
+
+- `TASK-010`: carrinho, WhatsApp e pedidos de produto no app.
+
 ### Avisos só por push e alerta no app (ADR 0020)
 
 - Decisão do usuário (2026-12-17): notificações passam a ser **push e alerta dentro do app ou painel**. O e-mail fica só transacional (verificação de conta, recuperação de senha e, opcional, código de reivindicação) e o WhatsApp só no código da reivindicação. Atualiza o [ADR 0017](adr/0017-brevo-and-whatsapp-cloud-api-without-sms.md); `FR-NOTIFICATION-001` e `009` e `AC-MVP-010` e `026` reescritos.

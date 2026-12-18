@@ -13,6 +13,7 @@ import {
   categories,
   entitlementGrants,
   levelAchievements,
+  user,
   mediaAssets,
   pointTransactions,
   serviceRequests,
@@ -20,7 +21,14 @@ import {
 import { seedDirectory } from '../src/database/seed-directory.js';
 import { plan, punctual } from '../src/modules/gamification/point-rules.js';
 import { createTestDatabase } from './global-setup.js';
-import { type Agent, fundCredits, signUpVerified, startTestApp, type TestApp } from './helpers.js';
+import {
+  type Agent,
+  fundCredits,
+  signUpVerified,
+  startTestApp,
+  type TestApp,
+  grantRoleDirect,
+} from './helpers.js';
 
 interface Summary {
   points: number;
@@ -279,8 +287,9 @@ describe('pontos e níveis', () => {
       sourceEventKey: 'test:level-3',
       occurredAt: new Date(),
     });
-    expect((await points(provider)).level.code).toBe('level_3');
-    await points(provider);
+    // Leituras simultâneas não duplicam a conquista nem a liberação.
+    const reads = await Promise.all([points(provider), points(provider), points(provider)]);
+    expect(reads.map((item) => item.level.code)).toEqual(['level_3', 'level_3', 'level_3']);
     const list = async () =>
       (
         (await provider.get('/api/v1/me/points/unlocks')).body as {
@@ -297,8 +306,8 @@ describe('pontos e níveis', () => {
         .send({ businessId: business.id });
     // Quem não é dono da liberação não a encontra; quem não administra o negócio não ativa.
     expect((await activate(customer)).status).toBe(404);
-    expect((await activate(provider)).status).toBe(200);
-    expect((await activate(provider)).status).toBe(409);
+    const both = await Promise.all([activate(provider), activate(provider)]);
+    expect(both.map((res) => res.status).sort()).toEqual([200, 409]);
     const [after] = await list();
     expect(after?.status).toBe('activated');
     const days = (new Date(after?.photoBonusEndsAt ?? '').getTime() - Date.now()) / 86_400_000;
@@ -309,5 +318,39 @@ describe('pontos e níveis', () => {
       .from(entitlementGrants)
       .where(eq(entitlementGrants.businessId, business.id));
     expect(grant).toMatchObject({ featureKey: 'profile_photo_bonus', amount: 2 });
+  });
+
+  it('a equipe estorna um lançamento uma vez, sem apagar o extrato; conta comum não acessa', async () => {
+    const admin = await signUpVerified(t);
+    await grantRoleDirect(t, admin.userId, 'admin');
+    const [holder] = await t.db.select().from(user).where(eq(user.id, customerId));
+    const lookup = { userEmail: holder?.email };
+    expect((await provider.post('/api/v1/admin/point-lookups').send(lookup)).status).toBe(403);
+    await t.db.insert(pointTransactions).values({
+      userId: customerId,
+      points: 40,
+      transactionType: 'adjustment',
+      eventType: 'admin_adjustment',
+      sourceEventKey: 'test:to-reverse',
+      occurredAt: new Date(),
+    });
+    const ledger = (res: { body: unknown }) =>
+      (
+        res.body as {
+          data: { points: number; entries: { id: string; points: number; reversible: boolean }[] };
+        }
+      ).data;
+    const found = ledger(await admin.agent.post('/api/v1/admin/point-lookups').send(lookup));
+    const target = found.entries.find((item) => item.points === 40 && item.reversible);
+    if (!target) throw new Error('entry missing');
+    const reverse = () =>
+      admin.agent
+        .post('/api/v1/admin/point-reversals')
+        .send({ transactionId: target.id, reason: 'Lançamento indevido.' });
+    const done = await reverse();
+    expect(done.status).toBe(200);
+    expect(ledger(done).points).toBe(found.points - 40);
+    expect(ledger(done).entries).toHaveLength(found.entries.length + 1);
+    expect((await reverse()).status).toBe(409);
   });
 });

@@ -26,6 +26,8 @@ import {
   unknownCategory,
   unknownItem,
 } from './promotion.errors.js';
+import { coveredBy } from '../quotes/neighborhood-coverage.js';
+import { InvitationRepository } from '../quotes/invitation.repository.js';
 import { PromotionRepository, type PromotionRow } from './promotion.repository.js';
 
 const DAY = 86_400_000;
@@ -33,6 +35,7 @@ const DAY = 86_400_000;
 @Injectable()
 export class PromotionService {
   constructor(
+    @Inject(InvitationRepository) private readonly places: InvitationRepository,
     @Inject(PromotionRepository) private readonly repo: PromotionRepository,
     @Inject(BusinessAccess) private readonly access: BusinessAccess,
     @Inject(BusinessLogoService) private readonly logos: BusinessLogoService,
@@ -127,8 +130,34 @@ export class PromotionService {
     return this.one(businessId, promotionId);
   }
 
-  async home(citySlug: string): Promise<PublicPromotion[]> {
-    return this.publicViews(await this.repo.home(citySlug, new Date()));
+  /** Com bairro, filtra antes do corte de 30, para a vitrine não vir vazia por acaso da ordem do dia. */
+  async home(citySlug: string, neighborhoodSlug?: string): Promise<PublicPromotion[]> {
+    const rows = await this.repo.home(citySlug, new Date());
+    if (!neighborhoodSlug) return this.publicViews(rows.slice(0, 30));
+    const covering = await this.covering(rows, neighborhoodSlug);
+    return this.publicViews(covering.slice(0, 30));
+  }
+
+  private async covering<T extends { promotion: { businessId: string; cityId: string } }>(
+    rows: T[],
+    neighborhoodSlug: string,
+  ): Promise<T[]> {
+    const [first] = rows;
+    if (!first) return [];
+    const { cityId } = first.promotion;
+    return this.repo.transaction(async (tx) => {
+      const neighborhood = await this.places.neighborhood(cityId, neighborhoodSlug, tx);
+      if (!neighborhood) throw notFound();
+      const ids = [...new Set(rows.map((row) => row.promotion.businessId))];
+      const covered = coveredBy(
+        ids.map((id) => ({ id })),
+        await this.places.areas(ids, tx),
+        cityId,
+        neighborhood,
+      );
+      const allowed = new Set(covered.map((item) => item.id));
+      return rows.filter((row) => allowed.has(row.promotion.businessId));
+    });
   }
 
   async show(promotionId: string): Promise<PublicPromotion> {

@@ -24,6 +24,7 @@ import {
   serviceRequests,
   serviceRequestStatusHistory,
   services,
+  user,
 } from '../../database/schema/index.js';
 import { countedReview } from '../reviews/review.repository.js';
 
@@ -328,5 +329,18 @@ export class GamificationRepository {
       .set({ activatedAt: now, grantId: row.id })
       .where(eq(providerUnlocks.id, unlockId));
     return row.endsAt;
+  }
+
+  async userByEmail(email: string, tx: DbOrTx) {
+    const [row] = await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(sql`lower(${user.email})`, email.toLowerCase()));
+    return row;
+  }
+
+  async transactionById(id: string, tx: DbOrTx) {
+    const [row] = await tx.select().from(pointTransactions).where(eq(pointTransactions.id, id));
+    return row;
   }
 }

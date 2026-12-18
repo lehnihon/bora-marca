@@ -10,7 +10,7 @@ import { idempotencyKeyReused, notFound } from '../../common/errors.js';
 import type { DbOrTx } from '../../database/client.js';
 import type { Actor } from '../authz/actor.js';
 import { CreditService } from '../credits/credit.service.js';
-import { evaluateCoverage, type ServiceArea } from '../businesses/location/coverage.js';
+import { coveredBy } from './neighborhood-coverage.js';
 import { NotificationPipeline } from '../notifications/notification-pipeline.js';
 import { toLocalDateTime, zonedToUtc } from '../scheduling/zoned-time.js';
 import { EntitlementService } from '../plans/entitlement.service.js';
@@ -241,29 +241,7 @@ export class OpenRequestService {
       found.map((item) => item.id),
       tx,
     );
-    const location = {
-      point: {
-        latitude: neighborhood.centroidLatitude,
-        longitude: neighborhood.centroidLongitude,
-      },
-      precision: neighborhood.precision,
-    };
-    const covered = found.filter((business) => {
-      const own = areas.flatMap((area): ServiceArea[] => {
-        if (area.businessId !== business.id) return [];
-        if (area.areaKind === 'municipality') {
-          return area.cityId ? [{ kind: 'municipality', cityId: area.cityId }] : [];
-        }
-        const { centerLatitude: latitude, centerLongitude: longitude, radiusM } = area;
-        if (latitude === null || longitude === null || radiusM === null) return [];
-        return [{ kind: 'radius', center: { latitude, longitude }, radiusM }];
-      });
-      // Quem não declarou área atende no próprio local e não é filtrado.
-      return (
-        own.length === 0 ||
-        evaluateCoverage(own, { cityId: row.cityId, location }) !== 'not_covered'
-      );
-    });
+    const covered = coveredBy(found, areas, row.cityId, neighborhood);
     // Onda materializada agora: quem tem plano profissional recebe antes; sem ninguém, todos já recebem.
     const { priority, delayMs } = await this.entitlements.quoteLead(covered.map((item) => item.id));
     const now = new Date();

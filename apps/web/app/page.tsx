@@ -6,10 +6,7 @@ import { HomeScreen } from '../screens/HomeScreen';
 export const metadata: Metadata = { title: 'Início' };
 
 export default async function HomePage({ searchParams }: PageProps<'/'>) {
-  const { cidade } = await searchParams;
-  return (
-    <HomeScreen
-      promotions={await loadHomePromotions(typeof cidade === 'string' ? cidade : undefined)}
-    />
-  );
+  const { cidade, bairro } = await searchParams;
+  const one = (value: unknown) => (typeof value === 'string' ? value : undefined);
+  return <HomeScreen promotions={await loadHomePromotions(one(cidade), one(bairro))} />;
 }

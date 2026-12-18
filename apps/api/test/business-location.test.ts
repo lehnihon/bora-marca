@@ -134,4 +134,42 @@ describe('localização do negócio', () => {
     expect(text).not.toContain('Rua de Teste');
     expect(text).not.toContain('latitude');
   });
+
+  it('coordenada fora das faixas é 422 e gravações simultâneas deixam uma só unidade', async () => {
+    for (const gps of [
+      { latitude: 91, longitude: 0, accuracyM: 10 },
+      { latitude: 0, longitude: -181, accuracyM: 10 },
+      { latitude: 0, longitude: 0, accuracyM: -1 },
+    ]) {
+      expect((await save({ gps })).status).toBe(422);
+    }
+    const before = (await t.db.select().from(businessLocations)).length;
+    const results = await Promise.all([
+      save({ addressLine1: 'Rua A, 1' }),
+      save({ addressLine1: 'Rua B, 2' }),
+      save({ gps: near(15) }),
+    ]);
+    expect(results.map((res) => res.status)).toEqual([200, 200, 200]);
+    expect((await t.db.select().from(businessLocations)).length).toBe(before);
+  });
+
+  it('bairro rural sem centroide preciso não vira posição exata', async () => {
+    const [rural] = await t.db
+      .insert(neighborhoods)
+      .values({
+        cityId: neighborhood.cityId,
+        name: 'Zona rural de teste',
+        slug: `rural-${randomUUID().slice(0, 8)}`,
+        source: 'seed',
+        precision: 'city',
+        centroidLatitude: neighborhood.centroidLatitude,
+        centroidLongitude: neighborhood.centroidLongitude,
+      })
+      .returning();
+    if (!rural) throw new Error('neighborhood missing');
+    const saved = await save({ neighborhoodSlug: rural.slug });
+    expect(saved.status).toBe(200);
+    expect(data(saved).precision).toBe('city');
+    expect(JSON.stringify(saved.body)).not.toContain('latitude');
+  });
 });

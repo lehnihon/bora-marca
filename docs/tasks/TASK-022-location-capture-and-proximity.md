@@ -67,7 +67,7 @@ Os campos de localização já existem, mas faltam fluxo de captura, metadados d
 4. - [ ] `LOCATION-04` — Implementar localização do cliente na busca (bairro/GPS efêmero com consentimento) e endereço protegido no pedido.
 5. - [x] `LOCATION-05` — Implementar bounding box + Haversine, cobertura por raio/município, distância aproximada e tratamento de precisão/ausência.
 6. - [x] `LOCATION-06` — Exibir distância em faixas aproximadas, sem coordenadas/endereço antes do aceite, e integrar `proximity_score` ao ranking.
-7. - [ ] `LOCATION-07` — Testar precisão, bairro rural, coordenadas inválidas, sem localização, privacidade, concorrência e quality gates.
+7. - [x] `LOCATION-07` — Testar precisão, bairro rural, coordenadas inválidas, sem localização, privacidade, concorrência e quality gates.
 
 ## Critérios de aceite
 
@@ -112,6 +112,7 @@ Os campos de localização já existem, mas faltam fluxo de captura, metadados d
 
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `LOCATION-01`, `LOCATION-02`, `LOCATION-03`, `LOCATION-06`, `AC-02`, `AC-03`, com evidência em `locations.test.ts`, `business-location.test.ts` e `discovery.test.ts` (faixa de distância, sem coordenadas, sem distância inventada). Seguem abertos: `LOCATION-04` (GPS efêmero do cliente), `LOCATION-07`, `AC-01`, `AC-04` (UI).
 - `2026-12-17` — `LOCATION-04`, parte da busca por bairro com posição efêmera do cliente. `POST /api/v1/cities/:citySlug/neighborhoods/nearest` (público) recebe latitude, longitude e precisão e devolve só o bairro de centroide mais próximo, ou `null` se a precisão passa de 2 km ou o centroide mais próximo fica a mais de 15 km; nada é gravado, auditado nem devolvido (o corpo vai por POST, fora de URL e de log de acesso). Botão "Usar minha localização" na busca do web e do app, só ao toque, com o consentimento do navegador/sistema e o aviso de que a posição não é guardada; negada, imprecisa ou com a API fora, a pessoa escolhe o bairro na lista. A frase "Sua localização não é pedida" foi trocada nas duas telas. No app, `expo-location` 58.0.24 (versão do SDK 58) é carregado no toque, só permissão durante o uso e aproximada (`ACCESS_FINE_LOCATION`/background bloqueados; sem textos "sempre"), e o build sem o módulo cai no fluxo manual. Testes: unitário da escolha do bairro (4), integração com PostgreSQL (9 em `locations.test.ts`, com resposta sem coordenadas, sem linha de auditoria, 422 e 404), web (5, axe sem violações) e app (6). `make validate` verde. Pendentes: o botão no app só roda em um build de desenvolvimento novo (o módulo nativo e as permissões exigem rebuild; não foi testado em aparelho), e o endereço protegido no pedido segue com a `TASK-017`. `LOCATION-04`, `LOCATION-07` e `AC-04` continuam abertos.
+- `2026-12-18` — `LOCATION-07` marcado: precisão e bairro rural, coordenadas inválidas (422), sem localização, privacidade (sem coordenada na resposta nem na auditoria) e gravações simultâneas (uma só unidade) em `business-location.test.ts`, `locations.test.ts` e `location.test.ts`. Abertos: `LOCATION-04`, `AC-01` e `AC-04` (GPS e telas em aparelho).
 
 ## Evidências de conclusão
 

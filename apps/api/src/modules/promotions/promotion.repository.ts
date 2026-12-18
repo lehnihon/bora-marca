@@ -62,8 +62,7 @@ export class PromotionRepository {
   home(citySlug: string, now: Date) {
     return this.publicRows()
       .where(and(visible(now), eq(cities.slug, citySlug)))
-      .orderBy(sql`md5(${promotionPosts.id}::text || ${now.toISOString().slice(0, 10)})`)
-      .limit(30);
+      .orderBy(sql`md5(${promotionPosts.id}::text || ${now.toISOString().slice(0, 10)})`);
   }
 
   async publicOne(id: string, now: Date, db: DbOrTx = this.db) {

@@ -14,6 +14,7 @@ export const routes = {
   planPrices: '/plan-prices',
   bookingRules: '/booking-rules',
   credits: '/credits',
+  points: '/points',
   signIn: '/sign-in',
 } as const;
 
@@ -37,6 +38,7 @@ export const adminModules: readonly AdminModule[] = [
   { href: routes.planPrices, label: 'Preços dos planos', roles: ['admin'] },
   { href: routes.subscriptions, label: 'Planos concedidos', roles: ['admin'] },
   { href: routes.credits, label: 'Créditos', roles: ['admin'] },
+  { href: routes.points, label: 'Pontos', roles: ['admin'] },
   { href: routes.access, label: 'Acessos administrativos', roles: ['admin'] },
 ];
 

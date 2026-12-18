@@ -77,6 +77,20 @@ function ManagedBusinesses() {
             ))}
             {items.map((item) => (
               <Button
+                key={`${item.id}-orders`}
+                label={`Pedidos de ${item.name}`}
+                variant="secondary"
+                hint="Pedidos de produto recebidos"
+                onPress={() => {
+                  router.push({
+                    pathname: '/business-orders/[businessId]',
+                    params: { businessId: item.id },
+                  });
+                }}
+              />
+            ))}
+            {items.map((item) => (
+              <Button
                 key={`${item.id}-opportunities`}
                 label={`Oportunidades de ${item.name}`}
                 variant="secondary"

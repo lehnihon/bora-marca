@@ -11,6 +11,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { SCREEN_TITLES } from '../lib/screen-titles';
 import { fonts, theme } from '../lib/theme';
 
 /** Raiz: fontes da marca (OFL-1.1, empacotadas no app) e pilha nativa com abas + telas de conta. */
@@ -38,19 +39,9 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="sign-in" options={{ title: 'Entrar' }} />
-        <Stack.Screen name="sign-up" options={{ title: 'Criar conta' }} />
-        <Stack.Screen name="appointments/[appointmentId]" options={{ title: 'Horário' }} />
-        <Stack.Screen name="requests/index" options={{ title: 'Pedidos de orçamento' }} />
-        <Stack.Screen name="requests/new" options={{ title: 'Pedir orçamentos' }} />
-        <Stack.Screen name="requests/[requestId]" options={{ title: 'Pedido' }} />
-        <Stack.Screen name="opportunities/[businessId]" options={{ title: 'Oportunidades' }} />
-        <Stack.Screen name="agenda/[businessId]" options={{ title: 'Agenda' }} />
-        <Stack.Screen name="promotions/[promotionId]" options={{ title: 'Promoção' }} />
-        <Stack.Screen name="notifications" options={{ title: 'Avisos' }} />
-        <Stack.Screen name="manage-promotions/[businessId]" options={{ title: 'Promoções' }} />
-        <Stack.Screen name="book/[slug]" options={{ title: 'Agendar' }} />
-        <Stack.Screen name="+not-found" options={{ title: 'Página não encontrada' }} />
+        {SCREEN_TITLES.map(([name, title]) => (
+          <Stack.Screen key={name} name={name} options={{ title }} />
+        ))}
       </Stack>
     </SafeAreaProvider>
   );

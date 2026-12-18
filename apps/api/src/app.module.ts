@@ -61,7 +61,10 @@ import { DisputeRepository } from './modules/disputes/dispute.repository.js';
 import { DisputeService } from './modules/disputes/dispute.service.js';
 import { ReviewRepository } from './modules/reviews/review.repository.js';
 import { ReviewService } from './modules/reviews/review.service.js';
-import { GamificationController } from './modules/gamification/gamification.controller.js';
+import {
+  AdminPointsController,
+  GamificationController,
+} from './modules/gamification/gamification.controller.js';
 import { AdminCreditsController, CreditController } from './modules/credits/credit.controller.js';
 import {
   AdminPromotionsController,
@@ -141,6 +144,7 @@ export class AppModule {
         OrderController,
         PlanController,
         GamificationController,
+        AdminPointsController,
         CreditController,
         PromotionController,
         AdminPromotionsController,

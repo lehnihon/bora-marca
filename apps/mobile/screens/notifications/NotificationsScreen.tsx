@@ -20,6 +20,7 @@ const date = new Intl.DateTimeFormat('pt-BR', {
 const ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const APPOINTMENT = new RegExp(`^/appointments/(${ID})$`, 'i');
 const REQUEST = new RegExp(`^/requests/(${ID})$`, 'i');
+const ORDER = new RegExp(`^/orders/(${ID})$`, 'i');
 
 /** Só destinos conhecidos do app abrem; qualquer outro caminho do aviso fica como texto. */
 export function destinationOf(route: string | null) {
@@ -34,6 +35,8 @@ export function destinationOf(route: string | null) {
   const request = REQUEST.exec(route)?.[1];
   if (request)
     return { pathname: '/requests/[requestId]', params: { requestId: request } } as const;
+  const order = ORDER.exec(route)?.[1];
+  if (order) return { pathname: '/orders/[orderId]', params: { orderId: order } } as const;
   return null;
 }
 

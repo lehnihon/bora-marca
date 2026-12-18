@@ -3,11 +3,19 @@ import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 
-import { DateField, Form, formMasks, TextareaField, TimeField } from '../../components/form';
+import {
+  DateField,
+  Form,
+  formMasks,
+  SelectField,
+  TextareaField,
+  TimeField,
+} from '../../components/form';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import {
   disputeFormSchema,
+  reassignFormSchema,
   reasonFormSchema,
   rescheduleFormSchema,
   toLocalStart,
@@ -107,6 +115,35 @@ export function RescheduleForm({ appointmentId, onDone }: Props) {
     >
       <DateField name="date" label="Nova data" />
       <TimeField name="time" label="Nova hora" />
+    </Form>
+  );
+}
+
+export function ReassignForm({
+  appointmentId,
+  onDone,
+  staff,
+}: Props & { readonly staff: readonly { readonly id: string; readonly name: string }[] }) {
+  const [store] = useState(() =>
+    createBitStore<{ staffId: string }>({
+      initialValues: { staffId: '' },
+      validation: { resolver: zodResolver(reassignFormSchema) },
+    }),
+  );
+  return (
+    <Form
+      store={store}
+      onSubmit={(values) =>
+        submitting(() => send(appointmentId, 'staff', values), onDone, ['staffId'])
+      }
+      submitLabel="Trocar profissional"
+      pendingLabel="Trocando…"
+    >
+      <SelectField
+        name="staffId"
+        label="Quem vai atender"
+        options={staff.map((item) => ({ value: item.id, label: item.name }))}
+      />
     </Form>
   );
 }

@@ -1,13 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   ActivateProviderUnlock,
+  AdminPointLedger,
+  PointReversal,
   PointRule,
   PointsSummary,
   ProviderUnlock,
 } from '@bora-marca/contracts';
 
 import type { DbOrTx } from '../../database/client.js';
-import { conflict, notFound } from '../../common/errors.js';
+import { conflict, fieldInvalid, notFound } from '../../common/errors.js';
+import { AuditLogRepository } from '../audit/audit-log.repository.js';
 import type { Actor } from '../authz/actor.js';
 import { BusinessAccess } from '../businesses/management/business-access.js';
 import { GamificationRepository } from './gamification.repository.js';
@@ -23,6 +26,7 @@ export class GamificationService {
   constructor(
     @Inject(GamificationRepository) private readonly repo: GamificationRepository,
     @Inject(BusinessAccess) private readonly access: BusinessAccess,
+    @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
   ) {}
 
   /** Liberações do fornecedor: a de nível 3 vale 30 dias e ativa 2 fotos extras por 7 dias em um negócio. */
@@ -68,6 +72,71 @@ export class GamificationService {
       );
       return { photoBonusEndsAt: endsAt.toISOString() };
     });
+  }
+
+  /** Extrato de uma conta para a equipe, já conciliado. */
+  async adminLedger(userEmail: string): Promise<AdminPointLedger> {
+    return this.repo.transaction(async (tx) => {
+      const holder = await this.repo.userByEmail(userEmail, tx);
+      if (!holder) {
+        throw fieldInvalid('userEmail', 'unknown_user', 'Não há conta com esse e-mail.');
+      }
+      return this.ledgerView(holder.id, tx);
+    });
+  }
+
+  /** Estorno manual: lançamento compensatório, uma vez por origem, com motivo na auditoria. */
+  async reverse(actor: Actor, input: PointReversal): Promise<AdminPointLedger> {
+    return this.repo.transaction(async (tx) => {
+      const found = await this.repo.transactionById(input.transactionId, tx);
+      if (!found) throw notFound();
+      const { rows } = await this.sync(found.userId, tx);
+      const taken = rows.some((row) => row.reversesTransactionId === found.id);
+      if (taken || found.transactionType === 'reversal') {
+        throw conflict('Este lançamento já foi estornado ou é um estorno.');
+      }
+      await this.repo.append(
+        [
+          {
+            userId: found.userId,
+            points: -found.points,
+            transactionType: 'reversal',
+            eventType: found.eventType,
+            sourceEventKey: `reversal:${found.sourceEventKey}`,
+            occurredAt: found.occurredAt,
+            reversesTransactionId: found.id,
+          },
+        ],
+        tx,
+      );
+      await this.audit.record(
+        {
+          actorUserId: actor.userId,
+          actorType: 'admin',
+          action: 'points_reversed',
+          targetType: 'point_transaction',
+          targetId: found.id,
+          reason: input.reason,
+        },
+        tx,
+      );
+      return this.ledgerView(found.userId, tx);
+    });
+  }
+
+  private async ledgerView(userId: string, tx: DbOrTx): Promise<AdminPointLedger> {
+    const { rows, points } = await this.sync(userId, tx);
+    const reversed = new Set(rows.map((row) => row.reversesTransactionId));
+    return {
+      points,
+      entries: rows.slice(0, 50).map((row) => ({
+        id: row.id,
+        points: row.points,
+        rule: (row.transactionType === 'reversal' ? 'reversal' : row.eventType) as PointRule,
+        createdAt: row.createdAt.toISOString(),
+        reversible: row.transactionType !== 'reversal' && !reversed.has(row.id),
+      })),
+    };
   }
 
   async summary(actor: Actor): Promise<PointsSummary> {

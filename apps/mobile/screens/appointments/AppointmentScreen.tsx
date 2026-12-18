@@ -1,4 +1,9 @@
-import { type Appointment, type AppointmentAction, appointmentSchema } from '@bora-marca/contracts';
+import {
+  type Appointment,
+  type AppointmentAction,
+  appointmentSchema,
+  bookingOptionsSchema,
+} from '@bora-marca/contracts';
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 
@@ -14,7 +19,7 @@ import { recordShortcutOpened } from '../../lib/api/events';
 import { formatWhen, PAYMENT_LABEL, shareUrl, statusText } from '../../lib/appointments';
 import { formatPrice } from '../../lib/price';
 import { text, theme } from '../../lib/theme';
-import { ReasonForm, RescheduleForm, send } from './ActionForms';
+import { ReasonForm, ReassignForm, RescheduleForm, send } from './ActionForms';
 
 const BUTTONS: Partial<Record<AppointmentAction, string>> = {
   confirm: 'Confirmar horário',
@@ -25,9 +30,9 @@ const BUTTONS: Partial<Record<AppointmentAction, string>> = {
   report_paid: 'Declarar pagamento feito',
 };
 
-/** Trocar profissional fica na agenda do web, que o app ainda não tem. */
 const SECTIONS: Partial<Record<AppointmentAction, string>> = {
   reschedule: 'Propor outro horário',
+  reassign: 'Trocar profissional',
   reject: 'Recusar',
   cancel: 'Cancelar',
   dispute: 'Contestar',
@@ -51,6 +56,8 @@ function Details({ initial }: { readonly initial: Appointment }) {
   const [open, setOpen] = useState<AppointmentAction | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A lista de quem atende o serviço só interessa a quem pode trocar o profissional.
+  const staff = useStaff(item);
 
   function done(next: Appointment) {
     setItem(next);
@@ -154,7 +161,7 @@ function Details({ initial }: { readonly initial: Appointment }) {
         ) : null,
       )}
       {item.actions.map((action) =>
-        SECTIONS[action] ? (
+        SECTIONS[action] && (action !== 'reassign' || staff.length > 1) ? (
           <Button
             key={action}
             variant="secondary"
@@ -169,7 +176,24 @@ function Details({ initial }: { readonly initial: Appointment }) {
       {open === 'cancel' || open === 'reject' || open === 'dispute' ? (
         <ReasonForm key={open} action={open} appointmentId={item.id} onDone={done} />
       ) : null}
+      {open === 'reassign' ? (
+        <ReassignForm appointmentId={item.id} staff={staff} onDone={done} />
+      ) : null}
       {open === 'reschedule' ? <RescheduleForm appointmentId={item.id} onDone={done} /> : null}
     </View>
   );
+}
+
+function useStaff(item: Appointment) {
+  const wanted = item.actions.includes('reassign');
+  const { resource } = useResource(`${item.businessSlug}:${String(wanted)}`, async () =>
+    wanted
+      ? await api.request(
+          `/profiles/${encodeURIComponent(item.businessSlug)}/booking`,
+          bookingOptionsSchema,
+        )
+      : null,
+  );
+  if (resource.status !== 'ready' || !resource.data) return [];
+  return resource.data.services.find((service) => service.id === item.serviceId)?.staff ?? [];
 }

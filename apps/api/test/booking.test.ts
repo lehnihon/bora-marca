@@ -636,3 +636,106 @@ describe('escopos, filtros e alertas de quem administra', () => {
     expect(reminders).toHaveLength(1);
   });
 });
+
+describe('concorrência, limites e acesso cruzado', () => {
+  it('[início, fim): o horário vizinho cabe e o que invade é recusado', async () => {
+    const s = await shop();
+    const date = dateIn(11);
+    await book(s, at(date, '10:00'));
+    const ask = async (time: string) =>
+      (await post(await signUpVerified(t), 'appointments', order(s, at(date, time)))).status;
+    expect(await ask('10:30')).toBe(409);
+    expect(await ask('09:30')).toBe(409);
+    expect(await ask('11:00')).toBe(201);
+    expect(await ask('09:00')).toBe(201);
+  });
+
+  it('a agenda corta o dia no fuso do negócio, não em UTC', async () => {
+    const s = await shop();
+    const date = dateIn(12);
+    const { appointment } = await book(s, at(date, '10:00'));
+    const late = zonedToUtc(`${date}T23:30`, ZONE);
+    await t.db
+      .update(appointments)
+      .set({ startsAt: late, endsAt: new Date(late.getTime() + 20 * 60_000) })
+      .where(eq(appointments.id, appointment.id));
+    const listed = async (from: string) =>
+      (
+        payload(
+          await s.owner.agent.get(
+            `/api/v1/me/businesses/${s.businessId}/agenda?from=${from}&days=1`,
+          ),
+        ) as { appointments: Appointment[] }
+      ).appointments.map((item) => item.id);
+    expect(await listed(date)).toContain(appointment.id);
+    expect(await listed(dateIn(13))).not.toContain(appointment.id);
+  });
+
+  it('duas trocas simultâneas para o mesmo profissional livre: só uma passa', async () => {
+    const s = await shop({ staff: 3 });
+    const startsAt = at(dateIn(14), '10:00');
+    const first = await book(s, startsAt);
+    const second = await book(s, startsAt);
+    const busy = [first.appointment.staffId, second.appointment.staffId];
+    const free = s.staffIds.find((id) => !busy.includes(id));
+    const results = await Promise.all(
+      [first, second].map((item) =>
+        post(s.owner, `appointments/${item.appointment.id}/staff`, { staffId: free }),
+      ),
+    );
+    expect(results.map((res) => res.status).sort()).toEqual([200, 409]);
+  });
+
+  it('dois aceites simultâneos para o mesmo horário não geram sobreposição', async () => {
+    const s = await shop();
+    const date = dateIn(15);
+    const first = await book(s, at(date, '09:00'));
+    const second = await book(s, at(date, '11:00'));
+    for (const item of [first, second]) {
+      const proposed = await post(s.owner, `appointments/${item.appointment.id}/reschedule`, {
+        startsAt: `${date}T15:00`,
+      });
+      expect(proposed.status).toBe(200);
+    }
+    const results = await Promise.all(
+      [first, second].map((item) =>
+        post(item.customer, `appointments/${item.appointment.id}/reschedule/decision`, {
+          decision: 'accept',
+        }),
+      ),
+    );
+    expect(results.map((res) => res.status).sort()).toEqual([200, 409]);
+    const at15 = await t.db
+      .select()
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.businessId, s.businessId),
+          eq(appointments.startsAt, zonedToUtc(`${date}T15:00`, ZONE)),
+        ),
+      );
+    expect(at15).toHaveLength(1);
+  });
+
+  it('outro dono e desconhecido não leem a agenda nem mexem no horário', async () => {
+    const s = await shop({ staff: 2 });
+    const rival = await shop();
+    const date = dateIn(16);
+    const { appointment } = await book(s, at(date, '10:00'));
+    for (const intruder of [rival.owner, await signUpVerified(t)]) {
+      const agenda = await intruder.agent.get(
+        `/api/v1/me/businesses/${s.businessId}/agenda?from=${date}&days=1`,
+      );
+      expect(agenda.status).toBe(404);
+      const attempts = await Promise.all([
+        move(intruder, appointment.id, 'cancel', 'Tentativa indevida'),
+        post(intruder, `appointments/${appointment.id}/reschedule`, { startsAt: `${date}T14:00` }),
+        post(intruder, `appointments/${appointment.id}/staff`, { staffId: s.staffIds[0] }),
+        post(intruder, `appointments/${appointment.id}/dispute`, {
+          reason: 'Tentativa de contestação indevida',
+        }),
+      ]);
+      expect(attempts.map((res) => res.status)).toEqual([404, 404, 404, 404]);
+    }
+  });
+});

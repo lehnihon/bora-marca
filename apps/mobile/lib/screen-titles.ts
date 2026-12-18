@@ -1,0 +1,21 @@
+/** Título de cada tela empilhada sobre as abas. */
+export const SCREEN_TITLES: readonly (readonly [string, string])[] = [
+  ['sign-in', 'Entrar'],
+  ['sign-up', 'Criar conta'],
+  ['appointments/[appointmentId]', 'Horário'],
+  ['requests/index', 'Pedidos de orçamento'],
+  ['requests/new', 'Pedir orçamentos'],
+  ['requests/[requestId]', 'Pedido'],
+  ['opportunities/[businessId]', 'Oportunidades'],
+  ['agenda/[businessId]', 'Agenda'],
+  ['blocks/[businessId]', 'Bloqueios'],
+  ['promotions/[promotionId]', 'Promoção'],
+  ['notifications', 'Avisos'],
+  ['manage-promotions/[businessId]', 'Promoções'],
+  ['book/[slug]', 'Agendar'],
+  ['shop/[slug]', 'Produtos'],
+  ['orders/index', 'Meus pedidos'],
+  ['orders/[orderId]', 'Pedido'],
+  ['business-orders/[businessId]', 'Pedidos'],
+  ['+not-found', 'Página não encontrada'],
+];

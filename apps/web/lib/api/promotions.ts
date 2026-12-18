@@ -2,6 +2,7 @@ import 'server-only';
 
 import {
   citySchema,
+  neighborhoodSchema,
   PAGE_LIMIT_MAX,
   promotionSchema,
   publicPromotionSchema,
@@ -12,7 +13,7 @@ import { guarded } from './business';
 import { serverClient } from './server';
 
 /** Visitantes também chamam: a API não exige login para a vitrine. `citySlug` escolhe a cidade; sem ele, a primeira. */
-export async function loadHomePromotions(citySlug?: string) {
+export async function loadHomePromotions(citySlug?: string, neighborhoodSlug?: string) {
   try {
     const api = await serverClient();
     const { items: cities } = await api.requestPage(
@@ -20,12 +21,22 @@ export async function loadHomePromotions(citySlug?: string) {
       citySchema,
     );
     const city = cities.find((item) => item.slug === citySlug) ?? cities[0];
-    if (!city) return { status: 'ok' as const, city: null, cities, promotions: [] };
+    if (!city) {
+      const empty = { neighborhoods: [], neighborhood: null, promotions: [] };
+      return { status: 'ok' as const, city: null, cities, ...empty };
+    }
+    const base = `/cities/${encodeURIComponent(city.slug)}`;
+    const { items: neighborhoods } = await api.requestPage(
+      `${base}/neighborhoods?limit=${String(PAGE_LIMIT_MAX)}`,
+      neighborhoodSchema,
+    );
+    // Bairro de outra cidade (link antigo) é ignorado.
+    const neighborhood = neighborhoods.find((item) => item.slug === neighborhoodSlug) ?? null;
     const promotions = await api.request(
-      `/cities/${encodeURIComponent(city.slug)}/promotions`,
+      `${base}/promotions${neighborhood ? `?neighborhood=${encodeURIComponent(neighborhood.slug)}` : ''}`,
       z.array(publicPromotionSchema),
     );
-    return { status: 'ok' as const, city, cities, promotions };
+    return { status: 'ok' as const, city, cities, neighborhoods, neighborhood, promotions };
   } catch {
     return { status: 'unavailable' as const };
   }

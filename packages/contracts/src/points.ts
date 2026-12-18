@@ -36,3 +36,28 @@ export const providerUnlocksSchema = z.array(providerUnlockSchema);
 
 export const activateProviderUnlockSchema = z.object({ businessId: uuidSchema });
 export type ActivateProviderUnlock = z.infer<typeof activateProviderUnlockSchema>;
+
+/** Extrato de uma conta para a equipe. A busca é por POST para o e-mail não ir em URL nem em log. */
+export const pointLookupSchema = z.object({ userEmail: z.email() });
+export type PointLookup = z.infer<typeof pointLookupSchema>;
+
+export const adminPointLedgerSchema = z.object({
+  points: z.int(),
+  entries: z.array(
+    z.object({
+      id: uuidSchema,
+      points: z.int(),
+      rule: pointRuleSchema,
+      createdAt: instantSchema,
+      /** Só lançamentos que ainda podem ser estornados. */
+      reversible: z.boolean(),
+    }),
+  ),
+});
+export type AdminPointLedger = z.infer<typeof adminPointLedgerSchema>;
+
+export const pointReversalSchema = z.object({
+  transactionId: uuidSchema,
+  reason: z.string().trim().min(5).max(500),
+});
+export type PointReversal = z.infer<typeof pointReversalSchema>;

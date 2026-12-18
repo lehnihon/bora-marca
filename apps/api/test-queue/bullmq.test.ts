@@ -323,7 +323,7 @@ describe('agendamentos na fila real', () => {
       );
   };
 
-  it('lembrete cancelado nunca vira enviado, e quem não tem aparelho recebe por e-mail', async () => {
+  it('lembrete cancelado nunca vira enviado, e quem não tem aparelho fica só na caixa interna', async () => {
     const cancelled = await book(6);
     await confirm(cancelled);
     const res = await cancelled.customer.agent
@@ -332,19 +332,20 @@ describe('agendamentos na fila real', () => {
     expect(res.status).toBe(200);
 
     const without = await book(7);
-    // O profissional dono não registrou aparelho: o lembrete de push cai para o e-mail.
+    // O profissional dono não registrou aparelho: o aviso fica na caixa interna, sem nenhuma entrega (ADR 0020).
     await confirm(without);
     await release(cancelled.customer.userId);
-    await release(without.shop.owner.userId);
-    await expect
-      .poll(async () => {
-        const rows = await reminderRows(without.shop.owner.userId);
-        return rows.length > 0 && rows.every((row) => row.status === 'sent');
-      }, WAIT)
-      .toBe(true);
-    expect((await reminderRows(without.shop.owner.userId)).map((row) => row.channel)).toContain(
-      'email',
-    );
+    const inbox = await first.db
+      .select({ id: notifications.id })
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.userId, without.shop.owner.userId),
+          eq(notifications.notificationType, 'appointment_reminder'),
+        ),
+      );
+    expect(inbox.length).toBeGreaterThan(0);
+    expect(await reminderRows(without.shop.owner.userId)).toEqual([]);
     expect(
       (await reminderRows(cancelled.customer.userId)).filter((row) => row.status === 'sent'),
     ).toEqual([]);
@@ -370,6 +371,10 @@ describe('agendamentos na fila real', () => {
   it('troca de profissional move o lembrete de quem atende e preserva o do cliente', async () => {
     const shop = await createShop(first, refs, { staff: 2 });
     const customer = await person();
+    // Sem aparelho não há entrega para acompanhar, então o dono registra um antes da reserva.
+    await shop.owner.agent
+      .post('/api/v1/me/device-tokens')
+      .send({ platform: 'android', token: `ExponentPushToken[${randomUUID()}]`, deviceName: null });
     const created = await customer.agent
       .post('/api/v1/appointments')
       .set('Idempotency-Key', randomUUID())
@@ -449,7 +454,7 @@ describe('agendamentos na fila real', () => {
     expect(await reminderRows(silent.customer.userId)).toEqual([]);
 
     const rows = await reminderRows(immediate.customer.userId);
-    expect(rows.map((row) => row.channel).sort()).toEqual(['email', 'push']);
+    expect(rows.map((row) => row.channel).sort()).toEqual(['push']);
     // O início é amanhã de verdade, então o job liberado agora ainda está dentro do prazo.
     await release(immediate.customer.userId);
     await expect

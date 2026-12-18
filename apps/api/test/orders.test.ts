@@ -8,11 +8,18 @@ import {
   businessMembers,
   categories,
   orders,
+  outboxEvents,
   productOptionGroups,
   productOptions,
   products,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
+import {
+  DeliveryError,
+  type MemoryPushSender,
+  PUSH_SENDER,
+} from '../src/modules/notifications/channels.js';
+import { NotificationPipeline } from '../src/modules/notifications/notification-pipeline.js';
 import { OrderExpirySweep } from '../src/modules/orders/order-expiry.sweep.js';
 import { createTestDatabase } from './global-setup.js';
 import { type Agent, signUpVerified, startTestApp, type TestApp } from './helpers.js';
@@ -168,6 +175,19 @@ describe('pedido de produtos', () => {
     const after = data(await customer.get(`/api/v1/orders/${second.id}`));
     expect(after).toMatchObject({ status: 'expired', actions: [] });
   });
+
+  it('o pagamento é só declarado: fica registrado sem mudar o andamento, e estranho não declara', async () => {
+    const { id } = data(await create({ requestedAt: at(15) }));
+    await act(provider, id, 'confirm').expect(200);
+    const report = (agent: Agent) => agent.post(`/api/v1/orders/${id}/payment-report`);
+    expect((await report((await signUpVerified(t)).agent)).status).toBe(404);
+    const done = await report(customer);
+    expect(done.status).toBe(200);
+    expect((done.body as { data: { paymentStatus: string; status: string } }).data).toMatchObject({
+      paymentStatus: 'reported_paid',
+      status: 'confirmed',
+    });
+  });
 });
 
 describe('antecedência, corte e prazo de resposta', () => {
@@ -271,5 +291,52 @@ describe('antecedência, corte e prazo de resposta', () => {
     const final = data(await customer.get(`/api/v1/orders/${placed.id}`));
     expect(final.status).toBe('expired');
     expect(confirmed.status).toBe(409);
+  });
+});
+
+describe('avisos e itens sem preço calculável', () => {
+  it('falha de envio não impede atualizar o pedido, e repetir não publica o evento de novo', async () => {
+    const sender = t.app.get<MemoryPushSender>(PUSH_SENDER);
+    sender.failures.push(
+      ...Array.from({ length: 30 }, () => new DeliveryError('unavailable', true)),
+    );
+    const key = randomUUID();
+    const events = async () => (await t.db.select().from(outboxEvents)).length;
+    const { id } = data(await create({ requestedAt: at(20) }, key));
+    const created = await events();
+    expect(data(await create({ requestedAt: at(20) }, key)).id).toBe(id);
+    expect(await events()).toBe(created);
+
+    expect((await act(provider, id, 'confirm')).status).toBe(200);
+    const confirmed = await events();
+    expect((await act(provider, id, 'confirm')).status).toBe(409);
+    expect(await events()).toBe(confirmed);
+
+    await t.app.get(NotificationPipeline).drain();
+    expect(data(await customer.get(`/api/v1/orders/${id}`)).status).toBe('confirmed');
+    expect(data(await act(provider, id, 'prepare')).status).toBe('preparing');
+    sender.failures.length = 0;
+  });
+
+  it('item sem preço fixo não vira pedido nem publica evento', async () => {
+    await t.db
+      .update(products)
+      .set({ priceType: 'on_request', priceMinMinor: null })
+      .where(eq(products.id, productId));
+    const before = {
+      orders: (await t.db.select().from(orders)).length,
+      events: (await t.db.select().from(outboxEvents)).length,
+    };
+    const refused = await create({ requestedAt: at(25) });
+    expect(refused.status).toBeGreaterThanOrEqual(400);
+    expect(refused.status).toBeLessThan(500);
+    expect({
+      orders: (await t.db.select().from(orders)).length,
+      events: (await t.db.select().from(outboxEvents)).length,
+    }).toEqual(before);
+    await t.db
+      .update(products)
+      .set({ priceType: 'fixed', priceMinMinor: 4000 })
+      .where(eq(products.id, productId));
   });
 });

@@ -9,7 +9,7 @@ const RULE: Record<PointRule, string> = {
   punctuality_confirmed: 'Atendimento iniciado no horário',
   profile_completed: 'Perfil do negócio completo',
   admin_adjustment: 'Ajuste da equipe',
-  reversal: 'Estorno: a origem deixou de valer',
+  reversal: 'Estorno: a origem deixou de valer ou a equipe corrigiu',
 };
 
 const HOW = [

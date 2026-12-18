@@ -10,6 +10,8 @@ vi.mock('next/link', () => ({
   ),
 }));
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 import { HomeScreen } from '../screens/HomeScreen';
 
 const cities = [
@@ -20,7 +22,16 @@ const cities = [
 describe('vitrine de promoções da home', () => {
   it('lista as cidades, marca a atual e mostra o vazio sem exibir patrocínio', async () => {
     const { container } = render(
-      <HomeScreen promotions={{ status: 'ok', city: cities[1] ?? null, cities, promotions: [] }} />,
+      <HomeScreen
+        promotions={{
+          status: 'ok',
+          city: cities[1] ?? null,
+          cities,
+          neighborhoods: [],
+          neighborhood: null,
+          promotions: [],
+        }}
+      />,
     );
     const links = screen.getAllByRole('link', { name: /Alfa|Beta/ });
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
@@ -40,6 +51,8 @@ describe('vitrine de promoções da home', () => {
           status: 'ok',
           city: cities[0] ?? null,
           cities: cities.slice(0, 1),
+          neighborhoods: [],
+          neighborhood: null,
           promotions: [],
         }}
       />,
@@ -47,5 +60,31 @@ describe('vitrine de promoções da home', () => {
     expect(screen.queryByRole('navigation', { name: 'Cidade das promoções' })).toBeNull();
     rerender(<HomeScreen promotions={{ status: 'unavailable' }} />);
     expect(screen.getByText(/Não foi possível carregar as promoções/)).toBeTruthy();
+  });
+
+  it('com bairros, oferece o filtro por bairro da cidade escolhida', async () => {
+    const neighborhoods = [
+      {
+        id: '00000000-0000-4000-8000-000000000003',
+        name: 'Centro',
+        slug: 'centro',
+        precision: 'neighborhood' as const,
+      },
+    ];
+    const { container } = render(
+      <HomeScreen
+        promotions={{
+          status: 'ok',
+          city: cities[0] as (typeof cities)[number],
+          cities,
+          neighborhoods,
+          neighborhood: null,
+          promotions: [],
+        }}
+      />,
+    );
+    expect(screen.getByLabelText('Bairro')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Filtrar por bairro' })).toBeTruthy();
+    expect((await axe.run(container)).violations).toEqual([]);
   });
 });

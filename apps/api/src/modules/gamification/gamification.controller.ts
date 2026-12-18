@@ -2,6 +2,12 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/co
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   activateProviderUnlockSchema,
+  type AdminPointLedger,
+  adminPointLedgerSchema,
+  type PointLookup,
+  pointLookupSchema,
+  type PointReversal,
+  pointReversalSchema,
   uuidSchema,
   type ActivateProviderUnlock,
   type PointsSummary,
@@ -12,7 +18,7 @@ import {
 
 import { ZodPipe } from '../../common/zod.pipe.js';
 import { ApiErrors, ApiJsonBody, ApiJsonResponse } from '../../common/openapi.js';
-import { CurrentActor } from '../auth/auth.decorators.js';
+import { CurrentActor, RequireAdminRoles } from '../auth/auth.decorators.js';
 import type { Actor } from '../authz/actor.js';
 import { GamificationService } from './gamification.service.js';
 
@@ -49,5 +55,36 @@ export class GamificationController {
     @Body(new ZodPipe(activateProviderUnlockSchema)) body: ActivateProviderUnlock,
   ) {
     return this.service.activateUnlock(actor, id, body);
+  }
+}
+
+@ApiTags('admin')
+@Controller('admin')
+@RequireAdminRoles('admin')
+@ApiErrors(401, 403)
+export class AdminPointsController {
+  constructor(@Inject(GamificationService) private readonly service: GamificationService) {}
+
+  @Post('point-lookups')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Extrato de pontos de uma conta, pelo e-mail (no corpo).' })
+  @ApiJsonBody(pointLookupSchema)
+  @ApiJsonResponse(200, adminPointLedgerSchema)
+  @ApiErrors(422)
+  lookup(@Body(new ZodPipe(pointLookupSchema)) body: PointLookup): Promise<AdminPointLedger> {
+    return this.service.adminLedger(body.userEmail);
+  }
+
+  @Post('point-reversals')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Estorna um lançamento de pontos, com motivo.' })
+  @ApiJsonBody(pointReversalSchema)
+  @ApiJsonResponse(200, adminPointLedgerSchema)
+  @ApiErrors(404, 409, 422)
+  reverse(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodPipe(pointReversalSchema)) body: PointReversal,
+  ): Promise<AdminPointLedger> {
+    return this.service.reverse(actor, body);
   }
 }

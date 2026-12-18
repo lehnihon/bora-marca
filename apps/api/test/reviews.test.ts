@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import {
   adminRoleAssignments,
+  reviews,
   businesses,
   businessMembers,
   businessQuoteCategories,
@@ -132,6 +133,20 @@ describe('avaliações', () => {
     const second = await completed();
     await review(second, 5);
     expect(await profile()).toMatchObject({ average: 4.5, count: 2 });
+  });
+
+  it('envios simultâneos para a mesma origem deixam uma só avaliação', async () => {
+    const id = await completed();
+    const same = await Promise.all([review(id, 5), review(id, 5)]);
+    expect(same.map((res) => res.status)).toEqual([201, 201]);
+    const other = await completed();
+    const rivals = await Promise.all([review(other, 5), review(other, 1)]);
+    expect(rivals.map((res) => res.status).sort()).toEqual([201, 409]);
+    const rows = await t.db
+      .select()
+      .from(reviews)
+      .where(inArray(reviews.serviceRequestId, [id, other]));
+    expect(rows).toHaveLength(2);
   });
 
   it('contestação tira a avaliação da média', async () => {

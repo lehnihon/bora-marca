@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type AdminPromotionReport,
@@ -45,8 +45,11 @@ export class PromotionController {
   @Get('cities/:citySlug/promotions')
   @ApiOperation({ summary: 'Promoções no ar na cidade (até 30, em ordem que muda por dia).' })
   @ApiJsonResponse(200, z.array(publicPromotionSchema))
-  home(@Param('citySlug', new ZodPipe(slugSchema)) slug: string): Promise<PublicPromotion[]> {
-    return this.service.home(slug);
+  home(
+    @Param('citySlug', new ZodPipe(slugSchema)) slug: string,
+    @Query('neighborhood', new ZodPipe(slugSchema.optional())) neighborhood?: string,
+  ): Promise<PublicPromotion[]> {
+    return this.service.home(slug, neighborhood);
   }
 
   @Public()

@@ -43,6 +43,7 @@ export function AgendaScreen({ businessId }: { readonly businessId: string }) {
   const [date, setDate] = useState<string | null>(null);
   const [filters, setFilters] = useState<AgendaFilterValues>(initialAgendaFilters);
   // O fuso do negócio só chega com a primeira resposta; a data inicial usa o de São Paulo (padrão do produto).
+  const router = useRouter();
   const current = date ?? todayIn('America/Sao_Paulo');
   const range = agendaRange(view, current);
   const query = agendaQuery(range, filters);
@@ -92,6 +93,13 @@ export function AgendaScreen({ businessId }: { readonly businessId: string }) {
           />
         </View>
       </View>
+      <Button
+        label="Bloqueios e folgas"
+        variant="secondary"
+        onPress={() => {
+          router.push({ pathname: '/blocks/[businessId]', params: { businessId } });
+        }}
+      />
       <ResourceView resource={resource} loading="Carregando a agenda…" onRetry={reload}>
         {(agenda) => (
           <AgendaBody

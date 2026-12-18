@@ -6,6 +6,8 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import {
   businesses,
+  businessServiceAreas,
+  neighborhoods,
   businessMembers,
   categories,
   creditConsumptions,
@@ -152,6 +154,46 @@ describe('promoções profissionais', () => {
     ];
     expect(length).toBe(5);
     expect(await credits()).toBeLessThanOrEqual(before);
+  });
+
+  it('o bairro filtra por área atendida; sem área declarada o negócio continua aparecendo', async () => {
+    const [business] = await t.db.select().from(businesses).where(eq(businesses.id, businessId));
+    if (!business) throw new Error('business missing');
+    for (const [slug, latitude] of [
+      ['perto', -22.59],
+      ['longe', -23.5],
+    ] as const) {
+      await t.db.insert(neighborhoods).values({
+        cityId: business.cityId,
+        name: slug,
+        slug,
+        source: 'seed',
+        centroidLatitude: latitude,
+        centroidLongitude: -46.53,
+      });
+    }
+    const near = async (neighborhood: string) =>
+      request(t.app.getHttpServer()).get(
+        `${base}/cities/socorro/promotions?neighborhood=${neighborhood}`,
+      );
+    const titles = async (neighborhood: string) =>
+      ((await near(neighborhood)).body as { data: { title: string }[] }).data.map(
+        (item) => item.title,
+      );
+
+    await t.db.delete(businessServiceAreas).where(eq(businessServiceAreas.businessId, businessId));
+    expect(await titles('longe')).toContain('Tomadas em dobro');
+    await t.db.insert(businessServiceAreas).values({
+      businessId,
+      areaKind: 'radius',
+      centerLatitude: -22.59,
+      centerLongitude: -46.53,
+      radiusM: 5000,
+    });
+    expect(await titles('perto')).toContain('Tomadas em dobro');
+    expect(await titles('longe')).not.toContain('Tomadas em dobro');
+    expect((await near('nao-existe')).status).toBe(404);
+    await t.db.delete(businessServiceAreas).where(eq(businessServiceAreas.businessId, businessId));
   });
 
   it('pausar, retomar e encerrar não devolvem crédito; a validade tira da home sem esperar a tarefa', async () => {

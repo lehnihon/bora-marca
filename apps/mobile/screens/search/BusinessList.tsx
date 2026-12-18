@@ -79,6 +79,16 @@ function BusinessRow({ business }: { readonly business: BusinessSummary }) {
           }}
         />
       ) : null}
+      {!business.unclaimed ? (
+        <Button
+          label="Ver produtos"
+          variant="secondary"
+          hint={`Abre os produtos de ${business.name}`}
+          onPress={() => {
+            router.push({ pathname: '/shop/[slug]', params: { slug: business.slug } });
+          }}
+        />
+      ) : null}
       {business.hasWhatsapp ? (
         <Button
           label="Falar no WhatsApp"

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 
 import { PromotionScreen } from '../screens/promotions/PromotionScreen';
@@ -28,9 +28,11 @@ const promotion = {
   logoUrl: null,
   endsAt: '2030-01-20T12:00:00.000Z',
 };
-const cities = () =>
+const cities = (path: string) =>
   Promise.resolve({
-    items: [{ id: ID, name: 'Socorro', slug: 'socorro' }],
+    items: path.includes('/neighborhoods')
+      ? [{ id: ID, name: 'Centro', slug: 'centro', precision: 'neighborhood' }]
+      : [{ id: ID, name: 'Socorro', slug: 'socorro' }],
     page: { limit: 50, hasMore: false, nextCursor: null },
   });
 
@@ -43,7 +45,7 @@ beforeEach(() => {
 
 describe('promoções no app', () => {
   it('lista as promoções da cidade sem selo de patrocínio e abre o detalhe', async () => {
-    mockRequestPage.mockReturnValue(cities());
+    mockRequestPage.mockImplementation(cities);
     mockRequest.mockResolvedValue([promotion]);
     await render(<PromotionsSection />);
     expect(await screen.findByText('Tomadas em dobro')).toBeOnTheScreen();
@@ -57,8 +59,23 @@ describe('promoções no app', () => {
     });
   });
 
+  it('o filtro por bairro refaz a busca com o bairro escolhido', async () => {
+    mockRequestPage.mockImplementation(cities);
+    mockRequest.mockResolvedValue([promotion]);
+    await render(<PromotionsSection />);
+    await fireEvent.press(await screen.findByRole('button', { name: /^Bairro:/ }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Centro' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtrar por bairro' }));
+    await waitFor(() => {
+      expect(mockRequest).toHaveBeenCalledWith(
+        '/cities/socorro/promotions?neighborhood=centro',
+        expect.anything(),
+      );
+    });
+  });
+
   it('sem promoções mostra o estado vazio', async () => {
-    mockRequestPage.mockReturnValue(cities());
+    mockRequestPage.mockImplementation(cities);
     mockRequest.mockResolvedValue([]);
     await render(<PromotionsSection />);
     expect(await screen.findByText('Nenhuma promoção ativa agora')).toBeOnTheScreen();
@@ -78,7 +95,7 @@ describe('promoções no app', () => {
     mockRequestPage.mockRejectedValueOnce(new Error('offline'));
     await render(<PromotionsSection />);
     expect(await screen.findByRole('button', { name: 'Tentar novamente' })).toBeOnTheScreen();
-    mockRequestPage.mockReturnValue(cities());
+    mockRequestPage.mockImplementation(cities);
     mockRequest.mockResolvedValue([promotion]);
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar novamente' }));
     expect(await screen.findByText('Tomadas em dobro')).toBeOnTheScreen();

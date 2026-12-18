@@ -34,4 +34,6 @@ export const rescheduleFormSchema = z.object({
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Informe a hora (HH:MM).'),
 });
 
+export const reassignFormSchema = z.object({ staffId: z.string().min(1, 'Escolha quem vai.') });
+
 export const toLocalStart = (date: string, time: string) => `${toIsoDate(date) ?? ''}T${time}`;

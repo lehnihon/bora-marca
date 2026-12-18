@@ -191,6 +191,13 @@ function AccountForm({ me }: { readonly me: MeResponse }) {
           }}
         />
         <Button
+          label="Meus pedidos de produto"
+          variant="secondary"
+          onPress={() => {
+            router.push('/orders');
+          }}
+        />
+        <Button
           label="Planos e assinatura"
           variant="secondary"
           onPress={() => {

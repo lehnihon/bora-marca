@@ -447,12 +447,23 @@ export type { CreateOpenRequest, LeadPreference } from './service-requests.js';
 
 export {
   activateProviderUnlockSchema,
+  adminPointLedgerSchema,
+  pointLookupSchema,
+  pointReversalSchema,
   pointRuleSchema,
   pointsSummarySchema,
   providerUnlockSchema,
   providerUnlocksSchema,
 } from './points.js';
-export type { ActivateProviderUnlock, PointRule, PointsSummary, ProviderUnlock } from './points.js';
+export type {
+  ActivateProviderUnlock,
+  AdminPointLedger,
+  PointLookup,
+  PointReversal,
+  PointRule,
+  PointsSummary,
+  ProviderUnlock,
+} from './points.js';
 
 export { CREDIT_LIMIT, creditAdjustmentSchema, creditBalanceSchema } from './credits.js';
 export type { CreditAdjustment, CreditBalance } from './credits.js';
