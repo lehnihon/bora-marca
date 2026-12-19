@@ -1,12 +1,15 @@
 import type { AvailabilityException, AvailabilityExceptionInput } from '@bora-marca/contracts';
 import { z } from 'zod';
 
-import { toIsoDate } from '../../lib/forms/canonical';
+import { isPastDate, toIsoDate } from '../../lib/forms/canonical';
 
 /** Valor de “negócio inteiro” no seletor, que não aceita texto vazio. */
 export const EVERYONE = 'business';
 
-const date = z.string().refine((value) => toIsoDate(value) !== null, 'Informe uma data válida.');
+const date = z
+  .string()
+  .refine((value) => toIsoDate(value) !== null, 'Informe uma data válida.')
+  .refine((value) => !isPastDate(value), 'Escolha uma data de hoje em diante.');
 const time = (message: string) => z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, message);
 
 export const blockFormSchema = z

@@ -64,17 +64,17 @@ Os campos de localização já existem, mas faltam fluxo de captura, metadados d
 1. - [x] `LOCATION-01` — Criar migrations para `neighborhoods`, metadados de precisão/fonte/visibilidade e índices geográficos básicos.
 2. - [x] `LOCATION-02` — Implementar `GeocodingPort`, cache e carga administrativa de bairros/centroides de Socorro-SP com fonte e baixa confiança revisável.
 3. - [x] `LOCATION-03` — Implementar onboarding do profissional: CEP/endereço, GPS opcional, pin/confirmação, fallback bairro/cidade e distinção `exact`/`neighborhood_only`.
-4. - [ ] `LOCATION-04` — Implementar localização do cliente na busca (bairro/GPS efêmero com consentimento) e endereço protegido no pedido.
+4. - [ ] `LOCATION-04` — Implementar localização do cliente na busca (bairro/GPS efêmero com consentimento) e endereço protegido no pedido. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-08`)._
 5. - [x] `LOCATION-05` — Implementar bounding box + Haversine, cobertura por raio/município, distância aproximada e tratamento de precisão/ausência.
 6. - [x] `LOCATION-06` — Exibir distância em faixas aproximadas, sem coordenadas/endereço antes do aceite, e integrar `proximity_score` ao ranking.
 7. - [x] `LOCATION-07` — Testar precisão, bairro rural, coordenadas inválidas, sem localização, privacidade, concorrência e quality gates.
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — Profissional cadastra localização por endereço/GPS/pin e distância funciona sem chamada paga em runtime.
+- [ ] `AC-01` — Profissional cadastra localização por endereço/GPS/pin e distância funciona sem chamada paga em runtime. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-08`)._
 - [x] `AC-02` — Dados ausentes/baixa precisão recebem tratamento neutro e não inventam distância; raio/município são validados.
 - [x] `AC-03` — Coordenadas/endereço exatos não vazam em API pública; `unclaimed` e cliente seguem projeções mínimas.
-- [ ] `AC-04` — Testes de geo, privacidade e UI passam com evidências.
+- [ ] `AC-04` — Testes de geo, privacidade e UI passam com evidências. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-08`)._
 
 ## Arquivos e módulos esperados
 

@@ -29,6 +29,33 @@
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false
         }
+      ],
+      [
+        "@react-native-community/datetimepicker",
+        {
+          "android": {
+            "datePicker": {
+              "colorAccent": {
+                "light": "#2B5CE6",
+                "dark": "#2B5CE6"
+              },
+              "colorControlActivated": {
+                "light": "#2B5CE6",
+                "dark": "#2B5CE6"
+              }
+            },
+            "timePicker": {
+              "numbersSelectorColor": {
+                "light": "#2B5CE6",
+                "dark": "#2B5CE6"
+              },
+              "headerBackground": {
+                "light": "#2B5CE6",
+                "dark": "#2B5CE6"
+              }
+            }
+          }
+        }
       ]
     ],
     "experiments": {

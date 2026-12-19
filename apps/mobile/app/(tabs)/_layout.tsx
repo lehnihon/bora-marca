@@ -1,13 +1,23 @@
 import { Tabs } from 'expo-router';
 
+import { Icon, type IconName } from '../../components/Icon';
 import { fonts, theme } from '../../lib/theme';
 
-/** Navegação nativa por abas com os mesmos destinos do web. */
+const TABS: readonly (readonly [string, string, IconName, IconName])[] = [
+  ['index', 'Início', 'home-outline', 'home'],
+  ['search', 'Buscar', 'search-outline', 'search'],
+  ['appointments', 'Agenda', 'calendar-outline', 'calendar'],
+  ['orders', 'Pedidos', 'bag-handle-outline', 'bag-handle'],
+  ['account', 'Conta', 'person-circle-outline', 'person-circle'],
+];
+
+/** Navegação nativa por abas, com ícone e nome. */
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: theme.color.raised },
+        headerStyle: { backgroundColor: theme.color.canvas },
+        headerShadowVisible: false,
         headerTintColor: theme.color.ink,
         headerTitleStyle: { fontFamily: fonts.brandSemibold },
         tabBarActiveTintColor: theme.color.brandBlue,
@@ -17,25 +27,22 @@ export default function TabsLayout() {
           backgroundColor: theme.color.raised,
           borderTopColor: theme.color.borderSubtle,
         },
-        tabBarIcon: () => null,
-        tabBarIconStyle: { display: 'none' },
         sceneStyle: { backgroundColor: theme.color.canvas },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Início', tabBarAccessibilityLabel: 'Início' }} />
-      <Tabs.Screen
-        name="search"
-        options={{ title: 'Buscar', tabBarAccessibilityLabel: 'Buscar' }}
-      />
-      <Tabs.Screen
-        name="appointments"
-        options={{ title: 'Horários', tabBarAccessibilityLabel: 'Meus horários' }}
-      />
-      <Tabs.Screen
-        name="business"
-        options={{ title: 'Negócios', tabBarAccessibilityLabel: 'Negócios' }}
-      />
-      <Tabs.Screen name="account" options={{ title: 'Conta', tabBarAccessibilityLabel: 'Conta' }} />
+      {TABS.map(([name, title, icon, activeIcon]) => (
+        <Tabs.Screen
+          key={name}
+          name={name}
+          options={{
+            title,
+            tabBarAccessibilityLabel: title,
+            tabBarIcon: ({ color, focused }) => (
+              <Icon name={focused ? activeIcon : icon} size={24} color={String(color)} />
+            ),
+          }}
+        />
+      ))}
     </Tabs>
   );
 }

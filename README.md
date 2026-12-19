@@ -136,6 +136,10 @@ make validate    # build, lint, typecheck, test, schema de auth/migrations, fron
 make test-queue  # fila BullMQ contra um Redis real e descartável (Docker), fora do validate
 make db-reset    # apaga e recria o banco local; exige APP_ENV=development, host local e confirmação
 make db-seed     # usuários sintéticos de desenvolvimento; exige APP_ENV=development e banco local
+make prod        # build e stack production-like (usa .env.prod; ver docker/prod.env.example)
+make prod-ps     # estado dos serviços da stack
+make prod-logs   # logs da stack (Ctrl+C para sair)
+make prod-down   # para a stack; os volumes são preservados
 ```
 
 API (`apps/api`), também executados com sucesso:
@@ -190,7 +194,9 @@ Limitações atuais do ambiente local:
 
 **CI** (`.github/workflows/ci.yml`): executado com sucesso no GitHub Actions, inclusive com o PostgreSQL de serviço e a checagem de schema da `TASK-003` ([run 49444532480](https://github.com/lehnihon/bora-marca/actions/runs/49444532480)).
 
-**Planejados e ainda não executáveis:** `make mobile`, `make prod`, `make prod-down`, `make prod-logs`, `make prod-ps`. `make prod` deverá executar build de API/worker, site, web e admin, migration controlada e subida da stack production-like com PostgreSQL, Redis, API, worker, site, web e admin, sem seed ou reset automático. O Expo será iniciado separadamente por `make mobile`.
+`make prod` constrói as imagens de `docker/`, roda a migration uma única vez e sobe PostgreSQL, Redis, API, worker, site, web e admin (`compose.prod.yaml`), em `127.0.0.1:4000`–`4003`, sem seed nem reset. Com `APP_ENV=ci` a stack usa e-mail em arquivo e mídia em disco; em `staging`/`production` a API só sobe com URLs https, Brevo e Spaces. TLS, proxy público e deploy remoto dependem do provedor. O primeiro build baixa as dependências dentro do Docker e passou de 30 minutos nesta máquina.
+
+**Planejado e ainda não executável:** `make mobile`.
 
 Deploy remoto e um eventual `make deploy` somente serão definidos após a escolha do provedor e da estratégia de release.
 

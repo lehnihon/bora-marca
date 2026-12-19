@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import { OpportunitiesScreen } from '../screens/requests/OpportunitiesScreen';
 import { toCreateQuote } from '../screens/requests/quote-form';
+import { pickDate } from './pick';
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'chave-fixa-789' }));
 const mockRequest = jest.fn();
@@ -146,7 +147,7 @@ describe('oportunidades no app', () => {
       screen.getByLabelText('O que está incluído'),
       'Troca com material incluso.',
     );
-    await fireEvent.changeText(screen.getByLabelText('Proposta válida até'), '20012030');
+    await pickDate('validUntil', '2030-01-20');
     await fireEvent.press(lastSubmit());
     await waitFor(() => {
       expect(mockRequest).toHaveBeenLastCalledWith(

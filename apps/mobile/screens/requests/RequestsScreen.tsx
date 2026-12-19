@@ -1,19 +1,23 @@
 import { serviceRequestSchema } from '@bora-marca/contracts';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Text } from 'react-native';
 import { z } from 'zod';
 
 import { Button } from '../../components/Button';
+import { Card } from '../../components/Card';
+import { EmptyState } from '../../components/EmptyState';
 import { Heading } from '../../components/Heading';
-import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
+import { StatusBadge } from '../../components/StatusBadge';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { formatShortDate, REQUEST_STATUS } from '../../lib/requests';
-import { text, theme } from '../../lib/theme';
+import { requestTone } from '../../lib/status-tones';
+import { text } from '../../lib/theme';
 
-export function RequestsScreen() {
+export function RequestsScreen({ top }: { readonly top?: ReactNode }) {
   const router = useRouter();
   const { resource, reload } = useResource('my-requests', () =>
     api.request('/me/service-requests', z.array(serviceRequestSchema)),
@@ -22,9 +26,11 @@ export function RequestsScreen() {
   useFocusEffect(reload);
   return (
     <Screen>
+      {top}
       <Heading title="Meus pedidos de orçamento" />
       <Button
         label="Pedir orçamentos a vários profissionais"
+        icon="add"
         onPress={() => {
           router.push('/requests/new');
         }}
@@ -32,19 +38,22 @@ export function RequestsScreen() {
       <ResourceView resource={resource} loading="Carregando seus pedidos…" onRetry={reload}>
         {(items) =>
           items.length === 0 ? (
-            <Notice tone="info" title="Você ainda não pediu nenhum orçamento">
+            <EmptyState icon="chatbubbles-outline" title="Você ainda não pediu nenhum orçamento">
               Os pedidos feitos pelo site aparecem aqui também.
-            </Notice>
+            </EmptyState>
           ) : (
-            <View style={{ gap: theme.space[5] }}>
+            <>
               {items.map((item) => (
-                <View key={item.id} style={{ gap: theme.space[2] }}>
+                <Card key={item.id}>
+                  <StatusBadge
+                    tone={requestTone(item.status)}
+                    label={REQUEST_STATUS[item.status]}
+                  />
                   <Text style={text.heading} accessibilityRole="header">
                     {item.categoryName} · {item.businessName ?? 'vários negócios'}
                   </Text>
                   <Text style={text.small}>
-                    {REQUEST_STATUS[item.status]} · pedido em{' '}
-                    {formatShortDate(item.createdAt, item.timezone)}
+                    Pedido em {formatShortDate(item.createdAt, item.timezone)}
                   </Text>
                   <Button
                     label="Ver pedido"
@@ -57,9 +66,9 @@ export function RequestsScreen() {
                       });
                     }}
                   />
-                </View>
+                </Card>
               ))}
-            </View>
+            </>
           )
         }
       </ResourceView>

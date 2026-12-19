@@ -6,8 +6,19 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Redesenho da interface do app (TASK-035, 2026-12-18)
+
+- App: abas Início, Buscar, Agenda, Pedidos e Conta com ícones; a gestão do negócio virou tela aberta por Início e Conta.
+- App: cartões, listas, selos de estado, hierarquia de botões, estados vazios e de carregamento em todas as telas.
+- App: data e hora pelo seletor nativo (novas dependências `@react-native-community/datetimepicker` e `@expo/vector-icons`, exigem APK novo); datas passadas são recusadas no cliente.
+- Sem mudança de API, contratos ou regras de negócio.
+
 ### Encerramento das tasks 006, 007, 013, 021, 023 e 024
 
+- App: perfil e gestão do negócio, resposta a pedidos pelo profissional e reivindicação por código.
+- App: pontos, nível, extrato e liberação de fornecedor.
+- App: avaliações (avaliar contratação concluída, ler e denunciar).
+- App: pedido de orçamento a um negócio específico a partir da busca; “Ver produtos” só aparece quando há produto.
 - Decisão do usuário (2026-12-17): concluir as tasks antigas e reunir o que depende de contas, infraestrutura ou aparelhos reais na nova [TASK-034](tasks/TASK-034-go-live-real-accounts-and-e2e.md) (Brevo, Meta, push, Redis e worker, Spaces/CDN, AbacatePay, hospedagem, aparelhos, conteúdo legal). Os critérios movidos mantêm o texto original e aparecem como “Movido para a TASK-034” nas tasks de origem.
 - Relatórios de 30 dias e 12 meses do plano profissional saíram do PRD (`FR-SUBSCRIPTION-004`); nenhum código os implementava.
 - Pausa de novas reservas por cancelamentos e ausências (migration `0035`, `booking_restriction_rules`): padrão de 3 cancelamentos em 7 dias ou 2 ausências em 30 dias pausa por 7 dias; regra editável pelo `admin` na tela “Regras de reserva”; erro estável `booking_restricted` com a data de volta; bloqueio na auditoria.
@@ -36,6 +47,7 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 - `TASK-011`: estorno manual de pontos no admin, com motivo e auditoria.
 
+- `TASK-014`: stack production-like (`make prod`) com Dockerfiles e `compose.prod.yaml`.
 - `TASK-017`: convites do pedido aberto passam a sair no worker, em lotes.
 - `TASK-012`: API de rastreamento consentido (sessão, envio, leitura, revogação e retenção) e telas de consentimento e acompanhamento no app e na web.
 - `TASK-010`: carrinho, WhatsApp e pedidos de produto no app.

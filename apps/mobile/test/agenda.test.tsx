@@ -136,11 +136,11 @@ describe('agenda no app', () => {
     mockRequest.mockResolvedValue(agenda([]));
     await render(<AgendaScreen businessId={BUSINESS} />);
     expect(await screen.findByText('Nenhum horário neste período')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Semana' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Semana' }));
     await waitFor(() => {
       expect(requestedPaths().at(-1)).toMatch(/days=7$/);
     });
-    await fireEvent.press(screen.getByRole('button', { name: 'Mês' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Mês' }));
     await waitFor(() => {
       expect(requestedPaths().at(-1)).toMatch(/from=\d{4}-\d{2}-01&days=(28|29|30|31)$/);
     });

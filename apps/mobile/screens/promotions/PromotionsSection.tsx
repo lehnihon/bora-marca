@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { z } from 'zod';
 
+import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { ComboboxField, Form } from '../../components/form';
 import { Notice } from '../../components/Notice';
@@ -95,7 +96,7 @@ export function PromotionsSection() {
             ) : (
               <View style={{ gap: theme.space[4] }}>
                 {promotions.map((promotion) => (
-                  <View key={promotion.id} style={{ gap: theme.space[1] }}>
+                  <Card key={promotion.id}>
                     <Text style={text.label}>{promotion.title}</Text>
                     <Text style={text.body}>{promotion.businessName}</Text>
                     <Text style={text.small}>
@@ -103,7 +104,8 @@ export function PromotionsSection() {
                     </Text>
                     <Button
                       label="Ver promoção"
-                      variant="secondary"
+                      variant="text"
+                      compact
                       hint={`${promotion.title}, ${promotion.businessName}`}
                       onPress={() => {
                         router.push({
@@ -112,7 +114,7 @@ export function PromotionsSection() {
                         });
                       }}
                     />
-                  </View>
+                  </Card>
                 ))}
               </View>
             )}

@@ -4,6 +4,8 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { StatusBadge } from '../../components/StatusBadge';
+import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { Form, TextareaField } from '../../components/form';
 import { Heading } from '../../components/Heading';
@@ -18,7 +20,9 @@ import { mapSubmitError } from '../../lib/forms/server-errors';
 import { formatAmount } from '../../lib/orders/cart';
 import { formatWhen, ORDER_BUTTONS, ORDER_STATUS } from '../../lib/orders/labels';
 import { disputeSchema, reasonSchema } from '../../lib/orders/order-forms';
+import { orderTone } from '../../lib/status-tones';
 import { text, theme } from '../../lib/theme';
+import { ReviewSection } from '../reviews/ReviewSection';
 
 const SECTIONS = { reject: 'Recusar', cancel: 'Cancelar', dispute: 'Contestar' } as const;
 type Section = keyof typeof SECTIONS;
@@ -102,27 +106,36 @@ function Body({ initial }: { readonly initial: Order }) {
   return (
     <View style={{ gap: theme.space[5] }}>
       <Heading title={`Pedido ${order.number}`} />
-      <Text style={text.label} accessibilityLiveRegion="polite">
-        {ORDER_STATUS[order.status]}
-        {order.disputed ? ' · conclusão contestada' : ''}
-      </Text>
+      <View accessibilityLiveRegion="polite">
+        <StatusBadge
+          tone={orderTone(order.status)}
+          label={`${ORDER_STATUS[order.status]}${order.disputed ? ' · conclusão contestada' : ''}`}
+        />
+      </View>
       {error ? <Notice tone="error" live="assertive" title={error} /> : null}
-      {order.items.map((item, index) => (
-        <Text key={String(index)} style={text.body}>
-          {String(item.quantity)}x {item.name}
-          {item.options.length ? ` (${item.options.join(', ')})` : ''}:{' '}
-          {formatAmount(item.lineTotalMinor)}
-        </Text>
-      ))}
-      <Text style={text.label}>Total: {formatAmount(order.totalMinor)}</Text>
-      {rows.map(([term, value]) =>
-        value ? (
-          <View key={term} accessible>
-            <Text style={text.small}>{term}</Text>
-            <Text style={text.body}>{value}</Text>
-          </View>
-        ) : null,
-      )}
+      <Card>
+        {order.items.map((item, index) => (
+          <Text key={String(index)} style={text.body}>
+            {String(item.quantity)}x {item.name}
+            {item.options.length ? ` (${item.options.join(', ')})` : ''}:{' '}
+            {formatAmount(item.lineTotalMinor)}
+          </Text>
+        ))}
+        <Text style={text.label}>Total: {formatAmount(order.totalMinor)}</Text>
+      </Card>
+      <Card>
+        {rows.map(([term, value]) =>
+          value ? (
+            <View key={term} accessible>
+              <Text style={text.small}>{term}</Text>
+              <Text style={text.body}>{value}</Text>
+            </View>
+          ) : null,
+        )}
+      </Card>
+      {order.status === 'completed' && order.role === 'customer' ? (
+        <ReviewSection sourceType="order" sourceId={order.id} />
+      ) : null}
       {order.actions.map((action) =>
         ORDER_BUTTONS[action] ? (
           <Button key={action} label={ORDER_BUTTONS[action]} onPress={() => void run(action)} />
@@ -133,7 +146,7 @@ function Body({ initial }: { readonly initial: Order }) {
           <Button
             key={section}
             label={SECTIONS[section]}
-            variant="secondary"
+            variant={section === 'dispute' ? 'secondary' : 'danger'}
             hint={open === section ? 'Fecha o formulário' : 'Abre o formulário'}
             onPress={() => {
               setOpen(open === section ? null : section);

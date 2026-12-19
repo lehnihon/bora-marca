@@ -35,3 +35,19 @@ export function toIsoDate(display: string): string | null {
   }
   return `${year}-${month}-${day}`;
 }
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** `Date` do aparelho → `DD/MM/AAAA`. */
+export const toDisplayDate = (date: Date) =>
+  `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${String(date.getFullYear())}`;
+
+/** `Date` do aparelho → `HH:MM`. */
+export const toDisplayTime = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+
+/** `DD/MM/AAAA` anterior a hoje. O servidor continua sendo a autoridade (fuso do negócio). */
+export function isPastDate(display: string, now = new Date()): boolean {
+  const iso = toIsoDate(display);
+  const today = `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return iso !== null && iso < today;
+}

@@ -5,16 +5,20 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { StatusBadge } from '../../components/StatusBadge';
+import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { CheckboxField, Form, SelectField } from '../../components/form';
 import { Heading } from '../../components/Heading';
 import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
+import { Segmented } from '../../components/Segmented';
 import { useResource } from '../../hooks/useResource';
 import { AGENDA_VIEWS, type AgendaView, agendaRange, todayIn } from '../../lib/agenda-range';
 import { api } from '../../lib/api/client';
 import { formatDay, formatTime, statusText } from '../../lib/appointments';
+import { appointmentTone } from '../../lib/status-tones';
 import { text, theme } from '../../lib/theme';
 import {
   agendaFilterSchema,
@@ -55,38 +59,36 @@ export function AgendaScreen({ businessId }: { readonly businessId: string }) {
     <Screen>
       <Heading title="Agenda" />
       <View accessibilityRole="toolbar" style={{ gap: theme.space[2] }}>
-        <Text style={text.label}>Período</Text>
-        <View style={{ flexDirection: 'row', gap: theme.space[2], flexWrap: 'wrap' }}>
-          {(Object.keys(AGENDA_VIEWS) as AgendaView[]).map((key) => (
-            <Button
-              key={key}
-              label={AGENDA_VIEWS[key]}
-              variant={key === view ? 'primary' : 'secondary'}
-              {...(key === view ? { hint: 'Visão atual' } : {})}
-              onPress={() => {
-                setView(key);
-              }}
-            />
-          ))}
-        </View>
+        <Segmented
+          label="Período"
+          options={(Object.keys(AGENDA_VIEWS) as AgendaView[]).map((key) => ({
+            value: key,
+            label: AGENDA_VIEWS[key],
+          }))}
+          value={view}
+          onChange={setView}
+        />
         <View style={{ flexDirection: 'row', gap: theme.space[2], flexWrap: 'wrap' }}>
           <Button
             label="Anterior"
-            variant="secondary"
+            variant="text"
+            compact
             onPress={() => {
               setDate(range.previous);
             }}
           />
           <Button
             label="Hoje"
-            variant="secondary"
+            variant="text"
+            compact
             onPress={() => {
               setDate(null);
             }}
           />
           <Button
             label="Próximo"
-            variant="secondary"
+            variant="text"
+            compact
             onPress={() => {
               setDate(range.next);
             }}
@@ -138,8 +140,8 @@ function AgendaBody({
   return (
     <View style={{ gap: theme.space[5] }}>
       <Text style={text.small}>
-        {agenda.businessName} · {from}, {days === 1 ? '1 dia' : `${String(days)} dias`} · horários
-        no fuso do negócio
+        {agenda.businessName} · {from.split('-').reverse().join('/')},{' '}
+        {days === 1 ? '1 dia' : `${String(days)} dias`} · horários no fuso do negócio
       </Text>
       <Form
         store={store}
@@ -184,7 +186,7 @@ function AgendaBody({
               {day}
             </Text>
             {items.map((item) => (
-              <View key={item.id} style={{ gap: theme.space[2] }}>
+              <Card key={item.id}>
                 <Text style={text.label}>
                   {formatTime(item.startsAt, item.timezone)} às{' '}
                   {formatTime(item.endsAt, item.timezone)} · {item.serviceName}
@@ -194,7 +196,7 @@ function AgendaBody({
                   {item.staffName ? ` · ${item.staffName}` : ''}
                 </Text>
                 {/* A situação é sempre texto; conflito e pendência não dependem de cor. */}
-                <Text style={text.small}>{statusText(item)}</Text>
+                <StatusBadge tone={appointmentTone(item.status)} label={statusText(item)} />
                 <Button
                   label="Ver detalhes"
                   variant="secondary"
@@ -206,7 +208,7 @@ function AgendaBody({
                     });
                   }}
                 />
-              </View>
+              </Card>
             ))}
           </View>
         ))

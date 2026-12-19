@@ -6,7 +6,7 @@ import {
 } from '@bora-marca/contracts';
 import { z } from 'zod';
 
-import { toIsoDate } from '../../lib/forms/canonical';
+import { isPastDate, toIsoDate } from '../../lib/forms/canonical';
 
 export const URGENCY: Record<RequestUrgency, string> = {
   flexible: 'Sem pressa',
@@ -16,7 +16,8 @@ export const URGENCY: Record<RequestUrgency, string> = {
 
 const optionalDate = z
   .string()
-  .refine((value) => !value || toIsoDate(value) !== null, 'Informe uma data válida (DD/MM/AAAA).');
+  .refine((value) => !value || toIsoDate(value) !== null, 'Informe uma data válida (DD/MM/AAAA).')
+  .refine((value) => !value || !isPastDate(value), 'Escolha uma data de hoje em diante.');
 
 export const openRequestFormSchema = z
   .object({

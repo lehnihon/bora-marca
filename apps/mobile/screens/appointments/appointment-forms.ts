@@ -1,11 +1,12 @@
 import { directPaymentMethodSchema } from '@bora-marca/contracts';
 import { z } from 'zod';
 
-import { toIsoDate } from '../../lib/forms/canonical';
+import { isPastDate, toIsoDate } from '../../lib/forms/canonical';
 
 const validDate = z
   .string()
-  .refine((value) => toIsoDate(value) !== null, 'Informe uma data válida (DD/MM/AAAA).');
+  .refine((value) => toIsoDate(value) !== null, 'Informe uma data válida (DD/MM/AAAA).')
+  .refine((value) => !isPastDate(value), 'Escolha uma data de hoje em diante.');
 
 export const slotFormSchema = z.object({
   serviceId: z.string().min(1, 'Escolha o serviço.'),

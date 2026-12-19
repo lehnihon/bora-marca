@@ -145,6 +145,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `CLAIM-01`, com evidência em `claims.ts` e migration 0013 (unique parcial de claim ativo) com `claims.test.ts`. Seguem abertos: `CLAIM-05` (acesso temporário à evidência e retenção restrita não comprovados), `CLAIM-07`/`AC-06` (não existe importador, então a consulta antes da reimportação não pôde ser provada), `CLAIM-08`, `CLAIM-09`, `AC-07` (sem fornecedor real escolhido e sem suíte de retenção completa).
 
 - `2026-12-17` — Encerramento. `PublicDataSuppressionGuard` é a consulta obrigatória antes de criar ou republicar perfil de fonte pública (só por hash, sem cópia do perfil). Cada leitura da evidência de vínculo por quem revisa gera `claim_evidence_viewed` na auditoria, sem guardar a URL; a URL assinada continua curta.
+- `2026-12-18` — App: perfil não verificado, pedido de correção ou remoção e reivindicação por código (`apps/mobile/test/claims.test.tsx`), sem verificação no emulador. O envio de CNPJ com comprovante segue só na web.
+- `2026-12-18` — App no emulador Android (API local): reivindicação por código de e-mail aprovada, lendo o código da caixa de desenvolvimento.
 
 ## Evidências de conclusão
 

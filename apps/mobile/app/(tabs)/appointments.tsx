@@ -1,11 +1,11 @@
 import { RequireSession } from '../../components/RequireSession';
 import { routes } from '../../lib/navigation';
-import { AppointmentsScreen } from '../../screens/appointments/AppointmentsScreen';
+import { AgendaTabScreen } from '../../screens/AgendaTabScreen';
 
 export default function AppointmentsRoute() {
   return (
     <RequireSession next={routes.appointments}>
-      <AppointmentsScreen />
+      <AgendaTabScreen />
     </RequireSession>
   );
 }

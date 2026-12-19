@@ -9,6 +9,7 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import {
   DateField,
@@ -95,7 +96,7 @@ function Body({
       {error ? <Notice tone="error" live="assertive" title={error} /> : null}
       {blocks.length === 0 ? <Notice tone="info" title="Nenhum bloqueio cadastrado" /> : null}
       {blocks.map((block) => (
-        <View key={block.id} style={{ gap: theme.space[2] }}>
+        <Card key={block.id}>
           <Text style={text.label}>{formatBlock(block)}</Text>
           <Text style={text.body}>
             {who(block.staffId)}
@@ -103,11 +104,11 @@ function Body({
           </Text>
           <Button
             label="Remover"
-            variant="secondary"
+            variant="danger"
             hint={`Remove o bloqueio de ${formatBlock(block)}`}
             onPress={() => void remove(block.id)}
           />
-        </View>
+        </Card>
       ))}
       <BlockForm path={path} staff={staff} onSaved={onChange} />
     </View>

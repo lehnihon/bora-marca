@@ -5,10 +5,13 @@ import {
 } from '@bora-marca/contracts';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
+import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
+import { Card } from '../../components/Card';
 import { Notice } from '../../components/Notice';
+import { StatusBadge } from '../../components/StatusBadge';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { formatPrice } from '../../lib/price';
@@ -25,7 +28,7 @@ const DISTANCE: Record<DistanceBucket, string> = {
 
 export function BusinessList({ items }: { readonly items: readonly BusinessSummary[] }) {
   return (
-    <View>
+    <View style={styles.list}>
       {items.map((business) => (
         <BusinessRow key={business.id} business={business} />
       ))}
@@ -48,13 +51,26 @@ function BusinessRow({ business }: { readonly business: BusinessSummary }) {
     }
   }
 
+  const canBook = !business.unclaimed && business.services.length > 0;
+  const go = (pathname: '/book/[slug]' | '/quote/[slug]' | '/shop/[slug]' | '/reviews/[slug]') => {
+    router.push({ pathname, params: { slug: business.slug } });
+  };
+
   return (
-    <View style={styles.row}>
-      {/* Decorativa: o nome vem logo abaixo. */}
-      {business.logoUrl ? <Image source={{ uri: business.logoUrl }} style={styles.logo} /> : null}
-      <Text style={text.heading} accessibilityRole="header">
-        {business.name}
-      </Text>
+    <Card>
+      <View style={styles.header}>
+        <Avatar name={business.name} uri={business.logoUrl} />
+        <View style={styles.title}>
+          <Text style={text.heading} accessibilityRole="header">
+            {business.name}
+          </Text>
+          {business.distanceBucket ? (
+            <Text style={text.small}>
+              Distância aproximada: {DISTANCE[business.distanceBucket]}
+            </Text>
+          ) : null}
+        </View>
+      </View>
       {business.description ? <Text style={text.small}>{business.description}</Text> : null}
       {items.map((item) => (
         <Text key={item.name} style={text.body}>
@@ -63,51 +79,98 @@ function BusinessRow({ business }: { readonly business: BusinessSummary }) {
         </Text>
       ))}
       {business.unclaimed ? (
-        <Text style={text.small}>Perfil não verificado. Não é possível contratar por aqui.</Text>
-      ) : items.length === 0 ? (
-        <Text style={text.small}>Atende sob consulta</Text>
-      ) : null}
-      {business.distanceBucket ? (
-        <Text style={text.small}>Distância aproximada: {DISTANCE[business.distanceBucket]}</Text>
-      ) : null}
-      {!business.unclaimed && business.services.length > 0 ? (
-        <Button
-          label="Agendar horário"
-          hint={`Abre os horários de ${business.name}`}
-          onPress={() => {
-            router.push({ pathname: '/book/[slug]', params: { slug: business.slug } });
-          }}
-        />
-      ) : null}
-      {!business.unclaimed ? (
-        <Button
-          label="Ver produtos"
-          variant="secondary"
-          hint={`Abre os produtos de ${business.name}`}
-          onPress={() => {
-            router.push({ pathname: '/shop/[slug]', params: { slug: business.slug } });
-          }}
-        />
-      ) : null}
-      {business.hasWhatsapp ? (
-        <Button
-          label="Falar no WhatsApp"
-          variant="secondary"
-          hint={`Abre a conversa com ${business.name} fora da Bora Marca`}
-          onPress={() => void openWhatsapp()}
-        />
-      ) : null}
+        <>
+          <StatusBadge tone="warning" label="Perfil não verificado" />
+          <Text style={text.small}>Não é possível contratar por aqui.</Text>
+          <Button
+            label="É o meu negócio?"
+            variant="secondary"
+            hint={`Abre a origem do perfil de ${business.name}`}
+            onPress={() => {
+              router.push({ pathname: '/unclaimed/[slug]', params: { slug: business.slug } });
+            }}
+          />
+        </>
+      ) : (
+        <>
+          {items.length === 0 ? <Text style={text.small}>Atende sob consulta</Text> : null}
+          <Button
+            label={canBook ? 'Agendar horário' : 'Pedir orçamento'}
+            icon={canBook ? 'calendar-outline' : 'chatbubbles-outline'}
+            hint={
+              canBook
+                ? `Abre os horários de ${business.name}`
+                : `Pede um orçamento a ${business.name}`
+            }
+            onPress={() => {
+              go(canBook ? '/book/[slug]' : '/quote/[slug]');
+            }}
+          />
+        </>
+      )}
+      <View style={styles.actions}>
+        {!business.unclaimed ? (
+          <>
+            <Button
+              label="Ver perfil"
+              variant="text"
+              compact
+              hint={`Abre o perfil de ${business.name}`}
+              onPress={() => {
+                router.push({ pathname: '/profiles/[slug]', params: { slug: business.slug } });
+              }}
+            />
+            {canBook ? (
+              <Button
+                label="Pedir orçamento"
+                variant="text"
+                compact
+                hint={`Pede um orçamento a ${business.name}`}
+                onPress={() => {
+                  go('/quote/[slug]');
+                }}
+              />
+            ) : null}
+            {business.products.length > 0 ? (
+              <Button
+                label="Ver produtos"
+                variant="text"
+                compact
+                hint={`Abre os produtos de ${business.name}`}
+                onPress={() => {
+                  go('/shop/[slug]');
+                }}
+              />
+            ) : null}
+            <Button
+              label="Avaliações"
+              variant="text"
+              compact
+              hint={`Abre as avaliações de ${business.name}`}
+              onPress={() => {
+                go('/reviews/[slug]');
+              }}
+            />
+          </>
+        ) : null}
+        {business.hasWhatsapp ? (
+          <Button
+            label="Falar no WhatsApp"
+            variant="text"
+            compact
+            hint={`Abre a conversa com ${business.name} fora da Bora Marca`}
+            onPress={() => void openWhatsapp()}
+          />
+        ) : null}
+      </View>
       {failure ? <Notice tone="error" live="assertive" title={failure} /> : null}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  logo: { width: 56, height: 56, borderRadius: theme.radius.md },
-  row: {
-    gap: theme.space[2],
-    paddingVertical: theme.space[4],
-    borderTopWidth: 1,
-    borderTopColor: theme.color.borderSubtle,
-  },
+  list: { gap: theme.space[4] },
+  header: { flexDirection: 'row', alignItems: 'center', gap: theme.space[3] },
+  title: { flex: 1, gap: theme.space[1] },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[1] },
 });

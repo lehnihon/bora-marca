@@ -1,7 +1,7 @@
 import { directPaymentMethodSchema, type ShopProduct } from '@bora-marca/contracts';
 import { z } from 'zod';
 
-import { toIsoDate } from '../../lib/forms/canonical';
+import { isPastDate, toIsoDate } from '../../lib/forms/canonical';
 
 export const NONE = 'none';
 export const groupField = (groupId: string) => `group_${groupId}`;
@@ -80,7 +80,8 @@ export type MessageFormValues = z.infer<typeof messageFormSchema>;
 export const checkoutFormSchema = z.object({
   date: z
     .string()
-    .refine((value) => toIsoDate(value) !== null, 'Informe uma data válida (DD/MM/AAAA).'),
+    .refine((value) => toIsoDate(value) !== null, 'Informe uma data válida (DD/MM/AAAA).')
+    .refine((value) => !isPastDate(value), 'Escolha uma data de hoje em diante.'),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Informe o horário (HH:MM).'),
   paymentMethod: z
     .enum([...directPaymentMethodSchema.options, ''])

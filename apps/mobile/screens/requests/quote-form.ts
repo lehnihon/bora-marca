@@ -1,7 +1,7 @@
 import { type CreateQuote } from '@bora-marca/contracts';
 import { z } from 'zod';
 
-import { toIsoDate, toMinorUnits } from '../../lib/forms/canonical';
+import { isPastDate, toIsoDate, toMinorUnits } from '../../lib/forms/canonical';
 
 export const quoteFormSchema = z.object({
   amount: z
@@ -17,7 +17,8 @@ export const quoteFormSchema = z.object({
   travelTerms: z.string().trim().max(300),
   validUntil: z
     .string()
-    .refine((value) => toIsoDate(value) !== null, 'Informe uma data válida (DD/MM/AAAA).'),
+    .refine((value) => toIsoDate(value) !== null, 'Informe uma data válida (DD/MM/AAAA).')
+    .refine((value) => !isPastDate(value), 'Escolha uma data de hoje em diante.'),
 });
 export type QuoteFormValues = z.infer<typeof quoteFormSchema>;
 

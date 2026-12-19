@@ -50,12 +50,15 @@ Os itens abaixo, cada um com responsável (V = você, C = Claude), pré-requisit
 5. - [ ] `GOLIVE-05` (V+C) — **Mídia (DigitalOcean Spaces + CDN):** Space privado e público, lifecycle, `SpacesObjectStorage` exercitado contra um Space real, `CdnPurgePort` real e purge dos derivados Pro na expiração. Origem: `TASK-021` `MEDIA-02`, `MEDIA-07`, `MEDIA-08`; `TASK-024` `PROFILE-06`; `TASK-013` `PLAN-08`, `AC-10`.
 6. - [ ] `GOLIVE-06` (V+C) — **Cobrança (AbacatePay):** (a) homologação com a chave `abc_dev_`: webhook em URL pública HTTPS (túnel ou staging) com segredo e `ABACATEPAY_WEBHOOK_PUBLIC_KEY`, pagamento de teste ponta a ponta e ajuste do extrator ao payload real (fecha `TASK-033` `BILLING-08`); (b) produção, só no lançamento: chave `abc_prod_`, assinaturas habilitadas, webhook recadastrado e uma cobrança real mínima com estorno manual.
 7. - [ ] `GOLIVE-07` (V+C) — **Hospedagem, domínio e TLS:** escolher o provedor, `make prod`/deploy, variáveis de produção, migrations controladas e backups.
-8. - [ ] `GOLIVE-08` (V) — **Testes em aparelho (recomendado, não bloqueia o piloto):** TalkBack (Android) e VoiceOver (iPhone) percorrendo login, busca, pedido de orçamento, reserva e planos; smoke test do app com `expo-location` e envio de fotos; revisão visual no iOS. Origem: `TASK-004`, `TASK-021` `MEDIA-05`, `TASK-022`. Também cobre a revisão manual com leitor de tela e a QA visual de `TASK-004` (`CLIENT-09`, `AC-09`) e o smoke test do app em aparelho.
+8. - [ ] `GOLIVE-08` (V) — **Testes em aparelho (recomendado, não bloqueia o piloto):** TalkBack (Android) e VoiceOver (iPhone) percorrendo login, busca, pedido de orçamento, reserva e planos; smoke test do app com `expo-location` e envio de fotos; revisão visual no iOS. Origem: `TASK-004`, `TASK-021` `MEDIA-05`, `TASK-022`. Também cobre a revisão manual com leitor de tela e a QA visual de `TASK-004` (`CLIENT-09`, `AC-09`) e o smoke test do app em aparelho. Inclui ainda o carrinho e os pedidos (`TASK-010` `ORDER-08`), o rastreamento com tela aberta, permissão e bateria (`TASK-012` `TRACKING-03`, `TRACKING-09`), a agenda (`TASK-008` `BOOKING-08`, `AC-09`), o GPS (`TASK-022` `LOCATION-04`, `AC-01`, `AC-04`) e a acessibilidade das promoções (`TASK-029` `AC-05`).
 9. - [ ] `GOLIVE-09` (V) — **Conteúdo legal:** termos de uso, política de privacidade (LGPD) e cookies.
 10. - [ ] `GOLIVE-10` (V) — **Fonte de dados públicos:** decidir se haverá importador; se houver, ele deve chamar o `PublicDataSuppressionGuard` antes de criar ou republicar um perfil (`TASK-006` `AC-06`).
 11. - [ ] `GOLIVE-11` (C+V) — **Fotos no app e telas de catálogo:** `expo-image-picker` e `expo-image-manipulator` (WebP, HEIC, orientação, progresso e repetição), telas de fotos de serviço/produto no mobile (a web já tem) sobre `catalog_media`, novo build nativo (dev APK, cerca de 19 min) e teste em aparelho. Origem: `TASK-021` `MEDIA-05`, `AC-02` (fallback no cliente) e `AC-04`.
 12. - [ ] `GOLIVE-12` (C+V) — **Perfil público em navegador:** E2E e QA visual da página Pro em phone, tablet e desktop (menor largura, zoom, conteúdo longo), revisão com leitor de tela e decisão sobre métricas de busca sem dados sensíveis (o ADR 0019 não cria analytics). Origem: `TASK-024` `PROFILE-08` e `PROFILE-10`.
 13. - [ ] `GOLIVE-13` (V) — **Definição de “alto risco” na reivindicação:** decidir o que exige `admin` em vez de `moderator` (ex.: perfil com muitas avaliações ou plano ativo) e registrar no PRD antes de implementar. Origem: `TASK-006` `CLAIM-05`.
+14. - [ ] `GOLIVE-14` (C+V) — **Stack production-like (`make prod`):** reconstruir as imagens com os Dockerfiles atuais (saída `standalone`, sem dependências de desenvolvimento e com healthcheck do worker, ainda **não construídos**), conferir tamanhos e saúde, atualizar sobre uma versão anterior, exercitar os guards fora de desenvolvimento e rodar com `APP_ENV=staging`. Desenvolvimento continua em `make dev`. Origem: `TASK-014` `RELEASE-02`, `RELEASE-03`.
+15. - [ ] `GOLIVE-15` (V, depois C) — **Entrega de produtos:** decidir como o negócio define área, taxa e previsão; depois implementar a entrega e o rastreamento dessa origem. Origem: `TASK-010` `ORDER-05`, `AC-04`; `TASK-012` `TRACKING-06`, `AC-01`.
+16. - [ ] `GOLIVE-16` (V) — **Mapa no acompanhamento:** decidir se haverá provedor de mapas; hoje a web e o iOS mostram coordenadas em texto. Origem: `TASK-012` `TRACKING-09`.
 
 ## Critérios de aceite
 
@@ -70,6 +73,7 @@ Os itens abaixo, cada um com responsável (V = você, C = Claude), pré-requisit
 ## Progress log
 
 - `2026-12-17` — Task criada ao encerrar as tasks antigas. Tasks `006`, `007`, `013`, `021`, `023` e `024` encerradas com os itens externos listados aqui.
+- `2026-12-18` — A pedido do usuário, o teste em produção e o que depende dele (aparelho, leitor de tela e decisões de produto) vieram para cá: `GOLIVE-14` a `GOLIVE-16` e o acréscimo ao `GOLIVE-08`. O desenvolvimento segue em `make dev`.
 
 ## Evidências de conclusão
 

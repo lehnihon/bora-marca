@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+
 import type { NextConfig } from 'next';
 
 import { resolveServerEnv } from './lib/server-env';
@@ -16,6 +18,10 @@ const securityHeaders = [
 const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // Só no build do Docker: saída com apenas o que o servidor usa (`docker/*.Dockerfile`).
+  ...(process.env.NEXT_OUTPUT === 'standalone'
+    ? { output: 'standalone' as const, outputFileTracingRoot: join(process.cwd(), '../..') }
+    : {}),
   headers() {
     return Promise.resolve([{ source: '/:path*', headers: securityHeaders }]);
   },

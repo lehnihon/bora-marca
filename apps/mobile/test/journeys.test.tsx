@@ -6,6 +6,7 @@ import { AppointmentScreen } from '../screens/appointments/AppointmentScreen';
 import { BookingScreen } from '../screens/appointments/BookingScreen';
 import { SearchScreen } from '../screens/search/SearchScreen';
 import { initialSearch, searchQuery } from '../screens/search/search-form';
+import { pickDate } from './pick';
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn(), useFocusEffect: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'chave-fixa-123' }));
@@ -107,6 +108,41 @@ describe('busca no app', () => {
     expect(screen.getByText(/Perfil não verificado/)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Agendar horário' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Falar no WhatsApp' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pedir orçamento' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Avaliações' })).toBeNull();
+  });
+
+  it('perfil sem catálogo atende sob consulta: orçamento e WhatsApp, sem agenda nem carrinho', async () => {
+    mockRequestPage.mockImplementation((path: string) => {
+      if (path.startsWith('/cities?')) {
+        return page([{ id: 'c1', slug: 'socorro', name: 'Socorro' }]);
+      }
+      if (path.startsWith('/categories') || path.includes('/neighborhoods')) return page([]);
+      return page([
+        {
+          id: 'n2',
+          name: 'Jardineiro Exemplo',
+          slug: 'jardineiro-exemplo',
+          description: null,
+          logoUrl: null,
+          unclaimed: false,
+          hasWhatsapp: true,
+          distanceBucket: null,
+          services: [],
+          products: [],
+        },
+      ]);
+    });
+    await render(<SearchScreen />);
+    expect(await screen.findByText('Atende sob consulta')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Falar no WhatsApp' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Agendar horário' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ver produtos' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pedir orçamento' }));
+    expect(push).toHaveBeenCalledWith({
+      pathname: '/quote/[slug]',
+      params: { slug: 'jardineiro-exemplo' },
+    });
   });
 });
 
@@ -129,7 +165,7 @@ describe('marcação no app', () => {
       return Promise.resolve(appointment);
     });
     await render(<BookingScreen slug="eletrica-exemplo" />);
-    await fireEvent.changeText(await screen.findByLabelText('Data'), '10012030');
+    await pickDate('date', '2030-01-10');
     await fireEvent.press(screen.getByRole('button', { name: 'Ver horários' }));
     await fireEvent.press(await screen.findByRole('radio', { name: '10:00' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Pix' }));
@@ -179,7 +215,7 @@ describe('marcação no app', () => {
       );
     });
     await render(<BookingScreen slug="eletrica-exemplo" />);
-    await fireEvent.changeText(await screen.findByLabelText('Data'), '10012030');
+    await pickDate('date', '2030-01-10');
     await fireEvent.press(screen.getByRole('button', { name: 'Ver horários' }));
     await fireEvent.press(await screen.findByRole('radio', { name: '10:00' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Pix' }));

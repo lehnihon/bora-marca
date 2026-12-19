@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ComponentRef } from 'react';
+import { useContext, useEffect, useRef, type ComponentRef } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fonts, text, theme } from '../../lib/theme';
+import { ScrollContext } from '../scroll-context';
 
 export interface SummaryItem {
   readonly name?: string;
@@ -23,10 +24,13 @@ export function ErrorSummary({
 }) {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const hasItems = items.length > 0;
+  const reveal = useContext(ScrollContext);
   useEffect(() => {
     if (focusKey === 0 || !hasItems) return;
-    if (ref.current) AccessibilityInfo.sendAccessibilityEvent(ref.current, 'focus');
-  }, [focusKey, hasItems]);
+    if (!ref.current) return;
+    reveal?.(ref.current);
+    AccessibilityInfo.sendAccessibilityEvent(ref.current, 'focus');
+  }, [focusKey, hasItems, reveal]);
   if (!hasItems) return null;
   const fieldCount = items.filter((item) => item.name).length;
   const title =

@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { z } from 'zod';
 
+import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { Form, SelectField } from '../../components/form';
 import { Heading } from '../../components/Heading';
@@ -90,7 +91,7 @@ function Plans({ data, reload }: { readonly data: PlanData; readonly reload: () 
     <View style={{ gap: theme.space[6] }}>
       <Current plan={plan} reload={reload} />
       {offers.map((offer) => (
-        <View key={offer.code} style={{ gap: theme.space[2] }}>
+        <Card key={offer.code}>
           <Text style={text.heading} accessibilityRole="header">
             {offer.name}
           </Text>
@@ -107,7 +108,7 @@ function Plans({ data, reload }: { readonly data: PlanData; readonly reload: () 
           {offer.amountMinor === null ? null : (
             <Subscribe offer={offer} businesses={businesses} plan={plan} />
           )}
-        </View>
+        </Card>
       ))}
     </View>
   );
@@ -143,7 +144,7 @@ function Current({ plan, reload }: { readonly plan: MyPlan; readonly reload: () 
       </Text>
       {error ? <Notice tone="error" live="assertive" title={error} /> : null}
       {items.map((item) => (
-        <View key={item.subscriptionId} style={{ gap: theme.space[2] }}>
+        <Card key={item.subscriptionId}>
           <Text style={text.body}>{item.key}</Text>
           <Text style={text.small}>
             {item.cancelRequested
@@ -159,12 +160,12 @@ function Current({ plan, reload }: { readonly plan: MyPlan; readonly reload: () 
           {item.billed && !item.cancelRequested ? (
             <Button
               label="Cancelar renovação"
-              variant="secondary"
+              variant="danger"
               hint={item.key}
               onPress={() => void cancel(item.subscriptionId)}
             />
           ) : null}
-        </View>
+        </Card>
       ))}
     </View>
   );

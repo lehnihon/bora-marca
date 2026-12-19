@@ -168,9 +168,11 @@ describe('POST /api/v1/cities/:citySlug/neighborhoods/nearest', () => {
   });
 
   it('não grava a posição em lugar nenhum', async () => {
-    const before = await t.db.select().from(auditLogs);
-    await nearest('cidade-gps', { latitude: -22.5902, longitude: -46.5302, accuracyM: 25 });
-    expect(await t.db.select().from(auditLogs)).toHaveLength(before.length);
+    await nearest('cidade-gps', { latitude: -22.590217, longitude: -46.530219, accuracyM: 25 });
+    // O banco é compartilhado com outros arquivos: confere o conteúdo, não a contagem.
+    const audit = JSON.stringify(await t.db.select().from(auditLogs));
+    expect(audit).not.toContain('22.590217');
+    expect(audit).not.toContain('46.530219');
   });
 
   it('posição imprecisa ou fora da cidade não vira bairro', async () => {

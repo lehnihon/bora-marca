@@ -55,7 +55,9 @@ export default [
       globals: { ...globals.browser, __DEV__: 'readonly' },
     },
   },
-  { ignores: ['dist/**', '.expo/**', 'babel.config.cjs', 'jest.config.cjs'] },
+  {
+    ignores: ['dist/**', '.expo/**', 'android/**', 'ios/**', 'babel.config.cjs', 'jest.config.cjs'],
+  },
   {
     plugins: { 'react-hooks': reactHooks },
     rules: {

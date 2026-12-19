@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { Resource } from '../hooks/useResource';
 import { text, theme } from '../lib/theme';
@@ -19,20 +19,33 @@ export function ResourceView<T>({
   readonly children: (data: T) => ReactNode;
 }) {
   if (resource.status === 'loading') {
+    // Blocos parados (sem animação): guardam o lugar do conteúdo sem distrair.
     return (
-      <View accessibilityLiveRegion="polite" style={{ gap: theme.space[3] }}>
-        <ActivityIndicator color={theme.color.action} />
-        <Text style={text.body}>{loading}</Text>
+      <View accessibilityLiveRegion="polite" style={styles.gap}>
+        <Text style={text.small}>{loading}</Text>
+        {[0, 1, 2].map((item) => (
+          <View
+            key={item}
+            style={styles.skeleton}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          />
+        ))}
       </View>
     );
   }
   if (resource.status === 'error') {
     return (
-      <View style={{ gap: theme.space[3] }}>
+      <View style={styles.gap}>
         <Notice tone="error" live="assertive" title={resource.message} />
-        <Button label="Tentar novamente" onPress={onRetry} />
+        <Button label="Tentar novamente" icon="refresh" onPress={onRetry} />
       </View>
     );
   }
   return <>{children(resource.data)}</>;
 }
+
+const styles = StyleSheet.create({
+  gap: { gap: theme.space[3] },
+  skeleton: { height: 72, borderRadius: theme.radius.lg, backgroundColor: theme.color.subtle },
+});

@@ -2,6 +2,7 @@ import { type Shop, shopSchema } from '@bora-marca/contracts';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { Heading } from '../../components/Heading';
 import { Notice } from '../../components/Notice';
@@ -81,7 +82,7 @@ function Body({ shop }: { readonly shop: Shop }) {
         <Notice tone="info" title="Este negócio não tem produtos publicados" />
       ) : null}
       {shop.products.map((product) => (
-        <View key={product.id} style={{ gap: theme.space[2] }}>
+        <Card key={product.id}>
           <Text style={text.heading} accessibilityRole="header">
             {product.name}
           </Text>
@@ -101,7 +102,7 @@ function Body({ shop }: { readonly shop: Shop }) {
               if (result.status === 'needs_decision') setPending({ line, current: result.current });
             }}
           />
-        </View>
+        </Card>
       ))}
       <View style={{ gap: theme.space[3] }}>
         <Text style={text.heading} accessibilityRole="header">
@@ -124,7 +125,8 @@ function Body({ shop }: { readonly shop: Shop }) {
               </Text>
               <Button
                 label={`Remover ${line.product.name}`}
-                variant="secondary"
+                variant="text"
+                compact
                 onPress={() => {
                   removeFromCart(line.key);
                 }}

@@ -230,6 +230,7 @@ function ConfirmSlot({
       >
         <RadioGroupField
           name="startsAt"
+          layout="chips"
           label="Horário"
           options={search.slots.map((slot) => ({
             value: slot.startsAt,

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { fonts, text, theme } from '../../lib/theme';
+import { Icon } from '../Icon';
 import { FieldShell, accessibleName } from './FieldShell';
 import { labelOf, type FieldOption } from './options';
 import { fieldStyles } from './styles';
@@ -129,9 +130,7 @@ function PickerField({
             <Text style={selected ? text.body : [text.body, styles.placeholder]}>
               {selected || placeholder}
             </Text>
-            <Text style={styles.chevron} accessibilityElementsHidden importantForAccessibility="no">
-              ▾
-            </Text>
+            <Icon name="chevron-down" size={18} color={theme.color.inkSecondary} />
           </Pressable>
           <Modal visible={open} animationType="slide" transparent onRequestClose={close}>
             <View style={styles.backdrop}>
@@ -195,9 +194,18 @@ function PickerField({
 
 interface RadioGroupProps extends ChoiceProps {
   readonly options: readonly FieldOption[];
+  /** `chips`: opções curtas lado a lado (horários). */
+  readonly layout?: 'list' | 'chips';
 }
 
-export function RadioGroupField({ name, label, description, options }: RadioGroupProps) {
+export function RadioGroupField({
+  name,
+  label,
+  description,
+  options,
+  layout = 'list',
+}: RadioGroupProps) {
+  const chips = layout === 'chips';
   const field = useBitField(name);
   const value = typeof field.value === 'string' ? field.value : '';
   return (
@@ -213,7 +221,7 @@ export function RadioGroupField({ name, label, description, options }: RadioGrou
           accessibilityRole="radiogroup"
           accessibilityLabel={label}
           accessibilityHint={hint}
-          style={styles.group}
+          style={chips ? styles.chips : styles.group}
         >
           {options.map((option) => {
             const checked = option.value === value;
@@ -227,12 +235,25 @@ export function RadioGroupField({ name, label, description, options }: RadioGrou
                   field.setValue(option.value);
                   field.setBlur();
                 }}
-                style={styles.choice}
+                style={[
+                  chips ? styles.chip : styles.radioRow,
+                  checked ? (chips ? styles.chipChecked : styles.radioRowChecked) : null,
+                ]}
               >
-                <View style={[styles.radio, checked ? styles.radioChecked : null]}>
-                  {checked ? <View style={styles.radioDot} /> : null}
-                </View>
-                <Text style={text.body}>{option.label}</Text>
+                {chips ? null : (
+                  <View style={[styles.radio, checked ? styles.radioChecked : null]}>
+                    {checked ? <View style={styles.radioDot} /> : null}
+                  </View>
+                )}
+                <Text
+                  style={[
+                    text.body,
+                    chips ? null : styles.radioLabel,
+                    chips && checked ? styles.chipLabelChecked : null,
+                  ]}
+                >
+                  {option.label}
+                </Text>
               </Pressable>
             );
           })}
@@ -267,7 +288,7 @@ export function CheckboxField({ name, label, description }: ChoiceProps) {
           style={styles.choice}
         >
           <View style={[styles.box, checked ? styles.boxChecked : null]}>
-            {checked ? <Text style={styles.boxMark}>✓</Text> : null}
+            {checked ? <Icon name="checkmark" size={16} color={theme.color.inverse} /> : null}
           </View>
           <Text style={text.body}>{checked ? 'Marcado' : 'Desmarcado'}</Text>
         </Pressable>
@@ -313,7 +334,6 @@ export function SwitchField({ name, label, description }: ChoiceProps) {
 const styles = StyleSheet.create({
   trigger: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   placeholder: { color: theme.color.inkSecondary },
-  chevron: { color: theme.color.inkSecondary, fontSize: 16 },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(23, 32, 29, 0.4)' },
   sheet: {
     maxHeight: '80%',
@@ -343,7 +363,35 @@ const styles = StyleSheet.create({
     borderColor: theme.color.borderStrong,
     borderRadius: theme.radius.sm,
   },
-  group: { gap: theme.space[1] },
+  group: { gap: theme.space[2] },
+  radioRow: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space[3],
+    paddingHorizontal: theme.space[3],
+    paddingVertical: theme.space[2],
+    borderWidth: 1,
+    borderColor: theme.color.borderSubtle,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.color.raised,
+  },
+  radioRowChecked: { borderColor: theme.color.brandBlue, borderWidth: 2 },
+  radioLabel: { flex: 1 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] },
+  chip: {
+    minHeight: theme.target.minSize,
+    minWidth: 84,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: theme.space[3],
+    borderWidth: 1,
+    borderColor: theme.color.borderStrong,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.color.raised,
+  },
+  chipChecked: { backgroundColor: theme.color.brandBlue, borderColor: theme.color.brandBlue },
+  chipLabelChecked: { color: theme.color.inverse, fontFamily: fonts.bodySemibold },
   choice: {
     minHeight: theme.target.minSize,
     flexDirection: 'row',
@@ -371,7 +419,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxChecked: { backgroundColor: theme.color.brandBlue, borderColor: theme.color.brandBlue },
-  boxMark: { color: theme.color.inverse, fontFamily: fonts.bodyBold },
   switchRow: {
     minHeight: theme.target.minSize,
     flexDirection: 'row',

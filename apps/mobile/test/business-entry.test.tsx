@@ -25,7 +25,7 @@ beforeEach(() => {
   mockSession = { data: null };
 });
 
-describe('aba Negócios no app', () => {
+describe('seus negócios no app', () => {
   it('visitante vê o aviso de cadastro e não chama a API', async () => {
     await render(<BusinessScreen />);
     expect(screen.getByText('O cadastro de negócios ainda não está aberto')).toBeOnTheScreen();

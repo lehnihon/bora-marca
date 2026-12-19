@@ -51,10 +51,7 @@ export function SearchScreen() {
   const { resource, reload } = useResource('directory', loadDirectory);
   return (
     <Screen>
-      <Heading
-        title="Buscar profissionais"
-        lead="Procure pelo que precisa e escolha o seu bairro. Sua localização só é usada se você pedir, e não é guardada."
-      />
+      <Heading title="Buscar profissionais" />
       <ResourceView resource={resource} loading="Carregando a busca…" onRetry={reload}>
         {({ cities, categories }) =>
           cities[0] ? (
@@ -90,7 +87,9 @@ function CitySearch({
             .map((item) => (
               <Button
                 key={item.id}
-                variant="secondary"
+                variant="text"
+                compact
+                icon="location-outline"
                 label={`Buscar em ${item.name}`}
                 onPress={() => {
                   setCity(item);
@@ -120,6 +119,7 @@ function CityResults({
     return page.items;
   });
   const [filters, setFilters] = useState<SearchFormValues>(() => initialSearch(city.slug));
+  const [showFilters, setShowFilters] = useState(false);
   const [store] = useState(() =>
     createBitStore<SearchFormValues>({
       initialValues: initialSearch(city.slug),
@@ -135,42 +135,59 @@ function CityResults({
     >
       {(items: Neighborhood[]) => (
         <View style={{ gap: theme.space[6] }}>
-          <UseMyLocation
-            city={city.slug}
-            onFound={(slug) => {
-              store.write.setField('neighborhood', slug);
-            }}
-          />
           <Form
             store={store}
             onSubmit={(values) => {
               setFilters({ ...values });
+              setShowFilters(false);
               return Promise.resolve(undefined);
             }}
             submitLabel="Buscar"
             pendingLabel="Buscando…"
           >
             <TextField name="q" label="Nome, serviço ou produto" optional />
-            <SelectField
-              name="category"
-              label="Serviço"
-              optional
-              options={[{ value: ANY, label: 'Todos os serviços' }, ...categoryOptions(categories)]}
+            <Button
+              label={showFilters ? 'Esconder filtros' : 'Filtros'}
+              icon="options-outline"
+              variant="text"
+              compact
+              onPress={() => {
+                setShowFilters(!showFilters);
+              }}
             />
-            <ComboboxField
-              name="neighborhood"
-              label="Seu bairro"
-              optional
-              description="Mostra quem atende aí e coloca os mais próximos na frente."
-              options={[
-                { value: ANY, label: 'Qualquer bairro' },
-                ...[...items]
-                  .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-                  .map((item) => ({ value: item.slug, label: item.name })),
-              ]}
-            />
-            <SelectField name="offer" label="Tipo" optional options={OFFER_OPTIONS} />
-            <SelectField name="price" label="Preço" optional options={PRICE_OPTIONS} />
+            {showFilters ? (
+              <>
+                <UseMyLocation
+                  city={city.slug}
+                  onFound={(slug) => {
+                    store.write.setField('neighborhood', slug);
+                  }}
+                />
+                <SelectField
+                  name="category"
+                  label="Serviço"
+                  optional
+                  options={[
+                    { value: ANY, label: 'Todos os serviços' },
+                    ...categoryOptions(categories),
+                  ]}
+                />
+                <ComboboxField
+                  name="neighborhood"
+                  label="Seu bairro"
+                  optional
+                  description="Mostra quem atende aí e coloca os mais próximos na frente."
+                  options={[
+                    { value: ANY, label: 'Qualquer bairro' },
+                    ...[...items]
+                      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+                      .map((item) => ({ value: item.slug, label: item.name })),
+                  ]}
+                />
+                <SelectField name="offer" label="Tipo" optional options={OFFER_OPTIONS} />
+                <SelectField name="price" label="Preço" optional options={PRICE_OPTIONS} />
+              </>
+            ) : null}
           </Form>
           <Results key={searchQuery(filters)} citySlug={city.slug} filters={filters} />
         </View>

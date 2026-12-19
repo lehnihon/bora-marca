@@ -114,7 +114,7 @@ Todos os caminhos de implementação são planejados:
 - [x] `AC-05` — Busca e ordenação aplicam filtros obrigatórios e score orgânico 30/25/15/15/10/5 com valor neutro para dados ausentes; qualquer peso de plano ocorre depois e de forma explícita (`+25%` em `TASK-024`), sem espaço patrocinado.
 - [ ] `AC-06` — Mídia pública/privada é separada via pipeline `TASK-021`: vínculo/ownership/quotas validados, texto alternativo presente, EXIF/GPS removido, CDN público só para Pro ativo e nenhuma URL pública para gratuito/anexo/evidência.
 - [x] `AC-07` — Testes de ownership, constraints, paginação, queries e quality gates passam com PostgreSQL real e evidências registradas.
-- [ ] `AC-08` — Perfil aprovado sem itens declara `business_quote_categories`, aparece na descoberta com CTA de orçamento/WhatsApp e não recebe booking/carrinho incompatível; não existe item fictício.
+- [x] `AC-08` — Perfil aprovado sem itens declara `business_quote_categories`, aparece na descoberta com CTA de orçamento/WhatsApp e não recebe booking/carrinho incompatível; não existe item fictício.
 - [x] `AC-09` — `fixed`, `from`, `range` e `on_request` são exibidos/filtrados corretamente; `on_request` nunca vira zero, e preço não representa pagamento processado.
 
 ## Comandos de validação planejados
@@ -193,6 +193,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `CATALOG-01`, `CATALOG-02`, `CATALOG-03`, `CATALOG-05`, `CATALOG-07`, `CATALOG-09`, com evidência em tabelas e migrations 0001–0012/0020/0021, `seed-directory.ts` idempotente com segunda cidade, `discovery`, `business-management`, `services`, `products`, `staff-availability`, `locations` e `business-logo`. Seguem abertos: `CATALOG-04` e `AC-06` (só a logo usa o pipeline; capa, galeria e fotos de serviço/produto não existem, e a URL é assinada, não CDN), `CATALOG-08` (mobile e admin do catálogo não existem) e `AC-08` (CTA de orçamento/WhatsApp de perfil sem itens não foi conferido ponta a ponta).
 - `2026-12-16` — Capa e galeria do perfil entregues (`GET/POST/DELETE /businesses/{id}/gallery`, tela na edição do negócio, cota do plano com lock): `CATALOG-04` segue aberto pelas fotos de serviço e produto e pela URL de CDN só para Pro.
+- `2026-12-18` — `AC-08` marcado: `apps/api/test/no-catalog.test.ts` mostra que o perfil sem serviços nem produtos aparece na busca pela categoria declarada, aceita orçamento e não oferece horário nem carrinho; web e app exibem “Atende sob consulta” com orçamento e WhatsApp. O app não tinha “Pedir orçamento” a um negócio específico (agora em `/quote/[slug]`) e mostrava “Ver produtos” a quem não tem produto (corrigido); testes em `direct-request.test.tsx` e `journeys.test.tsx`. Sem verificação em aparelho.
+- `2026-12-18` — App: perfil do negócio e gestão (dados, serviços, produtos com variações, equipe, horários e localização). Testes em `business-manage`, `business-catalog` e `profile`. No emulador Android (API 33, API local) foram abertos com dados reais: perfil, dados do negócio, serviço (editar e salvar), horários (salvar), produto (editar e salvar), equipe e localização. Fotos, logo e galeria seguem só na web (`TASK-034` `GOLIVE-11`).
 
 ## Evidências de conclusão
 

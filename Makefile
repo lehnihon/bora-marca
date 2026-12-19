@@ -62,3 +62,24 @@ validate: ## Quality gates: build, lint, typecheck, test, schema, boundaries e s
 	pnpm run check:schema
 	pnpm run check:boundaries
 	pnpm run check:secrets
+
+PROD_ENV_FILE ?= .env.prod
+PROD = PROD_ENV_FILE=$(PROD_ENV_FILE) docker compose -f compose.prod.yaml --env-file $(PROD_ENV_FILE)
+
+.PHONY: prod prod-down prod-logs prod-ps prod-env
+
+prod-env:
+	@test -f "$(PROD_ENV_FILE)" || { echo "ERRO: falta $(PROD_ENV_FILE). Copie docker/prod.env.example e ajuste os valores."; exit 1; }
+
+prod: prod-env ## Build, migration única e stack production-like (sem seed nem reset)
+	$(PROD) build
+	$(PROD) up -d --wait
+
+prod-down: prod-env ## Para a stack production-like, preservando os volumes
+	$(PROD) down
+
+prod-logs: prod-env ## Acompanha os logs da stack production-like
+	$(PROD) logs -f --tail=200
+
+prod-ps: prod-env ## Mostra o estado dos serviços production-like
+	$(PROD) ps

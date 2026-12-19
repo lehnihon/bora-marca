@@ -47,28 +47,6 @@ export function NumberField(props: MaskedProps) {
   return <TextField {...props} keyboardType="number-pad" />;
 }
 
-export function DateField({ description, ...props }: MaskedProps) {
-  return (
-    <TextField
-      {...props}
-      keyboardType="number-pad"
-      placeholder={props.placeholder ?? 'DD/MM/AAAA'}
-      description={description ?? 'Dia, mês e ano. Exemplo: 15/12/2026.'}
-    />
-  );
-}
-
-export function TimeField({ description, ...props }: MaskedProps) {
-  return (
-    <TextField
-      {...props}
-      keyboardType="number-pad"
-      placeholder={props.placeholder ?? 'HH:MM'}
-      description={description ?? 'Formato 24 horas. Exemplo: 22:00.'}
-    />
-  );
-}
-
 export function TextareaField(props: Omit<TextFieldProps, 'multiline' | 'secureTextEntry'>) {
   return <TextField {...props} multiline />;
 }

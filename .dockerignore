@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/.expo
+**/coverage
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+**/.dev-mailbox
+**/.dev-storage
+.git
+apps/mobile/ios
+apps/mobile/android

@@ -1,21 +1,24 @@
 import { appointmentSchema } from '@bora-marca/contracts';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback } from 'react';
-import { Text, View } from 'react-native';
+import { type ReactNode, useCallback } from 'react';
+import { Text } from 'react-native';
 import { z } from 'zod';
 
 import { Button } from '../../components/Button';
+import { Card } from '../../components/Card';
+import { EmptyState } from '../../components/EmptyState';
 import { Heading } from '../../components/Heading';
-import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
+import { StatusBadge } from '../../components/StatusBadge';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { formatWhen, statusText } from '../../lib/appointments';
 import { routes } from '../../lib/navigation';
+import { appointmentTone } from '../../lib/status-tones';
 import { text, theme } from '../../lib/theme';
 
-export function AppointmentsScreen() {
+export function AppointmentsScreen({ top }: { readonly top?: ReactNode }) {
   const router = useRouter();
   const { resource, reload } = useResource('appointments', () =>
     api.request('/me/appointments', z.array(appointmentSchema)),
@@ -31,31 +34,37 @@ export function AppointmentsScreen() {
 
   return (
     <Screen>
+      {top}
       <Heading title="Meus horários" />
       <ResourceView resource={resource} loading="Carregando seus horários…" onRetry={reload}>
         {(items) =>
           items.length === 0 ? (
-            <View style={{ gap: theme.space[3] }}>
-              <Notice tone="info" title="Você ainda não marcou nenhum horário" />
-              <Button
-                label="Buscar profissionais"
-                onPress={() => {
-                  router.push(routes.search);
-                }}
-              />
-            </View>
+            <EmptyState
+              icon="calendar-outline"
+              title="Você ainda não marcou nenhum horário"
+              action={
+                <Button
+                  label="Buscar profissionais"
+                  compact
+                  icon="search"
+                  onPress={() => {
+                    router.push(routes.search);
+                  }}
+                />
+              }
+            />
           ) : (
-            <View style={{ gap: theme.space[5] }}>
+            <>
               {items.map((item) => (
-                <View key={item.id} style={{ gap: theme.space[2] }}>
+                <Card key={item.id}>
+                  <StatusBadge tone={appointmentTone(item.status)} label={statusText(item)} />
                   <Text style={text.heading} accessibilityRole="header">
                     {formatWhen(item.startsAt, item.timezone)}
                   </Text>
-                  <Text style={text.body}>
+                  <Text style={[text.body, { color: theme.color.inkSecondary }]}>
                     {item.serviceName} ·{' '}
                     {item.role === 'provider' ? item.customerName : item.businessName}
                   </Text>
-                  <Text style={text.small}>{statusText(item)}</Text>
                   <Button
                     label="Ver detalhes"
                     variant="secondary"
@@ -64,9 +73,9 @@ export function AppointmentsScreen() {
                       open(item.id);
                     }}
                   />
-                </View>
+                </Card>
               ))}
-            </View>
+            </>
           )
         }
       </ResourceView>

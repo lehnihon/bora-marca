@@ -8,8 +8,10 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { StatusBadge } from '../../components/StatusBadge';
+import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
-import { Form, RadioGroupField, TextareaField } from '../../components/form';
+import { Form, RadioGroupField } from '../../components/form';
 import { Heading } from '../../components/Heading';
 import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
@@ -20,12 +22,15 @@ import { describeApiError } from '../../lib/api/errors';
 import { PAYMENT_LABEL } from '../../lib/appointments';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { formatAmount, REQUEST_STATUS } from '../../lib/requests';
+import { requestTone } from '../../lib/status-tones';
 import { text, theme } from '../../lib/theme';
+import { ReviewSection } from '../reviews/ReviewSection';
 import { TrackingSection } from '../tracking/TrackingSection';
 import { postAcceptContact } from './contact';
 import { InviteWaveNotice } from './InviteWaveNotice';
 import { PostAcceptLink } from './PostAcceptLink';
-import { type AcceptFormValues, acceptFormSchema, cancelFormSchema } from './request-forms';
+import { ProviderQuote, RequestActions } from './ProviderPanel';
+import { type AcceptFormValues, acceptFormSchema } from './request-forms';
 
 const send = (id: string, path: string, body: unknown): Promise<ServiceRequest> =>
   api.request(`/service-requests/${id}/${path}`, serviceRequestSchema, { method: 'POST', body });
@@ -45,18 +50,23 @@ export function RequestScreen({ requestId }: { readonly requestId: string }) {
 
 function Request({ initial }: { readonly initial: ServiceRequest }) {
   const [item, setItem] = useState(initial);
-  const [cancelling, setCancelling] = useState(false);
   const sent = item.quotes.filter((quote) => quote.status === 'sent');
   const customer = item.role === 'customer';
 
   return (
     <View style={{ gap: theme.space[5] }}>
       <Heading title={item.categoryName} />
-      <Text style={text.label} accessibilityRole="text">
-        {REQUEST_STATUS[item.status]}
-      </Text>
+      <StatusBadge tone={requestTone(item.status)} label={REQUEST_STATUS[item.status]} />
       {customer ? <InviteWaveNotice wave={item.inviteWave} timezone={item.timezone} /> : null}
-      <Text style={text.body}>{item.description}</Text>
+      <Card>
+        <Text style={text.body}>{item.description}</Text>
+        {customer ? null : (
+          <Text style={text.body}>
+            {[item.customerName, item.customerPhone, item.district].filter(Boolean).join(' · ')}
+            {item.address ? ` · ${item.address}` : ''}
+          </Text>
+        )}
+      </Card>
       {customer ? null : <ProviderActions item={item} onDone={setItem} />}
       <TrackingSection
         key={`${item.status}:${item.onTheWayAt ?? ''}:${item.arrivedAt ?? ''}`}
@@ -72,38 +82,22 @@ function Request({ initial }: { readonly initial: ServiceRequest }) {
         }
       />
       <PostAcceptLink contact={postAcceptContact(item)} requestId={item.id} />
+      {customer && item.status === 'completed' ? (
+        <ReviewSection sourceType="service_request" sourceId={item.id} />
+      ) : null}
       {item.actions.includes('accept')
         ? sent.map((quote) => (
-            <View key={quote.id} style={{ gap: theme.space[3] }}>
+            <Card key={quote.id}>
               <Text style={text.heading} accessibilityRole="header">
                 {quote.businessName}: {formatAmount(quote.amountMinor)}
               </Text>
               <Text style={text.body}>{quote.description}</Text>
               <AcceptForm requestId={item.id} quoteId={quote.id} onDone={setItem} />
-            </View>
+            </Card>
           ))
         : null}
-      {customer && item.actions.includes('cancel') ? (
-        <>
-          <Button
-            variant="secondary"
-            label="Cancelar pedido"
-            hint={cancelling ? 'Fecha o formulário' : 'Abre o formulário'}
-            onPress={() => {
-              setCancelling(!cancelling);
-            }}
-          />
-          {cancelling ? (
-            <CancelForm
-              requestId={item.id}
-              onDone={(next) => {
-                setItem(next);
-                setCancelling(false);
-              }}
-            />
-          ) : null}
-        </>
-      ) : null}
+      <ProviderQuote item={item} onDone={setItem} />
+      <RequestActions key={item.status} item={item} onDone={setItem} />
     </View>
   );
 }
@@ -173,36 +167,6 @@ function AcceptForm({ requestId, quoteId, onDone }: FormProps & { readonly quote
         label="Como vai pagar"
         description="O pagamento é feito direto ao profissional, fora da Bora Marca."
         options={Object.entries(PAYMENT_LABEL).map(([value, label]) => ({ value, label }))}
-      />
-    </Form>
-  );
-}
-
-function CancelForm({ requestId, onDone }: FormProps) {
-  const [store] = useState(() =>
-    createBitStore<{ reason: string }>({
-      initialValues: { reason: '' },
-      validation: { resolver: zodResolver(cancelFormSchema) },
-    }),
-  );
-  return (
-    <Form
-      store={store}
-      onSubmit={async ({ reason }) => {
-        try {
-          onDone(await send(requestId, 'transitions', { action: 'cancel', reason }));
-          return undefined;
-        } catch (error) {
-          return mapSubmitError(error, { fields: ['reason'] });
-        }
-      }}
-      submitLabel="Confirmar cancelamento"
-      pendingLabel="Cancelando…"
-    >
-      <TextareaField
-        name="reason"
-        label="Motivo do cancelamento"
-        description="O negócio vê este texto."
       />
     </Form>
   );

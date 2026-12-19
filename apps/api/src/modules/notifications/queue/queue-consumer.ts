@@ -64,6 +64,11 @@ export class QueueConsumer implements OnModuleDestroy {
     await this.pipeline.scan();
   }
 
+  /** A conexão com o Redis está pronta para consumir. */
+  isConnected(): boolean {
+    return this.connection?.status === 'ready';
+  }
+
   async onModuleDestroy(): Promise<void> {
     // Com o Redis fora, esperar o encerramento limpo travaria o processo; o lease cobre o que sobrar.
     if (this.connection?.status === 'ready') await this.worker?.close();

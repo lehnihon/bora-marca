@@ -1,7 +1,7 @@
 ---
 task_id: TASK-014
 title: Production readiness
-status: backlog
+status: in_progress
 phase: PHASE-014
 depends_on:
   - TASK-001
@@ -74,7 +74,7 @@ requirements:
   - AC-MVP-038
   - AC-MVP-039
   - AC-MVP-040
-implementation_status: not_started
+implementation_status: partial
 branch_suggestion: feat/TASK-014-production-readiness
 ---
 
@@ -139,8 +139,8 @@ A futura stack `compose.prod.yaml` reúne PostgreSQL, Redis, API, worker, site, 
 ## Passos de implementação
 
 1. - [ ] `RELEASE-01` — Consolidar a matriz `AC-MVP-001`–`040`, ligando cada critério a evidências das tasks anteriores, identificando lacunas/incidentes e impedindo aceite por simples presença de código ou documento.
-2. - [ ] `RELEASE-02` — Criar Dockerfiles, incluindo `docker/site.Dockerfile`, e `compose.prod.yaml` com PostgreSQL, Redis, API, worker, site, web e admin, builds reproduzíveis, usuários mínimos, health/readiness, recursos, volumes e configuração por secrets; manter mobile fora da stack.
-3. - [ ] `RELEASE-03` — Implementar/validar `make prod`, `make prod-down`, `make prod-logs` e `make prod-ps`, com build, migration one-shot e rollout compatível; comprovar ausência de seed/reset e falha dos guards fora de desenvolvimento.
+2. - [ ] `RELEASE-02` — Criar Dockerfiles, incluindo `docker/site.Dockerfile`, e `compose.prod.yaml` com PostgreSQL, Redis, API, worker, site, web e admin, builds reproduzíveis, usuários mínimos, health/readiness, recursos, volumes e configuração por secrets; manter mobile fora da stack. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-14`)._
+3. - [ ] `RELEASE-03` — Implementar/validar `make prod`, `make prod-down`, `make prod-logs` e `make prod-ps`, com build, migration one-shot e rollout compatível; comprovar ausência de seed/reset e falha dos guards fora de desenvolvimento. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-14`)._
 4. - [ ] `RELEASE-04` — Validar migrations controladas em banco limpo e em upgrade com dados sintéticos, compatibilidade expand/contract, resultado observável e rollback de aplicação sem rollback destrutivo automático do banco.
 5. - [ ] `RELEASE-05` — Executar build/lint/typecheck/test/E2E completos e testes PostgreSQL/Redis/BullMQ reais em CI/staging para retries, backoff, delayed jobs, leases, concorrência, crash recovery, dead letters, isolamento de falhas, idempotência, inspeção operacional, fan-out de oportunidades e degradação de canais, comprovando a fila real exigida para release de produção.
 6. - [ ] `RELEASE-06` — Realizar revisão de segurança e LGPD: dependências/imagens, segredos, TLS, CORS/CSRF, sessões/RBAC/ownership, OTP, mídia/Spaces/CDN, tracking, geodados, créditos/planos, auditoria, inventário/base legal, direitos, retenção e procedimento de incidente.
@@ -224,6 +224,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-14` — `TASK-026`/`TASK-027` adicionadas às dependências; release passa a exigir `customer_pro`, créditos/cota mensal 5, barra/contador, selo no perfil do cliente, remoção de cupons/benefícios/early access e `AC-MVP-039`.
 - `2026-12-14` — `TASK-028`/`TASK-029` adicionadas; release passa a exigir saldo único +3/mês pago/teto 5, promoções profissionais na home pública, sem aprovação/push/boost pago e `AC-MVP-040`.
 - `2026-12-14` — `TASK-030` adicionada para validar os masters vigentes da Opção 04 (símbolo, lockup com tagline e monochrome) na revisão visual de release.
+- `2026-12-18` — Stack production-like, com as dependências da task ainda abertas: `docker/{api,next,site}.Dockerfile`, `compose.prod.yaml` e `make prod`/`prod-ps`/`prod-logs`/`prod-down`. Executado com `APP_ENV=ci`: migration única com saída 0, todos os serviços no ar (API, web, admin, site, PostgreSQL e Redis saudáveis; worker com fila `bullmq`), `/api/v1/ready` 200, proxy do web 200, Swagger 404 e processo da API sem root. `RELEASE-02` segue aberto (worker sem healthcheck, imagens de ~900 MB com dependências de desenvolvimento, imagens base sem digest, segredos por arquivo de ambiente) e `RELEASE-03` também (rollout compatível e guards fora de desenvolvimento não exercitados na stack).
+- `2026-12-18` — Dockerfiles reescritos para imagens menores (saída `standalone` nos apps Next, só dependências de execução na API, cache do pnpm) e healthcheck do worker (`worker-heartbeat.ts`, com teste). Essa versão **não foi construída**: o build foi interrompido e a verificação passou para `GOLIVE-14`. A evidência de `make prod` acima é da versão anterior.
 
 ## Evidências de conclusão
 

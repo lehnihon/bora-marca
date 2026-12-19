@@ -1,15 +1,8 @@
 export { Form, type FormProps } from './Form';
 export { ErrorSummary } from './ErrorSummary';
 export { TextField } from './TextField';
-export {
-  CepField,
-  DateField,
-  MoneyField,
-  NumberField,
-  PhoneField,
-  TextareaField,
-  TimeField,
-} from './MaskedFields';
+export { CepField, MoneyField, NumberField, PhoneField, TextareaField } from './MaskedFields';
+export { DateField, TimeField } from './PickerFields';
 export {
   CheckboxField,
   ComboboxField,

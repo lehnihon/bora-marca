@@ -7,6 +7,8 @@ import {
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 
+import { StatusBadge } from '../../components/StatusBadge';
+import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { Heading } from '../../components/Heading';
 import { Notice } from '../../components/Notice';
@@ -18,7 +20,9 @@ import { describeApiError } from '../../lib/api/errors';
 import { recordShortcutOpened } from '../../lib/api/events';
 import { formatWhen, PAYMENT_LABEL, shareUrl, statusText } from '../../lib/appointments';
 import { formatPrice } from '../../lib/price';
+import { appointmentTone } from '../../lib/status-tones';
 import { text, theme } from '../../lib/theme';
+import { ReviewSection } from '../reviews/ReviewSection';
 import { TrackingSection } from '../tracking/TrackingSection';
 import { ReasonForm, ReassignForm, RescheduleForm, send } from './ActionForms';
 
@@ -103,18 +107,23 @@ function Details({ initial }: { readonly initial: Appointment }) {
   return (
     <View style={{ gap: theme.space[5] }}>
       <Heading title={item.serviceName} lead={formatWhen(item.startsAt, item.timezone)} />
-      <Text style={text.label} accessibilityLiveRegion="polite">
-        {statusText(item)}
-      </Text>
+      <View accessibilityLiveRegion="polite">
+        <StatusBadge tone={appointmentTone(item.status)} label={statusText(item)} />
+      </View>
       {error ? <Notice tone="error" live="assertive" title={error} /> : null}
-      {rows.map(([term, value]) =>
-        value ? (
-          <View key={term} accessible>
-            <Text style={text.small}>{term}</Text>
-            <Text style={text.body}>{value}</Text>
-          </View>
-        ) : null,
-      )}
+      <Card>
+        {rows.map(([term, value]) =>
+          value ? (
+            <View key={term} accessible>
+              <Text style={text.small}>{term}</Text>
+              <Text style={text.body}>{value}</Text>
+            </View>
+          ) : null,
+        )}
+      </Card>
+      {item.status === 'completed' && item.role === 'customer' ? (
+        <ReviewSection sourceType="appointment" sourceId={item.id} />
+      ) : null}
       {item.status === 'confirmed' && item.role === 'customer' ? (
         <Button
           label="Compartilhar no WhatsApp"
@@ -173,7 +182,7 @@ function Details({ initial }: { readonly initial: Appointment }) {
         SECTIONS[action] && (action !== 'reassign' || staff.length > 1) ? (
           <Button
             key={action}
-            variant="secondary"
+            variant={action === 'cancel' || action === 'reject' ? 'danger' : 'secondary'}
             label={SECTIONS[action]}
             hint={open === action ? 'Fecha o formulário' : 'Abre o formulário'}
             onPress={() => {

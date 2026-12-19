@@ -17,6 +17,7 @@ import {
   TimeField,
 } from '../components/form';
 import { toIsoDate, toMinorUnits } from '../lib/forms/canonical';
+import { pickDate, pickTime } from './pick';
 
 const schema = z.object({
   cep: z.string(),
@@ -56,7 +57,7 @@ async function renderForm() {
       <CepField name="cep" label="CEP" />
       <MoneyField name="price" label="Preço" />
       <NumberField name="quantity" label="Quantidade" />
-      <DateField name="day" label="Data" />
+      <DateField name="day" label="Data" minimumDate={new Date('2020-01-01')} />
       <TimeField name="time" label="Hora" />
       <TextareaField name="notes" label="Recado" />
       <ComboboxField
@@ -86,8 +87,8 @@ describe('demais campos do kit nativo', () => {
     await type('CEP', '13960000');
     await type('Preço', '123456');
     await type('Quantidade', '12');
-    await type('Data', '15122026');
-    await type('Hora', '2200');
+    await pickDate('day', '2026-12-15');
+    await pickTime('time', '22:00');
     const values = store.read.getState().values;
     expect(screen.getByLabelText('CEP').props.value).toBe('13960-000');
     expect(values.cep).toBe('13960000');

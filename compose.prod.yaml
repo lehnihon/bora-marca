@@ -1,0 +1,169 @@
+# Stack production-like: PostgreSQL, Redis, API, worker, site, web e admin. Mobile fica fora (Expo/EAS).
+# As portas só escutam em 127.0.0.1; TLS e proxy público dependem do provedor de hospedagem.
+name: bora-marca-prod
+
+x-api: &api
+  image: bora-marca-api
+  env_file: ${PROD_ENV_FILE:-.env.prod}
+  environment: &api-environment
+    DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    REDIS_URL: redis://redis:6379
+    QUEUE_DRIVER: bullmq
+    TRUSTED_ORIGINS: ${WEB_PUBLIC_URL},${ADMIN_PUBLIC_URL}
+    MAIL_FILE_DIR: /data/mailbox
+    STORAGE_LOCAL_DIR: /data/storage
+  volumes:
+    - media-data:/data/storage
+    - mail-data:/data/mailbox
+
+x-limits: &limits
+  restart: unless-stopped
+  mem_limit: 512m
+  security_opt: ['no-new-privileges:true']
+
+services:
+  postgres:
+    <<: *limits
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?defina em .env.prod}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina em .env.prod}
+      POSTGRES_DB: ${POSTGRES_DB:?defina em .env.prod}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 3s
+      retries: 20
+
+  redis:
+    <<: *limits
+    image: redis:7-alpine
+    # BullMQ exige que o Redis não descarte chaves.
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      retries: 20
+
+  migrate:
+    <<: *api
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    command: ['node', 'dist/database/migrate.js']
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: [*limits, *api]
+    ports:
+      - '127.0.0.1:${API_HOST_PORT:-4000}:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/v1/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      retries: 20
+
+  worker:
+    <<: [*limits, *api]
+    command: ['node', 'dist/worker.js']
+    environment:
+      <<: *api-environment
+      WORKER_HEARTBEAT_FILE: /tmp/worker-alive
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "process.exit(Date.now() - require('node:fs').statSync('/tmp/worker-alive').mtimeMs < 45000 ? 0 : 1)"
+      interval: 10s
+      retries: 6
+    depends_on:
+      api:
+        condition: service_healthy
+
+  web:
+    <<: *limits
+    image: bora-marca-web
+    build:
+      context: .
+      dockerfile: docker/next.Dockerfile
+      args:
+        APP: web
+        APP_ENV: ${APP_ENV}
+        API_INTERNAL_URL: http://api:3000
+        WEB_PUBLIC_URL: ${WEB_PUBLIC_URL}
+    environment:
+      APP_ENV: ${APP_ENV}
+      API_INTERNAL_URL: http://api:3000
+      WEB_PUBLIC_URL: ${WEB_PUBLIC_URL}
+      PORT: 3000
+    ports:
+      - '127.0.0.1:${WEB_HOST_PORT:-4002}:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck: &next-health
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.status < 500 ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      retries: 20
+
+  admin:
+    <<: *limits
+    image: bora-marca-admin
+    build:
+      context: .
+      dockerfile: docker/next.Dockerfile
+      args:
+        APP: admin
+        APP_ENV: ${APP_ENV}
+        API_INTERNAL_URL: http://api:3000
+    environment:
+      APP_ENV: ${APP_ENV}
+      API_INTERNAL_URL: http://api:3000
+      PORT: 3000
+    ports:
+      - '127.0.0.1:${ADMIN_HOST_PORT:-4003}:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck: *next-health
+
+  site:
+    <<: *limits
+    image: bora-marca-site
+    build:
+      context: .
+      dockerfile: docker/site.Dockerfile
+      args:
+        APP_ENV: ${APP_ENV}
+        SITE_URL: ${SITE_URL}
+        WEB_APP_URL: ${WEB_PUBLIC_URL}
+    environment:
+      PORT: 3000
+    ports:
+      - '127.0.0.1:${SITE_HOST_PORT:-4001}:3000'
+    healthcheck: *next-health
+
+volumes:
+  postgres-data:
+  redis-data:
+  media-data:
+  mail-data:

@@ -1,6 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
+import { theme } from '../../lib/theme';
+import { Icon } from '../Icon';
+
 import { useFormUi } from './form-context';
 import { fieldStyles } from './styles';
 
@@ -57,9 +60,16 @@ export function FieldShell({
       ) : null}
       {children({ visibleError, hint: hint || undefined })}
       {visibleError ? (
-        <Text style={fieldStyles.error} accessibilityElementsHidden importantForAccessibility="no">
-          Erro: {visibleError}
-        </Text>
+        <View style={fieldStyles.errorRow}>
+          <Icon name="alert-circle-outline" size={18} color={theme.color.error} />
+          <Text
+            style={fieldStyles.error}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          >
+            Erro: {visibleError}
+          </Text>
+        </View>
       ) : null}
     </View>
   );

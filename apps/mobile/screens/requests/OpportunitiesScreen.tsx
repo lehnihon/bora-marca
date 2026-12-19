@@ -3,15 +3,12 @@ import {
   type ServiceRequest,
   serviceRequestSchema,
 } from '@bora-marca/contracts';
-import { createBitStore } from '@lehnihon/bit-form';
-import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
-import * as Crypto from 'expo-crypto';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { z } from 'zod';
 
+import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
-import { DateField, Form, formMasks, MoneyField, TextareaField } from '../../components/form';
 import { Heading } from '../../components/Heading';
 import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
@@ -19,11 +16,10 @@ import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
-import { mapSubmitError } from '../../lib/forms/server-errors';
 import { formatAmount, formatShortDate } from '../../lib/requests';
 import { text, theme } from '../../lib/theme';
 import { URGENCY } from './open-request-form';
-import { type QuoteFormValues, quoteFormSchema, toCreateQuote } from './quote-form';
+import { QuoteForm } from './QuoteForm';
 
 export function OpportunitiesScreen({ businessId }: { readonly businessId: string }) {
   const { resource, reload } = useResource(businessId, () =>
@@ -96,7 +92,7 @@ function Opportunities({
         items.map((item) => {
           const mine = item.quotes.find((quote) => quote.status === 'sent');
           return (
-            <View key={item.id} style={{ gap: theme.space[2] }}>
+            <Card key={item.id}>
               <Text style={text.heading} accessibilityRole="header">
                 {item.categoryName} · {item.district}
               </Text>
@@ -123,7 +119,7 @@ function Opportunities({
               />
               <Button
                 label="Não receber desta categoria"
-                variant="secondary"
+                variant="text"
                 hint={item.categoryName}
                 onPress={() => void mute(item)}
               />
@@ -141,67 +137,10 @@ function Opportunities({
                   }}
                 />
               ) : null}
-            </View>
+            </Card>
           );
         })
       )}
     </View>
-  );
-}
-
-function QuoteForm({
-  path,
-  revision,
-  onDone,
-}: {
-  readonly path: string;
-  readonly revision: boolean;
-  readonly onDone: (request: ServiceRequest) => void;
-}) {
-  const [store] = useState(() =>
-    createBitStore<QuoteFormValues>({
-      initialValues: {
-        amount: undefined as unknown as number,
-        description: '',
-        conditions: '',
-        travelTerms: '',
-        validUntil: '',
-      },
-      fields: { amount: { mask: formMasks.money }, validUntil: { mask: formMasks.date } },
-      validation: { resolver: zodResolver(quoteFormSchema) },
-    }),
-  );
-  // Uma chave por conteúdo: repetir o envio não duplica a proposta.
-  const [attempts] = useState(() => new Map<string, string>());
-  return (
-    <Form
-      store={store}
-      onSubmit={async (values) => {
-        const body = toCreateQuote(values);
-        const content = JSON.stringify(body);
-        const key = attempts.get(content) ?? Crypto.randomUUID();
-        attempts.set(content, key);
-        try {
-          onDone(
-            await api.request(path, serviceRequestSchema, {
-              method: 'POST',
-              body,
-              idempotencyKey: key,
-            }),
-          );
-          return undefined;
-        } catch (error) {
-          return mapSubmitError(error, { fields: ['description', 'validUntil'] });
-        }
-      }}
-      submitLabel={revision ? 'Enviar nova versão' : 'Enviar orçamento'}
-      pendingLabel="Enviando…"
-    >
-      <MoneyField name="amount" label="Valor total" />
-      <TextareaField name="description" label="O que está incluído" maxLength={1000} />
-      <TextareaField name="conditions" label="Condições" optional maxLength={600} />
-      <TextareaField name="travelTerms" label="Deslocamento" optional maxLength={300} />
-      <DateField name="validUntil" label="Proposta válida até" />
-    </Form>
   );
 }

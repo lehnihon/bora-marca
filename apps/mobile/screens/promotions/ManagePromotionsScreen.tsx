@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { z } from 'zod';
 
+import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { CreditStatus } from '../../components/CreditStatus';
 import {
@@ -120,7 +121,7 @@ function Manage({
       {status ? <Notice tone="info" live="polite" title={status} /> : null}
       {data.promotions.length === 0 ? <Text style={text.body}>Nenhuma promoção ainda.</Text> : null}
       {data.promotions.map((item) => (
-        <View key={item.id} style={{ gap: theme.space[2] }}>
+        <Card key={item.id}>
           <Text style={text.heading} accessibilityRole="header">
             {item.title}
           </Text>
@@ -147,12 +148,12 @@ function Manage({
           {item.status === 'active' || item.canResume ? (
             <Button
               label="Encerrar"
-              variant="secondary"
+              variant="danger"
               hint={item.title}
               onPress={() => void act(item, 'end')}
             />
           ) : null}
-        </View>
+        </Card>
       ))}
       <Text style={text.heading} accessibilityRole="header">
         Publicar promoção

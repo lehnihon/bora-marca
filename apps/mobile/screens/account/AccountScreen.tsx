@@ -12,6 +12,9 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
 import { CreditStatus } from '../../components/CreditStatus';
+import { ListGroup } from '../../components/ListGroup';
+import { ListRow } from '../../components/ListRow';
+import { Section } from '../../components/Section';
 import {
   Form,
   PhoneField,
@@ -38,6 +41,14 @@ import {
   toUpdateProfileRequest,
   type ProfileFormValues,
 } from './profile-form';
+
+const LINKS = [
+  ['Avisos', 'notifications-outline', '/notifications'],
+  ['Meus negócios', 'storefront-outline', routes.business],
+  ['Minhas reivindicações', 'shield-checkmark-outline', '/claims'],
+  ['Pontos e nível', 'ribbon-outline', routes.points],
+  ['Planos e assinatura', 'card-outline', routes.plans],
+] as const;
 
 type LoadState =
   | { readonly status: 'loading' }
@@ -170,42 +181,24 @@ function AccountForm({ me }: { readonly me: MeResponse }) {
           description="Exemplo: 08:00."
         />
       </Form>
-      <View style={{ gap: theme.space[3] }}>
-        <Text style={text.heading} accessibilityRole="header">
-          Acesso
-        </Text>
+      <Section title="Atalhos">
+        <ListGroup>
+          {LINKS.map(([title, icon, href]) => (
+            <ListRow
+              key={href}
+              title={title}
+              icon={icon}
+              onPress={() => {
+                router.push(href);
+              }}
+            />
+          ))}
+        </ListGroup>
+      </Section>
+      <Section title="Acesso">
         <Text style={text.body}>Conectado como {me.user.email}</Text>
-        <Button
-          label="Avisos"
-          variant="secondary"
-          hint="Lembretes e atualizações de pedidos e horários"
-          onPress={() => {
-            router.push('/notifications');
-          }}
-        />
-        <Button
-          label="Meus pedidos de orçamento"
-          variant="secondary"
-          onPress={() => {
-            router.push(routes.requests);
-          }}
-        />
-        <Button
-          label="Meus pedidos de produto"
-          variant="secondary"
-          onPress={() => {
-            router.push('/orders');
-          }}
-        />
-        <Button
-          label="Planos e assinatura"
-          variant="secondary"
-          onPress={() => {
-            router.push(routes.plans);
-          }}
-        />
-        <Button label="Sair da conta" variant="secondary" onPress={() => void signOut()} />
-      </View>
+        <Button label="Sair da conta" variant="danger" onPress={() => void signOut()} />
+      </Section>
     </Screen>
   );
 }

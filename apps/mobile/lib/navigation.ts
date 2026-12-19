@@ -4,9 +4,11 @@ export const routes = {
   search: '/search',
   appointments: '/appointments',
   requests: '/requests',
+  orders: '/orders',
   business: '/business',
   account: '/account',
   plans: '/plan',
+  points: '/points',
   signIn: '/sign-in',
   signUp: '/sign-up',
 } as const;
@@ -17,9 +19,11 @@ const NEXT_ALLOWED: readonly string[] = [
   routes.search,
   routes.appointments,
   routes.requests,
+  routes.orders,
   routes.business,
   routes.account,
   routes.plans,
+  routes.points,
 ];
 
 /**

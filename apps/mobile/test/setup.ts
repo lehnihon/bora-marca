@@ -1,3 +1,17 @@
 // Ambiente de teste: API local fixa (o padrão de desenvolvimento), sem rede real.
+type ReactModule = typeof React;
 process.env.EXPO_PUBLIC_API_URL = 'http://localhost:3000';
 import '../lib/platform/window-events';
+
+import type * as React from 'react';
+// Ícones são decorativos; a fonte nativa não carrega no Jest.
+jest.mock('@expo/vector-icons/Ionicons', () => () => null);
+// Seletor nativo: os testes disparam `onChange` pelo testID.
+jest.mock('@react-native-community/datetimepicker', () => ({
+  __esModule: true,
+  default: (props: Record<string, unknown>) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- fábrica de jest.mock é síncrona
+    const { createElement } = require('react') as ReactModule;
+    return createElement('DateTimePicker', props);
+  },
+}));

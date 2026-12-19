@@ -274,7 +274,7 @@ Mockups devem nascer dos mesmos tokens e componentes das telas, com conteúdo de
 
 **Planejado:** React Native com Expo, hierarquia e componentes nativos, sem renderizar a página de marketing dentro do app.
 
-- Bottom tabs fixos: **Início**, **Buscar**, **Agenda**, **Pedidos**, **Perfil**, sempre com ícone outline e label.
+- Bottom tabs fixos: **Início**, **Buscar**, **Agenda**, **Pedidos**, **Conta**, sempre com ícone outline e label. A gestão do negócio fica fora das abas, aberta por Início e Conta.
 - `Agenda` reúne agendamentos e, conforme o contexto, solicitações de orçamento; `Pedidos` cobre produtos e encomendas. Nenhuma jornada essencial fica disponível apenas em menu oculto.
 - Headers, back, safe areas e transições seguem a plataforma. Ações frequentes ficam ao alcance do polegar sem encobrir conteúdo.
 - Seleção de data, filtros e ações contextuais usam native sheets com botão de fechar e alternativa a swipe. Não criar sheets aninhados.

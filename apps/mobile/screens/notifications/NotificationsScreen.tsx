@@ -2,9 +2,10 @@ import { notificationItemSchema, type NotificationItem } from '@bora-marca/contr
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 
+import { EmptyState } from '../../components/EmptyState';
+import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { Heading } from '../../components/Heading';
-import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
@@ -54,15 +55,15 @@ export function NotificationsScreen() {
       <ResourceView resource={resource} loading="Carregando seus avisos…" onRetry={reload}>
         {(items: NotificationItem[]) =>
           items.length === 0 ? (
-            <Notice tone="info" title="Nenhum aviso por enquanto">
+            <EmptyState icon="notifications-outline" title="Nenhum aviso por enquanto">
               Lembretes e atualizações de pedidos e horários aparecem aqui.
-            </Notice>
+            </EmptyState>
           ) : (
             <View style={{ gap: theme.space[5] }}>
               {items.map((item) => {
                 const destination = destinationOf(item.route);
                 return (
-                  <View key={item.id} style={{ gap: theme.space[2] }}>
+                  <Card key={item.id}>
                     <Text style={text.heading} accessibilityRole="header">
                       {item.title}
                     </Text>
@@ -71,14 +72,15 @@ export function NotificationsScreen() {
                     {destination ? (
                       <Button
                         label="Abrir"
-                        variant="secondary"
+                        variant="text"
+                        compact
                         hint={item.title}
                         onPress={() => {
                           router.push(destination);
                         }}
                       />
                     ) : null}
-                  </View>
+                  </Card>
                 );
               })}
             </View>
