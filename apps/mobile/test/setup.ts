@@ -15,3 +15,18 @@ jest.mock('@react-native-community/datetimepicker', () => ({
     return createElement('DateTimePicker', props);
   },
 }));
+
+jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
+jest.mock('expo-image-manipulator', () => ({
+  SaveFormat: { JPEG: 'jpeg' },
+  ImageManipulator: {
+    manipulate: jest.fn(() => ({
+      resize: jest.fn(),
+      renderAsync: jest.fn(() =>
+        Promise.resolve({
+          saveAsync: jest.fn(() => Promise.resolve({ uri: 'file:///cache/reduced.jpg' })),
+        }),
+      ),
+    })),
+  },
+}));

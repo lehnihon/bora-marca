@@ -200,7 +200,7 @@ Apresentar institucionalmente o próprio produto é permitido. A proibição de 
 
 Aplicação Next.js 16 com App Router, Tailwind CSS v4, shadcn/ui sobre Base UI e cliente oficial do Better Auth. É a **versão web responsiva das jornadas centrais de `apps/mobile`** para clientes, profissionais e equipes de negócio, com paridade funcional entre as duas plataformas.
 
-Paridade significa equivalentes de conta, descoberta, contratação, acompanhamento, avaliação, benefícios e gestão autorizada usando os mesmos contratos, invariantes e estados do domínio. Não significa portar literalmente telas, navegação ou componentes nativos para o navegador. A [matriz de paridade funcional e das exceções de plataforma no PRD](PRD.md#915-superfícies-cliente-e-paridade) define o escopo obrigatório e as diferenças admitidas; [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) define como adaptar hierarquia, navegação, entrada e densidade sem perder capacidades. Permissões nativas, SecureStore, deep links, push, câmera, áudio e localização podem exigir implementações específicas, mas uma exceção técnica não pode remover silenciosamente uma jornada central nem criar regra de negócio divergente.
+Paridade significa equivalentes de conta, descoberta, contratação, acompanhamento, avaliação, benefícios e gestão autorizada usando os mesmos contratos, invariantes e estados do domínio. Não significa portar literalmente telas, navegação ou componentes nativos para o navegador. A [matriz de paridade funcional e das exceções de plataforma no PRD](PRD.md#915-superfícies-cliente-e-paridade) define o escopo obrigatório e as diferenças admitidas; [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) define como adaptar hierarquia, navegação, entrada e densidade sem perder capacidades. Permissões nativas, SecureStore, deep links, push, câmera e localização podem exigir implementações específicas, mas uma exceção técnica não pode remover silenciosamente uma jornada central nem criar regra de negócio divergente.
 
 Em `apps/web`:
 
@@ -298,7 +298,7 @@ Preferências de pagamento podem ser modeladas como dados descritivos de `users`
 
 - A API valida finalidade, quota, autorização, tipo e tamanho e emite URL pré-assinada de upload direto curta. `complete` enfileira processamento idempotente no worker com Sharp, que valida magic bytes/pixels, remove EXIF/GPS de toda imagem e gera variantes WebP sem upscale.
 - Clientes web/mobile reduzem com `expo-image-manipulator` e exibem com `expo-image`; fallback JPEG cobre navegador sem WebP. Compressão do cliente nunca substitui a validação server-side.
-- URL assinada curta é obrigatória para mídia privada. CDN público entrega somente derivados de negócio `professional_plus` ativo; perfil gratuito, anexos, áudio, evidências e reviews não têm URL pública.
+- URL assinada curta é obrigatória para mídia privada. CDN público entrega somente derivados de negócio `professional_plus` ativo; perfil gratuito, anexos, evidências e reviews não têm URL pública.
 - Existe uma única logo/imagem principal por negócio (foto ou logo); não há avatar de usuário/staff, foto em review ou comprovante de pagamento. Expiração do Pro revoga/purga derivados públicos sem apagar master, vínculos ou histórico.
 - Retenção, lifecycle e reconciliação removem objetos órfãos, variantes e metadados conforme a classe; uploads incompletos expiram. A troca de storage não altera casos de uso.
 
@@ -706,7 +706,7 @@ O sistema aplica minimização, finalidade, necessidade e transparência. O PRD 
 - Solicitações de acesso, exportação, correção e eliminação passam por autenticação reforçada e trilha de auditoria.
 - Exclusão ou anonimização respeita obrigações legais de retenção e remove cópias derivadas quando expiradas.
 - Dados de produção não são copiados para local ou CI; staging usa dados sintéticos ou anonimizados.
-- Logs, métricas e traces omitem senhas, OTPs, cookies, tokens, conteúdo de áudio e dados pessoais desnecessários.
+- Logs, métricas e traces omitem senhas, OTPs, cookies, tokens, conteúdo de anexos e dados pessoais desnecessários.
 
 ### 12.3 Observabilidade
 

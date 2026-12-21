@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router';
+import { StyleSheet, Text } from 'react-native';
 
 import { Icon, type IconName } from '../../components/Icon';
 import { fonts, theme } from '../../lib/theme';
@@ -22,7 +23,6 @@ export default function TabsLayout() {
         headerTitleStyle: { fontFamily: fonts.brandSemibold },
         tabBarActiveTintColor: theme.color.brandBlue,
         tabBarInactiveTintColor: theme.color.inkSecondary,
-        tabBarLabelStyle: { fontFamily: fonts.bodySemibold, fontSize: 12 },
         tabBarStyle: {
           backgroundColor: theme.color.raised,
           borderTopColor: theme.color.borderSubtle,
@@ -37,6 +37,12 @@ export default function TabsLayout() {
           options={{
             title,
             tabBarAccessibilityLabel: title,
+            // Cinco abas não cabem com a fonte muito ampliada: o rótulo cresce até 20%.
+            tabBarLabel: ({ color }) => (
+              <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.label, { color }]}>
+                {title}
+              </Text>
+            ),
             tabBarIcon: ({ color, focused }) => (
               <Icon name={focused ? activeIcon : icon} size={24} color={String(color)} />
             ),
@@ -46,3 +52,5 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({ label: { fontFamily: fonts.bodySemibold, fontSize: 12 } });

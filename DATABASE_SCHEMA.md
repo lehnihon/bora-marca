@@ -353,7 +353,7 @@ A constraint `claim_verification_shape_check` exige, para `otp`, canal, destino,
 | `id`, `owner_user_id` | UUID PK e FK de quem fez upload; deve ter membership ativo para mídia de negócio/catálogo. |
 | `business_id` | FK nullable; obrigatória para mídia de negócio/catálogo e nula para anexo/evidência sem negócio; consistente com o vínculo. |
 | `purpose` | Enum `media_purpose`: `business_logo`, `business_cover`, `business_gallery`, `service_photo`, `product_photo`, `request_attachment`, `claim_evidence`. |
-| `media_kind` | Enum `media_kind`: `image`, `audio`, `document`. Imagem/áudio/PDF conforme purpose; SVG e GIF animado de usuário são rejeitados. |
+| `media_kind` | Enum `media_kind`: `image`, `audio`, `document`. Imagem/PDF conforme purpose (`audio` não é usado, ADR 0021); SVG e GIF animado de usuário são rejeitados. |
 | `storage_provider`, `storage_key` | Provider lógico e chave única do master privado normalizado; nunca aponta para bucket público diretamente. |
 | `mime_type`, `byte_size`, `width`, `height`, `duration_ms`, `checksum_sha256` | Metadados validados após processamento; dimensões/duração positivas conforme tipo. |
 | `visibility` | Enum `media_visibility`: `private`, `public_profile`; `public_profile` representa derivados publicáveis somente com entitlement Pro ativo. |
@@ -370,7 +370,7 @@ A constraint `claim_verification_shape_check` exige, para `otp`, canal, destino,
 | Coluna | Tipo lógico e regras |
 |---|---|
 | `id`, `media_id` | UUID PK e FK obrigatória. |
-| `variant_key`, `format` | Nome controlado (`logo_96`, `logo_192`, `logo_384`, `thumb_160`, `card_480`, `detail_960`, `request_720`, `request_1280` etc.) e `webp` para imagens; PDF/áudio preservam formato normalizado. |
+| `variant_key`, `format` | Nome controlado (`logo_96`, `logo_192`, `logo_384`, `thumb_160`, `card_480`, `detail_960`, `request_320`, `request_720`, `request_1280` etc.) e `webp` para imagens; PDF preserva formato normalizado. |
 | `storage_scope` | Enum `media_storage_scope`: `private`, `public`; público só existe após publicação autorizada de perfil Pro. |
 | `storage_key`, `mime_type`, `width`, `height`, `byte_size`, `checksum_sha256` | Objeto derivado validado; `unique (media_id, variant_key, storage_scope)`. |
 | `created_at` | Instante UTC de geração. |
@@ -379,7 +379,7 @@ A constraint `claim_verification_shape_check` exige, para `otp`, canal, destino,
 
 - `business_media`: `id`, `business_id`, `media_id`, `role` (`logo`, `cover`, `gallery`), `sort_order`, `is_primary`, `created_at`, `unique (business_id, media_id)`; no máximo uma logo ativa e um primary por papel aplicável.
 - `service_media`/`product_media`: `id`, `business_id`, `service_id`/`product_id`, `media_id`, `sort_order`, `created_at`; FKs compostas com o negócio impedem usar mídia de outro tenant. Até 5 imagens ativas por serviço/produto no MVP.
-- `service_request_attachments`: até 3 imagens e 1 áudio privados; `retention_until` conforme encerramento. Implementado em `2026-12-16` (migration `0032`) somente para imagens, sem `retention_until`; o áudio não existe.
+- `service_request_attachments`: até 3 imagens privadas; `retention_until` conforme encerramento. Implementado em `2026-12-16` (migration `0032`), ainda sem `retention_until`. Não há anexo de áudio (ADR 0021).
 - `claim_verifications.manual_evidence_media_id`: FK para mídia `claim_evidence` privada, `image` ou `document` PDF; ownership pelo claimant/negócio e retenção de até 180 dias.
 - Perfil: cota inicial 5 mídias de apresentação no `free` e 30 no `professional_plus`, incluindo única logo, capa e galeria, com extensão temporária conforme gamificação.
 
@@ -389,7 +389,7 @@ A constraint `claim_verification_shape_check` exige, para `otp`, canal, destino,
 - Checks no banco: chave do master sempre em `private/`; `media_kind` coerente com `purpose`; `business_id` obrigatório nas finalidades de negócio/catálogo; `public_profile` só para logo, capa e galeria; `ready` exige MIME, tamanho, checksum e `processed_at`; tamanhos e dimensões positivos; checksum SHA-256 hex; `status = 'deleted'` se e só se `deleted_at` preenchido. Variantes: chave `^[a-z]+_[0-9]+$` e prefixo coerente com o escopo (`private/media/` ou `public/profiles/`).
 - Chaves de objeto: upload bruto em `private/uploads/<media_id>/<aleatório>`, apagado após o processamento; master normalizado em `private/media/<media_id>/master.webp` (ou `master.pdf`) e derivados em `private/media/<media_id>/<variant_key>.webp`.
 - Limites iniciais: imagens JPEG/PNG/WebP de até 10 MB (anexo de solicitação até 5 MB); PDF só em `claim_evidence`; até 40 MP decodificados; menor lado de 64 px; master com maior lado de até 2560 px; imagem animada rejeitada; até 20 uploads pendentes por usuário; URL de upload válida por 15 min e de leitura por 5 min. Variante extra `evidence_1600` para evidência de claim.
-- Ainda não implementados: áudio de anexo, `scan_status` (antimalware), `placeholder_hash`, publicação `public_profile` e purge por `retention_until`.
+- Ainda não implementados: `scan_status` (antimalware), `placeholder_hash`, publicação `public_profile` e purge por `retention_until`.
 - `media_purpose = business_logo` é a única imagem de identidade do negócio, podendo ser foto do profissional ou logo. Não existe avatar de usuário/staff, `review_media` ou mídia de comprovante de pagamento.
 
 #### Upload, publicação e ownership
@@ -527,7 +527,7 @@ Implementado em `2026-12-16` somente o modo direto (migration `0022`): `business
 | `request_mode` | Enum `service_request_mode`: `direct`, `open_category`; default `direct`. |
 | `service_id`, `category_id` | Categoria `service` obrigatória. No modo direto o serviço é opcional para descrição livre e, quando presente, deve ser `on_demand` do mesmo negócio; no aberto, `service_id` é nulo e a categoria, junto de descendentes, orienta o matching. |
 | `location_id` | FK nullable; unidade do negócio somente no modo direto; nula no aberto antes da escolha. |
-| `description` | Texto obrigatório mesmo com áudio/fotos, limitado e sanitizado; não deve conter contato/endereço completo por orientação de produto. |
+| `description` | Texto obrigatório mesmo com fotos, limitado e sanitizado; não deve conter contato/endereço completo por orientação de produto. |
 | `urgency` | Enum `request_urgency`: `flexible`, `standard`, `urgent`; orienta expectativa, sem prometer atendimento. |
 | `public_area_label` | Bairro ou área pública mínima; obrigatório no modo aberto e projetado aos convidados, sem rua, número, CEP ou coordenadas. |
 | `service_address_snapshot` | `jsonb` nullable; endereço protegido de atendimento, nunca exposto à onda inicial do modo aberto. |
@@ -598,7 +598,7 @@ Possui `id`, `invitation_id`, `from_status` nullable apenas na criação, `to_st
 
 #### `service_request_attachments`
 
-Possui `id`, `service_request_id`, `media_id`, `uploaded_by_user_id`, `sort_order`, `created_at` e `unique (service_request_id, media_id)`. A mídia é privada; no modo aberto, somente cliente e administradores autorizados acessam antes do aceite e, depois, somente cliente e negócio escolhido. O request admite até 3 imagens de 5 MB cada e um áudio de até 2 minutos, todos opcionais; a descrição textual continua obrigatória e remoções antes do envio atualizam os vínculos. Nenhum convidado recebe URL de mídia na projeção inicial.
+Possui `id`, `service_request_id`, `media_id`, `uploaded_by_user_id`, `sort_order`, `created_at` e `unique (service_request_id, media_id)`. A mídia é privada; no modo aberto, somente cliente e administradores autorizados acessam antes do aceite e, depois, somente cliente e negócio escolhido. O request admite até 3 imagens de 5 MB cada, opcionais; a descrição textual continua obrigatória e remoções antes do envio atualizam os vínculos. Nenhum convidado recebe URL de mídia na projeção inicial.
 
 #### `quotes`
 
@@ -1333,7 +1333,7 @@ A garantia é “pelo menos uma vez” entre componentes com efeitos idempotente
 | Categorias de orçamento e preço público | `business_quote_categories` e `price_note` são conteúdo público de catálogo, sem contato pessoal ou dados de cliente; não inferem disponibilidade além do declarado. |
 | `cart_handoff` | Mensagem montada no cliente com dados comerciais e itens; não é armazenada como pedido nem contém contato do cliente por padrão. Endereço completo só é compartilhado após consentimento no contato escolhido. |
 | Mídia | `media_assets` + `media_variants` centralizados; master privado no Spaces, URLs assinadas curtas, validação MIME/magic/pixels/malware, remoção de EXIF/GPS de toda imagem e variantes WebP. Derivados CDN só de perfil Pro ativo; evidências/anexos sempre privados; demais convidados nunca recebem URL. |
-| Pedido aberto inicial | Projeção separada sem nome completo, contato, endereço, coordenadas, fotos ou áudio; apenas iniciais derivadas, bairro, categoria, descrição, urgência e janela. Opt-out/preferência de categoria e autorização de membership são reaplicados. |
+| Pedido aberto inicial | Projeção separada sem nome completo, contato, endereço, coordenadas ou fotos; apenas iniciais derivadas, bairro, categoria, descrição, urgência e janela. Opt-out/preferência de categoria e autorização de membership são reaplicados. |
 | Contato pós-aceite | Liberado somente entre cliente e negócio escolhido após `accepted`, com consentimento/avisos; ações `wa.me`/e-mail sem criar chat. Revogação remove novos acessos de convidados não escolhidos. |
 | Localização precisa | Consentimento explícito e finalidade visível; coleta só após ação `on_the_way` com sessão `active`; acesso por participantes; nunca em logs/métricas ou descoberta pública. |
 | Auditoria | Append-only lógico, acesso restrito, payloads redactados e proteção contra adulteração. Não registrar segredos para “facilitar” suporte. |

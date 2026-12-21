@@ -66,11 +66,11 @@ export const flows: readonly Flow[] = [
     id: 'fluxo-orcamento',
     title: 'Pedir um orçamento',
     steps: [
-      'Descreva a necessidade, o bairro, a urgência e, se quiser, anexe fotos ou áudio.',
+      'Descreva a necessidade, o bairro, a urgência e, se quiser, anexe fotos.',
       'Peça a um profissional específico ou abra o pedido para a categoria: ele fica aberto por 48 horas.',
       'Compare valores, prazos e condições e escolha um orçamento.',
     ],
-    note: 'Endereço completo, fotos, áudio e contato só são liberados para o profissional que você escolher.',
+    note: 'Endereço completo, fotos e contato só são liberados para o profissional que você escolher.',
   },
   {
     id: 'fluxo-produtos',

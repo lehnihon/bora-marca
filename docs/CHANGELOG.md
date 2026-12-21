@@ -6,12 +6,26 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Sem anexos de áudio (2026-12-21)
+
+- [ADR 0021](adr/0021-no-audio-attachments.md): o áudio no pedido de orçamento saiu do escopo; PRD, schema, design system, TASK-009 e o texto do site foram ajustados.
+
+### Fotos no app (2026-12-21)
+
+- App: fotos de serviço e produto (até 5) e do pedido de orçamento (até 3), pelo seletor do sistema, reduzidas e convertidas para JPEG no aparelho antes do envio.
+- App: logo, capa e galeria do negócio na tela "Logo e fotos", com a cota do plano.
+- App: denunciar promoção e escolher receber os lembretes da equipe na agenda, como já havia na web.
+- App: reivindicação com CNPJ e foto do comprovante (PDF continua só na web).
+- API: fotos do pedido ganham a variante de 320 px; repetir o envio de uma foto já anexada não falha mais por limite.
+- Novas dependências nativas `expo-image-picker` e `expo-image-manipulator`: exigem APK novo.
+
 ### Redesenho da interface do app (TASK-035, 2026-12-18)
 
 - App: abas Início, Buscar, Agenda, Pedidos e Conta com ícones; a gestão do negócio virou tela aberta por Início e Conta.
 - App: cartões, listas, selos de estado, hierarquia de botões, estados vazios e de carregamento em todas as telas.
 - App: data e hora pelo seletor nativo (novas dependências `@react-native-community/datetimepicker` e `@expo/vector-icons`, exigem APK novo); datas passadas são recusadas no cliente.
 - Sem mudança de API, contratos ou regras de negócio.
+- 2026-12-21, após as jornadas no emulador Android: o teclado deixou de cobrir o campo em foco, a aba "Pedidos" não é mais cortada com fonte ampliada, o checkbox mostra o próprio rótulo e a proposta aceita continua visível para o cliente.
 
 ### Encerramento das tasks 006, 007, 013, 021, 023 e 024
 

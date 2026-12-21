@@ -44,7 +44,7 @@ Em `2026-12-16`, o repositório tem a fundação do monorepo e a fundação de `
 | [TASK-032](TASK-032-api-response-envelope.md) | API response envelope | `done` | `TASK-031` | `completed` |
 | [TASK-033](TASK-033-plan-billing-abacatepay.md) | Plan billing with AbacatePay | `done` | `TASK-013` | `completed` |
 | [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md) | Go-live with real accounts and end-to-end verification | `backlog` | `TASK-006`, `TASK-007`, `TASK-013`, `TASK-021`, `TASK-023`, `TASK-024`, `TASK-033` | `not_started` |
-| [TASK-035](TASK-035-mobile-interface-redesign.md) | Mobile interface redesign | `in_progress` | `TASK-004` | `in_progress` |
+| [TASK-035](TASK-035-mobile-interface-redesign.md) | Mobile interface redesign | `done` | `TASK-004` | `completed` |
 
 `TASK-007` depende também de `TASK-006` para integrar os eventos de claim sem duplicar OTP. `TASK-012` inclui `TASK-008` porque o tracking do modelo aceita appointment, service request ou order como origem. As justificativas completas estão no [ROADMAP](../ROADMAP.md#32-dependências-e-paralelismo).
 

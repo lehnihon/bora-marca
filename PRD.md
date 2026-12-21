@@ -58,7 +58,7 @@ A operação começará em **Socorro-SP**, com configuração e isolamento por c
 | Tipo técnico | Exemplos | Informação central | Contratação no `MVP` |
 |---|---|---|---|
 | `scheduled_service` | Salões, barbearias, clínicas e beleza | Horário, duração, disponibilidade e `staff` | Reserva com confirmação do fornecedor |
-| `quote_service` | Eletricistas, encanadores, construtores, fretes e motoristas independentes | Descrição, bairro/local autorizado e foto ou áudio privados | Solicitação direta a um fornecedor ou pedido aberto por categoria, com orçamentos e aceite |
+| `quote_service` | Eletricistas, encanadores, construtores, fretes e motoristas independentes | Descrição, bairro/local autorizado e fotos privadas | Solicitação direta a um fornecedor ou pedido aberto por categoria, com orçamentos e aceite |
 | `product` ou `preorder` | Bolos, doces, refeições e produtores locais | Item, quantidade, preço de referência ou sob consulta, antecedência, retirada ou entrega | Carrinho de fornecedor único com envio por WhatsApp; pedido interno opcional quando o total é calculável |
 
 Clínicas entram apenas no agendamento administrativo. O MVP não deve coletar prontuário, diagnóstico, laudo ou outro dado clínico sensível.
@@ -110,7 +110,7 @@ A métrica principal é `completed_engagements` por cidade e mês, segmentada po
 10. **Nenhuma garantia automática de pagamento ou execução:** a plataforma registra combinados e dá suporte, sem declarar recebimento ou garantia por terceiros.
 11. **Nenhum leilão de visibilidade:** destaques de plano ou gamificação são limitados, transparentes e subordinados à relevância orgânica.
 12. **Nenhum ranking pago de propostas:** a prioridade do `professional_plus` em pedido aberto antecipa apenas o aviso por 6 horas; não altera ordem, elegibilidade, preço ou escolha do cliente.
-13. **Nenhum contato antes da escolha:** em pedido aberto, profissionais convidados não recebem nome completo, contato, endereço exato, coordenadas, fotos ou áudio; cliente não possui avatar e WhatsApp/e-mail entre as partes só é liberado após o aceite.
+13. **Nenhum contato antes da escolha:** em pedido aberto, profissionais convidados não recebem nome completo, contato, endereço exato, coordenadas ou fotos; cliente não possui avatar e WhatsApp/e-mail entre as partes só é liberado após o aceite.
 
 ## 5. Personas e papéis de acesso
 
@@ -182,7 +182,7 @@ Um único `user` pode ser cliente e fornecedor. Receber `provider_owner` ou `pro
 5. Preço, disponibilidade, escopo, deslocamento e cancelamento são informados pelo fornecedor antes da confirmação.
 6. Socorro-SP usa `America/Sao_Paulo` na experiência e UTC nos registros; novas cidades devem ter fuso configurável.
 7. Valores usam `BRL`, sem processamento financeiro pela plataforma.
-8. Foto e áudio complementam a descrição textual obrigatória; áudio nunca é a única forma de entender a solicitação.
+8. Fotos complementam a descrição textual obrigatória; a plataforma não recebe áudio, que as partes trocam livremente pelo WhatsApp depois do aceite (ADR 0021).
 9. Rastreamento depende de permissão, sinal e bateria; a interface mostra a última atualização e não apresenta dado antigo como atual.
 10. Moderação, reivindicação manual, planos, créditos e suporte podem ser manuais no piloto, desde que auditáveis.
 11. DigitalOcean Spaces está escolhido como storage de mídia; fornecedores de mapas/geocoding, mensageria, e-mail, push, verificação e hospedagem permanecem atrás de adapters e decisão própria.
@@ -210,7 +210,7 @@ Rastreabilidade: `FR-BOOKING-001` a `FR-BOOKING-017`, `FR-CONTACT-007`, `FR-NOTI
 
 ### `JOURNEY-REQUEST-001` — Descrição e orçamento
 
-1. Escolher um fornecedor, descrever necessidade, local e urgência e, opcionalmente, anexar fotos ou um áudio.
+1. Escolher um fornecedor, descrever necessidade, local e urgência e, opcionalmente, anexar fotos.
 2. O fornecedor recusa com motivo ou envia proposta com escopo, valor, condições, disponibilidade e validade.
 3. Revisões geram `quote_version`; o cliente aceita uma versão específica e registra o método direto combinado.
 4. Se houver deslocamento, o fornecedor aciona `on_the_way`, consente com o rastreamento e permite acompanhamento até chegada, conclusão ou cancelamento.
@@ -219,7 +219,7 @@ Rastreabilidade: `FR-REQUEST-001` a `FR-REQUEST-006`, `FR-TRACKING-001` a `FR-TR
 
 ### `JOURNEY-REQUEST-002` — Pedido aberto por categoria
 
-1. Escolher categoria e serviço desejado, descrever a necessidade, urgência, janela e bairro; fotos/áudio podem ser anexados, mas permanecem privados até a escolha.
+1. Escolher categoria e serviço desejado, descrever a necessidade, urgência, janela e bairro; fotos podem ser anexadas, mas permanecem privados até a escolha.
 2. Revisar a explicação de privacidade e de distribuição: profissionais `professional_plus` ativos recebem primeiro; os demais recebem após 6 horas se o pedido continuar aberto, ou imediatamente se não houver prioritário elegível.
 3. Profissionais elegíveis veem iniciais do cliente, bairro, categoria, descrição, urgência e janela; enviam orçamentos independentes sem ver os concorrentes.
 4. O cliente compara os orçamentos e aceita um único; os demais convites/orçamentos são encerrados e nenhum contato direto ocorre antes desse aceite.
@@ -338,7 +338,7 @@ Rastreabilidade: `FR-PROMOTION-001` a `FR-PROMOTION-008`, `FR-REQUEST-014`/`015`
 | ID | Requisito | Versão |
 |---|---|---|
 | `FR-REQUEST-001` | Exigir fornecedor, categoria, descrição textual, local pretendido e urgência; endereço detalhado só é visível às partes autorizadas. | `MVP` |
-| `FR-REQUEST-002` | Aceitar até 3 fotos de 5 MB cada e um áudio de até 2 minutos, opcionais, com validação, alternativa textual e remoção antes do envio. | `MVP` |
+| `FR-REQUEST-002` | Aceitar até 3 fotos de 5 MB cada, opcionais, com validação e remoção antes do aceite. Não há anexo de áudio (ADR 0021). | `MVP` |
 | `FR-REQUEST-003` | Permitir recusa fundamentada ou proposta com escopo, valor, condições, disponibilidade, validade e deslocamento. | `MVP` |
 | `FR-REQUEST-004` | Versionar alterações; aceite referencia uma única `quote_version` válida e cria instantâneo imutável do combinado. | `MVP` |
 | `FR-REQUEST-005` | Permitir cancelamento antes do aceite, recusa na negociação e expiração em `valid_until`. | `MVP` |
@@ -346,7 +346,7 @@ Rastreabilidade: `FR-PROMOTION-001` a `FR-PROMOTION-008`, `FR-REQUEST-014`/`015`
 | `FR-REQUEST-007` | Oferecer o modo `direct`, em que o cliente escolhe um fornecedor, e o modo `open_category`, em que escolhe categoria/serviço sem negócio inicial; o pedido aberto fica disponível por 48 horas e aceita orçamentos de profissionais elegíveis. | `MVP` |
 | `FR-REQUEST-008` | No modo aberto, considerar elegível todo negócio reivindicado, aprovado, ativo na cidade, com capability de serviço sob demanda e área que atenda ao bairro/local; a categoria deve constar de serviço ativo na categoria/descendente ou de `business_quote_category` declarada por perfil sem catálogo. Respeitar preferência e não impor limite arbitrário de destinatários. | `MVP` |
 | `FR-REQUEST-009` | No modo aberto, convidar imediatamente os negócios com `professional_plus` ativo no instante da criação. Se ao menos um prioritário for elegível, convidar os demais em `created_at + 6h` apenas se o pedido seguir aberto e sem aceite; se nenhum prioritário for elegível, convidar todos imediatamente. No MVP, concessões manuais/promocionais ativas contam como plano ativo. | `MVP` |
-| `FR-REQUEST-010` | Antes do aceite, expor ao profissional apenas iniciais do cliente, bairro, categoria, descrição, urgência e janela; não expor nome completo, contato, endereço completo, coordenadas, fotos ou áudio. Cliente não possui avatar; a imagem pública do negócio segue regra própria. Após o aceite, liberar dados completos, mídia e contato autorizado somente ao cliente e ao negócio escolhido, revogando os demais. | `MVP` |
+| `FR-REQUEST-010` | Antes do aceite, expor ao profissional apenas iniciais do cliente, bairro, categoria, descrição, urgência e janela; não expor nome completo, contato, endereço completo, coordenadas ou fotos. Cliente não possui avatar; a imagem pública do negócio segue regra própria. Após o aceite, liberar dados completos, mídia e contato autorizado somente ao cliente e ao negócio escolhido, revogando os demais. | `MVP` |
 | `FR-REQUEST-011` | Criar convite durável para cada elegível, com estados `scheduled`, `invited`, `viewed`, `quoted`, `declined`, `expired` e `cancelled`; recusa individual não encerra o pedido aberto. A oportunidade é habilitada por padrão nos canais disponíveis, respeita opt-out de categoria/canal, notifica membros `owner`/`manager` autorizados a responder orçamento e permanece na caixa interna mesmo se push/e-mail falharem ou forem agrupados. | `MVP` |
 | `FR-REQUEST-012` | Permitir que cada negócio convidado envie versões imutáveis do próprio orçamento sem ver propostas concorrentes; aceitar no máximo um orçamento por pedido, encerrar atomicamente os demais e expirar pedido/convites em 48 horas, salvo aceite ou cancelamento anterior. | `MVP` |
 | `FR-REQUEST-013` | A prioridade do `professional_plus` é exclusivamente temporal: não altera elegibilidade, ordem das propostas, preço, distância, reputação, seleção do cliente ou acesso de profissionais gratuitos enquanto o pedido estiver aberto; a regra deve ser explicada ao cliente e ao profissional, sem anúncio ou leilão. | `MVP` |
@@ -515,7 +515,7 @@ O `cart_handoff` não entra na máquina de estados de `orders`, não reserva est
 | Captura de localização do fornecedor | Busca/cadastro por bairro, CEP/endereço ou pin manual; GPS do navegador opcional com consentimento e sem rastreamento contínuo | Captura nativa por GPS/pin com consentimento; rastreamento de deslocamento somente em sessão elegível |
 | Visualização de rastreamento | Consulta autenticada com indicação de atualização | Consulta autenticada com indicação de atualização |
 | Sessão | Cookies `HttpOnly`, `Secure` fora de HTTP local e `SameSite` adequado | `expo-secure-store`, sem usar cookies do navegador como sessão nativa genérica |
-| Upload de foto/áudio | Seletor do navegador e mesmos limites/contratos | Adaptação a seletores, captura e permissões nativas, com os mesmos limites/contratos |
+| Upload de foto | Seletor do navegador e mesmos limites/contratos | Adaptação a seletores, captura e permissões nativas, com os mesmos limites/contratos |
 
 O backoffice fica exclusivamente em `apps/admin` e não integra as superfícies de consumo `apps/web`/`apps/mobile`. A paridade é de comportamento e dados, não de apresentação literal; [docs/BRAND.md](docs/BRAND.md) e [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) orientam a marca comum e as adaptações por plataforma.
 
@@ -603,7 +603,7 @@ As regras de saldo e consumo únicos estão em `FR-REQUEST-014`/`015` e `BR-QUOT
 | `BR-BENEFIT-002` | `highlight_badge` e `verified_badge` têm significado, texto e ícone distintos e não dependem só de cor; `professional_plus` e `customer_pro` não compram verificação. |
 | `BR-OPPORTUNITY-001` | Em pedido aberto, `professional_plus` ativo na criação recebe a oportunidade imediatamente; os demais recebem em `created_at + 6h` se houver ao menos um prioritário elegível e o pedido continuar aberto/sem aceite, ou imediatamente se não houver prioritário. No MVP, concessões manuais/promocionais ativas contam como plano ativo. |
 | `BR-OPPORTUNITY-002` | A prioridade é somente temporal. Nunca altera elegibilidade, ordem/preço das propostas, reputação, distância, decisão do cliente ou acesso dos gratuitos; a regra é sempre comunicada antes do envio e não cria anúncio, leilão ou exclusividade. |
-| `BR-OPPORTUNITY-003` | Antes do aceite, o pedido aberto expõe apenas iniciais do primeiro e último nome (por exemplo, `M. S.`, ou uma inicial quando houver nome único) e bairro do cliente, sem nome completo, contato, endereço completo, coordenadas, fotos ou áudio. Somente cliente e negócio escolhido recebem os dados completos e contato após o aceite; os demais perdem acesso. |
+| `BR-OPPORTUNITY-003` | Antes do aceite, o pedido aberto expõe apenas iniciais do primeiro e último nome (por exemplo, `M. S.`, ou uma inicial quando houver nome único) e bairro do cliente, sem nome completo, contato, endereço completo, coordenadas ou fotos. Somente cliente e negócio escolhido recebem os dados completos e contato após o aceite; os demais perdem acesso. |
 | `BR-CATALOG-001` | Catálogo de itens é opcional. Perfil sem itens pode ser descoberto e receber orçamentos pelas categorias de serviço declaradas, mas não pode receber agendamento ou pedido interno que dependam de item. Ausência de catálogo não é erro de cadastro nem justifica item fictício. |
 | `BR-PRICE-001` | Preço no catálogo é referência pública, não cobrança nem confirmação de pagamento. `fixed` mostra valor exato; `from`/`range` são estimativas; `on_request` exibe “sob consulta”. Alterações nunca reescrevem snapshots históricos, e ausência de preço não pode ser convertida em zero. |
 | `BR-CART-001` | Finalização por WhatsApp apenas monta uma mensagem externa; não confirma envio, pedido, reserva, estoque, pagamento, review ou pontos. Pedido interno é oferecido em separado somente quando o servidor calcula um total válido para todos os itens. |
@@ -940,7 +940,7 @@ O endereço segue o formato `https://wa.me/{phone_e164}?text={encoded_message}`.
 | `privacy.opt_out_completed` | Oposição atendida | Solicitante | Se houver conta | Sim | Essencial |
 | `security.suspicious_activity` | Risco de conta ou reivindicação | Titular e operação restrita | Sim | Sim | Segurança |
 
-Cada notificação contém apenas o mínimo necessário. Nenhum evento inclui OTP fora do canal próprio, endereço detalhado em tela bloqueada, coordenadas no corpo da mensagem, dados de pagamento ou conteúdo de áudio.
+Cada notificação contém apenas o mínimo necessário. Nenhum evento inclui OTP fora do canal próprio, endereço detalhado em tela bloqueada, coordenadas no corpo da mensagem, dados de pagamento.
 
 Em `quote_request.invited`, o título da notificação não inclui nome, contato, endereço ou descrição livre do cliente; informa somente categoria e que há uma oportunidade disponível. Os destinatários são membros autorizados a responder orçamento no negócio elegível. Recusa individual gera estado no convite e não dispara `quote_request.declined` ao cliente; esse evento permanece específico do modo direto.
 
@@ -998,7 +998,7 @@ Antes do piloto, uma matriz de retenção validada juridicamente deve cobrir tod
 | `NFR-A11Y-001` | Atender WCAG 2.2 nível AA nas jornadas essenciais, incluindo teclado, leitor de tela, ampliação, orientação e reorganização do conteúdo em telas móveis. | `MVP` |
 | `NFR-A11Y-002` | Garantir contraste, foco visível, áreas de toque adequadas, rótulos, instruções e erros associados aos campos; não depender só de cor, ícone ou som. | `MVP` |
 | `NFR-A11Y-003` | Usar linguagem clara para preço, validade, cancelamento, pagamento informado, origem do perfil e limitações do rastreamento. | `MVP` |
-| `NFR-A11Y-004` | Manter descrição textual obrigatória quando houver áudio e texto alternativo em imagens informativas; estados e selos devem ter equivalente textual. | `MVP` |
+| `NFR-A11Y-004` | Manter descrição textual obrigatória no pedido e texto alternativo em imagens informativas; estados e selos devem ter equivalente textual. | `MVP` |
 | `NFR-A11Y-005` | Permitir uso sem localização precisa, reduzir movimento quando solicitado e tornar espera, desatualização e falha de rede compreensíveis. | `MVP` |
 
 ### 15.4 Desempenho, disponibilidade e confiabilidade
@@ -1008,7 +1008,7 @@ Antes do piloto, uma matriz de retenção validada juridicamente deve cobrir tod
 | `NFR-PERFORMANCE-001` | Em celular intermediário e rede móvel comum, atingir no percentil 75 `LCP <= 2.5s`, `INP <= 200ms` e `CLS <= 0.1` nas páginas de descoberta, perfil e contratação. | `MVP` |
 | `NFR-PERFORMANCE-002` | Sob carga esperada do piloto, manter percentil 95 de leitura em até `500ms` e escrita em até `800ms`, excluindo espera externa identificada e medindo no servidor. | `MVP` |
 | `NFR-PERFORMANCE-003` | Em condições normais, buscar atualização de localização a cada 30 segundos e permitir consulta autenticada sem prometer precisão contínua; após 120 segundos, mostrar desatualização. | `MVP` |
-| `NFR-PERFORMANCE-004` | Otimizar imagens e áudio, paginar catálogo e histórico e evitar que mídia ou consulta de localização degrade as jornadas essenciais. | `MVP` |
+| `NFR-PERFORMANCE-004` | Otimizar imagens, paginar catálogo e histórico e evitar que mídia ou consulta de localização degrade as jornadas essenciais. | `MVP` |
 | `NFR-RELIABILITY-001` | Tornar agendamento, aceite, pedido, reivindicação, notificação e pontos idempotentes; duas ações simultâneas não podem duplicar reserva, contratação ou crédito. | `MVP` |
 | `NFR-RELIABILITY-002` | Após confirmação persistente, não perder contratação ou transição; manter cópias de segurança, restauração testada e objetivo de disponibilidade mensal de `99.5%`, excluída manutenção comunicada. | `MVP` |
 | `NFR-RELIABILITY-003` | Falha de push, e-mail, WhatsApp ou localização deve degradar somente o canal afetado, preservando acesso ao estado e às ações essenciais. | `MVP` |
@@ -1029,7 +1029,7 @@ Antes do piloto, uma matriz de retenção validada juridicamente deve cobrir tod
 
 1. Métricas comerciais devem derivar primeiro de registros operacionais necessários, com agregação sempre que possível. Analítica não essencial respeita a base legal e a escolha do usuário.
 2. Propriedades comuns limitam-se a `event_id`, `occurred_at`, `city_id`, `catalog_type`, `anonymous_session_id` rotativo quando não autenticado e `user_id` pseudônimo somente quando necessário.
-3. Não coletar texto livre de pesquisa ou solicitação, telefone, e-mail, conteúdo de mensagens, imagem, áudio, contatos, coordenadas, endereço completo, OTP, dado de cartão ou comprovante.
+3. Não coletar texto livre de pesquisa ou solicitação, telefone, e-mail, conteúdo de mensagens, imagem, contatos, coordenadas, endereço completo, OTP, dado de cartão ou comprovante.
 4. Não usar gravação de sessão, impressão digital do dispositivo, rastreamento entre aplicações ou sites, nem enriquecimento com bases de terceiros.
 5. Eventos têm finalidade, responsável e retenção documentados. Relatórios usam agregação e limites mínimos de grupo quando houver risco de reidentificação.
 6. `anonymous_session_id` não deve virar identificador permanente; `opt_out` interrompe coleta não essencial futura, sem impedir o serviço.
@@ -1044,7 +1044,7 @@ Antes do piloto, uma matriz de retenção validada juridicamente deve cobrir tod
 | `catalog_item_viewed` | Item aberto | `catalog_item_id`, `catalog_type` | Avaliar clareza do catálogo |
 | `booking_submitted` | Agendamento persistido | `appointment_id`, `provider_id` | Funil agendado |
 | `booking_confirmed` | Confirmação persistida | `appointment_id`, `response_time_bucket` | Resposta do fornecedor |
-| `quote_request_submitted` | Solicitação persistida | `quote_request_id`, `has_photo`, `has_audio` | Funil de orçamento, sem mídia ou texto |
+| `quote_request_submitted` | Solicitação persistida | `quote_request_id`, `has_photo` | Funil de orçamento, sem mídia ou texto |
 | `promotion_published` | Promoção publicada | `promotion_id`, `promotion_kind`, `city_id` | Funil de promoções, sem expor título/descrição |
 | `quote_submitted` | Proposta persistida | `quote_request_id`, `response_time_bucket` | Tempo de resposta |
 | `quote_accepted` | Aceite persistido | `quote_request_id`, `quote_version_id` | Conversão real em contratação |
@@ -1161,7 +1161,7 @@ Estes critérios são **condições futuras de aceite**, não uma declaração d
 | `AC-MVP-016` | A mesma conta compra como cliente e gerencia um fornecedor autorizado; testes de acesso negam recursos de outros clientes, negócios e cidades, inclusive por alteração direta de identificador. | `FR-ACCOUNT-001` a `FR-ACCOUNT-004`, `NFR-SECURITY-002` |
 | `AC-MVP-017` | Moderadores e administradores executam denúncia, correção, reversão, ajuste de créditos de ação e estorno com motivo e auditoria; não conseguem apagar livro-razão nem consultar localização histórica sem fluxo excepcional. | `FR-ADMIN-002` a `FR-ADMIN-009` |
 | `AC-MVP-018` | Revisão de segurança não encontra segredo no código, OTP em logs, mídia pública indevida ou falha crítica conhecida; arquivos têm validação e metadados de localização removidos. | `NFR-SECURITY-001` a `NFR-SECURITY-009` |
-| `AC-MVP-019` | As jornadas essenciais passam por avaliação WCAG 2.2 AA com teclado e leitor de tela; orçamento por áudio mantém descrição textual e selos não dependem só de cor. | `NFR-A11Y-001` a `NFR-A11Y-005` |
+| `AC-MVP-019` | As jornadas essenciais passam por avaliação WCAG 2.2 AA com teclado e leitor de tela; orçamento com fotos mantém descrição textual e selos não dependem só de cor. | `NFR-A11Y-001` a `NFR-A11Y-005` |
 | `AC-MVP-020` | Teste com carga esperada atinge os limites de desempenho; falha de canal externo não derruba contratação; cópia de segurança é restaurada em ensaio documentado. | `NFR-PERFORMANCE-001` a `NFR-RELIABILITY-003` |
 | `AC-MVP-021` | Logs, alertas e analítica sustentam as métricas sem OTP, conteúdo livre, contatos, mídia ou coordenadas; `whatsapp_shortcut_opened` é interpretado apenas como clique. | `NFR-OBSERVABILITY-001` a `NFR-OBSERVABILITY-005`, seção 16 |
 | `AC-MVP-022` | Inspeção funcional e de modelo confirma ausência de publicidade, conversa interna complexa, cobrança automática de assinatura, dados de cartão e rastreamento fora de sessão autorizada. | Seções 4, 9, 11 e 13 |
@@ -1170,7 +1170,7 @@ Estes critérios são **condições futuras de aceite**, não uma declaração d
 | `AC-MVP-025` | A agenda profissional permite operar dia/semana e navegar por mês, filtrar escopos autorizados e agir por teclado/leitor de tela; testes de timezone/DST, permissões e reatribuição passam, e um bloqueio sobre reserva existente mantém o appointment visível até resolução explícita. | `FR-BOOKING-009` a `FR-BOOKING-013`, `NFR-A11Y-001`, `NFR-A11Y-002` |
 | `AC-MVP-026` | Cliente e profissional recebem lembretes de 24h/1h na caixa interna e por push, conforme preferência; testes cobrem `immediate` único dentro de 1h, deduplicação em retry/replay, cancelamento antes do envio sem transição a `sent`, substituição em reagendamento/reatribuição, horário silencioso por destinatário e descarte após início/estado terminal, sem afetar avisos críticos. | `FR-NOTIFICATION-009` a `FR-NOTIFICATION-015` |
 | `AC-MVP-027` | As jornadas centrais da matriz são concluídas em web e mobile com os mesmos contratos e resultados; captura de push e localização do fornecedor ocorre só no mobile no `MVP`, tracking é consultável em ambos, cookies seguros/SecureStore e uploads adaptados são verificados, e nenhuma função administrativa aparece nas superfícies de consumo. | `FR-CLIENT-001`, `FR-CLIENT-002` |
-| `AC-MVP-028` | Um cliente abre pedido por categoria sem escolher negócio; o pedido dura 48h e todo elegível correspondente recebe convite. Antes do aceite, testes e inspeções de payload confirmam somente iniciais, bairro, categoria, descrição, urgência e janela, sem nome completo, contato, endereço completo, coordenadas, fotos ou áudio; cliente não possui avatar. | `FR-REQUEST-007`, `FR-REQUEST-008`, `FR-REQUEST-010`, `FR-REQUEST-011`, `BR-OPPORTUNITY-003` |
+| `AC-MVP-028` | Um cliente abre pedido por categoria sem escolher negócio; o pedido dura 48h e todo elegível correspondente recebe convite. Antes do aceite, testes e inspeções de payload confirmam somente iniciais, bairro, categoria, descrição, urgência e janela, sem nome completo, contato, endereço completo, coordenadas ou fotos; cliente não possui avatar. | `FR-REQUEST-007`, `FR-REQUEST-008`, `FR-REQUEST-010`, `FR-REQUEST-011`, `BR-OPPORTUNITY-003` |
 | `AC-MVP-029` | Com `professional_plus` ativo elegível, o convite prioritário ocorre imediatamente e o padrão em `t0+6h` somente se o pedido continuar aberto/sem aceite; sem prioritário, todos recebem em `t0`. Testes cobrem snapshot do plano, concessão manual/promocional, opt-out de categoria, fan-out para todos os elegíveis, replay idempotente e descarte de onda obsoleta. | `FR-REQUEST-009`, `FR-REQUEST-011`, `FR-REQUEST-013`, `FR-SUBSCRIPTION-004`, `FR-SUBSCRIPTION-006`, `BR-OPPORTUNITY-001`/`002` |
 | `AC-MVP-030` | Vários negócios enviam orçamentos independentes; apenas um aceite vence sob concorrência e encerra os demais. Somente cliente e escolhido recebem mídia, endereço e contato autorizado após o aceite, com ações WhatsApp/e-mail e sem chat interno. A prioridade paga não altera ordem de propostas, preço, elegibilidade ou decisão do cliente. | `FR-REQUEST-012`, `FR-REQUEST-013`, `FR-CONTACT-005`, `BR-OPPORTUNITY-002` |
 | `AC-MVP-031` | Um perfil sem itens pode ser descoberto, declarar categorias de orçamento e receber pedido compatível; também permite WhatsApp comercial direto. Sem serviço ativo não há booking interno, e sem produto ativo não há carrinho interno. Ausência de catálogo não aparece como erro nem cria item fictício. | `FR-CATALOG-006`, `FR-CATALOG-010`, `FR-CONTACT-006`, `BR-CATALOG-001` |

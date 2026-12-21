@@ -28,6 +28,7 @@ import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { categoryOptions } from '../../lib/category-options';
 import { mapSubmitError } from '../../lib/forms/server-errors';
+import { ItemPhotos } from './ItemPhotos';
 import { PriceFields } from './PriceFields';
 import { RemoveItem } from './RemoveItem';
 import {
@@ -60,7 +61,18 @@ export function ServiceFormScreen({
   return (
     <Screen>
       <ResourceView resource={resource} loading="Carregando o serviço…" onRetry={reload}>
-        {(data) => <ServiceForm path={path} {...data} />}
+        {(data) => (
+          <>
+            <ServiceForm path={path} {...data} />
+            {data.service ? (
+              <ItemPhotos
+                kind="service"
+                businessId={businessId}
+                itemPath={`${path}/${data.service.id}`}
+              />
+            ) : null}
+          </>
+        )}
       </ResourceView>
     </Screen>
   );

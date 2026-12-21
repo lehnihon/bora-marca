@@ -8,14 +8,17 @@ import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
+import { authClient } from '../../lib/auth/client';
 import { routes } from '../../lib/navigation';
 import { text, theme } from '../../lib/theme';
+import { ReportPromotionForm } from './ReportPromotionForm';
 
 const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' });
 
 /** Detalhe público: só oferta, nome, categoria e cidade; perfil completo, catálogo e contato pedem login. */
 export function PromotionScreen({ promotionId }: { readonly promotionId: string }) {
   const router = useRouter();
+  const signedIn = Boolean(authClient.useSession().data);
   const { resource, reload } = useResource(promotionId, () =>
     api.request(`/promotions/${encodeURIComponent(promotionId)}`, publicPromotionSchema),
   );
@@ -36,13 +39,29 @@ export function PromotionScreen({ promotionId }: { readonly promotionId: string 
               Válida até {day.format(new Date(promotion.endsAt))}. A oferta é do profissional: o
               pagamento e a contratação são combinados direto com ele.
             </Text>
-            <Button
-              label="Entrar para ver o perfil completo"
-              variant="secondary"
-              onPress={() => {
-                router.push(routes.signIn);
-              }}
-            />
+            {signedIn ? (
+              <>
+                <Button
+                  label="Ver o perfil"
+                  variant="secondary"
+                  onPress={() => {
+                    router.push({
+                      pathname: '/profiles/[slug]',
+                      params: { slug: promotion.businessSlug },
+                    });
+                  }}
+                />
+                <ReportPromotionForm promotionId={promotion.id} />
+              </>
+            ) : (
+              <Button
+                label="Entrar para ver o perfil completo ou denunciar"
+                variant="secondary"
+                onPress={() => {
+                  router.push(routes.signIn);
+                }}
+              />
+            )}
           </View>
         )}
       </ResourceView>

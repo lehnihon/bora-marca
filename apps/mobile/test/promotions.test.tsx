@@ -14,6 +14,11 @@ jest.mock('../lib/api/client', () => ({
   },
 }));
 
+let mockSession: object | null = null;
+jest.mock('../lib/auth/client', () => ({
+  authClient: { useSession: () => ({ data: mockSession }) },
+}));
+
 const push = jest.fn();
 const ID = 'b0e4c7a2-1111-4a11-8a11-0000000000d1';
 const promotion = {
@@ -41,6 +46,7 @@ beforeEach(() => {
   mockRequest.mockReset();
   mockRequestPage.mockReset();
   push.mockReset();
+  mockSession = null;
 });
 
 describe('promoções no app', () => {
@@ -109,8 +115,27 @@ describe('promoções no app', () => {
     expect(screen.getByText(/combinados direto com ele/)).toBeOnTheScreen();
     expect(screen.queryByText(/WhatsApp|telefone/i)).toBeNull();
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Entrar para ver o perfil completo' }),
+      screen.getByRole('button', { name: 'Entrar para ver o perfil completo ou denunciar' }),
     );
     expect(push).toHaveBeenCalledWith('/sign-in');
+  });
+
+  it('com sessão, abre o perfil e envia a denúncia', async () => {
+    mockSession = { user: { id: ID } };
+    mockRequest.mockResolvedValue(promotion);
+    await render(<PromotionScreen promotionId={ID} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ver o perfil' }));
+    expect(push).toHaveBeenCalledWith({
+      pathname: '/profiles/[slug]',
+      params: { slug: promotion.businessSlug },
+    });
+    await fireEvent.changeText(screen.getByLabelText('O que há de errado'), 'Preço diferente');
+    mockRequest.mockResolvedValue({ id: ID });
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar denúncia' }));
+    expect(await screen.findByText('Denúncia enviada')).toBeOnTheScreen();
+    expect(mockRequest).toHaveBeenCalledWith(`/promotions/${ID}/reports`, expect.anything(), {
+      method: 'POST',
+      body: { reason: 'misleading_offer', details: 'Preço diferente' },
+    });
   });
 });

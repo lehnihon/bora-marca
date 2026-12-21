@@ -28,6 +28,7 @@ import {
   STATUS_OPTIONS,
   withAll,
 } from './agenda-form';
+import { OperationalAlertsForm } from './OperationalAlertsForm';
 
 function byDay(items: readonly Appointment[]) {
   const days = new Map<string, Appointment[]>();
@@ -105,6 +106,7 @@ export function AgendaScreen({ businessId }: { readonly businessId: string }) {
       <ResourceView resource={resource} loading="Carregando a agenda…" onRetry={reload}>
         {(agenda) => (
           <AgendaBody
+            businessId={businessId}
             agenda={agenda}
             from={range.from}
             days={range.days}
@@ -118,12 +120,14 @@ export function AgendaScreen({ businessId }: { readonly businessId: string }) {
 }
 
 function AgendaBody({
+  businessId,
   agenda,
   from,
   days,
   filters,
   onFilters,
 }: {
+  readonly businessId: string;
   readonly agenda: Agenda;
   readonly from: string;
   readonly days: number;
@@ -212,6 +216,9 @@ function AgendaBody({
             ))}
           </View>
         ))
+      )}
+      {agenda.operationalAlerts === null ? null : (
+        <OperationalAlertsForm businessId={businessId} enabled={agenda.operationalAlerts} />
       )}
     </View>
   );

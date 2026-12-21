@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, count, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 
 import { DATABASE, type Database } from '../../database/client.js';
@@ -21,11 +21,13 @@ export class RequestAttachmentsRepository {
   async add(requestId: string, mediaId: string, userId: string, limit: number): Promise<boolean> {
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${requestId}, 9))`);
-      const [used] = await tx
-        .select({ total: count() })
+      const linked = await tx
+        .select({ mediaId: serviceRequestAttachments.mediaId })
         .from(serviceRequestAttachments)
         .where(eq(serviceRequestAttachments.serviceRequestId, requestId));
-      const total = used?.total ?? 0;
+      // Repetir o mesmo envio (rede caiu antes da resposta) não conta de novo nem esbarra no teto.
+      if (linked.some((row) => row.mediaId === mediaId)) return true;
+      const total = linked.length;
       if (total >= limit) return false;
       await tx
         .insert(serviceRequestAttachments)

@@ -13,6 +13,7 @@ import {
   categories,
   neighborhoods,
   mediaAssets,
+  mediaVariants,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
 import { NotificationPipeline } from '../src/modules/notifications/notification-pipeline.js';
@@ -211,12 +212,23 @@ describe('fotos do pedido', () => {
       ).status,
     ).toBe(404);
 
+    let last = '';
     for (let count = 0; count < 3; count += 1) {
-      await customer
-        .post(url)
-        .send({ mediaId: await photo(customer, id) })
-        .expect(201);
+      last = await photo(customer, id);
+      await customer.post(url).send({ mediaId: last }).expect(201);
     }
+    // Repetir o envio da terceira não duplica nem responde "limite atingido".
+    const again = await customer.post(url).send({ mediaId: last }).expect(201);
+    expect((again.body as { data: { items: unknown[] } }).data.items).toHaveLength(3);
+    const variants = await t.db
+      .select({ key: mediaVariants.variantKey })
+      .from(mediaVariants)
+      .where(eq(mediaVariants.mediaId, last));
+    expect(variants.map((variant) => variant.key).sort()).toEqual([
+      'request_1280',
+      'request_320',
+      'request_720',
+    ]);
     const fourth = await photo(customer, id);
     expect((await customer.post(url).send({ mediaId: fourth })).status).toBe(409);
 

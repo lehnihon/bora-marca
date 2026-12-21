@@ -17,6 +17,7 @@ const CATALOG: readonly VariantSpec[] = [
   { key: 'detail_960', maxSide: 960 },
 ];
 const REQUEST: readonly VariantSpec[] = [
+  { key: 'request_320', maxSide: 320 },
   { key: 'request_720', maxSide: 720 },
   { key: 'request_1280', maxSide: 1280 },
 ];

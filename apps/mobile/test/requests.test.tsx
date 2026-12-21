@@ -6,6 +6,8 @@ import { RequestsScreen } from '../screens/requests/RequestsScreen';
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn(), useFocusEffect: jest.fn() }));
 const mockRequest = jest.fn();
+// As fotos têm teste próprio (`request-photos.test.tsx`).
+jest.mock('../screens/requests/RequestPhotos', () => ({ RequestPhotos: () => null }));
 jest.mock('../lib/api/client', () => ({
   api: { request: (...args: unknown[]): unknown => mockRequest(...args) },
 }));
@@ -89,7 +91,10 @@ describe('pedidos de orçamento no app', () => {
 
   it('o detalhe explica a regra de 6 horas e aceita a proposta com a forma de pagamento', async () => {
     mockRequest.mockImplementation((path: string, _schema: unknown, options?: unknown) => {
-      if (options) return Promise.resolve({ ...base, status: 'accepted', actions: [] });
+      if (options) {
+        const quotes = base.quotes.map((quote) => ({ ...quote, status: 'accepted' }));
+        return Promise.resolve({ ...base, status: 'accepted', actions: [], quotes });
+      }
       return Promise.resolve(base);
     });
     await render(<RequestScreen requestId={ID} />);
@@ -110,6 +115,9 @@ describe('pedidos de orçamento no app', () => {
       );
     });
     expect(await screen.findByText('Orçamento aceito')).toBeOnTheScreen();
+    // O valor e o que está incluído continuam à vista depois do aceite.
+    expect(screen.getByText(/Elétrica Exemplo: R\$\s150,00/)).toBeOnTheScreen();
+    expect(screen.getByText('Troca com material incluso.')).toBeOnTheScreen();
   });
 
   it('cancelar exige motivo e envia a transição', async () => {

@@ -28,6 +28,7 @@ import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { categoryOptions } from '../../lib/category-options';
 import { mapSubmitError } from '../../lib/forms/server-errors';
+import { ItemPhotos } from './ItemPhotos';
 import { optionPriceFields } from './option-groups-form';
 import { OptionGroups } from './OptionGroups';
 import { PriceFields } from './PriceFields';
@@ -65,7 +66,18 @@ export function ProductFormScreen({
   return (
     <Screen>
       <ResourceView resource={resource} loading="Carregando o produto…" onRetry={reload}>
-        {(data) => <ProductForm path={path} {...data} />}
+        {(data) => (
+          <>
+            <ProductForm path={path} {...data} />
+            {data.product ? (
+              <ItemPhotos
+                kind="product"
+                businessId={businessId}
+                itemPath={`${path}/${data.product.id}`}
+              />
+            ) : null}
+          </>
+        )}
       </ResourceView>
     </Screen>
   );

@@ -41,6 +41,7 @@ import {
 } from './business-form';
 
 const LINKS = [
+  ['Logo e fotos', '/photos/[businessId]', 'images-outline'],
   ['Serviços e preços', '/services/[businessId]', 'pricetag-outline'],
   ['Produtos', '/products/[businessId]', 'cube-outline'],
   ['Equipe', '/staff/[businessId]', 'people-outline'],

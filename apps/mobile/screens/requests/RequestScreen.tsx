@@ -29,6 +29,7 @@ import { TrackingSection } from '../tracking/TrackingSection';
 import { postAcceptContact } from './contact';
 import { InviteWaveNotice } from './InviteWaveNotice';
 import { PostAcceptLink } from './PostAcceptLink';
+import { RequestPhotos } from './RequestPhotos';
 import { ProviderQuote, RequestActions } from './ProviderPanel';
 import { type AcceptFormValues, acceptFormSchema } from './request-forms';
 
@@ -52,6 +53,7 @@ function Request({ initial }: { readonly initial: ServiceRequest }) {
   const [item, setItem] = useState(initial);
   const sent = item.quotes.filter((quote) => quote.status === 'sent');
   const customer = item.role === 'customer';
+  const accepted = customer ? item.quotes.find((quote) => quote.status === 'accepted') : undefined;
 
   return (
     <View style={{ gap: theme.space[5] }}>
@@ -67,6 +69,7 @@ function Request({ initial }: { readonly initial: ServiceRequest }) {
           </Text>
         )}
       </Card>
+      <RequestPhotos key={item.status} requestId={item.id} />
       {customer ? null : <ProviderActions item={item} onDone={setItem} />}
       <TrackingSection
         key={`${item.status}:${item.onTheWayAt ?? ''}:${item.arrivedAt ?? ''}`}
@@ -81,6 +84,14 @@ function Request({ initial }: { readonly initial: ServiceRequest }) {
           }).then(setItem, () => undefined)
         }
       />
+      {accepted ? (
+        <Card>
+          <Text style={text.heading} accessibilityRole="header">
+            {accepted.businessName}: {formatAmount(accepted.amountMinor)}
+          </Text>
+          <Text style={text.body}>{accepted.description}</Text>
+        </Card>
+      ) : null}
       <PostAcceptLink contact={postAcceptContact(item)} requestId={item.id} />
       {customer && item.status === 'completed' ? (
         <ReviewSection sourceType="service_request" sourceId={item.id} />

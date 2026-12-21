@@ -147,6 +147,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-17` — Encerramento. `PublicDataSuppressionGuard` é a consulta obrigatória antes de criar ou republicar perfil de fonte pública (só por hash, sem cópia do perfil). Cada leitura da evidência de vínculo por quem revisa gera `claim_evidence_viewed` na auditoria, sem guardar a URL; a URL assinada continua curta.
 - `2026-12-18` — App: perfil não verificado, pedido de correção ou remoção e reivindicação por código (`apps/mobile/test/claims.test.tsx`), sem verificação no emulador. O envio de CNPJ com comprovante segue só na web.
 - `2026-12-18` — App no emulador Android (API local): reivindicação por código de e-mail aprovada, lendo o código da caixa de desenvolvimento.
+- `2026-12-21` — App: quem não recebe o código envia CNPJ, vínculo e foto do comprovante pela própria reivindicação (antes era só pelo site). PDF continua só na web. `test/claims.test.tsx`; no emulador Android, com um perfil fictício sem dono no banco local, a reivindicação foi para análise. Sem mudança de API.
 
 ## Evidências de conclusão
 

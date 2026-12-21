@@ -22,6 +22,7 @@ export const SCREEN_TITLES: readonly (readonly [string, string])[] = [
   ['claims/[claimId]', 'Reivindicação'],
   ['profiles/[slug]', 'Perfil'],
   ['manage/[businessId]', 'Meu negócio'],
+  ['photos/[businessId]', 'Logo e fotos'],
   ['services/[businessId]', 'Serviços'],
   ['service/[businessId]/[serviceId]', 'Serviço'],
   ['hours/[businessId]', 'Horários'],

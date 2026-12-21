@@ -186,6 +186,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-18` — `BOOKING-08`, app: a agenda abre **Bloqueios e folgas** (rota `blocks/[businessId]`: lista, criar para o negócio inteiro ou um profissional e remover) e o detalhe do horário oferece **Trocar profissional** quando a API permite e há mais de um para o serviço. Com o reagendamento que já existia, as ações de agenda do web agora existem no app. Evidência: `apps/mobile/test/blocks.test.tsx` e Jest. Não rodado em emulador nem com leitor de tela, por isso `BOOKING-08` e `AC-09` seguem abertos (`GOLIVE-08`).
 - `2026-12-18` — `BOOKING-10`, cenários que faltavam em `booking.test.ts`: limite `[início, fim)`, corte do dia da agenda no fuso do negócio, duas trocas simultâneas para o mesmo profissional, dois aceites simultâneos para o mesmo horário e acesso cruzado (agenda, cancelar, remarcar, trocar e contestar). Todos passaram sem mudar o produto. `BOOKING-10` segue aberto pela WCAG em aparelho/leitor de tela.
 - `2026-12-18` — App no emulador Android: reserva com pagamento e observação confirmada na hora e visível na agenda do negócio.
+- `2026-12-21` — App: a agenda ganhou a escolha de receber os lembretes dos atendimentos da equipe, exibida só quando a API permite. `test/agenda.test.tsx`; salva no emulador Android. Sem leitor de tela.
 
 ## Evidências de conclusão
 

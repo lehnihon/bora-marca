@@ -3,6 +3,7 @@ import {
   promotionDescriptionSchema,
   promotionTermsSchema,
   promotionTitleSchema,
+  reportPromotionSchema,
 } from '@bora-marca/contracts';
 import { z } from 'zod';
 
@@ -50,3 +51,13 @@ export function toCreatePromotion(values: PromotionFormValues): CreatePromotion 
   if (values.kind === 'product') return { kind: 'product', productId: values.productId, ...common };
   return { kind: 'custom', categorySlug: values.categorySlug, ...common };
 }
+
+export const reportFormSchema = z.object({
+  reason: reportPromotionSchema.shape.reason,
+  details: z
+    .string()
+    .trim()
+    .min(3, 'Conte o que há de errado.')
+    .max(600, 'Use até 600 caracteres.'),
+});
+export type ReportFormValues = z.infer<typeof reportFormSchema>;

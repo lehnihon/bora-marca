@@ -39,14 +39,14 @@ Implementar solicitação de serviço a um único fornecedor, briefing com mídi
 
 ## Contexto
 
-`service_requests` cobre serviços gerais, atendimento em casa e contextos `ride_like` sem criar um sistema autônomo de corridas. A descrição textual é sempre obrigatória, mesmo com áudio/fotos. Endereços detalhados e anexos são privados. Cada revisão gera uma `quote_version` imutável; o aceite referencia uma única quote `sent`, válida e pertencente ao request.
+`service_requests` cobre serviços gerais, atendimento em casa e contextos `ride_like` sem criar um sistema autônomo de corridas. A descrição textual é sempre obrigatória, mesmo com fotos. Endereços detalhados e anexos são privados. Cada revisão gera uma `quote_version` imutável; o aceite referencia uma única quote `sent`, válida e pertencente ao request.
 
 Depois do aceite, início, `on_the_way`, conclusão e cancelamento seguem a máquina de estado. A ação `on_the_way` registra timestamp e pode preparar elegibilidade, mas tracking consentido só será implementado em `TASK-012`. O modo direto permanece isolado; pedido aberto por categoria, convites e múltiplos orçamentos pertencem a `TASK-017`, com ondas de prioridade em `TASK-018`. O fornecedor direto pode ser perfil sem catálogo com `business_quote_categories`, sem que isso habilite booking/produto internos.
 
 ## Dependências
 
 - [TASK-005](TASK-005-business-catalog-discovery.md): negócios elegíveis, serviços `on_demand`, `business_quote_categories`, categorias, locations e `ObjectStoragePort`.
-- [TASK-021](TASK-021-media-pipeline.md): upload/processamento privado de até 3 imagens e 1 áudio por solicitação, sem CDN público.
+- [TASK-021](TASK-021-media-pipeline.md): upload/processamento privado de até 3 imagens por solicitação, sem CDN público.
 - [TASK-022](TASK-022-location-capture-and-proximity.md): localização protegida, cobertura e distância aproximada do pedido.
 - [TASK-020](TASK-020-optional-catalog-and-whatsapp-commerce-planning.md): perfil sem catálogo e preço de referência.
 - [TASK-028](TASK-028-unified-credits-and-promotions-planning.md): decisões do saldo único de créditos de ação; o consumo/counter transacional de cada request é integrado por `TASK-027`, sem cota própria nesta task.
@@ -86,7 +86,7 @@ Depois do aceite, início, `on_the_way`, conclusão e cancelamento seguem a máq
 
 1. - [ ] `QUOTE-01` — Criar migrations/repositories para `service_requests`, attachments, `quotes` e históricos, com exactly-one/coerência de negócio, FK composta de quote aceita, uniques, `version`, snapshots e idempotency keys; usar nos contratos e no enum canônico `direct_payment_method` somente `pix`, `cash`, `provider_card_machine` e `other_direct`.
 2. - [x] `QUOTE-02` — Implementar criação de request para fornecedor elegível com categoria, descrição textual, local/urgência e janela/timezone; aceitar serviço `on_demand` ativo ou `business_quote_categories` do perfil sem catálogo; validar contexto `general`/`home_service`/`ride_like` sem expor endereço publicamente.
-3. - [ ] `QUOTE-03` — Integrar `TASK-021` para upload/remoção de até 3 fotos (320/720/1280 WebP) e um áudio de 2 minutos por solicitação, todos opcionais e privados, com URL assinada curta, MIME/magic bytes/tamanho/duração/propriedade, EXIF/GPS removido, retry idempotente e alternativa textual obrigatória; nunca CDN público.
+3. - [x] `QUOTE-03` — Integrar `TASK-021` para upload/remoção de até 3 fotos (320/720/1280 WebP) por solicitação, opcionais e privadas, com URL assinada curta, MIME/magic bytes/tamanho/propriedade, EXIF/GPS removido, retry idempotente e alternativa textual obrigatória; nunca CDN público.
 4. - [x] `QUOTE-04` — Implementar `submitted`, `viewed`, recusa fundamentada e proposta com escopo, valor em minor units, condições, deslocamento, disponibilidade e `valid_until`, mantendo autorização de membership e histórico.
 5. - [x] `QUOTE-05` — Implementar revisões como novas `quote_version` imutáveis, superseding da anterior, expiração e regras de cancelamento antes/depois do aceite sem reescrever o combinado histórico.
 6. - [x] `QUOTE-06` — Implementar aceite transacional com lock de request/quote, validação de cliente/status/validade, unique de aceite, `accepted_quote_id`, snapshots, fechamento das demais propostas, histórico e outbox idempotentes.
@@ -111,7 +111,7 @@ Todos os caminhos são planejados:
 ## Critérios de aceite
 
 - [x] `AC-01` — Request exige fornecedor/categoria/descrição/local/urgência, aceita contextos previstos e mantém endereço detalhado restrito às partes autorizadas.
-- [ ] `AC-02` — Fotos/áudio obedecem quantidade, tamanho e duração via pipeline privado `TASK-021`; descrição textual permanece obrigatória, EXIF/GPS é removido, URL assinada curta/ownership é exigida e anexos nunca aparecem em CDN/galerias públicas.
+- [x] `AC-02` — Fotos obedecem quantidade e tamanho via pipeline privado `TASK-021`; descrição textual permanece obrigatória, EXIF/GPS é removido, URL assinada curta/ownership é exigida e anexos nunca aparecem em CDN/galerias públicas.
 - [x] `AC-03` — Cada revisão cria versão imutável e somente quote `sent`, do request e dentro de `valid_until`, pode ser aceita.
 - [x] `AC-04` — Dois aceites concorrentes não produzem duas quotes aceitas nem estados divergentes; retry retorna o mesmo resultado idempotente.
 - [x] `AC-05` — Recusa, cancelamento, expiração, início, conclusão e disputa seguem as máquinas de estado com ator/motivo/data.
@@ -137,7 +137,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - **Aceite concorrente:** validação prévia sem lock é insuficiente; transação e constraints sustentam a invariante.
 - **Pagamento transversal:** todas as migrations e contracts de engajamento devem compartilhar `direct_payment_method` com exatamente `pix`, `cash`, `provider_card_machine` e `other_direct`, sem dados de gateway; mudanças comuns entre `TASK-008`/`009`/`010` mantêm dono único e testes de contrato/migration.
 - **Escopo `ride_like`:** origem/destino não autorizam criar plataforma autônoma de transporte nem rastreamento fora das regras de `TASK-012`.
-- **Áudio como acessibilidade:** áudio complementa, nunca substitui, a descrição textual; transcrição automática não é requisito presumido.
+- **Sem áudio ([ADR 0021](../adr/0021-no-audio-attachments.md)):** áudios vão pelo WhatsApp, fora da plataforma.
 
 ## Progress log
 
@@ -153,6 +153,9 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-17` — `QUOTE-07`: faltava decidir uma contestação, que antes ficava aberta para sempre sem ação possível. Migration `0033` e módulo `disputes`: o suporte (`support_agent`/`admin`) vê a fila de conclusões contestadas dos três tipos (horário, pedido de orçamento, pedido de produto) e decide com motivo auditado: rejeitar a contestação (a conclusão volta a valer para avaliação e pontos) ou reverter a conclusão (`completion_reversed_at`, segue fora de avaliação e pontos). Nenhuma decisão altera pagamento, nota ou histórico, e uma contestação já decidida responde 409. Tela admin "Conclusões contestadas". Evidências: 3 testes em `reviews.test.ts` (média antes/depois, autorização 403 para cliente e moderação, 409 em decisão repetida, 422 sem motivo, 404 inexistente), `admin-rules.test.ts` e `make validate`. `QUOTE-01`, `03`, `08`, `09` seguem abertos; o estorno de pontos pela reversão é recalculado na leitura do extrato, como já era com a contestação.
 - `2026-12-17` — `AC-07`: `service-requests.test.ts` empilha 30 falhas de envio, e o pedido segue de criado a aceito e em atendimento, com a tela lendo o estado atual; repetir o aceite devolve o mesmo estado e não publica outro evento na outbox (contagem igual antes e depois). Entregas por canal e reprocessamento seguem na TASK-007.
 - `2026-12-18` — App: o profissional ganhou a caixa de pedidos, enviar e retirar proposta, recusar, cancelar, contestar e declarar pagamento. No emulador Android: pedido direto, proposta do profissional, aceite, conclusão (pela API) e avaliação.
+- `2026-12-21` — App: fotos do pedido (`QUOTE-03`, `QUOTE-08`): galeria pelo seletor do sistema, redução e JPEG no aparelho, anexar, ver e remover antes do aceite; o negócio escolhido só vê. `test/request-photos.test.tsx`; o mesmo componente de envio foi conferido no emulador com foto de produto. Seguem abertos o áudio de 2 minutos, a variante de 320 px e os eventos restantes de `QUOTE-08`.
+- `2026-12-21` — Decisão do usuário: não haverá áudio na plataforma; esse tipo de troca acontece pelo WhatsApp (ADR 0021). `AC-02`, `QUOTE-03` e o escopo passam a tratar só de fotos. `AC-02` marcado: limite, posse e URL curta em `request-attachments.test.ts` e remoção de EXIF/GPS em `media.test.ts`. `QUOTE-03` segue aberto pela variante de 320 px.
+- `2026-12-21` — `QUOTE-03` marcado: nova variante `request_320` (fotos antigas seguem só com 720/1280) e correção do reenvio, que respondia “limite atingido” ao repetir a terceira foto. Evidências: `request-attachments.test.ts` (reenvio, variantes, limite, posse), `media.test.ts` (tipo real, tamanho, EXIF) e `make validate`.
 
 ## Evidências de conclusão
 

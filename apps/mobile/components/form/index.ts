@@ -3,6 +3,7 @@ export { ErrorSummary } from './ErrorSummary';
 export { TextField } from './TextField';
 export { CepField, MoneyField, NumberField, PhoneField, TextareaField } from './MaskedFields';
 export { DateField, TimeField } from './PickerFields';
+export { PhotoField } from './PhotoField';
 export {
   CheckboxField,
   ComboboxField,

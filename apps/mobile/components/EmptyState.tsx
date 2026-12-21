@@ -20,7 +20,8 @@ export function EmptyState({
       <Icon name={icon} size={36} color={theme.color.inkSecondary} />
       <Text style={[text.heading, styles.center]}>{title}</Text>
       {children ? <Text style={[text.small, styles.center]}>{children}</Text> : null}
-      {action}
+      {/* O wrapper encolhe ao conteúdo, para o botão compacto ficar centralizado. */}
+      {action ? <View>{action}</View> : null}
     </View>
   );
 }

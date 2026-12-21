@@ -152,4 +152,20 @@ describe('agenda no app', () => {
     expect(await screen.findByRole('button', { name: 'Tentar novamente' })).toBeOnTheScreen();
     expect(screen.queryByText('Nenhum horário neste período')).toBeNull();
   });
+
+  it('quem pode escolhe receber os lembretes da equipe', async () => {
+    mockRequest.mockResolvedValue({ ...agenda([]), operationalAlerts: false });
+    await render(<AgendaScreen businessId={BUSINESS} />);
+    await fireEvent.press(
+      await screen.findByRole('checkbox', { name: /lembretes dos atendimentos/ }),
+    );
+    mockRequest.mockResolvedValue({ enabled: true });
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar avisos' }));
+    expect(await screen.findByText('Avisos salvos')).toBeOnTheScreen();
+    expect(mockRequest).toHaveBeenCalledWith(
+      `/me/businesses/${BUSINESS}/operational-alerts`,
+      expect.anything(),
+      { method: 'PUT', body: { enabled: true } },
+    );
+  });
 });

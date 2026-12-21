@@ -48,7 +48,7 @@ export interface MediaPurposeLimits {
 /**
  * Limites por finalidade, iguais no cliente e na API (o cliente informa, a API valida). Valores iniciais do MVP:
  * 10 MB por imagem, 5 MB por foto de solicitação (`FR-REQUEST-002`) e PDF só em evidência de reivindicação.
- * Áudio de solicitação entra quando houver validação de duração no servidor.
+ * Não há áudio na plataforma (ADR 0021).
  */
 export const MEDIA_PURPOSE_LIMITS: Readonly<Record<MediaPurpose, MediaPurposeLimits>> = {
   business_logo: { contentTypes: IMAGE_TYPES, maxBytes: 10 * MB },

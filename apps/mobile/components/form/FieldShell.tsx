@@ -12,6 +12,8 @@ export interface FieldShellProps {
   readonly label: string;
   readonly description?: string | undefined;
   readonly optional?: boolean | undefined;
+  /** O controle já mostra o rótulo (checkbox): sem título, e a descrição vai abaixo dele. */
+  readonly inlineLabel?: boolean | undefined;
   readonly error: string | undefined;
   readonly touched: boolean;
   readonly focus?: (() => void) | undefined;
@@ -30,6 +32,7 @@ export function FieldShell({
   label,
   description,
   optional,
+  inlineLabel,
   error,
   touched,
   focus,
@@ -43,22 +46,26 @@ export function FieldShell({
   const hint = [visibleError ? `Erro: ${visibleError}` : undefined, description]
     .filter(Boolean)
     .join('. ');
+  const help = description ? (
+    <Text
+      style={fieldStyles.description}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    >
+      {description}
+    </Text>
+  ) : null;
   return (
     <View style={fieldStyles.field}>
-      <Text style={fieldStyles.label} accessibilityElementsHidden importantForAccessibility="no">
-        {label}
-        {optional ? <Text style={fieldStyles.optional}> (opcional)</Text> : null}
-      </Text>
-      {description ? (
-        <Text
-          style={fieldStyles.description}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-        >
-          {description}
+      {inlineLabel ? null : (
+        <Text style={fieldStyles.label} accessibilityElementsHidden importantForAccessibility="no">
+          {label}
+          {optional ? <Text style={fieldStyles.optional}> (opcional)</Text> : null}
         </Text>
-      ) : null}
+      )}
+      {inlineLabel ? null : help}
       {children({ visibleError, hint: hint || undefined })}
+      {inlineLabel ? help : null}
       {visibleError ? (
         <View style={fieldStyles.errorRow}>
           <Icon name="alert-circle-outline" size={18} color={theme.color.error} />

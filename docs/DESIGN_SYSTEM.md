@@ -187,7 +187,7 @@ Exemplo de conteúdo de demonstração, sem representar oferta publicada: **“C
 - Ao receber `422`, associar `fieldErrors` aos paths do Bit Form, levar foco ao resumo e oferecer links aos campos. Paths desconhecidos e erros globais permanecem no resumo.
 - `401`, `403`, `409` e `429` seguem fluxos próprios; não os transformar em erro genérico de campo. Não exibir stack trace ou detalhe interno.
 - Erro útil: “Informe um horário dentro do expediente, entre 08h e 18h.” Evitar: “Dados inválidos”.
-- Date/time pickers aceitam entrada equivalente por teclado e leitor de tela. Uploader mantém descrição textual obrigatória quando áudio for opcional.
+- Date/time pickers aceitam entrada equivalente por teclado e leitor de tela. Uploader de fotos nunca substitui a descrição textual obrigatória.
 
 ### 5.3 Cards e badges
 
@@ -300,7 +300,7 @@ Mockups devem nascer dos mesmos tokens e componentes das telas, com conteúdo de
 #### Cliente
 
 - O formulário escolhe categoria/serviço, bairro, urgência, janela e descrição; nunca pede endereço completo, telefone ou e-mail no texto público. O aviso explica que esses dados só serão liberados ao profissional escolhido.
-- Fotos/áudio podem ser anexados com a indicação “Privado até você escolher um profissional”; não aparecem em prévia pública.
+- Fotos podem ser anexadas com a indicação “Privado até você escolher um profissional”; não aparecem em prévia pública.
 - Antes do envio, a revisão informa: “Este pedido fica aberto por 48 horas. Profissionais com Professional Plus recebem primeiro; os demais recebem após 6 horas se o pedido continuar aberto.”
 - A lista de orçamentos é organizada pelo critério explícito escolhido pelo cliente (por exemplo, menor preço ou disponibilidade), nunca por plano. Cada orçamento mostra premissas, valor, validade, prazo e profissional.
 - Somente após escolher um orçamento aparecem endereço completo, mídia, nome/contato autorizado e botões “Abrir WhatsApp” e “Enviar e-mail”. O texto não afirma que a mensagem foi enviada.
@@ -310,7 +310,7 @@ Mockups devem nascer dos mesmos tokens e componentes das telas, com conteúdo de
 
 - A caixa `Oportunidades` mostra apenas pedidos elegíveis da categoria/área, com iniciais do cliente, bairro, urgência, janela e status da onda.
 - O convite prioritário e o padrão usam rótulos claros: “Disponível agora” e “Liberado em 6 horas”. Nenhum rótulo afirma que o profissional pago é melhor ou que terá prioridade na escolha.
-- Antes de enviar a cotação, o profissional vê descrição e premissas; fotos/áudio, endereço completo e contato permanecem bloqueados. Se precisar de mais informação, registra premissas na própria cotação, sem chat.
+- Antes de enviar a cotação, o profissional vê descrição e premissas; fotos, endereço completo e contato permanecem bloqueados. Se precisar de mais informação, registra premissas na própria cotação, sem chat.
 - Cada negócio vê apenas as próprias propostas. Não existe ranking público, comparação de concorrentes ou destaque patrocinado.
 - Após a seleção, o profissional escolhido vê dados completos, mídia e contato autorizado; os demais recebem “Pedido encerrado” e perdem o acesso.
 
@@ -370,7 +370,7 @@ Mockups devem nascer dos mesmos tokens e componentes das telas, com conteúdo de
 - Durante upload direto, mostrar progresso por arquivo com ação de cancelar/retry. Após enviar, o card entra em “Processando” e só habilita salvar/publicar quando o servidor marcar `ready`; falha de validação tem mensagem específica, não “erro inesperado”.
 - Imagens usam proporções definidas por finalidade (logo quadrada/1:1, capa ampla, galeria/catálogo 4:3 ou 1:1 conforme contexto) com recorte previsível e foco visível. Não esticar, cortar rosto ou aplicar texto sobre imagem.
 - Placeholders e fallback têm proporção reservada para evitar layout shift; skeletons não imitam foto real. Toda imagem informativa tem alt; falha de CDN mostra fallback textual/neutro, não ícone quebrado.
-- Logo/galeria de negócio `professional_plus` ativo pode aparecer em página pública com CDN; perfil gratuito, anexo, áudio e evidência de claim nunca exibem URL pública. Expiração do Pro substitui por fallback e remove a página pública, sem tela de erro.
+- Logo/galeria de negócio `professional_plus` ativo pode aparecer em página pública com CDN; perfil gratuito, anexo e evidência de claim nunca exibem URL pública. Expiração do Pro substitui por fallback e remove a página pública, sem tela de erro.
 - Admin de claims vê evidência privada em visualizador restrito com metadados de origem, sem link público copiável; download exige autorização revalidada.
 - Status de processamento, rejeição, quota e expiração são textuais e acessíveis; arrastar para reordenar galeria tem alternativa por botões “Mover para antes/depois”.
 
@@ -506,7 +506,7 @@ A agenda é uma ferramenta operacional, não um calendário decorativo.
 - Ajuda é consistente, erros não exigem memória e dados já informados não são pedidos novamente sem necessidade.
 - Autenticação acessível não depende exclusivamente de quebra-cabeça cognitivo ou transcrição de imagem. OTP tem alternativa de colar e gerenciadores de senha são permitidos.
 - Reduced motion remove animações não essenciais. Nenhum conteúdo pisca acima dos limites de segurança.
-- Imagens informativas têm alt; áudio nunca é a única descrição; status e selos sempre têm texto.
+- Imagens informativas têm alt; status e selos sempre têm texto.
 
 ## 9. Checklist de QA visual e funcional
 

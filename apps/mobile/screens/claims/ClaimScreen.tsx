@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
-import { Form, RadioGroupField, TextareaField, TextField } from '../../components/form';
+import { Form, PhotoField, RadioGroupField, TextareaField, TextField } from '../../components/form';
 import { Heading } from '../../components/Heading';
 import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
@@ -13,13 +13,17 @@ import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
+import { uploadPhoto } from '../../lib/api/media';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { text, theme } from '../../lib/theme';
 import {
   appealFormSchema,
   channelFormSchema,
   channelLabels,
+  cnpjDigits,
   codeFormSchema,
+  evidenceFormSchema,
+  type EvidenceFormValues,
   statusLabels,
 } from './claim-forms';
 
@@ -59,6 +63,7 @@ async function send(
 function Details({ initial }: { readonly initial: Claim }) {
   const [claim, setClaim] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  const [manual, setManual] = useState(false);
   const open = claim.status === 'started' || claim.status === 'pending_contact_verification';
   const active = open || claim.status === 'pending_manual_review';
 
@@ -102,10 +107,17 @@ function Details({ initial }: { readonly initial: Claim }) {
       {open && claim.channels.length > 0 ? (
         <SendCodeForm claim={claim} onChange={setClaim} />
       ) : null}
-      {open ? (
-        <Text style={text.small}>
-          Sem acesso a esses contatos, envie o CNPJ e um comprovante pelo site.
-        </Text>
+      {open && claim.channels.length > 0 && !manual ? (
+        <Button
+          label="Não recebo nesses contatos"
+          variant="text"
+          onPress={() => {
+            setManual(true);
+          }}
+        />
+      ) : null}
+      {open && (manual || claim.channels.length === 0) ? (
+        <EvidenceForm claim={claim} onChange={setClaim} />
       ) : null}
       {claim.canAppeal ? <AppealForm claim={claim} onChange={setClaim} /> : null}
       {active ? (
@@ -162,6 +174,58 @@ function CodeForm({ claim, onChange }: FormProps) {
     >
       <TextField name="code" label="Código de 6 números" keyboardType="number-pad" />
     </Form>
+  );
+}
+
+function EvidenceForm({ claim, onChange }: FormProps) {
+  const [store] = useState(() =>
+    createBitStore<EvidenceFormValues>({
+      initialValues: { cnpj: '', note: '', photo: '' },
+      validation: { resolver: zodResolver(evidenceFormSchema) },
+    }),
+  );
+  return (
+    <View style={{ gap: theme.space[3] }}>
+      <Text style={text.heading} accessibilityRole="header">
+        Comprovar com o CNPJ
+      </Text>
+      <Form
+        store={store}
+        onSubmit={async ({ cnpj, note, photo }) => {
+          try {
+            const evidenceMediaId = await uploadPhoto(photo, {
+              purpose: 'claim_evidence',
+              contextId: claim.id,
+            });
+            if (!evidenceMediaId) {
+              return {
+                fieldErrors: {},
+                summary: ['Não foi possível usar essa foto. Escolha uma imagem maior.'],
+              };
+            }
+            onChange(
+              await api.request(`/claims/${claim.id}/evidence`, claimSchema, {
+                method: 'POST',
+                body: { cnpj: cnpjDigits(cnpj), note: note.trim(), evidenceMediaId },
+              }),
+            );
+            return undefined;
+          } catch (error) {
+            return mapSubmitError(error, { fields: ['cnpj', 'note'] });
+          }
+        }}
+        submitLabel="Enviar para análise"
+        pendingLabel="Enviando…"
+      >
+        <TextField name="cnpj" label="CNPJ do negócio" autoCapitalize="characters" />
+        <TextareaField name="note" label="Qual é o seu vínculo com o negócio" maxLength={600} />
+        <PhotoField
+          name="photo"
+          label="Comprovante"
+          description="Foto do contrato social, certificado MEI ou conta no nome do negócio. Para PDF, use o site."
+        />
+      </Form>
+    </View>
   );
 }
 

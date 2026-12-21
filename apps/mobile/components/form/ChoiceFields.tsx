@@ -271,6 +271,7 @@ export function CheckboxField({ name, label, description }: ChoiceProps) {
       name={name}
       label={label}
       description={description}
+      inlineLabel
       error={field.meta.error}
       touched={field.meta.touched}
     >
@@ -290,7 +291,13 @@ export function CheckboxField({ name, label, description }: ChoiceProps) {
           <View style={[styles.box, checked ? styles.boxChecked : null]}>
             {checked ? <Icon name="checkmark" size={16} color={theme.color.inverse} /> : null}
           </View>
-          <Text style={text.body}>{checked ? 'Marcado' : 'Desmarcado'}</Text>
+          <Text
+            style={[text.body, styles.choiceLabel]}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          >
+            {label}
+          </Text>
         </Pressable>
       )}
     </FieldShell>
@@ -398,6 +405,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: theme.space[3],
   },
+  choiceLabel: { flex: 1 },
   radio: {
     width: 24,
     height: 24,

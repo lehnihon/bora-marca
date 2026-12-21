@@ -1,8 +1,4 @@
-import {
-  type ManualEvidence,
-  manualEvidenceSchema,
-  profileRequestSchema,
-} from '@bora-marca/contracts';
+import { manualEvidenceSchema, profileRequestSchema } from '@bora-marca/contracts';
 import { z } from 'zod';
 
 export const channelLabels = {
@@ -42,15 +38,10 @@ export const evidenceFormSchema = z.object({
       'CNPJ inválido.',
     ),
   note: z.string().trim().min(10, 'Explique seu vínculo em pelo menos 10 caracteres.').max(600),
-  evidenceMediaId: z.string().min(1, 'Envie um comprovante.'),
+  /** Endereço local da foto; o envio acontece junto com o formulário. */
+  photo: z.string().min(1, 'Escolha a foto do comprovante.'),
 });
 export type EvidenceFormValues = z.infer<typeof evidenceFormSchema>;
-
-export const toEvidence = (values: EvidenceFormValues): ManualEvidence => ({
-  cnpj: cnpjDigits(values.cnpj),
-  note: values.note.trim(),
-  evidenceMediaId: values.evidenceMediaId,
-});
 
 export const appealFormSchema = z.object({
   reason: z.string().trim().min(10, 'Escreva pelo menos 10 caracteres.').max(600),
