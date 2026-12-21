@@ -14,7 +14,9 @@ import type {
 import { decodeCursor } from '../../../common/cursor.js';
 import { notFound } from '../../../common/errors.js';
 import { PageResult, toPage } from '../../../common/page.js';
+import { BusinessGalleryService } from '../../businesses/media/business-gallery.service.js';
 import { BusinessLogoService } from '../../businesses/media/business-logo.service.js';
+import { CatalogPhotosService } from '../photos/catalog-photos.service.js';
 import { evaluateCoverage, type ServiceArea } from '../../businesses/location/coverage.js';
 import { distanceBucket, type LocatedPoint } from '../../businesses/location/distance.js';
 import { haversineDistanceM } from '../../businesses/location/geo.js';
@@ -98,6 +100,8 @@ export class DiscoveryService {
     @Inject(DiscoveryRepository) private readonly repo: DiscoveryRepository,
     @Inject(NeighborhoodsRepository) private readonly neighborhoods: NeighborhoodsRepository,
     @Inject(BusinessLogoService) private readonly logos: BusinessLogoService,
+    @Inject(BusinessGalleryService) private readonly gallery: BusinessGalleryService,
+    @Inject(CatalogPhotosService) private readonly itemPhotos: CatalogPhotosService,
   ) {}
 
   async listCategories(
@@ -147,14 +151,17 @@ export class DiscoveryService {
     const { business, cityName } = found;
     const professional = await this.entitlements.isProfessional(business.id);
     if (visitor && !professional) throw notFound();
-    const [details, categories, logos, reviews, hours, scheduling] = await Promise.all([
-      this.repo.details([business.id]),
-      this.repo.activeCategories(),
-      this.logos.urls([business.id]),
-      this.reviews.summary(business.id),
-      this.repo.businessHours(business.id),
-      this.repo.acceptsScheduling(business.id),
-    ]);
+    const [details, categories, logos, reviews, hours, scheduling, photos, itemPhotos] =
+      await Promise.all([
+        this.repo.details([business.id]),
+        this.repo.activeCategories(),
+        this.logos.urls([business.id]),
+        this.reviews.summary(business.id),
+        this.repo.businessHours(business.id),
+        this.repo.acceptsScheduling(business.id),
+        this.gallery.forProfile(business.id),
+        this.itemPhotos.forProfile(business.id),
+      ]);
     const offer = (item: Details['services'][number] | Details['products'][number]) => ({
       name: item.name,
       description: item.description,
@@ -162,6 +169,7 @@ export class DiscoveryService {
       priceMinMinor: item.priceMinMinor,
       priceMaxMinor: item.priceMaxMinor,
       priceNote: item.priceNote,
+      photoUrls: itemPhotos.get(item.id) ?? [],
     });
     const used = new Set(
       [...details.quoteCategories, ...details.services, ...details.products].map(
@@ -173,6 +181,8 @@ export class DiscoveryService {
       name: business.name,
       description: business.description,
       logoUrl: logos.get(business.id) ?? null,
+      coverUrl: photos.cover,
+      galleryUrls: photos.gallery,
       cityName,
       neighborhood: details.locations.find((item) => item.district)?.district ?? null,
       categories: categories.filter((item) => used.has(item.id)).map((item) => item.name),

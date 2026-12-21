@@ -49,6 +49,28 @@ export class CatalogPhotosRepository {
       .orderBy(asc(catalogMedia.sortOrder), asc(catalogMedia.createdAt));
   }
 
+  /** Fotos de todos os itens do negócio, na ordem de cada item. */
+  async listByBusiness(businessId: string) {
+    return this.db
+      .select({
+        serviceId: catalogMedia.serviceId,
+        productId: catalogMedia.productId,
+        storageKey: mediaVariants.storageKey,
+      })
+      .from(catalogMedia)
+      .innerJoin(mediaAssets, eq(mediaAssets.id, catalogMedia.mediaId))
+      .innerJoin(mediaVariants, eq(mediaVariants.mediaId, catalogMedia.mediaId))
+      .where(
+        and(
+          eq(catalogMedia.businessId, businessId),
+          eq(mediaAssets.status, 'ready'),
+          eq(mediaVariants.variantKey, 'card_480'),
+          eq(mediaVariants.storageScope, 'private'),
+        ),
+      )
+      .orderBy(asc(catalogMedia.sortOrder), asc(catalogMedia.createdAt));
+  }
+
   async used(kind: CatalogKind, itemId: string): Promise<number> {
     const [row] = await this.db
       .select({ total: count() })

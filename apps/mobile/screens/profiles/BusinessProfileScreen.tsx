@@ -5,13 +5,14 @@ import {
 } from '@bora-marca/contracts';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Image, Linking, Text, View } from 'react-native';
 
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Heading } from '../../components/Heading';
 import { Notice } from '../../components/Notice';
+import { PhotoStrip } from '../../components/PhotoStrip';
 import { Section } from '../../components/Section';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
@@ -20,6 +21,7 @@ import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { formatPrice } from '../../lib/price';
 import { text, theme } from '../../lib/theme';
+import { CorrectionForm } from '../claims/CorrectionForm';
 
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'] as const;
 
@@ -48,12 +50,15 @@ function Offers({
     <Section title={title}>
       <Card>
         {items.map((item) => (
-          <View key={item.name} accessible style={{ gap: theme.space[1] }}>
-            <Text style={text.label}>
-              {item.name}: {formatPrice(item)}
-              {item.priceNote ? ` (${item.priceNote})` : ''}
-            </Text>
-            {item.description ? <Text style={text.small}>{item.description}</Text> : null}
+          <View key={item.name} style={{ gap: theme.space[2] }}>
+            <View accessible style={{ gap: theme.space[1] }}>
+              <Text style={text.label}>
+                {item.name}: {formatPrice(item)}
+                {item.priceNote ? ` (${item.priceNote})` : ''}
+              </Text>
+              {item.description ? <Text style={text.small}>{item.description}</Text> : null}
+            </View>
+            <PhotoStrip urls={item.photoUrls} of={item.name} size={96} />
           </View>
         ))}
       </Card>
@@ -64,6 +69,7 @@ function Offers({
 function Profile({ profile }: { readonly profile: BusinessProfile }) {
   const router = useRouter();
   const [failure, setFailure] = useState<string | null>(null);
+  const [reporting, setReporting] = useState(false);
   const { slug, reviews } = profile;
   const open = (
     pathname: '/quote/[slug]' | '/book/[slug]' | '/shop/[slug]' | '/reviews/[slug]',
@@ -83,6 +89,16 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
 
   return (
     <View style={{ gap: theme.space[5] }}>
+      {profile.coverUrl ? (
+        <Image
+          source={{ uri: profile.coverUrl }}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={`Capa de ${profile.name}`}
+          resizeMode="cover"
+          style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: theme.radius.md }}
+        />
+      ) : null}
       <Avatar name={profile.name} uri={profile.logoUrl} size={96} />
       <Heading
         title={profile.name}
@@ -149,6 +165,11 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
       </Text>
       <Offers title="Serviços" items={profile.services} />
       <Offers title="Produtos" items={profile.products} />
+      {profile.galleryUrls.length > 0 ? (
+        <Section title="Fotos">
+          <PhotoStrip urls={profile.galleryUrls} of={profile.name} size={104} />
+        </Section>
+      ) : null}
       {profile.hours.length > 0 ? (
         <Section title="Horários">
           <Card>
@@ -160,6 +181,14 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
           </Card>
         </Section>
       ) : null}
+      <Button
+        label="Informar um erro nesta página"
+        variant="text"
+        onPress={() => {
+          setReporting(!reporting);
+        }}
+      />
+      {reporting ? <CorrectionForm slug={slug} claimed /> : null}
     </View>
   );
 }

@@ -1,18 +1,10 @@
-import {
-  claimSchema,
-  profileRequestReceiptSchema,
-  type UnclaimedProfile,
-  unclaimedProfileSchema,
-} from '@bora-marca/contracts';
-import { createBitStore } from '@lehnihon/bit-form';
-import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
+import { claimSchema, type UnclaimedProfile, unclaimedProfileSchema } from '@bora-marca/contracts';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
-import { Form, RadioGroupField, TextareaField, TextField } from '../../components/form';
 import { Heading } from '../../components/Heading';
 import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
@@ -20,9 +12,8 @@ import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
-import { mapSubmitError } from '../../lib/forms/server-errors';
 import { text, theme } from '../../lib/theme';
-import { requestFormSchema, type RequestFormValues } from './claim-forms';
+import { CorrectionForm } from './CorrectionForm';
 
 const date = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'long',
@@ -95,53 +86,5 @@ function Unclaimed({ profile }: { readonly profile: UnclaimedProfile }) {
       />
       {requesting ? <CorrectionForm slug={profile.slug} /> : null}
     </View>
-  );
-}
-
-function CorrectionForm({ slug }: { readonly slug: string }) {
-  const [dueAt, setDueAt] = useState<string | null>(null);
-  const [store] = useState(() =>
-    createBitStore<RequestFormValues>({
-      initialValues: { type: '', contact: '', details: '' },
-      validation: { resolver: zodResolver(requestFormSchema) },
-    }),
-  );
-  if (dueAt) {
-    return (
-      <Notice tone="success" title="Pedido recebido">
-        Respondemos até {date.format(new Date(dueAt))}, pelo contato que você informou.
-      </Notice>
-    );
-  }
-  return (
-    <Form
-      store={store}
-      onSubmit={async (values) => {
-        try {
-          const receipt = await api.request(
-            `/profiles/${slug}/requests`,
-            profileRequestReceiptSchema,
-            { method: 'POST', body: values },
-          );
-          setDueAt(receipt.dueAt);
-          return undefined;
-        } catch (error) {
-          return mapSubmitError(error, { fields: ['type', 'contact', 'details'] });
-        }
-      }}
-      submitLabel="Enviar pedido"
-      pendingLabel="Enviando…"
-    >
-      <RadioGroupField
-        name="type"
-        label="O que você pede"
-        options={[
-          { value: 'correction', label: 'Corrigir uma informação' },
-          { value: 'public_source_opt_out', label: 'Remover o perfil' },
-        ]}
-      />
-      <TextField name="contact" label="Seu e-mail ou telefone" />
-      <TextareaField name="details" label="Detalhes" maxLength={1000} />
-    </Form>
   );
 }

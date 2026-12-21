@@ -156,6 +156,7 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-21` — App: fotos do pedido (`QUOTE-03`, `QUOTE-08`): galeria pelo seletor do sistema, redução e JPEG no aparelho, anexar, ver e remover antes do aceite; o negócio escolhido só vê. `test/request-photos.test.tsx`; o mesmo componente de envio foi conferido no emulador com foto de produto. Seguem abertos o áudio de 2 minutos, a variante de 320 px e os eventos restantes de `QUOTE-08`.
 - `2026-12-21` — Decisão do usuário: não haverá áudio na plataforma; esse tipo de troca acontece pelo WhatsApp (ADR 0021). `AC-02`, `QUOTE-03` e o escopo passam a tratar só de fotos. `AC-02` marcado: limite, posse e URL curta em `request-attachments.test.ts` e remoção de EXIF/GPS em `media.test.ts`. `QUOTE-03` segue aberto pela variante de 320 px.
 - `2026-12-21` — `QUOTE-03` marcado: nova variante `request_320` (fotos antigas seguem só com 720/1280) e correção do reenvio, que respondia “limite atingido” ao repetir a terceira foto. Evidências: `request-attachments.test.ts` (reenvio, variantes, limite, posse), `media.test.ts` (tipo real, tamanho, EXIF) e `make validate`.
+- `2026-12-21` — `QUOTE-09`, retenção: as fotos de pedido nunca eram apagadas. A varredura de retenção agora remove arquivos, variantes e vínculo 90 dias após o pedido concluído, recusado, cancelado ou expirado (DATABASE_SCHEMA §9.2), com auditoria; contestação sem decisão segura as fotos. Evidência: `retention.test.ts`. Foto ou comprovante enviado e nunca usado sai após 1 dia. `QUOTE-09` segue aberto.
 
 ## Evidências de conclusão
 

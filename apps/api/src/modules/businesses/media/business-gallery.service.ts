@@ -34,6 +34,15 @@ export class BusinessGalleryService {
     return this.snapshot(businessId);
   }
 
+  /** Fotos para a página do negócio. Quem pode ver a página é decidido por quem a monta. */
+  async forProfile(businessId: string): Promise<{ cover: string | null; gallery: string[] }> {
+    const { items } = await this.snapshot(businessId);
+    return {
+      cover: items.find((item) => item.role === 'cover')?.url ?? null,
+      gallery: items.flatMap((item) => (item.role === 'gallery' ? [item.url] : [])),
+    };
+  }
+
   async add(
     actor: Actor,
     businessId: string,

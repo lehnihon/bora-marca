@@ -20,14 +20,17 @@ const date = new Intl.DateTimeFormat('pt-BR', {
 export function ProfileRequestScreen({
   slug,
   name,
+  claimed = false,
 }: {
   readonly slug: string;
   readonly name: string;
+  /** Negócio com responsável: só correção; a remoção é do próprio dono. */
+  readonly claimed?: boolean;
 }) {
   const [dueAt, setDueAt] = useState<string | null>(null);
   const [store] = useState(() =>
     createBitStore<RequestFormValues>({
-      initialValues: { type: '', contact: '', details: '' },
+      initialValues: { type: claimed ? 'correction' : '', contact: '', details: '' },
       validation: { resolver: zodResolver(requestFormSchema) },
     }),
   );
@@ -47,7 +50,10 @@ export function ProfileRequestScreen({
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <PageHeading id="request-title" title={`Corrigir ou remover ${name}`} />
+      <PageHeading
+        id="request-title"
+        title={claimed ? `Informar um erro sobre ${name}` : `Corrigir ou remover ${name}`}
+      />
       {dueAt ? (
         <Notice tone="success" role="status" title="Pedido recebido">
           Respondemos até {date.format(new Date(dueAt))}, pelo contato que você informou.
@@ -60,14 +66,16 @@ export function ProfileRequestScreen({
           submitLabel="Enviar pedido"
           pendingLabel="Enviando…"
         >
-          <RadioGroupField
-            name="type"
-            label="O que você pede"
-            options={[
-              { value: 'correction', label: 'Corrigir uma informação' },
-              { value: 'public_source_opt_out', label: 'Remover o perfil' },
-            ]}
-          />
+          {claimed ? null : (
+            <RadioGroupField
+              name="type"
+              label="O que você pede"
+              options={[
+                { value: 'correction', label: 'Corrigir uma informação' },
+                { value: 'public_source_opt_out', label: 'Remover o perfil' },
+              ]}
+            />
+          )}
           <TextField name="contact" label="Seu e-mail ou telefone" />
           <TextareaField name="details" label="Detalhes" maxLength={1000} />
         </Form>

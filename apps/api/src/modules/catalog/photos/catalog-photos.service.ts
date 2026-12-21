@@ -91,6 +91,23 @@ export class CatalogPhotosService {
     return this.snapshot(kind, itemId);
   }
 
+  /** URLs por id de serviço ou produto, para a página do negócio. */
+  async forProfile(businessId: string): Promise<ReadonlyMap<string, string[]>> {
+    const rows = await this.repo.listByBusiness(businessId);
+    const urls = await Promise.all(rows.map((row) => this.signedUrl(row.storageKey)));
+    const byItem = new Map<string, string[]>();
+    rows.forEach((row, index) => {
+      const itemId = row.serviceId ?? row.productId;
+      const url = urls[index];
+      if (itemId && url) byItem.set(itemId, [...(byItem.get(itemId) ?? []), url]);
+    });
+    return byItem;
+  }
+
+  private async signedUrl(key: string): Promise<string> {
+    return (await this.storage.createDownloadUrl({ key, expiresInSeconds: URL_TTL_SECONDS })).url;
+  }
+
   private async assertItem(actor: Actor, kind: CatalogKind, businessId: string, itemId: string) {
     await this.access.assertManages(actor, businessId);
     if (!(await this.repo.itemBelongs(kind, businessId, itemId))) throw notFound();
@@ -101,12 +118,7 @@ export class CatalogPhotosService {
     const items = await Promise.all(
       rows.map(async (row) => ({
         mediaId: row.mediaId,
-        url: (
-          await this.storage.createDownloadUrl({
-            key: row.storageKey,
-            expiresInSeconds: URL_TTL_SECONDS,
-          })
-        ).url,
+        url: await this.signedUrl(row.storageKey),
       })),
     );
     return { items, used: await this.repo.used(kind, itemId), limit: CATALOG_PHOTO_LIMIT };

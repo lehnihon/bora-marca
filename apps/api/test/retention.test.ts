@@ -14,6 +14,9 @@ import {
   notificationDeliveries,
   notifications,
   outboxEvents,
+  categories,
+  serviceRequestAttachments,
+  serviceRequests,
 } from '../src/database/schema/index.js';
 import {
   OBJECT_STORAGE,
@@ -222,5 +225,113 @@ describe('purga por prazo', () => {
       .from(mediaAssets)
       .where(eq(mediaAssets.id, media?.id ?? ''));
     expect(after?.status).toBe('deleted');
+  });
+
+  it('apaga fotos de pedido encerrado há 90 dias, menos com contestação em aberto', async () => {
+    const [category] = await t.db
+      .insert(categories)
+      .values({ kind: 'service', name: 'Purga', slug: `purga-${randomUUID()}` })
+      .returning({ id: categories.id });
+    const storage = t.app.get<ObjectStoragePort>(OBJECT_STORAGE);
+    const photo = async (closedDays: number, disputed = false) => {
+      const [request] = await t.db
+        .insert(serviceRequests)
+        .values({
+          cityId,
+          customerUserId: userId,
+          requestMode: 'open_category',
+          categoryId: category?.id ?? '',
+          description: 'Trocar tomadas.',
+          urgency: 'standard',
+          contextType: 'general',
+          preferredTimezone: 'America/Sao_Paulo',
+          status: 'cancelled',
+          expiresAt: ago(closedDays),
+          updatedAt: ago(closedDays),
+          ...(disputed ? { disputeOpenedAt: ago(closedDays) } : {}),
+          categoryNameSnapshot: 'Purga',
+          customerNameSnapshot: 'Cliente',
+          idempotencyKey: randomUUID(),
+        })
+        .returning({ id: serviceRequests.id });
+      const key = `private/media/${randomUUID()}`;
+      await storage.write(key, Buffer.from('img'), 'image/webp');
+      const [media] = await t.db
+        .insert(mediaAssets)
+        .values({
+          ownerUserId: userId,
+          purpose: 'request_attachment',
+          mediaKind: 'image',
+          storageProvider: 'local',
+          storageKey: key,
+          mimeType: 'image/webp',
+          status: 'processing',
+          uploadExpiresAt: ago(1),
+        })
+        .returning({ id: mediaAssets.id });
+      await t.db.insert(serviceRequestAttachments).values({
+        serviceRequestId: request?.id ?? '',
+        mediaId: media?.id ?? '',
+        uploadedByUserId: userId,
+      });
+      return { key, requestId: request?.id ?? '', mediaId: media?.id ?? '' };
+    };
+    const old = await photo(91);
+    const recent = await photo(89);
+    const disputed = await photo(91, true);
+
+    await t.app.get(RetentionService).purge(new Date());
+    await t.app.get(RetentionService).purge(new Date());
+
+    const links = (await t.db.select().from(serviceRequestAttachments)).map((row) => row.mediaId);
+    expect(links.sort()).toEqual([recent.mediaId, disputed.mediaId].sort());
+    expect(await storage.head(old.key)).toBeNull();
+    expect(await storage.head(recent.key)).not.toBeNull();
+    expect(await storage.head(disputed.key)).not.toBeNull();
+    const [media] = await t.db.select().from(mediaAssets).where(eq(mediaAssets.id, old.mediaId));
+    expect(media?.status).toBe('deleted');
+    const actions = await t.db
+      .select()
+      .from(auditLogs)
+      .where(eq(auditLogs.targetId, old.requestId));
+    expect(actions.map((item) => item.action)).toEqual(['request_attachment_purged']);
+  });
+
+  it('apaga foto e comprovante enviados há mais de um dia e nunca usados', async () => {
+    const storage = t.app.get<ObjectStoragePort>(OBJECT_STORAGE);
+    const upload = async (purpose: 'request_attachment' | 'claim_evidence', days: number) => {
+      const key = `private/media/${randomUUID()}`;
+      await storage.write(key, Buffer.from('arquivo'), 'image/webp');
+      const [media] = await t.db
+        .insert(mediaAssets)
+        .values({
+          ownerUserId: userId,
+          purpose,
+          mediaKind: 'image',
+          storageProvider: 'local',
+          storageKey: key,
+          mimeType: 'image/webp',
+          status: 'processing',
+          uploadExpiresAt: ago(days),
+          createdAt: ago(days),
+        })
+        .returning({ id: mediaAssets.id });
+      await t.db
+        .update(mediaAssets)
+        .set({ status: 'failed' })
+        .where(eq(mediaAssets.id, media?.id ?? ''));
+      return { key, id: media?.id ?? '' };
+    };
+    const photo = await upload('request_attachment', 2);
+    const document = await upload('claim_evidence', 2);
+    const fresh = await upload('request_attachment', 0);
+
+    await t.app.get(RetentionService).purge(new Date());
+
+    expect(await storage.head(photo.key)).toBeNull();
+    expect(await storage.head(document.key)).toBeNull();
+    expect(await storage.head(fresh.key)).not.toBeNull();
+    const [row] = await t.db.select().from(mediaAssets).where(eq(mediaAssets.id, photo.id));
+    expect(row?.status).toBe('deleted');
   });
 });

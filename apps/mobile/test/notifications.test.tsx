@@ -5,8 +5,12 @@ import { destinationOf, NotificationsScreen } from '../screens/notifications/Not
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn(), useFocusEffect: jest.fn() }));
 const mockRequestPage = jest.fn();
+const mockRequest = jest.fn();
 jest.mock('../lib/api/client', () => ({
-  api: { requestPage: (...args: unknown[]): unknown => mockRequestPage(...args) },
+  api: {
+    requestPage: (...args: unknown[]): unknown => mockRequestPage(...args),
+    request: (...args: unknown[]): unknown => mockRequest(...args),
+  },
 }));
 
 const push = jest.fn();
@@ -25,6 +29,9 @@ const page = (items: unknown[]) =>
 beforeEach(() => {
   push.mockReset();
   mockRequestPage.mockReset();
+  mockRequest.mockReset().mockResolvedValue({
+    reminders: { push: { enabled: true, offsetsMinutes: [1440] } },
+  });
   (useRouter as jest.Mock).mockReturnValue({ push });
 });
 
@@ -47,5 +54,23 @@ describe('caixa de avisos no app', () => {
     expect(destinationOf('/admin/tudo')).toBeNull();
     expect(destinationOf('https://x.test/appointments/' + ID)).toBeNull();
     expect(destinationOf(null)).toBeNull();
+  });
+
+  it('mostra os lembretes salvos e grava a escolha', async () => {
+    mockRequestPage.mockReturnValue(page([]));
+    await render(<NotificationsScreen />);
+    const hour = await screen.findByRole('checkbox', { name: 'Lembrar 1 hora antes' });
+    expect(screen.getByRole('checkbox', { name: 'Lembrar 1 dia antes' })).toBeChecked();
+    await fireEvent.press(hour);
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar preferências' }));
+    expect(await screen.findByText('Preferências salvas')).toBeOnTheScreen();
+    expect(mockRequest).toHaveBeenLastCalledWith(
+      '/me/notification-preferences',
+      expect.anything(),
+      {
+        method: 'PUT',
+        body: { reminders: { push: { enabled: true, offsetsMinutes: [1440, 60] } } },
+      },
+    );
   });
 });

@@ -41,7 +41,8 @@ const photos = (business: string, item: string) =>
 async function upload(
   agent: Agent,
   business: string,
-  purpose: 'service_photo' | 'business_logo' = 'service_photo',
+  purpose:
+    'service_photo' | 'business_logo' | 'business_cover' | 'business_gallery' = 'service_photo',
 ): Promise<string> {
   const image = await sharp({
     create: { width: 300, height: 300, channels: 3, background: '#e07a1f' },
@@ -155,5 +156,33 @@ describe('fotos de serviço', () => {
     ).toHaveLength(0);
     // Agora há vaga para a sexta.
     expect((await owner.post(photos(mine, serviceId)).send({ mediaId: sixth })).status).toBe(201);
+  });
+
+  it('mostra capa, galeria e fotos do serviço na página do negócio', async () => {
+    await t.db
+      .update(businesses)
+      .set({ moderationStatus: 'approved' })
+      .where(eq(businesses.id, mine));
+    for (const role of ['cover', 'gallery'] as const) {
+      const mediaId = await upload(owner, mine, `business_${role}`);
+      await owner.post(`/api/v1/businesses/${mine}/gallery`).send({ mediaId, role }).expect(201);
+    }
+
+    const res = await stranger.get('/api/v1/profiles/fotos-de-teste/details');
+    expect(res.status).toBe(200);
+    const page = (
+      res.body as {
+        data: {
+          coverUrl: string | null;
+          galleryUrls: string[];
+          services: { photoUrls: string[] }[];
+        };
+      }
+    ).data;
+    expect(page.coverUrl).toContain('http');
+    expect(page.galleryUrls).toHaveLength(1);
+    expect(page.services[0]?.photoUrls).toHaveLength(5);
+    // Perfil gratuito: visitante não recebe página nem foto.
+    await request(t.app.getHttpServer()).get('/api/v1/profiles/fotos-de-teste/public').expect(404);
   });
 });

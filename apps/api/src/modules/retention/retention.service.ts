@@ -13,6 +13,8 @@ const INTERVAL_MS = 3_600_000;
 export const RETENTION_DAYS = {
   otp: 30,
   claimEvidence: 180,
+  requestAttachment: 90,
+  unlinkedUpload: 1,
   revokedDeviceToken: 30,
   notification: 90,
   publishedOutbox: 30,
@@ -41,11 +43,39 @@ export class RetentionService implements Sweep {
     const before = (days: number) => new Date(now.getTime() - days * DAY);
     await this.repo.otpChallenges(before(RETENTION_DAYS.otp));
     await this.claimEvidence(before(RETENTION_DAYS.claimEvidence), now);
+    await this.requestPhotos(before(RETENTION_DAYS.requestAttachment), now);
+    await this.unlinkedUploads(before(RETENTION_DAYS.unlinkedUpload), now);
     await this.repo.notices(before(RETENTION_DAYS.notification));
     await this.repo.revokedTokens(before(RETENTION_DAYS.revokedDeviceToken));
     await this.repo.publishedOutbox(before(RETENTION_DAYS.publishedOutbox));
     // Upload que venceu sem ser concluído: o arquivo bruto não fica guardado (MEDIA-07).
     await this.media.expirePendingUploads(now);
+  }
+
+  private async requestPhotos(limit: Date, now: Date): Promise<void> {
+    for (const item of await this.repo.expiredRequestPhotos(limit)) {
+      for (const key of await this.repo.mediaKeys(item.mediaId)) await this.storage.delete(key);
+      await this.repo.transaction(async (tx) => {
+        await this.repo.removeRequestPhoto(item, now, tx);
+        await this.audit.record(
+          {
+            actorUserId: null,
+            actorType: 'system',
+            action: 'request_attachment_purged',
+            targetType: 'service_request',
+            targetId: item.requestId,
+          },
+          tx,
+        );
+      });
+    }
+  }
+
+  private async unlinkedUploads(limit: Date, now: Date): Promise<void> {
+    for (const mediaId of await this.repo.unlinkedUploads(limit)) {
+      for (const key of await this.repo.mediaKeys(mediaId)) await this.storage.delete(key);
+      await this.repo.transaction((tx) => this.repo.removeMedia(mediaId, now, tx));
+    }
   }
 
   /** CNPJ, nota e comprovante saem depois da decisão; a decisão e o motivo permanecem no claim. */

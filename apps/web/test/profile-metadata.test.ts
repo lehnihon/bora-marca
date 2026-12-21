@@ -8,6 +8,8 @@ const profile: BusinessProfile = {
   name: 'Elétrica Exemplo Central',
   description: null,
   logoUrl: 'https://cdn.example.test/logo.webp',
+  coverUrl: null,
+  galleryUrls: [],
   cityName: 'Socorro',
   neighborhood: null,
   categories: ['Elétrica', 'Iluminação'],

@@ -27,6 +27,34 @@ function Hours({ hours }: { readonly hours: BusinessProfile['hours'] }) {
   );
 }
 
+function Photos({
+  urls,
+  of,
+  className,
+}: {
+  readonly urls: readonly string[];
+  readonly of: string;
+  readonly className: string;
+}) {
+  if (urls.length === 0) return null;
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {urls.map((url, index) => (
+        <li key={url}>
+          {/* URL assinada e curta: não passa pelo otimizador. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={url}
+            alt={`Foto ${String(index + 1)} de ${of}`}
+            loading="lazy"
+            className={`${className} rounded-md object-cover`}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Offers({
   title,
   items,
@@ -48,6 +76,7 @@ function Offers({
             {item.description ? (
               <p className="break-words text-ink-secondary">{item.description}</p>
             ) : null}
+            <Photos urls={item.photoUrls} of={item.name} className="size-24" />
           </li>
         ))}
       </ul>
@@ -82,6 +111,15 @@ export function BusinessProfileScreen({
           dangerouslySetInnerHTML={{
             __html: serializeJsonLd(profileJsonLd(profile, canonicalUrl)),
           }}
+        />
+      ) : null}
+      {profile.coverUrl ? (
+        // URL assinada e curta: não passa pelo otimizador.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={profile.coverUrl}
+          alt={`Capa de ${profile.name}`}
+          className="aspect-video w-full rounded-md object-cover"
         />
       ) : null}
       {profile.logoUrl ? (
@@ -135,6 +173,12 @@ export function BusinessProfileScreen({
       <Hours hours={profile.hours} />
       <Offers title="Serviços" items={profile.services} />
       <Offers title="Produtos" items={profile.products} />
+      {profile.galleryUrls.length > 0 ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="font-brand text-xl font-semibold text-ink">Fotos</h2>
+          <Photos urls={profile.galleryUrls} of={profile.name} className="size-32" />
+        </section>
+      ) : null}
       {visitor ? (
         <div className="flex flex-col gap-2">
           <p>Entre na sua conta para pedir orçamento, agendar ou falar com o negócio.</p>
@@ -156,6 +200,9 @@ export function BusinessProfileScreen({
             ))}
         </ul>
       )}
+      <Link href={`${base}/request`} className="inline-flex min-h-11 items-center underline">
+        Informar um erro nesta página
+      </Link>
     </div>
   );
 }

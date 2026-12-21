@@ -69,7 +69,7 @@ function Request({ initial }: { readonly initial: ServiceRequest }) {
           </Text>
         )}
       </Card>
-      <RequestPhotos key={item.status} requestId={item.id} />
+      <RequestPhotos key={`photos:${item.status}`} requestId={item.id} />
       {customer ? null : <ProviderActions item={item} onDone={setItem} />}
       <TrackingSection
         key={`${item.status}:${item.onTheWayAt ?? ''}:${item.arrivedAt ?? ''}`}
@@ -108,7 +108,7 @@ function Request({ initial }: { readonly initial: ServiceRequest }) {
           ))
         : null}
       <ProviderQuote item={item} onDone={setItem} />
-      <RequestActions key={item.status} item={item} onDone={setItem} />
+      <RequestActions key={`actions:${item.status}`} item={item} onDone={setItem} />
     </View>
   );
 }

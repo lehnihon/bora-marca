@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray, isNotNull, lt, ne, notExists, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from 'drizzle-orm';
 
 import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
 import {
@@ -11,6 +11,8 @@ import {
   notificationDeliveries,
   notifications,
   outboxEvents,
+  serviceRequestAttachments,
+  serviceRequests,
 } from '../../database/schema/index.js';
 
 const BATCH = 100;
@@ -19,6 +21,12 @@ export interface ExpiredEvidence {
   readonly verificationId: string;
   readonly claimId: string;
   readonly mediaId: string | null;
+}
+
+export interface ExpiredRequestPhoto {
+  readonly attachmentId: string;
+  readonly requestId: string;
+  readonly mediaId: string;
 }
 
 @Injectable()
@@ -86,12 +94,79 @@ export class RetentionRepository {
 
   async removeEvidence(item: ExpiredEvidence, now: Date, tx: DbOrTx): Promise<void> {
     await tx.delete(claimVerifications).where(eq(claimVerifications.id, item.verificationId));
-    if (!item.mediaId) return;
-    await tx.delete(mediaVariants).where(eq(mediaVariants.mediaId, item.mediaId));
+    if (item.mediaId) await this.removeMedia(item.mediaId, now, tx);
+  }
+
+  /** Fotos de pedidos encerrados há mais que o prazo. Contestação sem decisão segura as fotos. */
+  expiredRequestPhotos(limit: Date): Promise<ExpiredRequestPhoto[]> {
+    return this.db
+      .select({
+        attachmentId: serviceRequestAttachments.id,
+        requestId: serviceRequests.id,
+        mediaId: serviceRequestAttachments.mediaId,
+      })
+      .from(serviceRequestAttachments)
+      .innerJoin(
+        serviceRequests,
+        eq(serviceRequests.id, serviceRequestAttachments.serviceRequestId),
+      )
+      .where(
+        and(
+          inArray(serviceRequests.status, ['completed', 'declined', 'cancelled', 'expired']),
+          // Uma declaração de pagamento depois da conclusão não reinicia o prazo.
+          lt(
+            sql`coalesce(${serviceRequests.completedAt}, ${serviceRequests.updatedAt})`,
+            limit.toISOString(),
+          ),
+          or(isNull(serviceRequests.disputeOpenedAt), isNotNull(serviceRequests.disputeResolvedAt)),
+        ),
+      )
+      .limit(BATCH);
+  }
+
+  /** Sai o vínculo e o que descreve o arquivo; a linha da mídia fica marcada como apagada. */
+  async removeRequestPhoto(item: ExpiredRequestPhoto, now: Date, tx: DbOrTx): Promise<void> {
+    await tx
+      .delete(serviceRequestAttachments)
+      .where(eq(serviceRequestAttachments.id, item.attachmentId));
+    await this.removeMedia(item.mediaId, now, tx);
+  }
+
+  /**
+   * Arquivos privados enviados e nunca usados. Só as finalidades cujo único vínculo é conhecido aqui
+   * (foto de pedido e comprovante); envio ainda `pending_upload` tem prazo próprio.
+   */
+  async unlinkedUploads(limit: Date): Promise<string[]> {
+    const attached = this.db
+      .select({ one: sql`1` })
+      .from(serviceRequestAttachments)
+      .where(eq(serviceRequestAttachments.mediaId, mediaAssets.id));
+    const evidence = this.db
+      .select({ one: sql`1` })
+      .from(claimVerifications)
+      .where(eq(claimVerifications.manualEvidenceMediaId, mediaAssets.id));
+    const rows = await this.db
+      .select({ id: mediaAssets.id })
+      .from(mediaAssets)
+      .where(
+        and(
+          inArray(mediaAssets.purpose, ['request_attachment', 'claim_evidence']),
+          inArray(mediaAssets.status, ['ready', 'rejected', 'failed']),
+          lt(mediaAssets.createdAt, limit),
+          notExists(attached),
+          notExists(evidence),
+        ),
+      )
+      .limit(BATCH);
+    return rows.map((row) => row.id);
+  }
+
+  async removeMedia(mediaId: string, now: Date, tx: DbOrTx): Promise<void> {
+    await tx.delete(mediaVariants).where(eq(mediaVariants.mediaId, mediaId));
     await tx
       .update(mediaAssets)
       .set({ status: 'deleted', deletedAt: now, altText: null, updatedAt: now })
-      .where(eq(mediaAssets.id, item.mediaId));
+      .where(eq(mediaAssets.id, mediaId));
   }
 
   async publishedOutbox(limit: Date): Promise<void> {

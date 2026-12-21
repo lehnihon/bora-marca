@@ -7,6 +7,8 @@ const offerSchema = z.object({
   priceMinMinor: z.number().int().nullable(),
   priceMaxMinor: z.number().int().nullable(),
   priceNote: z.string().nullable(),
+  /** Fotos do item em ordem de envio, por URL curta. */
+  photoUrls: z.array(z.string()),
 });
 
 /** Página de um negócio com responsável. Nunca leva endereço, coordenadas ou telefone. */
@@ -15,6 +17,9 @@ export const businessProfileSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   logoUrl: z.string().nullable(),
+  coverUrl: z.string().nullable(),
+  /** Galeria em ordem de envio, sem a capa. */
+  galleryUrls: z.array(z.string()),
   cityName: z.string(),
   neighborhood: z.string().nullable(),
   categories: z.array(z.string()),

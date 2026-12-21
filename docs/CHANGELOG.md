@@ -6,6 +6,22 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 
 ## [Unreleased] — 2026-12-16
 
+### Retenção das fotos de pedido (2026-12-21)
+
+- API: fotos anexadas a pedidos de orçamento encerrados são apagadas após 90 dias; foto ou comprovante enviado e nunca usado, após 1 dia.
+
+### Informar erro em um perfil (2026-12-21)
+
+- Web e app: a página de qualquer negócio permite apontar uma informação errada para a equipe revisar, sem ser o dono.
+
+### Lembretes no app (2026-12-21)
+
+- App: a tela "Avisos" permite escolher os lembretes de 1 dia e 1 hora antes, como já havia na web.
+
+### Fotos na página do negócio (2026-12-21)
+
+- A página do negócio, na web e no app, mostra capa, galeria e fotos de serviço e produto. Perfil gratuito só para quem está autenticado; visitante continua vendo apenas perfil com plano profissional vigente.
+
 ### Sem anexos de áudio (2026-12-21)
 
 - [ADR 0021](adr/0021-no-audio-attachments.md): o áudio no pedido de orçamento saiu do escopo; PRD, schema, design system, TASK-009 e o texto do site foram ajustados.

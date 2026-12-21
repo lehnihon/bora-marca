@@ -15,6 +15,8 @@ const profile = {
   name: 'Elétrica Exemplo',
   description: 'Instalações e reparos.',
   logoUrl: null,
+  coverUrl: null,
+  galleryUrls: [],
   cityName: 'Socorro',
   neighborhood: 'Centro',
   categories: ['Elétrica'],
@@ -47,5 +49,59 @@ describe('perfil do negócio no app', () => {
       pathname: '/quote/[slug]',
       params: { slug: 'eletrica-exemplo' },
     });
+  });
+
+  it('mostra capa, galeria e fotos do serviço com texto alternativo', async () => {
+    mockRequest.mockResolvedValue({
+      ...profile,
+      coverUrl: 'https://media.test/capa.webp',
+      galleryUrls: ['https://media.test/galeria.webp'],
+      services: [
+        {
+          name: 'Troca de tomada',
+          description: null,
+          priceType: 'on_request',
+          priceMinMinor: null,
+          priceMaxMinor: null,
+          priceNote: null,
+          photoUrls: ['https://media.test/servico.webp'],
+        },
+      ],
+    });
+    await render(<BusinessProfileScreen slug="eletrica-exemplo" />);
+    expect(await screen.findByLabelText('Capa de Elétrica Exemplo')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Foto 1 de Elétrica Exemplo')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Foto 1 de Troca de tomada')).toBeOnTheScreen();
+  });
+
+  it('permite apontar um erro, só como correção', async () => {
+    await render(<BusinessProfileScreen slug="eletrica-exemplo" />);
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Informar um erro nesta página' }),
+    );
+    expect(screen.queryByText('Remover o perfil')).toBeNull();
+    await fireEvent.changeText(
+      screen.getByLabelText('Seu e-mail ou telefone'),
+      'cliente@exemplo.test',
+    );
+    await fireEvent.changeText(
+      screen.getByLabelText('Detalhes'),
+      'O bairro informado está errado.',
+    );
+    mockRequest.mockResolvedValue({ id: 'x', dueAt: '2030-01-20T12:00:00.000Z' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar pedido' }));
+    expect(await screen.findByText('Pedido recebido')).toBeOnTheScreen();
+    expect(mockRequest).toHaveBeenLastCalledWith(
+      '/profiles/eletrica-exemplo/requests',
+      expect.anything(),
+      {
+        method: 'POST',
+        body: {
+          type: 'correction',
+          contact: 'cliente@exemplo.test',
+          details: 'O bairro informado está errado.',
+        },
+      },
+    );
   });
 });

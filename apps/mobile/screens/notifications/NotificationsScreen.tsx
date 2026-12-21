@@ -11,6 +11,7 @@ import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { text, theme } from '../../lib/theme';
+import { ReminderPreferences } from './ReminderPreferences';
 
 const date = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',
@@ -87,6 +88,7 @@ export function NotificationsScreen() {
           )
         }
       </ResourceView>
+      <ReminderPreferences />
     </Screen>
   );
 }
