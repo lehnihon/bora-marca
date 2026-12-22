@@ -39,7 +39,7 @@ export function ServicesScreen({
               <Link
                 href={`${base}/services/${service.id}`}
                 aria-label={`Editar ${service.name}`}
-                className="inline-flex min-h-11 items-center font-semibold text-brand-blue underline"
+                className="inline-flex min-h-11 items-center font-semibold text-brand-primary underline"
               >
                 Editar
               </Link>

@@ -5,7 +5,7 @@ import { recordShortcutOpened } from '../../lib/api/events';
 import type { PostAcceptContact } from './contact';
 
 const link =
-  'inline-flex min-h-11 w-fit items-center font-semibold text-brand-blue underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 /** Atalho de WhatsApp depois do aceite. Abrir não confirma envio nem altera o pedido. */
 export function PostAcceptLink({

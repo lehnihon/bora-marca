@@ -60,9 +60,9 @@ export function RadioGroupField({ name, label, options, description }: RadioGrou
             <Field.Label className="flex min-h-11 cursor-pointer items-center gap-3">
               <Radio.Root
                 value={option.value}
-                className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-border-strong bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[checked]:border-brand-blue"
+                className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-border-strong bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[checked]:border-brand-primary"
               >
-                <Radio.Indicator className="size-3 rounded-full bg-brand-blue" />
+                <Radio.Indicator className="size-3 rounded-full bg-brand-primary" />
               </Radio.Root>
               {option.label}
             </Field.Label>
@@ -94,7 +94,7 @@ export function CheckboxField({ name, label, description }: ToggleFieldProps) {
             field.setValue(checked);
             field.setBlur();
           }}
-          className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-sm border-2 border-border-strong bg-raised text-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[checked]:border-brand-blue data-[checked]:bg-brand-blue"
+          className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-sm border-2 border-border-strong bg-raised text-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[checked]:border-brand-primary data-[checked]:bg-brand-primary"
         >
           <Checkbox.Indicator>
             <CheckIcon className="size-4" />
@@ -132,7 +132,7 @@ export function SwitchField({ name, label, description }: ToggleFieldProps) {
               field.setValue(next);
               field.setBlur();
             }}
-            className="relative flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-border-strong bg-subtle p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[checked]:border-brand-blue data-[checked]:bg-brand-blue"
+            className="relative flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-border-strong bg-subtle p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[checked]:border-brand-primary data-[checked]:bg-brand-primary"
           >
             <Switch.Thumb className="size-5 rounded-full bg-raised shadow-lift transition-transform duration-fast data-[checked]:translate-x-5 motion-reduce:transition-none" />
           </Switch.Root>

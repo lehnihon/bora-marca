@@ -10,7 +10,7 @@ Os arquivos vetoriais e as instruções de distribuição estão no [índice de 
 
 - Nome do produto em prosa, títulos e metadados: **Bora Marca**, sem interrogação obrigatória.
 - Assinatura visual: **Bora Marca?**, com `B` e `M` maiúsculos e interrogação integrante do desenho.
-- No lockup principal, o símbolo fica à esquerda de `Bora Marca?`, em uma única linha, com a tagline `AGENDAMENTO DE SERVIÇOS` logo abaixo; não usar `bora marca` em minúsculas.
+- No lockup horizontal, o símbolo fica à esquerda de `Bora Marca?`, com o subtítulo `Agendamento de serviços` logo abaixo do nome. No vertical, o símbolo fica acima de `Bora` e `Marca?` em duas linhas, com o subtítulo centralizado.
 - Não usar `BoraMarca`, `BoraMarca?` ou `bora-marca` como nome exibido. Em referências técnicas, manter identificadores como `bora-marca`, `apps/web` e `logo-mark.svg`.
 - A cidade inicial é **Socorro-SP**. A marca é local sem limitar o nome do produto a um bairro ou cidade.
 - A frase de apoio prioritária é **“Seu bairro tem talento. Bora marcar?”**. Ela é uma headline, não um slogan obrigatório junto ao logo.
@@ -21,7 +21,7 @@ Os arquivos vetoriais e as instruções de distribuição estão no [índice de 
 |---|---|---|
 | Próxima | Linguagem direta, escuta e informação útil sobre pessoas e negócios locais | Intimidade forçada, gírias em excesso ou tom infantil |
 | Local | Contexto real de Socorro-SP, trabalho e rotina da cidade | Estereótipos regionais, mapas decorativos genéricos ou claims sem evidência |
-| Energética | Convites claros à ação, ritmo editorial e verde usado com intenção | Urgência artificial, excesso de sinais, animações constantes ou competição |
+| Energética | Convites claros à ação, ritmo editorial e âmbar usado com intenção | Urgência artificial, excesso de sinais, animações constantes ou competição |
 | Organizada | Estados explícitos, hierarquia previsível, preço, horário e próximos passos visíveis | Interfaces densas sem prioridade, promessas vagas ou excesso de selos |
 
 A personalidade vem da combinação de conteúdo, tipografia, fotografia e composição. Não depende de efeitos visuais.
@@ -30,19 +30,20 @@ A personalidade vem da combinação de conteúdo, tipografia, fotografia e compo
 
 ### Conceito
 
-A assinatura combina o **símbolo balão-agenda** ao wordmark `Bora Marca?` e à tagline `AGENDAMENTO DE SERVIÇOS`, em lockup horizontal. O símbolo é um balão de conversa azul com duas argolas de calendário verdes e um check claro: o balão representa a conversa entre cliente e profissional, as argolas representam a agenda e o check representa o horário marcado. A interrogação integra o wordmark e reforça o convite à ação.
+A identidade “Dia escolhido” ([TASK-036](tasks/TASK-036-brand-identity-chosen-day.md)) é um calendário reduzido a nove pontos, com o dia marcado em destaque: um círculo âmbar com visto. O wordmark é `Bora Marca?` em Manrope ExtraBold `800`, com a interrogação em âmbar, e o subtítulo `Agendamento de serviços` em Manrope SemiBold `600`, em caixa normal. O visto é elemento de identidade: não substitui texto, selo de verificação, confirmação de agendamento, comprovação de pagamento ou estado de interface.
 
-O wordmark usa Sora ExtraBold `800`, em uma única linha, e a tagline usa Sora SemiBold `600` em caixa alta com tracking óptico. O check e as argolas de calendário são elementos de identidade visual: não substituem texto, selo de verificação, confirmação de agendamento, comprovação de pagamento ou estado de interface.
+A marca não cita cidade: a cidade ativa é informação de conteúdo, nunca parte do logo.
 
 ### Variantes
 
 | Asset | Uso principal | Fundo |
 |---|---|---|
-| [`logo.svg`](brand/logo.svg) | Lockup completo com símbolo, `Bora Marca?` e tagline em azul, verde e texto secundário | Transparente; preferir `color.surface.canvas` ou branco |
-| [`logo-mark.svg`](brand/logo-mark.svg) | Símbolo balão-agenda com check para avatar, favicon, app icon e espaços compactos | Transparente ou placa sólida definida neste guia |
-| [`logo-monochrome.svg`](brand/logo-monochrome.svg) | Lockup completo a uma cor para impressão, gravação e uso reverso | Transparente, com cor única configurável |
+| [`logo.svg`](brand/logo.svg) | Lockup horizontal com símbolo, `Bora Marca?` e subtítulo | Transparente; `color.surface.canvas` ou branco |
+| [`logo-vertical.svg`](brand/logo-vertical.svg) | Lockup vertical, para espaços altos ou centralizados | Transparente; `color.surface.canvas` ou branco |
+| [`logo-mark.svg`](brand/logo-mark.svg) | Símbolo sobre placa azul-marinho, para favicon, ícone de app e espaços compactos | A própria placa |
+| [`logo-monochrome.svg`](brand/logo-monochrome.svg) | Lockup horizontal a uma cor, com o visto recortado | Transparente, com cor única configurável |
 
-Todos os masters contêm **somente paths e formas vetoriais**, sem elementos `<text>`, fontes embutidas, scripts ou recursos externos. O wordmark e a tagline foram gerados como contornos a partir da Sora; portanto, não há dependência de fonte no navegador, no app ou na impressão. Esses SVGs são os masters vetoriais de referência; exports raster e de lojas continuam planejados.
+Todos os masters contêm **somente paths e formas vetoriais**, sem elementos `<text>`, fontes embutidas, scripts ou recursos externos; wordmark e subtítulo são contornos da Manrope. Exports de loja continuam planejados.
 
 ### Logo do produto e imagem do negócio
 
@@ -56,20 +57,22 @@ Não existe avatar de usuário ou de membro da equipe. Clientes e profissionais 
 
 | Token | Valor | Papel exato |
 |---|---|---|
-| `color.brand.blue` | `#2B5CE6` | Ação primária, wordmark, navegação importante, links e foco |
-| `color.brand.green` | `#24B46A` | Acento do símbolo, destaques pontuais e superfície de ação secundária com texto `ink` |
-| `color.surface.canvas` | `#FAF8F3` | Fundo editorial e de produto, áreas de respiro e placas do logo |
-| `color.text.primary` | `#17201D` | Texto principal, títulos longos e conteúdo sobre `green` |
-| `color.surface.subtle` | `#E4EEE8` | Seleção suave, agrupamento e diferenciação de seções sem sombra |
+| `color.brand.primary` | `#1E2A5A` | Azul-marinho: ação primária, logo, navegação, links e foco |
+| `color.brand.accent` | `#F2A900` | Âmbar: dia escolhido, interrogação e superfície de destaque com texto `ink` |
+| `color.surface.canvas` | `#FAFAF7` | Fundo editorial e de produto |
+| `color.text.primary` | `#171C2E` | Texto principal e conteúdo sobre âmbar |
+| `color.surface.subtle` | `#ECEEF6` | Seleção suave, agrupamento e diferenciação de seções sem sombra |
 
 Neutros funcionais complementares:
 
 | Token | Valor | Papel |
 |---|---|---|
 | `color.surface.raised` | `#FFFFFF` | Formulários e superfícies que precisam se separar do canvas |
-| `color.text.secondary` | `#58645F` | Metadados e ajuda; não usar para texto desabilitado sobre qualquer fundo |
-| `color.border.subtle` | `#CBD4CF` | Divisores decorativos e agrupamento que não seja o único indicador de controle |
-| `color.border.strong` | `#738078` | Limites essenciais de inputs e controles sobre o canvas |
+| `color.text.secondary` | `#555B70` | Metadados e ajuda; não usar para texto desabilitado sobre qualquer fundo |
+| `color.border.subtle` | `#CED1DD` | Divisores decorativos e agrupamento que não seja o único indicador de controle |
+| `color.border.strong` | `#737991` | Limites essenciais de inputs e controles sobre o canvas |
+
+No ícone, sobre a placa azul-marinho, o âmbar usa o tom `#FFC233`; é cor do asset, não token de interface.
 
 Cores de sucesso, erro, aviso e informação são tokens funcionais do [sistema de design](DESIGN_SYSTEM.md#31-cor), não cores do logo.
 
@@ -79,16 +82,13 @@ Valores aproximados, calculados sobre fundos sólidos:
 
 | Combinação | Contraste | Uso |
 |---|---:|---|
-| `ink` sobre `warm background` | `15.69:1` | Texto normal e pequeno |
-| `blue` sobre `warm background` | `5.24:1` | Texto, links, ícones e foco |
-| `blue` sobre `soft sage` | `4.69:1` | Texto e controles |
-| `warm background` ou branco sobre `blue` | `5.24:1` ou `5.56:1` | Texto reverso |
-| `ink` sobre `green` | `6.20:1` | Texto normal e ícones em botões `green` |
-| `green` sobre `warm background` | `2.53:1` | Insuficiente para texto normal e abaixo de `3:1` para detalhes essenciais finos |
-| `green` sobre branco | `2.69:1` | Não usar para texto pequeno nem como único limite de controle |
-| `blue` sobre `green` | `2.07:1` | Insuficiente para texto e detalhes essenciais; não usar essa combinação em conteúdo |
+| `ink` sobre `canvas` | `16.2:1` | Texto normal e pequeno |
+| `primary` sobre `canvas` | `13.2:1` | Texto, links, ícones e foco |
+| `canvas` sobre `primary` | `13.2:1` | Texto reverso |
+| `ink` sobre `accent` | `8.4:1` | Texto e ícones em superfície âmbar |
+| `accent` sobre `canvas` | `1.9:1` | Insuficiente para texto e para detalhes essenciais |
 
-**Verde não é cor de texto pequeno, erro ou link.** Não usar verde como único limite fino de componente ou indicador sobre fundos claros; usar `blue`, `ink` ou borda `strong` com texto. Texto branco ou `warm background` sobre `green` fica em cerca de `2.53:1`: não usar em botões; para superfície de ação `green`, usar texto `ink`. Para links e destaque pequeno, usar `blue` com sublinhado. O check verde é identidade visual, não substituto de um status textual.
+**Âmbar não é cor de texto pequeno, erro ou link** em fundo claro, nem único limite de controle. No logo, ele aparece apenas em formas grandes (o dia escolhido e a interrogação). Para links e destaque pequeno, usar `primary` com sublinhado.
 
 Não usar gradientes, transparências para “corrigir” contraste ou fotografia sob texto sem uma placa sólida que preserve as combinações acima.
 
@@ -96,23 +96,22 @@ Não usar gradientes, transparências para “corrigir” contraste ou fotografi
 
 | Papel | Família e fallbacks | Peso e uso |
 |---|---|---|
-| Marca e headings | `Sora`, `Manrope`, `Avenir Next`, `Segoe UI`, sans-serif | Sora `600`; `700` só em destaque editorial curto |
+| Headings | `Sora`, `Manrope`, `Avenir Next`, `Segoe UI`, sans-serif | Sora `600`; `700` só em destaque editorial curto |
 | UI e corpo | `Manrope`, `Avenir Next`, `Segoe UI`, `Roboto`, sans-serif | Manrope `400`, `500`, `600` e `700` |
 
-- O lockup usa Sora `800` em `Bora Marca?`, com iniciais maiúsculas, interrogação desenhada e tracking óptico já convertido em contornos. A tagline usa Sora `600` em caixa alta com tracking óptico.
-- Sora fica reservada a títulos, chamadas curtas e marca; Manrope conduz leitura, formulários, tabelas e ações.
+- O logo usa Manrope `800` e `600` já convertidas em contornos; Sora fica reservada a títulos e chamadas curtas, e Manrope conduz leitura, formulários, tabelas e ações.
 - Corpo padrão: `16px/24px`. Texto auxiliar: `14px/20px`; não reduzir conteúdo essencial a `12px`.
 - Evitar blocos longos em caixa alta, itálicos artificiais e tracking excessivo.
 - Carregar somente pesos usados, com métricas de fallback para limitar mudança de layout. Nenhum SVG importa fontes externas.
 
 ## 6. Área de proteção e tamanhos
 
-A unidade `x` corresponde à largura do traço principal do símbolo: **30 unidades na grade de 280 do `logo-mark.svg`**.
+A unidade `x` corresponde ao diâmetro de um ponto do símbolo.
 
 - Reservar ao menos `1x` livre em todos os lados externos do asset.
 - Não invadir essa área com texto, bordas, fotos, outros logos ou recortes de container.
 - A área de proteção é adicional ao espaço já existente dentro do `viewBox`.
-- No lockup completo, preservar o alinhamento vertical entre símbolo e bloco de texto e o alinhamento à esquerda entre wordmark e tagline; não mover a tagline nem deslocar o símbolo para ganhar espaço.
+- Preservar o alinhamento entre símbolo, wordmark e subtítulo de cada lockup; não deslocar partes para ganhar espaço.
 
 | Variante | Digital | Impresso |
 |---|---:|---:|
@@ -120,16 +119,16 @@ A unidade `x` corresponde à largura do traço principal do símbolo: **30 unida
 | Símbolo | Lado mínimo `24px` | Lado mínimo `8mm` |
 | Favicon, exceção óptica | `16px`, somente em export específico e testado | Não se aplica |
 
-Se a tagline ou o wordmark perderem definição, aumentar o logo ou usar o símbolo; não redesenhar paths de uma instância isolada. O favicon de `16px` exige inspeção em pixels reais e não autoriza reduzir o lockup completo ao mesmo tamanho.
+Se o subtítulo ou o wordmark perderem definição, aumentar o logo ou usar o símbolo; não redesenhar paths de uma instância isolada. O favicon de `16px` exige inspeção em pixels reais e não autoriza reduzir o lockup completo ao mesmo tamanho.
 
 ## 7. Fundos, monocromia e uso reverso
 
-- A versão colorida usa `blue` e `green`, com tagline em `color.text.secondary`, sobre `warm background` ou branco. Não usar a versão colorida sobre `soft sage`, fotografia ou cores escuras.
-- Para uma cor, usar `logo-monochrome.svg`: toda a geometria, o wordmark e a tagline herdam `currentColor`.
-- Sobre fundo claro, aplicar `blue` ou `ink`. Sobre `blue` ou fotografia escura devidamente coberta por placa sólida, aplicar `warm background`.
-- Sobre `green`, usar somente a versão monocromática em `ink`.
-- Em `<img>`, o monochrome fornecido abre em `blue`; para outra cor, usar SVG inline com `color` ou gerar um export de cor fixa a partir do master.
-- Não criar “reverso” apenas invertendo cores automaticamente. O símbolo bicolor e a tagline deixam de ter cores separadas na versão a uma cor, sem mudar a geometria do check, das argolas ou o alinhamento do lockup (no monochrome o check é recortado, não pintado).
+- A versão colorida usa `primary` e `accent` sobre `canvas` ou branco. Não usar sobre `subtle`, fotografia ou cores escuras.
+- Para uma cor, usar `logo-monochrome.svg`: toda a geometria herda `currentColor` e o visto é recortado.
+- Sobre fundo claro, aplicar `primary` ou `ink`. Sobre `primary` ou fotografia escura coberta por placa sólida, aplicar `canvas`.
+- Sobre `accent`, usar somente a versão monocromática em `ink`.
+- Em `<img>`, o monocromático abre em `primary`; para outra cor, usar SVG inline ou gerar um export de cor fixa a partir do master.
+- Não criar “reverso” invertendo cores automaticamente.
 
 ## 8. Fotografia e direção de arte
 
@@ -177,18 +176,17 @@ Não inventar avaliações, depoimentos, métricas, parceiros, carimbos de confi
 
 ## 11. Favicon e app icon
 
-- Usar somente o símbolo de `logo-mark.svg`, nunca o lockup completo reduzido.
-- Para favicon, planejar exports SVG, PNG `16x16`, `32x32`, `48x48` e ICO conforme os navegadores-alvo. Testar em abas claras e escuras; usar placa `warm background` quando a transparência prejudicar a leitura.
-- Para app icon, usar placa sólida `warm background`, símbolo central e margem interna mínima de `20%`. Não adicionar texto, brilho, sombra ou gradiente.
+- Usar somente o símbolo de `logo-mark.svg`, nunca o lockup reduzido. A placa azul-marinho garante leitura em abas claras e escuras.
+- Exports PNG/ICO adicionais de favicon continuam planejados. O app Expo usa `apps/mobile/assets/` (ícone opaco, camada adaptativa e monocromática), sem texto, brilho, sombra ou gradiente.
 - Gerar máscaras e tamanhos nativos a partir do master, respeitando safe areas de adaptive icons e requisitos das lojas. Não fornecer transparência onde a plataforma exigir fundo opaco.
 - Exports pequenos podem receber ajuste óptico documentado no pipeline; não alterar manualmente a geometria de uma única saída sem atualizar o master correspondente.
 
 ## 12. Usos proibidos
 
-- Distorcer, girar ou alterar a proporção, o alinhamento central e o espaçamento entre símbolo, `Bora Marca?` e a tagline; não remover a interrogação nem trocá-la por exclamação.
+- Distorcer, girar ou alterar a proporção, o alinhamento e o espaçamento entre símbolo, `Bora Marca?` e o subtítulo; não remover a interrogação nem trocá-la por exclamação.
 - Trocar cores por fora dos tokens, adicionar gradiente, glow, bevel, sombra ou contorno decorativo.
-- Transformar o símbolo em pino, foguete, relógio ou adicionar sparkles; não remover o check ou as argolas do símbolo.
-- Aplicar a versão colorida em fundo de baixo contraste ou usar verde para texto pequeno ou como único limite de controle.
+- Transformar o símbolo em pino, foguete, relógio ou adicionar sparkles; não remover pontos, mudar o dia escolhido de lugar ou retirar o visto.
+- Aplicar a versão colorida em fundo de baixo contraste ou usar âmbar para texto pequeno ou como único limite de controle.
 - Recompor o lockup com outra fonte, tudo em minúsculas ou espaçamento arbitrário.
 - Colocar o logo sobre fotografia sem placa sólida, ou usar o check do símbolo como certificação isolada.
 - Associar a marca a anúncios, espaço patrocinado, comissão transacional ou garantia de pagamento inexistente.

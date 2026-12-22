@@ -34,7 +34,7 @@ export function ReviewAppeals({ initial }: { readonly initial: AdminReviewAppeal
               type="button"
               aria-expanded={selected === row.reviewId}
               aria-label={`Decidir recurso sobre ${row.businessName}`}
-              className="min-h-11 w-fit text-brand-blue underline"
+              className="min-h-11 w-fit text-brand-primary underline"
               onClick={() => {
                 setSelected(selected === row.reviewId ? null : row.reviewId);
               }}

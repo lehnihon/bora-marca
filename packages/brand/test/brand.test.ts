@@ -31,19 +31,19 @@ describe('tokens', () => {
   });
 
   it('mantém os valores normativos de BRAND.md', () => {
-    expect(color.brand).toEqual({ blue: '#2B5CE6', green: '#24B46A' });
-    expect(color.surface.canvas).toBe('#FAF8F3');
-    expect(color.text.primary).toBe('#17201D');
+    expect(color.brand).toEqual({ primary: '#1E2A5A', accent: '#F2A900' });
+    expect(color.surface.canvas).toBe('#FAFAF7');
+    expect(color.text.primary).toBe('#171C2E');
   });
 
   it('atende os contrastes documentados para texto (WCAG 2.2 AA)', () => {
     const canvas = color.surface.canvas;
     expect(contrast(color.text.primary, canvas)).toBeGreaterThan(15);
-    expect(contrast(color.brand.blue, canvas)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(color.brand.primary, canvas)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(color.text.secondary, canvas)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(color.text.inverse, color.action.primary)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(color.text.primary, color.action.accent)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(color.brand.blue, color.surface.subtle)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(color.brand.primary, color.surface.subtle)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(color.border.strong, canvas)).toBeGreaterThanOrEqual(3);
     for (const state of Object.values(color.state)) {
       expect(contrast(state.foreground, state.background)).toBeGreaterThanOrEqual(4.5);
@@ -51,9 +51,9 @@ describe('tokens', () => {
     }
   });
 
-  it('registra que verde não serve para texto sobre fundos claros', () => {
-    expect(contrast(color.brand.green, color.surface.canvas)).toBeLessThan(4.5);
-    expect(contrast(color.text.inverse, color.brand.green)).toBeLessThan(4.5);
+  it('registra que âmbar não serve para texto sobre fundos claros', () => {
+    expect(contrast(color.brand.accent, color.surface.canvas)).toBeLessThan(4.5);
+    expect(contrast(color.text.inverse, color.brand.accent)).toBeLessThan(4.5);
   });
 
   it('segue a escala de 4px e tipografia com corpo de 16/24', () => {
@@ -89,7 +89,12 @@ describe('assets de logo', () => {
   const files = readdirSync(join(root, 'assets')).sort();
 
   it('distribui exatamente os masters oficiais, byte a byte', () => {
-    expect(files).toEqual(['logo-mark.svg', 'logo-monochrome.svg', 'logo.svg']);
+    expect(files).toEqual([
+      'logo-mark.svg',
+      'logo-monochrome.svg',
+      'logo-vertical.svg',
+      'logo.svg',
+    ]);
     for (const file of files) {
       const pkg = readFileSync(join(root, 'assets', file), 'utf8');
       const master = readFileSync(join(repoRoot, 'docs', 'brand', file), 'utf8');

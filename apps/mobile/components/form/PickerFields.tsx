@@ -124,7 +124,7 @@ function NativePickerField({
           >
             <Icon
               name={mode === 'date' ? 'calendar-outline' : 'time-outline'}
-              color={theme.color.brandBlue}
+              color={theme.color.brandPrimary}
             />
             <Text style={[text.body, value ? null : styles.placeholder]}>{value || empty}</Text>
           </Pressable>

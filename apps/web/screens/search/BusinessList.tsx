@@ -68,7 +68,7 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
               <Link
                 href={`/profiles/${business.slug}`}
                 aria-label={`Ver origem de ${business.name}`}
-                className="text-brand-blue underline"
+                className="text-brand-primary underline"
               >
                 Ver origem
               </Link>
@@ -85,7 +85,7 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
             <Link
               href={`/profiles/${business.slug}`}
               aria-label={`Ver perfil de ${business.name}`}
-              className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+              className="inline-flex min-h-11 w-fit items-center text-brand-primary underline"
             >
               Ver perfil
             </Link>
@@ -94,7 +94,7 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
             <Link
               href={`/profiles/${business.slug}/quote`}
               aria-label={`Pedir orçamento a ${business.name}`}
-              className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+              className="inline-flex min-h-11 w-fit items-center text-brand-primary underline"
             >
               Pedir orçamento
             </Link>
@@ -103,7 +103,7 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
             <Link
               href={`/profiles/${business.slug}/order`}
               aria-label={`Montar pedido em ${business.name}`}
-              className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+              className="inline-flex min-h-11 w-fit items-center text-brand-primary underline"
             >
               Montar pedido
             </Link>
@@ -112,7 +112,7 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
             <Link
               href={`/profiles/${business.slug}/book`}
               aria-label={`Agendar horário com ${business.name}`}
-              className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+              className="inline-flex min-h-11 w-fit items-center text-brand-primary underline"
             >
               Agendar horário
             </Link>
@@ -121,7 +121,7 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
             <Link
               href={`/profiles/${business.slug}/reviews`}
               aria-label={`Ver avaliações de ${business.name}`}
-              className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+              className="inline-flex min-h-11 w-fit items-center text-brand-primary underline"
             >
               Avaliações
             </Link>
@@ -130,7 +130,7 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
             <Link
               href={`/profiles/${business.slug}/contact`}
               aria-label={`Falar no WhatsApp com ${business.name}`}
-              className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+              className="inline-flex min-h-11 w-fit items-center text-brand-primary underline"
             >
               Falar no WhatsApp
             </Link>

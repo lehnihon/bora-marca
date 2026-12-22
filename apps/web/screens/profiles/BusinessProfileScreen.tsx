@@ -172,7 +172,7 @@ export function BusinessProfileScreen({
             {visitor ? (
               `${String(count)} ${count === 1 ? 'avaliação' : 'avaliações'}`
             ) : (
-              <Link href={`${base}/reviews`} className="text-brand-blue underline">
+              <Link href={`${base}/reviews`} className="text-brand-primary underline">
                 {String(count)} {count === 1 ? 'avaliação' : 'avaliações'}
               </Link>
             )}
@@ -209,7 +209,7 @@ export function BusinessProfileScreen({
               <li key={action.href}>
                 <Link
                   href={action.href}
-                  className="inline-flex min-h-11 items-center text-brand-blue underline"
+                  className="inline-flex min-h-11 items-center text-brand-primary underline"
                 >
                   {action.label}
                 </Link>

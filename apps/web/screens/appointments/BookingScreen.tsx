@@ -217,7 +217,7 @@ function ConfirmSlot({
             {limitReached ? (
               <Link
                 href={routes.appointments}
-                className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-blue underline"
+                className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary underline"
               >
                 Ver meus horários para cancelar um
               </Link>
@@ -225,7 +225,7 @@ function ConfirmSlot({
             <button
               type="button"
               onClick={onTaken}
-              className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-blue underline"
+              className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary underline"
             >
               Escolher outra data
             </button>

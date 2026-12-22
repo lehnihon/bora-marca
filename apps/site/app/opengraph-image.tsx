@@ -39,7 +39,7 @@ export default async function OpenGraphImage() {
         fontFamily: 'Manrope',
       }}
     >
-      <img src={logo} width={481} height={133} alt="" />
+      <img src={logo} width={600} height={126} alt="" />
       <div
         style={{
           display: 'flex',

@@ -30,7 +30,7 @@
   }
 
   a {
-    color: var(--color-brand-blue);
+    color: var(--color-brand-primary);
     text-decoration-line: underline;
     text-underline-offset: 0.2em;
   }

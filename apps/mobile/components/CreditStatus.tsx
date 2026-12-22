@@ -50,7 +50,7 @@ export function CreditBar({
           style={{
             width: `${String(Math.round(filled * 100))}%`,
             height: 8,
-            backgroundColor: theme.color.brandBlue,
+            backgroundColor: theme.color.brandPrimary,
           }}
         />
       </View>

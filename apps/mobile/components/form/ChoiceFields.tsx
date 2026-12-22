@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.sm,
   },
   optionChecked: { backgroundColor: theme.color.subtle },
-  optionCheckedText: { fontFamily: fonts.bodySemibold, color: theme.color.brandBlue },
+  optionCheckedText: { fontFamily: fonts.bodySemibold, color: theme.color.brandPrimary },
   optionMark: { fontSize: theme.fontSize.sm.size, lineHeight: theme.fontSize.sm.lineHeight },
   cancel: {
     minHeight: theme.target.minSize,
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
     backgroundColor: theme.color.raised,
   },
-  radioRowChecked: { borderColor: theme.color.brandBlue, borderWidth: 2 },
+  radioRowChecked: { borderColor: theme.color.brandPrimary, borderWidth: 2 },
   radioLabel: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] },
   chip: {
@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
     backgroundColor: theme.color.raised,
   },
-  chipChecked: { backgroundColor: theme.color.brandBlue, borderColor: theme.color.brandBlue },
+  chipChecked: { backgroundColor: theme.color.brandPrimary, borderColor: theme.color.brandPrimary },
   chipLabelChecked: { color: theme.color.inverse, fontFamily: fonts.bodySemibold },
   choice: {
     minHeight: theme.target.minSize,
@@ -415,8 +415,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  radioChecked: { borderColor: theme.color.brandBlue },
-  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: theme.color.brandBlue },
+  radioChecked: { borderColor: theme.color.brandPrimary },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: theme.color.brandPrimary },
   box: {
     width: 24,
     height: 24,
@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  boxChecked: { backgroundColor: theme.color.brandBlue, borderColor: theme.color.brandBlue },
+  boxChecked: { backgroundColor: theme.color.brandPrimary, borderColor: theme.color.brandPrimary },
   switchRow: {
     minHeight: theme.target.minSize,
     flexDirection: 'row',

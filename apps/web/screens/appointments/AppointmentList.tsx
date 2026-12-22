@@ -17,7 +17,7 @@ export function AppointmentList({
         <li key={item.id} className="flex flex-col gap-1 py-3">
           <Link
             href={`${routes.appointments}/${item.id}`}
-            className="min-h-11 w-fit font-semibold break-words text-brand-blue underline"
+            className="min-h-11 w-fit font-semibold break-words text-brand-primary underline"
           >
             {timeOnly
               ? `${formatTime(item.startsAt, item.timezone)}–${formatTime(item.endsAt, item.timezone)}`

@@ -138,7 +138,7 @@ function Entry({
         </div>
         <button
           type="button"
-          className="min-h-11 text-brand-blue underline"
+          className="min-h-11 text-brand-primary underline"
           aria-expanded={editing}
           onClick={() => {
             setEditing((open) => !open);

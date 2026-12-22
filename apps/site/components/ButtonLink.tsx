@@ -4,7 +4,7 @@ type Variant = 'primary' | 'secondary' | 'accent';
 
 const variants: Record<Variant, string> = {
   primary: 'bg-action-primary text-inverse hover:bg-ink',
-  secondary: 'border border-border-strong bg-raised text-brand-blue hover:border-brand-blue',
+  secondary: 'border border-border-strong bg-raised text-brand-primary hover:border-brand-primary',
   accent: 'bg-action-accent text-ink hover:bg-subtle',
 };
 

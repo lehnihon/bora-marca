@@ -40,7 +40,7 @@ export function ProductsScreen({
               <Link
                 href={`${base}/products/${product.id}`}
                 aria-label={`Editar ${product.name}`}
-                className="inline-flex min-h-11 items-center font-semibold text-brand-blue underline"
+                className="inline-flex min-h-11 items-center font-semibold text-brand-primary underline"
               >
                 Editar
               </Link>

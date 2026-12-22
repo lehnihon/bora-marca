@@ -25,7 +25,7 @@ export function BookingDemo() {
               key={slot}
               className={
                 slot === selected
-                  ? 'rounded-sm border-2 border-brand-blue bg-subtle py-2 text-center font-bold text-brand-blue tabular-nums'
+                  ? 'rounded-sm border-2 border-brand-primary bg-subtle py-2 text-center font-bold text-brand-primary tabular-nums'
                   : 'rounded-sm border border-border-strong py-2 text-center tabular-nums'
               }
             >

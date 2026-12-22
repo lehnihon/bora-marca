@@ -30,7 +30,7 @@ export function MarketingHomeScreen() {
         <section aria-labelledby="hero-title" className={`${container} py-12 sm:py-16 lg:py-24`}>
           <div className="grid items-start gap-12 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <p className="font-semibold text-brand-blue">Em {hero.city}</p>
+              <p className="font-semibold text-brand-primary">Em {hero.city}</p>
               <h1
                 id="hero-title"
                 className="mt-3 max-w-[14ch] text-4xl sm:text-5xl lg:text-display"
@@ -68,7 +68,7 @@ export function MarketingHomeScreen() {
                 <li key={mode.id} className="grid gap-2 py-6 md:grid-cols-12 md:gap-8">
                   <div className="md:col-span-4">
                     <h3 className="text-xl">{mode.title}</h3>
-                    <p className="mt-1 text-sm font-semibold text-brand-blue">{mode.action}</p>
+                    <p className="mt-1 text-sm font-semibold text-brand-primary">{mode.action}</p>
                   </div>
                   <div className="md:col-span-8">
                     <p className="font-semibold">{mode.examples}</p>
@@ -97,7 +97,7 @@ export function MarketingHomeScreen() {
                 className="grid gap-6 lg:grid-cols-12"
               >
                 <div className="lg:col-span-4">
-                  <p className="font-brand text-5xl font-semibold text-brand-blue tabular-nums">
+                  <p className="font-brand text-5xl font-semibold text-brand-primary tabular-nums">
                     {String(index + 1).padStart(2, '0')}
                   </p>
                   <h3 id={`${flow.id}-title`} className="mt-2 text-2xl">
@@ -118,7 +118,7 @@ export function MarketingHomeScreen() {
                       </li>
                     ))}
                   </ol>
-                  <p className="mt-6 border-l-2 border-brand-blue pl-4 text-ink-secondary">
+                  <p className="mt-6 border-l-2 border-brand-primary pl-4 text-ink-secondary">
                     {flow.note}
                   </p>
                 </div>
@@ -142,7 +142,7 @@ export function MarketingHomeScreen() {
               <div className="mt-8">
                 <a
                   href={webLink('/business')}
-                  className="inline-flex min-h-11 items-center justify-center rounded-sm bg-canvas px-5 py-2.5 font-semibold text-brand-blue no-underline hover:bg-raised hover:text-ink focus-visible:outline-inverse"
+                  className="inline-flex min-h-11 items-center justify-center rounded-sm bg-canvas px-5 py-2.5 font-semibold text-brand-primary no-underline hover:bg-raised hover:text-ink focus-visible:outline-inverse"
                 >
                   {forBusinesses.cta}
                 </a>
@@ -250,7 +250,7 @@ export function MarketingHomeScreen() {
                 <details key={item.question} className="group">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold [&::-webkit-details-marker]:hidden">
                     <h3 className="font-body text-lg font-semibold">{item.question}</h3>
-                    <PlusIcon className="size-6 shrink-0 text-brand-blue group-open:rotate-45 motion-safe:transition-transform motion-safe:duration-base" />
+                    <PlusIcon className="size-6 shrink-0 text-brand-primary group-open:rotate-45 motion-safe:transition-transform motion-safe:duration-base" />
                   </summary>
                   <p className="max-w-prose pb-5 text-ink-secondary">{item.answer}</p>
                 </details>

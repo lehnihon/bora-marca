@@ -60,7 +60,7 @@ export function DisputesScreen({ initial }: { readonly initial: AdminDispute[] }
               type="button"
               aria-expanded={selected === keyOf(row)}
               aria-label={`Decidir contestação de ${row.businessName}`}
-              className="min-h-11 w-fit text-brand-blue underline"
+              className="min-h-11 w-fit text-brand-primary underline"
               onClick={() => {
                 setSelected(selected === keyOf(row) ? null : keyOf(row));
               }}

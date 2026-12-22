@@ -7,12 +7,12 @@
  */
 
 export const color = {
-  brand: { blue: '#2B5CE6', green: '#24B46A' },
-  surface: { canvas: '#FAF8F3', raised: '#FFFFFF', subtle: '#E4EEE8' },
-  text: { primary: '#17201D', secondary: '#58645F', inverse: '#FAF8F3' },
-  border: { subtle: '#CBD4CF', strong: '#738078' },
-  action: { primary: '#2B5CE6', accent: '#24B46A' },
-  focus: { ring: '#2B5CE6' },
+  brand: { primary: '#1E2A5A', accent: '#F2A900' },
+  surface: { canvas: '#FAFAF7', raised: '#FFFFFF', subtle: '#ECEEF6' },
+  text: { primary: '#171C2E', secondary: '#555B70', inverse: '#FAFAF7' },
+  border: { subtle: '#CED1DD', strong: '#737991' },
+  action: { primary: '#1E2A5A', accent: '#F2A900' },
+  focus: { ring: '#1E2A5A' },
   state: {
     success: { foreground: '#216E4E', background: '#E5F2E9' },
     error: { foreground: '#A4342A', background: '#FBE9E5' },
@@ -114,16 +114,22 @@ export type BrandTokens = typeof tokens;
 export const logoAssets = {
   lockup: {
     file: 'logo.svg',
-    width: 601,
-    height: 166,
-    alt: 'Bora Marca? — Agendamento de Serviços',
+    width: 600,
+    height: 126,
+    alt: 'Bora Marca? — Agendamento de serviços',
+  },
+  vertical: {
+    file: 'logo-vertical.svg',
+    width: 360,
+    height: 426,
+    alt: 'Bora Marca? — Agendamento de serviços',
   },
   mark: { file: 'logo-mark.svg', width: 280, height: 280, alt: 'Bora Marca?' },
   monochrome: {
     file: 'logo-monochrome.svg',
-    width: 601,
-    height: 166,
-    alt: 'Bora Marca? — Agendamento de Serviços',
+    width: 600,
+    height: 126,
+    alt: 'Bora Marca? — Agendamento de serviços',
   },
 } as const;
 

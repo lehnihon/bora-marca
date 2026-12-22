@@ -76,7 +76,7 @@ export function ComboboxField({
                     value={item}
                     className="flex min-h-11 cursor-default items-center gap-2 rounded-sm px-3 text-ink outline-none select-none data-[highlighted]:bg-subtle"
                   >
-                    <Combobox.ItemIndicator className="text-brand-blue">
+                    <Combobox.ItemIndicator className="text-brand-primary">
                       <CheckIcon className="size-4" />
                     </Combobox.ItemIndicator>
                     {labelOf(options, item)}

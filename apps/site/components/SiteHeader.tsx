@@ -37,7 +37,7 @@ export function SiteHeader() {
             <a
               key={item.href}
               href={item.href}
-              className="inline-flex min-h-11 items-center font-semibold text-ink no-underline hover:text-brand-blue hover:underline"
+              className="inline-flex min-h-11 items-center font-semibold text-ink no-underline hover:text-brand-primary hover:underline"
             >
               {item.label}
             </a>

@@ -4,6 +4,11 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
+## Nova identidade “Dia escolhido” (2026-12-22)
+
+- Logo novo (nove pontos com o dia marcado) e subtítulo “Agendamento de serviços”, com versão vertical; azul-marinho e âmbar substituem azul e verde (`brand-primary`/`brand-accent`).
+- Favicons, imagem de compartilhamento e ícones do app atualizados; substitui a identidade da `TASK-030`.
+
 ## Encerramento das tasks de produto (2026-12-22)
 
 - Os critérios de produção, contas reais, aparelhos e decisões do usuário foram reunidos em `TASK-034`.

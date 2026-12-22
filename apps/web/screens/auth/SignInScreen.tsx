@@ -72,7 +72,7 @@ export function SignInScreen({
         Ainda não tem conta?{' '}
         <Link
           href={routes.signUp}
-          className="font-semibold text-brand-blue underline underline-offset-2"
+          className="font-semibold text-brand-primary underline underline-offset-2"
         >
           Criar conta
         </Link>

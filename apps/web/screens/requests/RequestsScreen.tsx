@@ -22,7 +22,7 @@ export function RequestsScreen({
       {askHref ? (
         <Link
           href={askHref}
-          className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+          className="inline-flex min-h-11 w-fit items-center text-brand-primary underline"
         >
           Pedir orçamentos a vários profissionais
         </Link>

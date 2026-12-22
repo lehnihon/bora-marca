@@ -72,7 +72,7 @@ export function SelectField({
                     value={option.value}
                     className="flex min-h-11 cursor-default items-center gap-2 rounded-sm px-3 text-ink outline-none select-none data-[highlighted]:bg-subtle"
                   >
-                    <Select.ItemIndicator className="text-brand-blue">
+                    <Select.ItemIndicator className="text-brand-primary">
                       <CheckIcon className="size-4" />
                     </Select.ItemIndicator>
                     <Select.ItemText>{option.label}</Select.ItemText>

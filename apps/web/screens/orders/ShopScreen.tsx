@@ -53,7 +53,7 @@ export function ShopScreen({ shop }: { readonly shop: Shop }) {
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
-              className="min-h-11 rounded-md bg-brand-blue px-5 font-semibold text-white"
+              className="min-h-11 rounded-md bg-brand-primary px-5 font-semibold text-white"
               onClick={() => {
                 replaceCart(shop, pending.line);
                 setPending(null);
@@ -123,7 +123,7 @@ export function ShopScreen({ shop }: { readonly shop: Shop }) {
                 <button
                   type="button"
                   aria-label={`Remover ${line.product.name}`}
-                  className="min-h-11 text-brand-blue underline"
+                  className="min-h-11 text-brand-primary underline"
                   onClick={() => {
                     removeFromCart(line.key);
                   }}

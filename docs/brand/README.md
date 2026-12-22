@@ -6,19 +6,22 @@
 
 ## Prévia
 
-![Assinatura Bora Marca? com tagline](logo.svg)
+![Bora Marca? — Agendamento de serviços](logo.svg)
+
+![Versão vertical](logo-vertical.svg)
 
 ![Símbolo Bora Marca?](logo-mark.svg)
 
 ## Índice de assets
 
-| Arquivo | Conteúdo | Cores e fundo | Dependência de fonte | Uso recomendado |
+| Arquivo | Conteúdo | Cores e fundo | `viewBox` | Uso recomendado |
 |---|---|---|---|---|
-| [`logo.svg`](logo.svg) | Lockup completo com símbolo, `Bora Marca?` e tagline `AGENDAMENTO DE SERVIÇOS` | `blue` + `green` + `text.secondary`, fundo transparente | Não; letras convertidas em paths | Site, apresentações, documentos e superfícies com ao menos `160px` de largura |
-| [`logo-mark.svg`](logo-mark.svg) | Símbolo balão-agenda com check, sem lockup completo | `blue` + `green`, fundo transparente | Não; somente paths e formas | Avatar, favicon, app icon e espaço compacto; lado mínimo `24px` |
-| [`logo-monochrome.svg`](logo-monochrome.svg) | Lockup completo a uma cor | `currentColor`, inicializado em `blue`; fundo transparente | Não; letras convertidas em paths | Impressão, gravação e uso reverso; largura mínima `160px` |
+| [`logo.svg`](logo.svg) | Lockup horizontal com subtítulo | `#1E2A5A` + `#F2A900`, transparente | `0 0 600 126` | Cabeçalhos, documentos e apresentações; largura mínima `160px` |
+| [`logo-vertical.svg`](logo-vertical.svg) | Lockup vertical com subtítulo | `#1E2A5A` + `#F2A900`, transparente | `0 0 360 426` | Telas de entrada, materiais centralizados; largura mínima `96px` |
+| [`logo-mark.svg`](logo-mark.svg) | Nove pontos com o dia escolhido sobre placa | Placa `#1E2A5A`, branco e `#FFC233` | `0 0 280 280` | Favicon, ícone e espaços compactos; lado mínimo `24px` |
+| [`logo-monochrome.svg`](logo-monochrome.svg) | Lockup horizontal a uma cor | `currentColor`, inicializado em `#1E2A5A` | `0 0 600 126` | Impressão, gravação e uso reverso |
 
-`logo.svg` e `logo-monochrome.svg` têm `viewBox="0 0 601 166"`; `logo-mark.svg` tem `viewBox="0 0 280 280"`. Todos os SVGs têm `viewBox`, `<title>` e `<desc>`, não contêm elementos `<text>`, scripts, raster base64 ou recursos externos. A transparência permite composição sobre os fundos sólidos autorizados; não significa que qualquer fundo tenha contraste adequado.
+Nenhum master depende de fonte. Todos têm `viewBox`, `<title>` e `<desc>`, sem `<text>`, scripts, raster ou recursos externos.
 
 ## Como incorporar
 
@@ -27,18 +30,18 @@
 Em Markdown, usar caminho relativo ao documento e texto alternativo:
 
 ```markdown
-![Bora Marca? — Agendamento de Serviços](logo.svg)
+![Bora Marca? — Agendamento de serviços](logo.svg)
 ```
 
 Em HTML, usar o asset publicado pela futura pipeline, com dimensões para evitar layout shift:
 
 ```html
-<img src="/brand/logo.svg" alt="Bora Marca? — Agendamento de Serviços" width="601" height="166">
+<img src="/brand/logo.svg" alt="Bora Marca? — Agendamento de serviços" width="600" height="126">
 ```
 
 O caminho `/brand/` acima é um exemplo de integração, não uma rota atualmente disponível. `<title>` e `<desc>` internos não substituem `alt` quando o SVG é carregado por `<img>`.
 
-- Se a imagem comunica a marca, usar `alt="Bora Marca? — Agendamento de Serviços"`; para o símbolo com finalidade equivalente, usar `alt="Bora Marca?"`.
+- Se a imagem comunica a marca, usar `alt="Bora Marca? — Agendamento de serviços"`; para o símbolo com finalidade equivalente, usar `alt="Bora Marca?"`.
 - Se o nome já aparece imediatamente ao lado e o logo é decorativo, usar `alt=""` para evitar repetição.
 - Não embutir o SVG como base64 nem transformar paths em imagem raster no markup.
 
@@ -48,26 +51,26 @@ SVG inline permite controlar `currentColor`, especialmente no monochrome. Preser
 
 No monochrome:
 
-- fundo claro: aplicar `color: #2B5CE6` ou `#17201D`;
-- fundo `blue`: aplicar `color: #FAF8F3`;
-- fundo `green`: aplicar `color: #17201D`.
+- fundo claro: aplicar `color: #1E2A5A` ou `#171C2E`;
+- fundo azul-marinho: aplicar `color: #FAFAF7`;
+- fundo âmbar: aplicar `color: #171C2E`.
 
-Em `<img>`, CSS da página não altera o `currentColor` interno. O arquivo abre em `blue`; para reversed ou outra cor fixa, usar inline ou gerar um export específico a partir do master. Não aplicar filtros CSS para simular recoloração.
+Em `<img>`, CSS da página não altera o `currentColor` interno. O arquivo abre em azul-marinho; para reversed ou outra cor fixa, usar inline ou gerar um export específico a partir do master. Não aplicar filtros CSS para simular recoloração.
 
 ### Escolha entre lockup e símbolo
 
-- Usar o lockup completo quando houver ao menos `160px` de largura útil e altura proporcional disponível; abaixo disso, a tagline perde legibilidade.
-- Usar `logo-mark.svg` quando o lockup ficaria ilegível ou o espaço for quadrado, como favicon e app icon. O símbolo é da marca Bora Marca, não avatar de usuário nem logo de negócio.
+- Usar o lockup horizontal quando houver ao menos `160px` de largura; o vertical quando o espaço for alto ou centralizado.
+- Usar `logo-mark.svg` quando o lockup ficaria ilegível ou o espaço for quadrado. O símbolo é da marca Bora Marca, não avatar de usuário nem logo de negócio.
 - Negócios cadastrados têm uma única imagem principal (foto do profissional ou logo próprio); clientes sem imagem usam iniciais, sem asset de stock.
 - Não cortar `logo.svg` para obter o símbolo: usar o master próprio.
-- Manter área livre mínima equivalente a `30` unidades da grade de `280` do símbolo em todos os lados, além do espaço interno do `viewBox`.
-- Não quebrar o wordmark em duas linhas, alterar a ordem símbolo/wordmark/tagline, trocar a interrogação por exclamação ou remover a tagline do lockup principal.
+- Manter área livre mínima equivalente a um ponto do símbolo em todos os lados.
+- Não montar outras quebras de linha, mudar a ordem símbolo/wordmark/subtítulo ou trocar a interrogação por exclamação.
 - Sobre fotografia ou fundo escuro, usar placa sólida e a variante monocromática adequada; não aplicar a versão colorida diretamente.
 
 ## Requisitos para export de produção
 
 1. **Preservar os contornos:** os masters já não dependem de fonte. Não substituir os paths por `<text>` durante otimização ou exportação.
-2. **Preservar geometria e acessibilidade:** manter `viewBox`, proporção, `<title>`, `<desc>` e paths editáveis no master. O otimizador não pode remover metadados acessíveis, alterar o alinhamento, a geometria do check e das argolas ou mover a tagline.
+2. **Preservar geometria e acessibilidade:** manter `viewBox`, proporção, `<title>`, `<desc>` e paths editáveis no master. O otimizador não pode remover metadados acessíveis, alterar o alinhamento ou a geometria dos pontos e do visto.
 3. **Validar cada saída:** parsear como XML, renderizar nos tamanhos-alvo e revisar visualmente em `160px` no lockup, `24px` no símbolo e `16px` na exceção de favicon.
 4. **Gerar formatos por necessidade real:** SVG vetorial para web; PNG em escalas inteiras para ambientes sem suporte adequado; ICO/PNG para favicon; PNG e recursos específicos de adaptive icon para apps.
 5. **Controlar fundo:** exports coloridos usam fundo transparente ou placa `warm background`/`#FAF8F3`. App icons seguem opacidade, máscara e safe area exigidas por cada loja.
@@ -79,6 +82,6 @@ Em `<img>`, CSS da página não altera o `currentColor` interno. O arquivo abre 
 
 Estes arquivos são **ativos do projeto Bora Marca**. Este documento não declara uma licença externa nem concede automaticamente uso fora do projeto; permissões e publicação seguem a governança do repositório e dos responsáveis pela marca.
 
-Os contornos do wordmark e da tagline foram criados a partir de **Sora**, por The Sora Project Authors, distribuída sob **SIL Open Font License 1.1**. Referência: <https://github.com/sora-xor/sora-font>. A licença foi revisada em `2026-12-14`; o arquivo da fonte não é redistribuído nestes assets. Manrope continua sendo referência tipográfica de interface e também exige verificação de licença antes de bundling ou redistribuição.
+Os contornos do wordmark e do subtítulo foram criados a partir da **Manrope**, distribuída sob **SIL Open Font License 1.1**; o arquivo da fonte não é redistribuído nestes assets. Sora segue como referência de títulos na interface e também é OFL-1.1.
 
 Fotografias, marcas de parceiros e materiais de terceiros exigem autorização própria e não fazem parte destes assets.

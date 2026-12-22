@@ -23,7 +23,7 @@ export function NavLink({
       className={cn(
         'inline-flex min-h-11 items-center rounded-sm px-2 font-semibold text-ink-secondary hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:px-3',
         current
-          ? 'text-ink underline decoration-brand-blue decoration-2 underline-offset-8'
+          ? 'text-ink underline decoration-brand-primary decoration-2 underline-offset-8'
           : 'no-underline',
       )}
     >

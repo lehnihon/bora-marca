@@ -21,7 +21,7 @@ export default function TabsLayout() {
         headerShadowVisible: false,
         headerTintColor: theme.color.ink,
         headerTitleStyle: { fontFamily: fonts.brandSemibold },
-        tabBarActiveTintColor: theme.color.brandBlue,
+        tabBarActiveTintColor: theme.color.brandPrimary,
         tabBarInactiveTintColor: theme.color.inkSecondary,
         tabBarStyle: {
           backgroundColor: theme.color.raised,

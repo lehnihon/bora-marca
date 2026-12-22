@@ -6,7 +6,8 @@
     "version": "0.0.0",
     "orientation": "default",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#FAF8F3",
+    "backgroundColor": "#FAFAF7",
+    "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "app.boramarca.mobile",
       "supportsTablet": true
@@ -14,7 +15,9 @@
     "android": {
       "package": "app.boramarca.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#FAF8F3"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#1E2A5A"
       },
       "blockedPermissions": ["android.permission.ACCESS_BACKGROUND_LOCATION"]
     },
@@ -44,22 +47,22 @@
           "android": {
             "datePicker": {
               "colorAccent": {
-                "light": "#2B5CE6",
-                "dark": "#2B5CE6"
+                "light": "#1E2A5A",
+                "dark": "#1E2A5A"
               },
               "colorControlActivated": {
-                "light": "#2B5CE6",
-                "dark": "#2B5CE6"
+                "light": "#1E2A5A",
+                "dark": "#1E2A5A"
               }
             },
             "timePicker": {
               "numbersSelectorColor": {
-                "light": "#2B5CE6",
-                "dark": "#2B5CE6"
+                "light": "#1E2A5A",
+                "dark": "#1E2A5A"
               },
               "headerBackground": {
-                "light": "#2B5CE6",
-                "dark": "#2B5CE6"
+                "light": "#1E2A5A",
+                "dark": "#1E2A5A"
               }
             }
           }

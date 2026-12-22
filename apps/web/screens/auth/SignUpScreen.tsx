@@ -74,7 +74,7 @@ export function SignUpScreen() {
         Já tem conta?{' '}
         <Link
           href={routes.signIn}
-          className="font-semibold text-brand-blue underline underline-offset-2"
+          className="font-semibold text-brand-primary underline underline-offset-2"
         >
           Entrar
         </Link>
@@ -106,7 +106,7 @@ function CheckEmail({ email }: { readonly email: string }) {
       </p>
       <Link
         href={routes.signIn}
-        className="font-semibold text-brand-blue underline underline-offset-2"
+        className="font-semibold text-brand-primary underline underline-offset-2"
       >
         Ir para o login
       </Link>

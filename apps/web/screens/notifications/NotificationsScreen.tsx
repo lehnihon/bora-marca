@@ -68,7 +68,7 @@ export function NotificationsScreen({
             {items.map((item) => (
               <li key={item.id} className="flex flex-col gap-1 py-3">
                 {item.route ? (
-                  <Link href={item.route} className="font-semibold text-brand-blue underline">
+                  <Link href={item.route} className="font-semibold text-brand-primary underline">
                     {item.title}
                   </Link>
                 ) : (

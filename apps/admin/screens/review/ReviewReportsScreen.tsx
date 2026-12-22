@@ -60,7 +60,7 @@ export function ReviewReportsScreen({
               type="button"
               aria-expanded={selected === row.id}
               aria-label={`Decidir denúncia sobre ${row.businessName}`}
-              className="min-h-11 w-fit text-brand-blue underline"
+              className="min-h-11 w-fit text-brand-primary underline"
               onClick={() => {
                 setSelected(selected === row.id ? null : row.id);
               }}

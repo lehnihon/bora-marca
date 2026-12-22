@@ -44,7 +44,7 @@ export function HoursScreen({
                   href={choice.href}
                   aria-current={choice.id === hours.staffId ? 'true' : undefined}
                   className={cn(
-                    'inline-flex min-h-11 items-center font-semibold text-brand-blue underline',
+                    'inline-flex min-h-11 items-center font-semibold text-brand-primary underline',
                     choice.id === hours.staffId && 'text-ink no-underline',
                   )}
                 >

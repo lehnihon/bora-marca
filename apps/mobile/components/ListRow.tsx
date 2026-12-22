@@ -27,7 +27,7 @@ export function ListRow({
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
     >
-      {icon ? <Icon name={icon} color={theme.color.brandBlue} /> : null}
+      {icon ? <Icon name={icon} color={theme.color.brandPrimary} /> : null}
       <View style={styles.body}>
         <Text style={text.label}>{title}</Text>
         {detail ? <Text style={text.small}>{detail}</Text> : null}

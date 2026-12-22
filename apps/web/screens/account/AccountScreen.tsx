@@ -120,7 +120,7 @@ export function AccountScreen({
           lead="Esses dados aparecem para os negócios com quem você combina um atendimento."
         />
         <Plans plan={plan} />
-        <Link href={routes.plans} className="min-h-11 w-fit text-brand-blue underline">
+        <Link href={routes.plans} className="min-h-11 w-fit text-brand-primary underline">
           Ver planos e assinatura
         </Link>
         {credits ? <CreditStatus credits={credits} /> : null}
@@ -176,37 +176,37 @@ export function AccountScreen({
         ) : null}
         <Link
           href={routes.appointments}
-          className="inline-flex min-h-11 items-center text-brand-blue underline"
+          className="inline-flex min-h-11 items-center text-brand-primary underline"
         >
           Meus horários
         </Link>
         <Link
           href="/points"
-          className="inline-flex min-h-11 items-center text-brand-blue underline"
+          className="inline-flex min-h-11 items-center text-brand-primary underline"
         >
           Pontos e nível
         </Link>
         <Link
           href={routes.requests}
-          className="inline-flex min-h-11 items-center text-brand-blue underline"
+          className="inline-flex min-h-11 items-center text-brand-primary underline"
         >
           Meus pedidos de orçamento
         </Link>
         <Link
           href={routes.orders}
-          className="inline-flex min-h-11 items-center text-brand-blue underline"
+          className="inline-flex min-h-11 items-center text-brand-primary underline"
         >
           Meus pedidos de produtos
         </Link>
         <Link
           href={routes.notifications}
-          className="inline-flex min-h-11 items-center text-brand-blue underline"
+          className="inline-flex min-h-11 items-center text-brand-primary underline"
         >
           Avisos e lembretes
         </Link>
         <Link
           href={routes.claims}
-          className="inline-flex min-h-11 items-center text-brand-blue underline"
+          className="inline-flex min-h-11 items-center text-brand-primary underline"
         >
           Minhas reivindicações
         </Link>

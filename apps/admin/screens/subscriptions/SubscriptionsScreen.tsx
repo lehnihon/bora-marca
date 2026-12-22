@@ -134,7 +134,7 @@ export function SubscriptionsScreen({ initial }: { readonly initial: AdminSubscr
               type="button"
               aria-expanded={selected === row.id}
               aria-label={`Encerrar plano de ${row.businessName ?? row.userEmail}`}
-              className="min-h-11 w-fit text-brand-blue underline"
+              className="min-h-11 w-fit text-brand-primary underline"
               onClick={() => {
                 setSelected(selected === row.id ? null : row.id);
               }}

@@ -7,8 +7,8 @@ export type ButtonVariant = 'primary' | 'secondary' | 'text' | 'danger';
 
 const colors: Record<ButtonVariant, string> = {
   primary: theme.color.inverse,
-  secondary: theme.color.brandBlue,
-  text: theme.color.brandBlue,
+  secondary: theme.color.brandPrimary,
+  text: theme.color.brandPrimary,
   danger: theme.color.error,
 };
 

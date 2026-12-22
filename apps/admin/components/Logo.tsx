@@ -24,11 +24,11 @@ export function Logo({ preload = false }: { readonly preload?: boolean }) {
       />
       <Image
         src={lockup}
-        alt="Bora Marca? — Agendamento de Serviços"
-        width={188}
-        height={52}
+        alt="Bora Marca? — Agendamento de serviços"
+        width={200}
+        height={42}
         preload={preload}
-        className="hidden h-[52px] w-[188px] sm:block"
+        className="hidden h-[42px] w-[200px] sm:block"
       />
     </>
   );

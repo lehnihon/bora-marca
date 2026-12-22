@@ -49,28 +49,28 @@ Os nomes abaixo são contratos semânticos planejados. A implementação pode se
 
 | Token | Valor | Uso |
 |---|---|---|
-| `color.brand.blue` | `#2B5CE6` | Ação primária, links, wordmark e foco |
-| `color.brand.green` | `#24B46A` | Acento do símbolo e superfície de ação pontual com texto `ink` |
-| `color.surface.canvas` | `#FAF8F3` | Fundo principal |
+| `color.brand.primary` | `#1E2A5A` | Ação primária, links, logo e foco |
+| `color.brand.accent` | `#F2A900` | Destaque de marca e superfície pontual com texto `ink` |
+| `color.surface.canvas` | `#FAFAF7` | Fundo principal |
 | `color.surface.raised` | `#FFFFFF` | Inputs e superfície opaca elevada |
-| `color.surface.subtle` | `#E4EEE8` | Seleção, agrupamento e seção alternada |
-| `color.text.primary` | `#17201D` | Texto principal |
-| `color.text.secondary` | `#58645F` | Texto secundário sobre fundos claros |
-| `color.text.inverse` | `#FAF8F3` | Texto sobre `blue` |
-| `color.border.subtle` | `#CBD4CF` | Divisores e agrupamento não essencial |
-| `color.border.strong` | `#738078` | Contorno essencial de controles |
-| `color.action.primary` | `#2B5CE6` | Fundo do botão primário |
-| `color.action.accent` | `#24B46A` | Fundo de ação editorial secundária com texto `ink` |
-| `color.focus.ring` | `#2B5CE6` | Foco sobre fundo claro; sobre `blue`, usar `color.text.inverse` |
+| `color.surface.subtle` | `#ECEEF6` | Seleção, agrupamento e seção alternada |
+| `color.text.primary` | `#171C2E` | Texto principal |
+| `color.text.secondary` | `#555B70` | Texto secundário sobre fundos claros |
+| `color.text.inverse` | `#FAFAF7` | Texto sobre `primary` |
+| `color.border.subtle` | `#CED1DD` | Divisores e agrupamento não essencial |
+| `color.border.strong` | `#737991` | Contorno essencial de controles |
+| `color.action.primary` | `#1E2A5A` | Fundo do botão primário |
+| `color.action.accent` | `#F2A900` | Fundo de ação editorial secundária com texto `ink` |
+| `color.focus.ring` | `#1E2A5A` | Foco sobre fundo claro; sobre `primary`, usar `color.text.inverse` |
 
-`ink` sobre `warm background` tem contraste aproximado de `15.69:1`; `blue` sobre `warm background`, `5.24:1`; `ink` sobre `green`, `6.20:1`. `green` sobre `warm background` fica em aproximadamente `2.53:1`: não atende texto normal nem deve ser usado como único limite fino de componente. Nunca colocar texto pequeno branco ou `warm background` sobre `green`; para superfície de ação verde, usar texto `ink`.
+`ink` sobre `canvas` tem contraste aproximado de `16.2:1`; `primary` sobre `canvas`, `13.2:1`; `ink` sobre `accent`, `8.4:1`. `accent` sobre `canvas` fica em `1.9:1`: não atende texto nem deve ser usado como único limite de componente. Sobre superfície âmbar, usar texto `ink`.
 
 #### Estados
 
 | Papel | Foreground | Background | Regra |
 |---|---|---|---|
 | `color.state.success.*` | `#216E4E` | `#E5F2E9` | Acompanhar texto como “Confirmado” e ícone ou forma |
-| `color.state.error.*` | `#A4342A` | `#FBE9E5` | Não usar verde da marca como erro; associar mensagem ao campo |
+| `color.state.error.*` | `#A4342A` | `#FBE9E5` | Não usar âmbar da marca como erro; associar mensagem ao campo |
 | `color.state.warning.*` | `#7A4B00` | `#FFF1D6` | Explicar prazo ou pendência; nunca depender só do amarelo |
 | `color.state.info.*` | `#285F87` | `#E7F0F7` | Informação complementar, não ação primária |
 
@@ -80,7 +80,7 @@ Os foregrounds acima excedem `4.5:1` tanto sobre seus backgrounds quanto sobre `
 
 | Token | Família | Tamanho/linha | Uso |
 |---|---|---|---|
-| `font.family.brand` | `Sora`, `Manrope`, `Avenir Next`, `Segoe UI`, sans-serif | — | Headings e wordmark |
+| `font.family.brand` | `Sora`, `Manrope`, `Avenir Next`, `Segoe UI`, sans-serif | — | Headings |
 | `font.family.body` | `Manrope`, `Avenir Next`, `Segoe UI`, `Roboto`, sans-serif | — | UI e leitura |
 | `font.size.xs` | Manrope | `12/16px` | Metadado não essencial; nunca condição contratual |
 | `font.size.sm` | Manrope | `14/20px` | Admin denso e ajuda secundária |

@@ -109,7 +109,7 @@ export function WhatsappForm({
           )}
           <button
             type="button"
-            className="min-h-11 w-fit text-brand-blue underline"
+            className="min-h-11 w-fit text-brand-primary underline"
             onClick={() => {
               navigator.clipboard.writeText(message).then(
                 () => {

@@ -25,7 +25,7 @@ export const theme = {
     borderStrong: color.border.strong,
     action: color.action.primary,
     focus: color.focus.ring,
-    brandBlue: color.brand.blue,
+    brandPrimary: color.brand.primary,
     error: color.state.error.foreground,
     errorSurface: color.state.error.background,
     success: color.state.success.foreground,

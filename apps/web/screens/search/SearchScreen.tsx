@@ -10,7 +10,7 @@ import { SearchFilters } from './SearchFilters';
 import { searchHref, type SearchParams } from './search-params';
 
 const linkClass =
-  'inline-flex min-h-11 items-center rounded-sm font-semibold text-brand-blue underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'inline-flex min-h-11 items-center rounded-sm font-semibold text-brand-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 export function SearchScreen({
   data,
@@ -115,7 +115,7 @@ export function SearchScreen({
               Bairros:{' '}
               <a
                 href="https://www.openstreetmap.org/copyright"
-                className="text-brand-blue underline"
+                className="text-brand-primary underline"
               >
                 © colaboradores do OpenStreetMap
               </a>

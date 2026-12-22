@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: '#FAF8F3', colorScheme: 'light' };
+export const viewport: Viewport = { themeColor: '#FAFAF7', colorScheme: 'light' };
 
 export default function RootLayout({ children }: { readonly children: ReactNode }) {
   return (

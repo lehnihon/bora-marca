@@ -110,7 +110,7 @@ export function AppointmentScreen({
           }}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-11 w-fit items-center text-brand-blue underline"
+          className="inline-flex min-h-11 w-fit items-center text-brand-primary underline"
         >
           Compartilhar no WhatsApp
         </a>
@@ -135,7 +135,7 @@ export function AppointmentScreen({
               <button
                 type="button"
                 disabled={pending}
-                className="min-h-11 font-semibold text-brand-blue underline"
+                className="min-h-11 font-semibold text-brand-primary underline"
                 onClick={() => void run('reschedule/decision', { decision: 'reject' })}
               >
                 Manter o atual
@@ -176,7 +176,7 @@ export function AppointmentScreen({
               key={action}
               type="button"
               aria-expanded={open === action}
-              className="min-h-11 font-semibold text-brand-blue underline"
+              className="min-h-11 font-semibold text-brand-primary underline"
               onClick={() => {
                 setOpen(open === action ? null : action);
               }}
@@ -198,7 +198,7 @@ export function AppointmentScreen({
             ? `${routes.business}/${item.businessId}/agenda`
             : routes.appointments
         }
-        className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-blue underline"
+        className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary underline"
       >
         {item.role === 'provider' ? 'Voltar à agenda' : 'Ver meus horários'}
       </Link>

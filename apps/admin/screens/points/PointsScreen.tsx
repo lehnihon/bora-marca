@@ -96,7 +96,7 @@ export function PointsScreen() {
                       type="button"
                       aria-expanded={selected === entry.id}
                       aria-label={`Estornar ${name}`}
-                      className="min-h-11 w-fit font-semibold text-brand-blue underline"
+                      className="min-h-11 w-fit font-semibold text-brand-primary underline"
                       onClick={() => {
                         setSelected(selected === entry.id ? null : entry.id);
                       }}
