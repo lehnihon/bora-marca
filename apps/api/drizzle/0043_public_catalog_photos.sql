@@ -1,0 +1,2 @@
+ALTER TABLE "media_assets" DROP CONSTRAINT "media_assets_public_profile_check";--> statement-breakpoint
+ALTER TABLE "media_assets" ADD CONSTRAINT "media_assets_public_profile_check" CHECK ("media_assets"."visibility" = 'private' OR "media_assets"."purpose" IN ('business_logo', 'business_cover', 'business_gallery', 'service_photo', 'product_photo'));

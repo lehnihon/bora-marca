@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import { APP_CONFIG, type AppConfig } from '../../../config/env.js';
 import { SubscriptionRepository } from '../../plans/subscription.repository.js';
 import { OBJECT_STORAGE, type ObjectStoragePort } from '../storage/object-storage.port.js';
 import { CDN_PURGE, type CdnPurgePort } from './cdn-purge.port.js';
@@ -19,6 +20,7 @@ export class PublicMediaPublisher {
     @Inject(SubscriptionRepository) private readonly subscriptions: SubscriptionRepository,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStoragePort,
     @Inject(CDN_PURGE) private readonly cdn: CdnPurgePort,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   /** Alinha os derivados públicos do negócio ao plano vigente. Devolve se há mídia pública depois. */
@@ -27,6 +29,24 @@ export class PublicMediaPublisher {
       businessId,
     );
     return entitled ? this.publish(businessId) : this.revoke(businessId);
+  }
+
+  /** URL de CDN por chave privada, só para o que está publicado. Vazio sem CDN configurado. */
+  async cdnUrls(businessId: string): Promise<ReadonlyMap<string, string>> {
+    const base = this.config.cdnBaseUrl;
+    if (!base) return new Map();
+    const published = new Map(
+      (await this.repo.publicVariants(businessId)).map((row) => [
+        `${row.mediaId}:${row.variantKey}`,
+        `${base}/${row.storageKey}`,
+      ]),
+    );
+    return new Map(
+      (await this.repo.privateVariants(businessId)).flatMap((row) => {
+        const url = published.get(`${row.mediaId}:${row.variantKey}`);
+        return url ? [[row.storageKey, url] as const] : [];
+      }),
+    );
   }
 
   private async publish(businessId: string): Promise<boolean> {

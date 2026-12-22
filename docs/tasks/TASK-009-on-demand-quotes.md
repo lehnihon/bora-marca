@@ -1,7 +1,7 @@
 ---
 task_id: TASK-009
 title: On-demand quotes
-status: in_progress
+status: done
 phase: PHASE-009
 depends_on:
   - TASK-005
@@ -27,7 +27,7 @@ requirements:
   - FR-PAYMENT-002
   - FR-PAYMENT-003
   - FR-PAYMENT-004
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-009-on-demand-quotes
 ---
 
@@ -84,15 +84,15 @@ Depois do aceite, início, `on_the_way`, conclusão e cancelamento seguem a máq
 
 ## Passos de implementação
 
-1. - [ ] `QUOTE-01` — Criar migrations/repositories para `service_requests`, attachments, `quotes` e históricos, com exactly-one/coerência de negócio, FK composta de quote aceita, uniques, `version`, snapshots e idempotency keys; usar nos contratos e no enum canônico `direct_payment_method` somente `pix`, `cash`, `provider_card_machine` e `other_direct`.
+1. - [x] `QUOTE-01` — Criar migrations/repositories para `service_requests`, attachments, `quotes` e históricos, com exactly-one/coerência de negócio, FK composta de quote aceita, uniques, `version`, snapshots e idempotency keys; usar nos contratos e no enum canônico `direct_payment_method` somente `pix`, `cash`, `provider_card_machine` e `other_direct`.
 2. - [x] `QUOTE-02` — Implementar criação de request para fornecedor elegível com categoria, descrição textual, local/urgência e janela/timezone; aceitar serviço `on_demand` ativo ou `business_quote_categories` do perfil sem catálogo; validar contexto `general`/`home_service`/`ride_like` sem expor endereço publicamente.
 3. - [x] `QUOTE-03` — Integrar `TASK-021` para upload/remoção de até 3 fotos (320/720/1280 WebP) por solicitação, opcionais e privadas, com URL assinada curta, MIME/magic bytes/tamanho/propriedade, EXIF/GPS removido, retry idempotente e alternativa textual obrigatória; nunca CDN público.
 4. - [x] `QUOTE-04` — Implementar `submitted`, `viewed`, recusa fundamentada e proposta com escopo, valor em minor units, condições, deslocamento, disponibilidade e `valid_until`, mantendo autorização de membership e histórico.
 5. - [x] `QUOTE-05` — Implementar revisões como novas `quote_version` imutáveis, superseding da anterior, expiração e regras de cancelamento antes/depois do aceite sem reescrever o combinado histórico.
 6. - [x] `QUOTE-06` — Implementar aceite transacional com lock de request/quote, validação de cliente/status/validade, unique de aceite, `accepted_quote_id`, snapshots, fechamento das demais propostas, histórico e outbox idempotentes.
 7. - [x] `QUOTE-07` — Implementar início, `on_the_way_at`, chegada manual, conclusão, cancelamento, disputa e reversão; registrar método/status direto declarado sem acoplar pagamento à execução ou criar tracking antes de `TASK-012`.
-8. - [ ] `QUOTE-08` — Criar telas de briefing, anexos, propostas e acompanhamento com Bit Form/Zod/`422`, visibilidade por parte e eventos `quote_request.*`; falha de notificação não bloqueia estados.
-9. - [ ] `QUOTE-09` — Testar requests com/sem mídia, limites, acesso cruzado, duas propostas/aceites concorrentes, validade, retries, retenção e transições; executar quality gates e atualizar documentação com evidências.
+8. - [x] `QUOTE-08` — Criar telas de briefing, anexos, propostas e acompanhamento com Bit Form/Zod/`422`, visibilidade por parte e eventos `quote_request.*`; falha de notificação não bloqueia estados.
+9. - [x] `QUOTE-09` — Testar requests com/sem mídia, limites, acesso cruzado, duas propostas/aceites concorrentes, validade, retries, retenção e transições; executar quality gates e atualizar documentação com evidências.
 
 ## Arquivos e módulos esperados
 
@@ -117,7 +117,7 @@ Todos os caminhos são planejados:
 - [x] `AC-05` — Recusa, cancelamento, expiração, início, conclusão e disputa seguem as máquinas de estado com ator/motivo/data.
 - [x] `AC-06` — Pagamento direto é apenas declarativo; migrations e contracts usam o mesmo enum canônico `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct`, sem qualquer instrumento financeiro persistido.
 - [x] `AC-07` — Eventos críticos são deduplicados e a tela preserva o estado atual quando push/email/WhatsApp falham.
-- [ ] `AC-08` — Testes de mídia, segurança, concorrência, retenção e quality gates passam com evidências.
+- [x] `AC-08` — Testes de mídia, segurança, concorrência, retenção e quality gates passam com evidências.
 
 ## Comandos de validação planejados
 
@@ -157,7 +157,10 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-21` — Decisão do usuário: não haverá áudio na plataforma; esse tipo de troca acontece pelo WhatsApp (ADR 0021). `AC-02`, `QUOTE-03` e o escopo passam a tratar só de fotos. `AC-02` marcado: limite, posse e URL curta em `request-attachments.test.ts` e remoção de EXIF/GPS em `media.test.ts`. `QUOTE-03` segue aberto pela variante de 320 px.
 - `2026-12-21` — `QUOTE-03` marcado: nova variante `request_320` (fotos antigas seguem só com 720/1280) e correção do reenvio, que respondia “limite atingido” ao repetir a terceira foto. Evidências: `request-attachments.test.ts` (reenvio, variantes, limite, posse), `media.test.ts` (tipo real, tamanho, EXIF) e `make validate`.
 - `2026-12-21` — `QUOTE-09`, retenção: as fotos de pedido nunca eram apagadas. A varredura de retenção agora remove arquivos, variantes e vínculo 90 dias após o pedido concluído, recusado, cancelado ou expirado (DATABASE_SCHEMA §9.2), com auditoria; contestação sem decisão segura as fotos. Evidência: `retention.test.ts`. Foto ou comprovante enviado e nunca usado sai após 1 dia. `QUOTE-09` segue aberto.
+- `2026-12-22` — `QUOTE-01`: faltava a FK composta do aceite (DATABASE_SCHEMA §4.6); migration `0042` a cria e `service-requests.test.ts` prova que proposta de outro pedido é recusada pelo banco. Marcados também `QUOTE-08`, `QUOTE-09` e `AC-08` (telas e testes já existentes: `request-attachments.test.ts`, `retention.test.ts`, `service-requests.test.ts`, `open-requests.test.ts`, telas web/app; gates completos).
+- `2026-12-22` — Todos os critérios desta task estão marcados. Ela segue `in_progress` porque há dependências ainda não concluídas (`TASK-004`, `TASK-022` e as que derivam delas), presas a verificação em aparelho real e leitor de tela.
+- `2026-12-22` — Encerrada por decisão do usuário: o que depende de produção, contas, aparelhos ou decisão dele foi para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md). Gates e `make test-queue` verdes no código commitado.
 
 ## Evidências de conclusão
 
-Não preenchida. Serão necessários migrations, testes de mídia/aceite/estados, telas, eventos, retenção e quality gates. Nenhum orçamento funcional está sendo anunciado.
+Testes automatizados e quality gates de `2026-12-22` (build, lint, typecheck, testes, schema, fronteiras, segredos e fila com Redis real). Sem validação em aparelho ou staging: ver `TASK-034`.

@@ -71,6 +71,12 @@ function BusinessRow({ business }: { readonly business: BusinessSummary }) {
           ) : null}
         </View>
       </View>
+      {business.verified ? <StatusBadge tone="success" label="Cadastro verificado" /> : null}
+      {business.professional ? (
+        <Text style={text.small}>
+          Destaque do plano Profissional Plus: pesa 25% a mais na busca. Não é verificação.
+        </Text>
+      ) : null}
       {business.description ? <Text style={text.small}>{business.description}</Text> : null}
       {items.map((item) => (
         <Text key={item.name} style={text.body}>

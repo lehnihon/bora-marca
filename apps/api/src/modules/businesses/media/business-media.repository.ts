@@ -52,6 +52,7 @@ export class BusinessMediaRepository {
         mediaId: businessMedia.mediaId,
         role: businessMedia.role,
         storageKey: mediaVariants.storageKey,
+        altText: mediaAssets.altText,
       })
       .from(businessMedia)
       .innerJoin(mediaAssets, eq(mediaAssets.id, businessMedia.mediaId))

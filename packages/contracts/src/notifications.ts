@@ -112,6 +112,10 @@ export const NOTIFICATION_EVENT_TYPES = [
   'claim.approved',
   'claim.rejected',
   'subscription.entitlement_changed',
+  'tracking.arrived',
+  'tracking.ended',
+  'review.received',
+  'review.moderation_updated',
 ] as const;
 export const notificationEventTypeSchema = z.enum(NOTIFICATION_EVENT_TYPES);
 export type NotificationEventType = z.infer<typeof notificationEventTypeSchema>;

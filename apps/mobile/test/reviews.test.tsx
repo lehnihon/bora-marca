@@ -17,6 +17,7 @@ const own = (rating: number) => ({
     status: 'published',
     editable: true,
     editableUntil: '2030-01-01T00:00:00.000Z',
+    moderation: null,
   },
 });
 
@@ -42,6 +43,33 @@ describe('avaliar uma contratação no app', () => {
       body: { sourceType: 'appointment', sourceId: ID, rating: 5 },
     });
     expect(screen.getByRole('button', { name: 'Editar avaliação' })).toBeOnTheScreen();
+  });
+
+  it('mostra o motivo da ocultação e envia o recurso uma vez', async () => {
+    const hidden = (appeal: 'available' | 'pending') => ({
+      eligible: false,
+      review: {
+        ...own(2).review,
+        status: 'hidden',
+        editable: false,
+        moderation: { reason: 'Linguagem imprópria.', appeal, decisionReason: null },
+      },
+    });
+    mockRequest.mockImplementation((path: string) =>
+      Promise.resolve(hidden(path.endsWith('/appeal') ? 'pending' : 'available')),
+    );
+    await render(<ReviewSection sourceType="order" sourceId={ID} />);
+    expect(await screen.findByText('Motivo da ocultação: Linguagem imprópria.')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByTestId('field-reason'), 'O atendimento foi comigo.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar recurso' }));
+    expect(
+      await screen.findByText('Recurso enviado. A moderação ainda vai decidir.'),
+    ).toBeOnTheScreen();
+    expect(mockRequest).toHaveBeenCalledWith(`/reviews/${ID}/appeal`, expect.anything(), {
+      method: 'POST',
+      body: { reason: 'O atendimento foi comigo.' },
+    });
+    expect(screen.queryByRole('button', { name: 'Enviar recurso' })).toBeNull();
   });
 
   it('não aparece quando não há o que avaliar', async () => {

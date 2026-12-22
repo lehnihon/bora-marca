@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { count, eq, inArray, and } from 'drizzle-orm';
+import { and, count, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 
 import { DATABASE, type Database } from '../../database/client.js';
 import {
@@ -8,6 +8,7 @@ import {
   privacyRequests,
   promotionReports,
   reviewReports,
+  reviews,
 } from '../../database/schema/index.js';
 import { DisputeRepository } from '../disputes/dispute.repository.js';
 
@@ -48,7 +49,12 @@ export class AdminAlertsRepository {
       .select({ total: count() })
       .from(reviewReports)
       .where(inArray(reviewReports.status, [...OPEN_REPORT]));
-    return row?.total ?? 0;
+    const [appeals] = await this.db
+      .select({ total: count() })
+      .from(reviews)
+      .where(and(isNotNull(reviews.appealedAt), isNull(reviews.appealDecidedAt)));
+    // Recursos são decididos na mesma tela das denúncias.
+    return (row?.total ?? 0) + (appeals?.total ?? 0);
   }
 
   async promotionReports(): Promise<number> {

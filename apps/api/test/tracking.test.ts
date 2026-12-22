@@ -6,8 +6,12 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import {
   businesses,
   businessMembers,
+  adminRoleAssignments,
+  auditLogs,
   businessQuoteCategories,
+  outboxEvents,
   categories,
+  trackingAccessGrants,
   trackingPoints,
   trackingSessions,
 } from '../src/database/schema/index.js';
@@ -36,6 +40,8 @@ let businessId: string;
 let slug: string;
 let categorySlug: string;
 let stranger: Agent;
+let support: Agent;
+let moderator: Agent;
 
 const day = (offset: number) =>
   new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
@@ -88,6 +94,12 @@ beforeAll(async () => {
   customer = session.agent;
   await fundCredits(t, session.userId);
   stranger = (await signUpVerified(t)).agent;
+  for (const role of ['support_agent', 'moderator'] as const) {
+    const staff = await signUpVerified(t);
+    await t.db.insert(adminRoleAssignments).values({ userId: staff.userId, role });
+    if (role === 'support_agent') support = staff.agent;
+    else moderator = staff.agent;
+  }
   await seedDirectory(t.db, owner.userId);
   const [business] = await t.db
     .select()
@@ -246,6 +258,74 @@ describe('rastreamento consentido', () => {
   });
 });
 
+describe('acesso do suporte e avisos de rastreamento', () => {
+  const grant = (agent: Agent, sourceId: string, patch: object = {}) =>
+    agent.post('/api/v1/admin/tracking-access').send({
+      sourceType: 'service_request',
+      sourceId,
+      caseReference: 'CASO-123',
+      justification: 'Cliente relatou que o profissional não chegou.',
+      minutes: 15,
+      ...patch,
+    });
+  const notices = async (sourceId: string) =>
+    (await t.db.select().from(outboxEvents).where(eq(outboxEvents.aggregateId, sourceId)))
+      .filter((row) => row.aggregateType === 'tracking')
+      .map((row) => row.eventType)
+      .sort();
+
+  it('exige papel, caso, motivo e prazo; audita cada leitura sem coordenadas', async () => {
+    const id = await hired(true);
+    const open = session(await tracking(customer, id));
+    await send(provider, open.id).expect(200);
+    for (const agent of [customer, provider, moderator]) {
+      expect((await grant(agent, id)).status).toBe(403);
+    }
+    for (const patch of [{ caseReference: '' }, { justification: 'curto' }, { minutes: 90 }]) {
+      expect((await grant(support, id, patch)).status).toBe(422);
+    }
+    expect((await grant(support, randomUUID())).status).toBe(404);
+
+    const created = await grant(support, id).expect(201);
+    const grantId = (created.body as { data: { id: string } }).data.id;
+    const read = () => support.get(`/api/v1/admin/tracking-access/${grantId}`);
+    expect(session(await read())).toMatchObject({
+      status: 'active',
+      canShare: false,
+      position: { latitude: -22.43 },
+    });
+    expect((await customer.get(`/api/v1/admin/tracking-access/${grantId}`)).status).toBe(403);
+
+    const entries = await t.db.select().from(auditLogs).where(eq(auditLogs.targetId, open.id));
+    expect(entries.map((entry) => entry.action).sort()).toEqual([
+      'tracking_access_granted',
+      'tracking_access_read',
+    ]);
+    expect(JSON.stringify(entries)).not.toContain('-22.43');
+
+    await t.db
+      .update(trackingAccessGrants)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(trackingAccessGrants.id, grantId));
+    expect((await read()).status).toBe(404);
+  });
+
+  it('avisa a chegada uma vez e o encerramento antecipado, sem coordenadas', async () => {
+    const arrived = await hired(true);
+    await send(provider, session(await tracking(customer, arrived)).id).expect(200);
+    await act(provider, arrived, 'arrive').expect(200);
+    expect(await notices(arrived)).toEqual(['tracking.arrived']);
+
+    const revoked = await hired(true);
+    const open = session(await tracking(customer, revoked));
+    await provider.post(`/api/v1/tracking-sessions/${open.id}/revoke`).expect(200);
+    await provider.post(`/api/v1/tracking-sessions/${open.id}/revoke`).expect(200);
+    expect(await notices(revoked)).toEqual(['tracking.ended', 'tracking.ended']);
+    const rows = await t.db.select().from(outboxEvents);
+    expect(JSON.stringify(rows.map((row) => row.payload))).not.toMatch(/latitude|-22\.43/);
+  });
+});
+
 describe('rastreamento de agendamento', () => {
   let refs: ShopRefs;
   beforeAll(async () => {
@@ -265,7 +345,11 @@ describe('rastreamento de agendamento', () => {
         notes: null,
       })
       .expect(201);
-    return { agent: shop.owner.agent, id: (res.body as { data: { id: string } }).data.id };
+    return {
+      agent: shop.owner.agent,
+      userId: shop.owner.userId,
+      id: (res.body as { data: { id: string } }).data.id,
+    };
   }
   const move = (agent: Agent, id: string, action: string, extra: object = {}) =>
     agent.post(`/api/v1/appointments/${id}/transitions`).send({ action, reason: null, ...extra });
@@ -283,6 +367,53 @@ describe('rastreamento de agendamento', () => {
     expect(session(await tracking(customer, id)).status).toBe('arrived');
     expect((await send(agent, open.id)).status).toBe(409);
     expect(await stored(open.id)).toBe(1);
+  });
+
+  it('sessão ainda inativa também cancela ou expira, sem guardar ponto e sem reabrir', async () => {
+    const inactive = async () => {
+      const { agent, id, userId } = await booked();
+      await move(agent, id, 'on_the_way').expect(200);
+      const [row] = await t.db
+        .insert(trackingSessions)
+        .values({
+          appointmentId: id,
+          createdByUserId: userId,
+          expiresAt: new Date(Date.now() + 12 * HOUR),
+        })
+        .returning();
+      return { agent, id, userId, sessionId: row?.id ?? '' };
+    };
+
+    const cancelled = await inactive();
+    expect((await send(cancelled.agent, cancelled.sessionId)).status).toBe(404);
+    await move(customer, cancelled.id, 'cancel', { reason: 'Desisti.' }).expect(200);
+    expect(session(await tracking(customer, cancelled.id)).status).toBe('cancelled');
+    expect(await stored(cancelled.sessionId)).toBe(0);
+
+    // Revogar antes de começar registra o motivo e o fim.
+    const revoked = await inactive();
+    await t.db
+      .update(trackingSessions)
+      .set({ consentGrantedByUserId: revoked.userId })
+      .where(eq(trackingSessions.id, revoked.sessionId));
+    await revoked.agent.post(`/api/v1/tracking-sessions/${revoked.sessionId}/revoke`).expect(200);
+    const [row] = await t.db
+      .select()
+      .from(trackingSessions)
+      .where(eq(trackingSessions.id, revoked.sessionId));
+    expect(row).toMatchObject({ status: 'cancelled', revocationReason: 'provider_request' });
+    expect(row?.consentRevokedAt).toBeInstanceOf(Date);
+    expect(row?.endedAt).toBeInstanceOf(Date);
+
+    const expired = await inactive();
+    await sweep(13 * HOUR);
+    expect(session(await tracking(customer, expired.id)).status).toBe('expired');
+    await move(expired.agent, expired.id, 'start').expect(200);
+    expect(session(await tracking(customer, expired.id)).status).toBe('expired');
+    expect(await stored(expired.sessionId)).toBe(0);
+    // Libera o limite de reservas ativas para os demais casos.
+    await move(customer, revoked.id, 'cancel', { reason: 'Fim do teste.' }).expect(200);
+    await move(expired.agent, expired.id, 'complete').expect(200);
   });
 
   it('cancelar o horário cancela a sessão', async () => {

@@ -117,6 +117,10 @@ describe('GET /api/v1/cities/:citySlug/businesses', () => {
     const res = await search();
     expect(res.body.data).toHaveLength(3);
     expect(res.body.data.every((item) => item.distanceBucket === null)).toBe(true);
+    // Sem reivindicação aprovada nem plano, não há selo.
+    expect(res.body).toMatchObject({
+      data: [{ verified: false, professional: false }, {}, {}],
+    });
     expect(JSON.stringify(res.body)).not.toMatch(/latitude|longitude|-46\.|-22\./);
   });
 

@@ -4,7 +4,32 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
+## Encerramento das tasks de produto (2026-12-22)
+
+- Os critérios de produção, contas reais, aparelhos e decisões do usuário foram reunidos em `TASK-034`.
+- Matriz de aceite do MVP em `docs/RELEASE_MATRIX.md`.
+
+## Catálogo, mídia e integridade do aceite (2026-12-22)
+
+- Backoffice: cadastro, renomeação e ativação de cidades e categorias, com auditoria.
+- Fotos aceitam texto alternativo; perfis `professional_plus` usam URL de CDN quando `MEDIA_CDN_BASE_URL` está definida.
+- Correção: publicar fotos de serviço ou produto de um perfil profissional falhava com erro 500 (migration `0043`).
+- O banco passou a recusar aceite apontando para proposta de outro pedido (migration `0042`).
+
 ## [Unreleased] — 2026-12-16
+
+### Selos, desempate e avisos de avaliação (2026-12-22)
+
+- Selo “Cadastro verificado” no perfil e na busca, destaque de plano explicado na busca e desempate do ranking por selo da comunidade, proximidade, avaliações e atualização.
+- Avisos de avaliação recebida e de moderação.
+
+### Suporte e avisos de localização (2026-12-22)
+
+- API e admin: acesso temporário do suporte à localização de um atendimento, com caso, motivo, prazo e auditoria (migration `0041`); avisos de chegada e de compartilhamento encerrado.
+
+### Recurso de avaliação ocultada (2026-12-22)
+
+- API, app, web e admin: o autor vê o motivo da ocultação e pode recorrer uma vez; a moderação restaura a avaliação ou mantém oculta, com motivo e auditoria (migration `0040`).
 
 ### Retenção das fotos de pedido (2026-12-21)
 

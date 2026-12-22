@@ -142,7 +142,9 @@ function Photos({
               <Image
                 source={{ uri: item.url }}
                 style={styles.photo}
-                accessibilityLabel={item.role === 'cover' ? 'Capa' : `Foto da galeria: ${name}`}
+                accessibilityLabel={
+                  item.altText ?? (item.role === 'cover' ? 'Capa' : `Foto da galeria: ${name}`)
+                }
               />
               <Button
                 label={`Remover ${name}`}
@@ -168,11 +170,12 @@ function Photos({
               target={{ purpose: UPLOADS[role].purpose, contextId: businessId }}
               label={UPLOADS[role].label}
               submitLabel={UPLOADS[role].submit}
-              attach={async (mediaId) => {
+              describable
+              attach={async (mediaId, altText) => {
                 setGallery(
                   await api.request(`${base}/gallery`, businessGallerySchema, {
                     method: 'POST',
-                    body: { mediaId, role },
+                    body: { mediaId, role, altText },
                   }),
                 );
                 setRound((value) => value + 1);

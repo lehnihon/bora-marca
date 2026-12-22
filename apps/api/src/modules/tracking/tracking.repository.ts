@@ -2,7 +2,13 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, inArray, isNotNull, lte, type SQL, sql } from 'drizzle-orm';
 
 import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
-import { trackingPoints, trackingSessions } from '../../database/schema/index.js';
+import {
+  appointments,
+  serviceRequests,
+  trackingAccessGrants,
+  trackingPoints,
+  trackingSessions,
+} from '../../database/schema/index.js';
 
 export type SessionRow = typeof trackingSessions.$inferSelect;
 export type TrackingSource = { appointmentId: string } | { serviceRequestId: string };
@@ -86,6 +92,34 @@ export class TrackingRepository {
 
   async addPoint(values: typeof trackingPoints.$inferInsert, tx: DbOrTx) {
     await tx.insert(trackingPoints).values(values);
+  }
+
+  /** Quem atende e quem contratou, para o aviso: só identificadores, nome do negócio e cidade. */
+  async noticeFacts(row: SessionRow, tx: DbOrTx) {
+    const table = row.appointmentId ? appointments : serviceRequests;
+    const [facts] = await tx
+      .select({
+        customerUserId: table.customerUserId,
+        businessName: table.businessNameSnapshot,
+        cityId: table.cityId,
+      })
+      .from(table)
+      .where(eq(table.id, row.appointmentId ?? row.serviceRequestId ?? ''));
+    return facts;
+  }
+
+  async addGrant(values: typeof trackingAccessGrants.$inferInsert, tx: DbOrTx) {
+    const [row] = await tx.insert(trackingAccessGrants).values(values).returning();
+    if (!row) throw new Error('grant insert returned no row');
+    return row;
+  }
+
+  async findGrant(id: string) {
+    const [row] = await this.db
+      .select()
+      .from(trackingAccessGrants)
+      .where(eq(trackingAccessGrants.id, id));
+    return row;
   }
 
   overdue(now: Date, tx: DbOrTx): Promise<SessionRow[]> {

@@ -55,9 +55,20 @@ import { BusinessLogoService } from './modules/businesses/media/business-logo.se
 import { BusinessMediaRepository } from './modules/businesses/media/business-media.repository.js';
 import { OrderController } from './modules/orders/order.controller.js';
 import { OrderService } from './modules/orders/order.service.js';
-import { TrackingController } from './modules/tracking/tracking.controller.js';
+import {
+  AdminTrackingController,
+  TrackingController,
+} from './modules/tracking/tracking.controller.js';
 import { TrackingService } from './modules/tracking/tracking.service.js';
-import { AdminReviewsController, ReviewController } from './modules/reviews/review.controller.js';
+import {
+  AdminReviewAppealsController,
+  AdminReviewsController,
+  ReviewController,
+} from './modules/reviews/review.controller.js';
+import { AdminDirectoryController } from './modules/admin/admin-directory.controller.js';
+import { AdminDirectoryRepository } from './modules/admin/admin-directory.repository.js';
+import { AdminDirectoryService } from './modules/admin/admin-directory.service.js';
+import { ReviewNotices } from './modules/reviews/review-notices.js';
 import { AdminDisputesController } from './modules/disputes/dispute.controller.js';
 import { DisputeRepository } from './modules/disputes/dispute.repository.js';
 import { DisputeService } from './modules/disputes/dispute.service.js';
@@ -144,6 +155,8 @@ export class AppModule {
         OpenRequestController,
         OrderController,
         TrackingController,
+        AdminTrackingController,
+        AdminDirectoryController,
         PlanController,
         GamificationController,
         AdminPointsController,
@@ -158,6 +171,7 @@ export class AppModule {
         AdminPlanPricesController,
         ReviewController,
         AdminReviewsController,
+        AdminReviewAppealsController,
         AdminDisputesController,
         ProductsController,
         StaffController,
@@ -191,6 +205,9 @@ export class AppModule {
         DisputeRepository,
         DisputeService,
         ReviewService,
+        ReviewNotices,
+        AdminDirectoryRepository,
+        AdminDirectoryService,
         ClaimsService,
         ClaimReviewService,
         PrivacyRepository,

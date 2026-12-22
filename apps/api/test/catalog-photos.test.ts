@@ -9,6 +9,8 @@ import {
   catalogMedia,
   cities,
   mediaAssets,
+  plans,
+  subscriptions,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
 import { createTestDatabase } from './global-setup.js';
@@ -80,7 +82,10 @@ async function upload(
 
 beforeAll(async () => {
   database = await createTestDatabase(inject('adminDatabaseUrl'));
-  t = await startTestApp({ DATABASE_URL: database.url }, { sweeps: [] });
+  t = await startTestApp(
+    { DATABASE_URL: database.url, MEDIA_CDN_BASE_URL: 'https://cdn.exemplo.test' },
+    { sweeps: [] },
+  );
   const person = await signUpVerified(t);
   owner = person.agent;
   stranger = (await signUpVerified(t)).agent;
@@ -184,5 +189,44 @@ describe('fotos de serviço', () => {
     expect(page.services[0]?.photoUrls).toHaveLength(5);
     // Perfil gratuito: visitante não recebe página nem foto.
     await request(t.app.getHttpServer()).get('/api/v1/profiles/fotos-de-teste/public').expect(404);
+  });
+
+  it('perfil profissional entrega URL de CDN e o texto alternativo de quem enviou', async () => {
+    const [plan] = await t.db.select().from(plans).where(eq(plans.code, 'professional_plus'));
+    const [member] = await t.db
+      .select()
+      .from(businessMembers)
+      .where(eq(businessMembers.businessId, mine));
+    if (!plan || !member) throw new Error('fixtures missing');
+    const now = new Date();
+    await t.db.insert(subscriptions).values({
+      userId: member.userId,
+      planId: plan.id,
+      audience: 'professional',
+      businessId: mine,
+      status: 'comped',
+      source: 'manual_grant',
+      startsAt: now,
+      currentPeriodStart: now,
+      currentPeriodEnd: new Date(now.getTime() + 86_400_000),
+    });
+    const mediaId = await upload(owner, mine, 'business_gallery');
+    await owner
+      .post(`/api/v1/businesses/${mine}/gallery`)
+      .send({ mediaId, role: 'gallery', altText: 'Quadro de luz instalado' })
+      .expect(201);
+
+    const res = await request(t.app.getHttpServer())
+      .get('/api/v1/profiles/fotos-de-teste/public')
+      .expect(200);
+    const page = (
+      res.body as {
+        data: { coverUrl: string; galleryUrls: string[]; galleryAlts: (string | null)[] };
+      }
+    ).data;
+    const cdn = `https://cdn.exemplo.test/public/profiles/${mine}/`;
+    expect(page.coverUrl.startsWith(cdn)).toBe(true);
+    expect(page.galleryUrls.every((url) => url.startsWith(cdn))).toBe(true);
+    expect(page.galleryAlts).toContain('Quadro de luz instalado');
   });
 });

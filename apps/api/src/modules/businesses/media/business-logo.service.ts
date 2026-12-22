@@ -27,11 +27,16 @@ export class BusinessLogoService {
   ) {}
 
   /** URLs por negócio, para as listas; quem não tem logo fica de fora. */
-  async urls(businessIds: readonly string[]): Promise<ReadonlyMap<string, string>> {
+  async urls(
+    businessIds: readonly string[],
+    cdn: ReadonlyMap<string, string> = new Map(),
+  ): Promise<ReadonlyMap<string, string>> {
     const rows = await this.repo.logoKeys(businessIds);
     return new Map(
       await Promise.all(
         rows.map(async ({ businessId, storageKey }) => {
+          const published = cdn.get(storageKey);
+          if (published) return [businessId, published] as const;
           const signed = await this.storage.createDownloadUrl({
             key: storageKey,
             expiresInSeconds: URL_TTL_SECONDS,

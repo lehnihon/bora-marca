@@ -27,6 +27,14 @@ export const ownReviewSchema = z.object({
       status: reviewStatusSchema,
       editable: z.boolean(),
       editableUntil: z.iso.datetime(),
+      /** Só em avaliação ocultada: o motivo e a situação do recurso do autor. */
+      moderation: z
+        .object({
+          reason: z.string(),
+          appeal: z.enum(['available', 'pending', 'upheld']),
+          decisionReason: z.string().nullable(),
+        })
+        .nullable(),
     })
     .nullable(),
 });
@@ -78,3 +86,22 @@ export const adminReviewReportSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 export type AdminReviewReport = z.infer<typeof adminReviewReportSchema>;
+
+export const appealReviewSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(10, 'Explique em pelo menos 10 caracteres.')
+    .max(500, 'Use até 500 caracteres.'),
+});
+export type AppealReview = z.infer<typeof appealReviewSchema>;
+
+export const adminReviewAppealSchema = z.object({
+  reviewId: uuidSchema,
+  businessName: z.string(),
+  rating: z.number().int(),
+  moderationReason: z.string(),
+  appealReason: z.string(),
+  appealedAt: z.iso.datetime(),
+});
+export type AdminReviewAppeal = z.infer<typeof adminReviewAppealSchema>;

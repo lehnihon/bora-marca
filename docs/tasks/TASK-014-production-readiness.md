@@ -1,7 +1,7 @@
 ---
 task_id: TASK-014
 title: Production readiness
-status: in_progress
+status: backlog
 phase: PHASE-014
 depends_on:
   - TASK-001
@@ -138,16 +138,16 @@ A futura stack `compose.prod.yaml` reúne PostgreSQL, Redis, API, worker, site, 
 
 ## Passos de implementação
 
-1. - [ ] `RELEASE-01` — Consolidar a matriz `AC-MVP-001`–`040`, ligando cada critério a evidências das tasks anteriores, identificando lacunas/incidentes e impedindo aceite por simples presença de código ou documento.
-2. - [ ] `RELEASE-02` — Criar Dockerfiles, incluindo `docker/site.Dockerfile`, e `compose.prod.yaml` com PostgreSQL, Redis, API, worker, site, web e admin, builds reproduzíveis, usuários mínimos, health/readiness, recursos, volumes e configuração por secrets; manter mobile fora da stack. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-14`)._
-3. - [ ] `RELEASE-03` — Implementar/validar `make prod`, `make prod-down`, `make prod-logs` e `make prod-ps`, com build, migration one-shot e rollout compatível; comprovar ausência de seed/reset e falha dos guards fora de desenvolvimento. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-14`)._
-4. - [ ] `RELEASE-04` — Validar migrations controladas em banco limpo e em upgrade com dados sintéticos, compatibilidade expand/contract, resultado observável e rollback de aplicação sem rollback destrutivo automático do banco.
-5. - [ ] `RELEASE-05` — Executar build/lint/typecheck/test/E2E completos e testes PostgreSQL/Redis/BullMQ reais em CI/staging para retries, backoff, delayed jobs, leases, concorrência, crash recovery, dead letters, isolamento de falhas, idempotência, inspeção operacional, fan-out de oportunidades e degradação de canais, comprovando a fila real exigida para release de produção.
-6. - [ ] `RELEASE-06` — Realizar revisão de segurança e LGPD: dependências/imagens, segredos, TLS, CORS/CSRF, sessões/RBAC/ownership, OTP, mídia/Spaces/CDN, tracking, geodados, créditos/planos, auditoria, inventário/base legal, direitos, retenção e procedimento de incidente.
-7. - [ ] `RELEASE-07` — Executar avaliação WCAG 2.2 AA e revisão visual/conteúdo contra `BRAND.md` e `DESIGN_SYSTEM.md` nas larguras representativas, cobrindo site/SEO/static-first, web/admin/mobile, agenda, lembretes, pedido aberto/oportunidades, perfil sem catálogo, preços fixo/from/range/on_request, carrinho WhatsApp/prévia/cópia, mídia/upload, página pública Pro/unclaimed, booking instantâneo/limites, localização/distância, selo Cliente Pro, contador/barra `X/5` e estados de crédito; home pública com promoções de pagos/gratuitos sem boost, privacidade inicial, paridade essencial, anti-padrões de IA e ausência de prova social fabricada; testar mobile/deep links e carga esperada, medindo Web Vitals, p95, degradação e comportamento sem canais externos.
-8. - [ ] `RELEASE-08` — Validar logs estruturados, métricas, traces e alertas com correlação mínima e sem dados sensíveis; ensaiar runbooks de fila acumulada, OTP abusivo, privacidade, disputa, correção de estado, indisponibilidade e suporte.
-9. - [ ] `RELEASE-09` — Configurar backups criptografados com retenção e objetivos de recuperação aprovados, restaurar PostgreSQL em ambiente isolado, validar Spaces/CDN/objetos/outbox, reaplicar supressões pendentes e documentar resultado/RPO/RTO.
-10. - [ ] `RELEASE-10` — Executar aceite integrado de release com operações, revisar ausência dos itens proibidos, resolver incidentes críticos, registrar go/no-go e evidências no changelog/roadmap; manter deploy remoto fora até decisão de provedor.
+1. - [x] `RELEASE-01` — Consolidar a matriz `AC-MVP-001`–`040`, ligando cada critério a evidências das tasks anteriores, identificando lacunas/incidentes e impedindo aceite por simples presença de código ou documento.
+2. `RELEASE-02` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+3. `RELEASE-03` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+4. `RELEASE-04` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+5. `RELEASE-05` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+6. `RELEASE-06` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+7. `RELEASE-07` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+8. `RELEASE-08` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+9. `RELEASE-09` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+10. `RELEASE-10` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 
 ## Arquivos e módulos esperados
 
@@ -167,20 +167,20 @@ Todos os caminhos são planejados:
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — A stack production-like sobe de forma reproduzível com PostgreSQL, Redis, API, worker, site, web e admin saudáveis e configuração mínima; `docker/site.Dockerfile` é validado, API/worker são separados e mobile não é serviço Compose.
-- [ ] `AC-02` — `make prod` executa build e migration one-shot controlada antes do rollout compatível, sem seed/reset e sem migração concorrente por réplica.
-- [ ] `AC-03` — Todos os quality gates e testes distribuídos passam com PostgreSQL/Redis/BullMQ reais; retries, delayed jobs, fan-out, isolamento de falhas, idempotência e inspeção operacional da fila são comprovados para release de produção, e nenhum aceite crítico depende somente de `inline` ou mocks.
-- [ ] `AC-04` — Revisão de segurança/LGPD não encontra falha crítica conhecida, segredo, OTP/token/coordenada em logs, mídia indevida ou retenção indefinida sem fundamento.
-- [ ] `AC-05` — Jornadas essenciais atendem WCAG 2.2 AA e metas de desempenho/confiabilidade medidas; a revisão visual/conteúdo de `AC-MVP-024`–`033` cobre site, paridade, agenda, lembretes, pedido aberto, prioridade, catálogo opcional, preços e carrinho WhatsApp, sem padrões genéricos de IA ou prova social fabricada, e falhas externas degradam apenas o canal afetado.
-- [ ] `AC-06` — Logs, métricas, traces e alertas sustentam diagnóstico e métricas do PRD sem conteúdo livre, contatos, mídia, coordenadas ou dados financeiros.
-- [ ] `AC-07` — Backup foi restaurado com sucesso em ensaio isolado documentado, com objetivos aprovados e reaplicação das supressões/opt-outs pertinentes.
-- [ ] `AC-08` — Suporte/moderação concluem exercícios de claims, privacidade, pagamento declarado, fila acumulada e cancelamento com tracking.
-- [ ] `AC-09` — Cada `AC-MVP-001`–`040` possui evidência verificável, incidentes críticos estão resolvidos e go/no-go é formal; deploy remoto continua separado e indeciso.
-- [ ] `AC-10` — Pedido aberto e ondas são validados end-to-end: matching para todos os elegíveis, inclusive sem catálogo, waves `priority` imediata/`standard` em 6h/fallback, 48h, projeção inicial sem dados proibidos, múltiplos quotes/um aceite, liberação/revogação de mídia/contato, fan-out idempotente e transparência sem ranking pago.
-- [ ] `AC-11` — Catálogo opcional, preços `fixed`/`from`/`range`/`on_request` e carrinho WhatsApp são aprovados: perfil sem itens, preço sob consulta, mensagem/limite de URL, ausência de order/review/pontos no handoff e pedido interno somente com total calculável.
-- [ ] `AC-12` — Mídia/Spaces/Sharp/WebP, página pública Pro/`unclaimed`, ranking com `1,25` pós-filtros, booking instantâneo/limites e localização/Haversine são validados end-to-end com evidências de segurança, privacidade, concorrência, acessibilidade e QA visual em staging production-like; nenhum dado privado vaza em DTO/log/CDN/página e nenhuma API paga é requisito.
-- [ ] `AC-13` — Créditos de ação unificados e `customer_pro` são validados end-to-end: saldo único cap 5 sem expiração individual, free 1 inicial +1 por nível 2–4, recarga única +3/mês-calendário UTC com um ou dois planos pagos (sem somar), consumo de 1 por request ou promoção em transação atômica/FIFO/idempotente, contador/barra `X/5` com ARIA, saldo zero, sem reembolso padrão/sem efeito em ranking e sem cupons/benefícios/early access.
-- [ ] `AC-14` — Promoções profissionais são validadas end-to-end: publicação sem aprovação/push de serviço, produto ou custom em perfil claimed/aprovado, duração 7/30, 5 ativas por perfil, consumo/rollback/retry, home pública de pagos/gratuitos com igual tratamento/posição sem boost/patrocínio, card gratuito com login para perfil/contato, estados expirados/removidos fora, denúncia/moderação auditada e acessibilidade; `apps/site` institucional não recebe promoções.
+- `AC-01` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+- `AC-02` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+- `AC-03` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+- `AC-04` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+- `AC-05` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+- `AC-06` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+- `AC-07` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+- `AC-08` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+- `AC-09` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+- `AC-10` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+- `AC-11` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+- `AC-12` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+- `AC-13` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+- `AC-14` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 
 ## Comandos de validação planejados
 
@@ -226,6 +226,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-14` — `TASK-030` adicionada para validar os masters vigentes da Opção 04 (símbolo, lockup com tagline e monochrome) na revisão visual de release.
 - `2026-12-18` — Stack production-like, com as dependências da task ainda abertas: `docker/{api,next,site}.Dockerfile`, `compose.prod.yaml` e `make prod`/`prod-ps`/`prod-logs`/`prod-down`. Executado com `APP_ENV=ci`: migration única com saída 0, todos os serviços no ar (API, web, admin, site, PostgreSQL e Redis saudáveis; worker com fila `bullmq`), `/api/v1/ready` 200, proxy do web 200, Swagger 404 e processo da API sem root. `RELEASE-02` segue aberto (worker sem healthcheck, imagens de ~900 MB com dependências de desenvolvimento, imagens base sem digest, segredos por arquivo de ambiente) e `RELEASE-03` também (rollout compatível e guards fora de desenvolvimento não exercitados na stack).
 - `2026-12-18` — Dockerfiles reescritos para imagens menores (saída `standalone` nos apps Next, só dependências de execução na API, cache do pnpm) e healthcheck do worker (`worker-heartbeat.ts`, com teste). Essa versão **não foi construída**: o build foi interrompido e a verificação passou para `GOLIVE-14`. A evidência de `make prod` acima é da versão anterior.
+- `2026-12-22` — `RELEASE-01`: criada a [matriz de aceite](../RELEASE_MATRIX.md): 23 critérios cobertos por teste, 14 parciais e 3 pendentes (`AC-MVP-019`, `020`, `023`). `AC-09` segue aberto: cobertura por teste não é aceite de release.
+- `2026-12-22` — Critérios abertos transferidos para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md) a pedido do usuário; esta task volta a `backlog` e não declara prontidão de produção.
 
 ## Evidências de conclusão
 

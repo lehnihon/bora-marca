@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
+  AdminReviewAppeal,
   AdminReviewReport,
+  AppealReview,
   CreateReview,
   OwnReview,
   PublicReviews,
@@ -16,11 +18,14 @@ import { AuditLogRepository } from '../audit/audit-log.repository.js';
 import type { Actor } from '../authz/actor.js';
 import {
   alreadyReported,
+  appealClosed,
   alreadyReviewed,
   editWindowClosed,
+  notAppealable,
   notReviewable,
   reportClosed,
 } from './review.errors.js';
+import { ReviewNotices } from './review-notices.js';
 import { ReviewRepository, type ReviewRow, type SourceFacts } from './review.repository.js';
 
 const DAY = 86_400_000;
@@ -35,6 +40,7 @@ export class ReviewService {
   constructor(
     @Inject(ReviewRepository) private readonly repo: ReviewRepository,
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
+    @Inject(ReviewNotices) private readonly notices: ReviewNotices,
   ) {}
 
   async mine(actor: Actor, type: ReviewSource, sourceId: string): Promise<OwnReview> {
@@ -59,7 +65,7 @@ export class ReviewService {
       }
       const { businessId } = source;
       if (!businessId || !(await this.eligible(actor, source, tx))) throw notReviewable();
-      return this.repo.insert(
+      const inserted = await this.repo.insert(
         {
           authorUserId: actor.userId,
           businessId,
@@ -71,6 +77,8 @@ export class ReviewService {
         },
         tx,
       );
+      await this.notices.received(inserted, tx);
+      return inserted;
     });
     return { eligible: false, review: this.own(row) };
   }
@@ -115,6 +123,79 @@ export class ReviewService {
         tx,
       );
       if (!created) throw alreadyReported();
+      await this.audit.record(
+        {
+          actorUserId: actor.userId,
+          actorType: 'user',
+          action: 'review_reported',
+          targetType: 'review',
+          targetId: reviewId,
+        },
+        tx,
+      );
+    });
+    return { id: reviewId };
+  }
+
+  /** Um recurso por avaliação, só do autor e só enquanto ocultada. */
+  async appeal(actor: Actor, reviewId: string, input: AppealReview): Promise<OwnReview> {
+    const row = await this.repo.transaction(async (tx) => {
+      const review = await this.repo.lock(reviewId, tx);
+      if (review?.authorUserId !== actor.userId) throw notFound();
+      // Reenvio idêntico não é erro.
+      if (review.appealReason === input.reason) return review;
+      if (review.status !== 'hidden' || review.appealedAt) throw notAppealable();
+      const updated = await this.repo.appeal(reviewId, input.reason, tx);
+      await this.audit.record(
+        {
+          actorUserId: actor.userId,
+          actorType: 'user',
+          action: 'review_appealed',
+          targetType: 'review',
+          targetId: reviewId,
+        },
+        tx,
+      );
+      return updated;
+    });
+    return { eligible: false, review: this.own(row) };
+  }
+
+  async appeals(): Promise<AdminReviewAppeal[]> {
+    const rows = await this.repo.pendingAppeals();
+    return rows.map(({ review, businessName }) => ({
+      reviewId: review.id,
+      businessName,
+      rating: review.rating,
+      moderationReason: review.moderationReason ?? '',
+      appealReason: review.appealReason ?? '',
+      appealedAt: (review.appealedAt ?? review.submittedAt).toISOString(),
+    }));
+  }
+
+  /** `approve` restaura a avaliação; `reject` mantém oculta. */
+  async decideAppeal(
+    actor: Actor,
+    reviewId: string,
+    input: ReviewDecision,
+  ): Promise<{ id: string }> {
+    await this.repo.transaction(async (tx) => {
+      const review = await this.repo.lock(reviewId, tx);
+      if (!review?.appealedAt) throw notFound();
+      if (review.appealDecidedAt) throw appealClosed();
+      const restore = input.decision === 'approve';
+      await this.repo.decideAppeal(reviewId, restore, input.reason, tx);
+      await this.notices.moderated(review, restore ? 'restored' : 'upheld', tx);
+      await this.audit.record(
+        {
+          actorUserId: actor.userId,
+          actorType: 'admin',
+          action: restore ? 'review_restored' : 'review_appeal_rejected',
+          targetType: 'review',
+          targetId: reviewId,
+        },
+        tx,
+      );
     });
     return { id: reviewId };
   }
@@ -138,8 +219,11 @@ export class ReviewService {
       if (!report) throw notFound();
       if (report.status !== 'open' && report.status !== 'under_review') throw reportClosed();
       const hide = input.decision === 'approve';
-      if (hide) await this.repo.hide(report.reviewId, actor.userId, input.reason, tx);
-      else await this.repo.dismiss(reportId, actor.userId, input.reason, tx);
+      if (hide) {
+        await this.repo.hide(report.reviewId, actor.userId, input.reason, tx);
+        const review = await this.repo.find(report.reviewId, tx);
+        if (review) await this.notices.moderated(review, 'hidden', tx);
+      } else await this.repo.dismiss(reportId, actor.userId, input.reason, tx);
       await this.audit.record(
         {
           actorUserId: actor.userId,
@@ -177,6 +261,18 @@ export class ReviewService {
       status: review.status,
       editable: this.editable(review),
       editableUntil: review.editableUntil.toISOString(),
+      moderation:
+        review.status === 'hidden'
+          ? {
+              reason: review.moderationReason ?? '',
+              appeal: review.appealDecidedAt
+                ? 'upheld'
+                : review.appealedAt
+                  ? 'pending'
+                  : 'available',
+              decisionReason: review.appealDecisionReason,
+            }
+          : null,
     };
   }
 }

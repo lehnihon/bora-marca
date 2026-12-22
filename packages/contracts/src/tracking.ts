@@ -47,3 +47,27 @@ export const TRACKING_CONSENT_TEXT =
   'aberta, para o cliente e para quem gerencia o negócio. Para quando você chegar, concluir, ' +
   'cancelar ou tocar em parar, e dura no máximo 12 horas. Os pontos são apagados em até 24 horas ' +
   'depois do fim. Compartilhar é opcional.';
+
+/** Acesso excepcional do suporte: um caso, uma justificativa e um prazo (FR-TRACKING-003). */
+export const trackingAccessRequestSchema = z.strictObject({
+  sourceType: z.enum(['appointment', 'service_request']),
+  sourceId: uuidSchema,
+  caseReference: z
+    .string()
+    .trim()
+    .min(3, 'Informe o número ou a referência do caso.')
+    .max(60, 'Use até 60 caracteres.'),
+  justification: z
+    .string()
+    .trim()
+    .min(10, 'Explique em pelo menos 10 caracteres.')
+    .max(500, 'Use até 500 caracteres.'),
+  minutes: z.int().min(5, 'No mínimo 5 minutos.').max(60, 'No máximo 60 minutos.'),
+});
+export type TrackingAccessRequest = z.infer<typeof trackingAccessRequestSchema>;
+
+export const trackingAccessGrantSchema = z.object({
+  id: uuidSchema,
+  expiresAt: z.iso.datetime(),
+});
+export type TrackingAccessGrant = z.infer<typeof trackingAccessGrantSchema>;

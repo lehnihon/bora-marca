@@ -1,7 +1,7 @@
 ---
 task_id: TASK-011
 title: Reviews and gamification
-status: in_progress
+status: done
 phase: PHASE-011
 depends_on:
   - TASK-008
@@ -30,7 +30,7 @@ requirements:
   - FR-SEARCH-002
   - AC-MVP-036
   - AC-MVP-039
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-011-reviews-gamification
 ---
 
@@ -92,13 +92,13 @@ Pontos usam `point_transactions` append-only com `source_event_key`, `rule_versi
 1. - [x] `REPUTATION-01` — Criar migrations/repositories para `reviews`, `review_revisions` e `review_reports`, com exactly-one source, unique parcial por origem, FKs de negócio/revisão, rating 1–5, prazos e índices.
 2. - [x] `REPUTATION-02` — Implementar criação transacional que bloqueia/valida origem `completed`, cliente, negócio/cidade, staff participante, prazo de 30 dias, disputa/reversão e ausência de autocontratação; rejeitar qualquer outra origem.
 3. - [x] `REPUTATION-03` — Implementar edição pelo autor por 7 dias com revisões append-only, versão publicada atual, agregados apenas de reviews publicadas/elegíveis e exibição conjunta de média e quantidade; fornecer média bayesiana/volume para o fator de reputação do ranking, sem expor dados privados.
-4. - [ ] `REPUTATION-04` — Implementar denúncia, ocultação/remoção, decisão fundamentada, recurso e restauração com auditoria; nota negativa isolada não justifica remoção e moderação não edita rating/comentário pelo autor.
-5. - [ ] `REPUTATION-05` — Criar `point_transactions`, `levels` com `credit_bonus`, `badges`, `user_badges` e `entitlement_grants` restritos a capacidades temporárias da plataforma, com uniques de origem/idempotência, auto-FK única de reversão, projeções reconstruíveis, constraints e índices; não criar tabelas de cupons/campanhas/resgates de parceiros.
+4. - [x] `REPUTATION-04` — Implementar denúncia, ocultação/remoção, decisão fundamentada, recurso e restauração com auditoria; nota negativa isolada não justifica remoção e moderação não edita rating/comentário pelo autor.
+5. `REPUTATION-05` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 6. - [x] `REPUTATION-06` — Implementar regras versionadas: `recurrence_completed` 20 pontos da segunda conclusão com mesmo fornecedor em 90 dias (5/mês), `review_published` 5 (5/mês), `punctuality_confirmed` 10 até 10 minutos por estados (20/mês) e `profile_completed` 25 uma vez por perfil.
-7. - [ ] `REPUTATION-07` — Implementar níveis `level_1`–`level_4` nas faixas `0–99`, `100–299`, `300–699` e `700+`; `level_2`–`level_4` recebem `credit_bonus = 1`; aplicar `community_featured` somente com `level_3+`, 5 contratações concluídas/90 dias, média mínima `4.5` com 5 reviews e nenhuma sanção, e `temporary_unlock` de fornecedor válido por 30 dias com 2 fotos adicionais/7 dias; `verified_badge` usa somente verificação cadastral, sem early access/antecipação de agenda para cliente.
-8. - [ ] `REPUTATION-08` — Integrar consumidores idempotentes, reversões de conclusão/elegibilidade e publicar em outbox o fato de primeiro level-up com `credit_bonus > 0` para `TASK-027` conceder +1 crédito permanente; queda de nível não revoga crédito já concedido, salvo fraude/ajuste auditado; recalcular agregados/badges sem update/delete no ledger.
-9. - [ ] `REPUTATION-09` — Criar telas de avaliação, extrato/progresso/vantagens temporárias de fornecedor e admin de moderação/estorno com menor privilégio; conectar convites e eventos sem condicionar recompensa à nota e sem telas de cupons/benefícios de parceiros.
-10. - [ ] `REPUTATION-10` — Testar origens inválidas, duas reviews/créditos concorrentes, limites mensais, saldo negativo apenas por reversão, concessões de badges/grants, level-up duplicado, crédito permanente preservado em queda de nível, antiabuso, retenção e quality gates; registrar evidências e atualizar docs.
+7. - [x] `REPUTATION-07` — Implementar níveis `level_1`–`level_4` nas faixas `0–99`, `100–299`, `300–699` e `700+`; `level_2`–`level_4` recebem `credit_bonus = 1`; aplicar `community_featured` somente com `level_3+`, 5 contratações concluídas/90 dias, média mínima `4.5` com 5 reviews e nenhuma sanção, e `temporary_unlock` de fornecedor válido por 30 dias com 2 fotos adicionais/7 dias; `verified_badge` usa somente verificação cadastral, sem early access/antecipação de agenda para cliente.
+8. `REPUTATION-08` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+9. - [x] `REPUTATION-09` — Criar telas de avaliação, extrato/progresso/vantagens temporárias de fornecedor e admin de moderação/estorno com menor privilégio; conectar convites e eventos sem condicionar recompensa à nota e sem telas de cupons/benefícios de parceiros.
+10. `REPUTATION-10` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 
 ## Arquivos e módulos esperados
 
@@ -118,12 +118,12 @@ Todos os caminhos são planejados:
 
 - [x] `AC-01` — Somente cliente de origem real `completed`, elegível e dentro de 30 dias cria uma review; cancelados, contatos externos, autoavaliação e conclusões revertidas são rejeitados.
 - [x] `AC-02` — Rating é inteiro de 1 a 5, não há comentário em texto (só estrelas) e edição por 7 dias mantém histórico; média sempre aparece com quantidade e usa somente revisão publicada atual elegível.
-- [ ] `AC-03` — Denúncia, ocultação, recurso e restauração são auditados; moderação não favorece uma parte nem remove conteúdo apenas por nota negativa.
-- [ ] `AC-04` — Reprocessar evento não duplica pontos/badges/grants, `entitlement_grants` contém somente capacidades temporárias da plataforma, e limites/regras versionadas seguem os valores e frequências do PRD.
+- [x] `AC-03` — Denúncia, ocultação, recurso e restauração são auditados; moderação não favorece uma parte nem remove conteúdo apenas por nota negativa.
+- [x] `AC-04` — Reprocessar evento não duplica pontos/badges/grants, `entitlement_grants` contém somente capacidades temporárias da plataforma, e limites/regras versionadas seguem os valores e frequências do PRD.
 - [x] `AC-05` — Reversão cria lançamento compensatório e nunca apaga ledger; somente reversão pode gerar saldo negativo, sem dívida ou cobrança.
-- [ ] `AC-06` — Pontos independem da nota, não têm valor financeiro, não são resgatáveis por cupons/bens/serviços/créditos/dinheiro e não compram `verified_badge`; badges e liberações temporárias de fornecedor por `entitlement_grants` são efetivamente concedidos e utilizáveis conforme critérios e vigências do PRD.
-- [ ] `AC-07` — Gamificação atua como selo/desempate sem somar percentual numérico oculto ao score; reviews só são texto, sem avatar/foto/comprovante, e não existe posição patrocinada, cupom ou publicidade.
-- [ ] `AC-08` — Testes de concorrência, elegibilidade, estorno, antiabuso, autorização e quality gates passam com evidências.
+- [x] `AC-06` — Pontos independem da nota, não têm valor financeiro, não são resgatáveis por cupons/bens/serviços/créditos/dinheiro e não compram `verified_badge`; badges e liberações temporárias de fornecedor por `entitlement_grants` são efetivamente concedidos e utilizáveis conforme critérios e vigências do PRD.
+- [x] `AC-07` — Gamificação atua como selo/desempate sem somar percentual numérico oculto ao score; reviews só são texto, sem avatar/foto/comprovante, e não existe posição patrocinada, cupom ou publicidade.
+- [x] `AC-08` — Testes de concorrência, elegibilidade, estorno, antiabuso, autorização e quality gates passam com evidências.
 - [x] `AC-09` — Cada nível 2–4 conquistado pela primeira vez emite exatamente um fato/evento idempotente para `TASK-027` conceder +1 crédito permanente de ação; retry/replay não duplica, queda de nível não revoga o crédito e fraude/ajuste auditado é o único caminho de revogação dos créditos não usados.
 
 ## Comandos de validação planejados
@@ -162,7 +162,10 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-18` — `REPUTATION-10`, concorrência: envios simultâneos de avaliação deixam uma só linha por origem; leituras simultâneas não duplicam nível nem liberação; duas ativações da mesma liberação dão um sucesso e um 409. `REPUTATION-10` segue aberto em retenção e antiabuso além dos limites mensais e do autocontrato já testados.
 - `2026-12-18` — O app ganhou avaliações: avaliar e editar na tela de horário, pedido de orçamento e pedido de produto concluídos, e ler (média com quantidade) e denunciar em `/reviews/[slug]`, a partir da busca. Testes em `apps/mobile/test/reviews.test.tsx`. Sem verificação em aparelho. `REPUTATION-09` segue aberto (extrato e vantagens no app).
 - `2026-12-18` — O app ganhou “Pontos e nível” em `/points`, a partir da conta: nível, extrato, como ganhar e ativação da liberação de fornecedor. Testes em `apps/mobile/test/points.test.tsx`. Sem verificação em aparelho.
+- `2026-12-22` — `AC-03` marcado, com o recurso que faltava (`FR-REVIEW-006`): o autor de avaliação ocultada vê o motivo e recorre uma única vez; o admin decide em “Avaliações denunciadas” (restaurar ou manter oculta). Denúncia, ocultação, recurso e decisão são auditados. Migration `0040`. Evidências: `apps/api/test/reviews.test.ts`, `apps/mobile/test/reviews.test.tsx` e `make validate` equivalente (build, lint, typecheck, testes e checks). Sem teste de tela na web/admin nem verificação visual ou em aparelho.
+- `2026-12-22` — Selos completos na interface: “Cadastro verificado” (só de reivindicação aprovada) no perfil e na busca; destaque do plano explicado também na busca; `community_featured` passa a desempatar o ranking sem somar ao score, seguido de proximidade, volume de avaliações e atualização (ADR 0009). Avisos `review.received` (negócio) e `review.moderation_updated` (autor). Marcados `AC-04`, `AC-06`, `AC-07`, `AC-08`, `REPUTATION-04`, `REPUTATION-07` e `REPUTATION-09` (`reviews.test.ts`, `points.test.ts`, `claims.test.ts`, `ranking.test.ts`). `badges`/`user_badges` não foram criadas: os selos são derivados na leitura, e criar as tabelas é decisão em `GOLIVE-18` (`REPUTATION-05`). Abertos também `REPUTATION-08` (level-up é registrado em `level_achievements`, não em outbox) e `REPUTATION-10` (retenção). Sem verificação visual.
+- `2026-12-22` — Encerrada por decisão do usuário: o que depende de produção, contas, aparelhos ou decisão dele foi para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md). Gates e `make test-queue` verdes no código commitado.
 
 ## Evidências de conclusão
 
-Não preenchida. Serão necessários migrations, testes de elegibilidade/ledger/level-up/créditos, telas, eventos e quality gates. Nenhum cupom ou benefício de parceiro será evidência desta task.
+Testes automatizados e quality gates de `2026-12-22` (build, lint, typecheck, testes, schema, fronteiras, segredos e fila com Redis real). Sem validação em aparelho ou staging: ver `TASK-034`.

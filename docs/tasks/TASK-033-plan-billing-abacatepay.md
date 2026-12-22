@@ -51,7 +51,7 @@ Os planos eram só concessão manual. O produto aprovou a cobrança da mensalida
 5. - [x] `BILLING-05` — Preço editável pelo admin com auditoria e histórico.
 6. - [x] `BILLING-06` — Tela admin de preços.
 7. - [x] `BILLING-07` — Telas web e mobile de planos.
-8. - [ ] `BILLING-08` — (parcial: chamadas de criação testadas; falta pagamento e webhook reais) Teste com a conta de desenvolvimento da AbacatePay e validação do payload real. **Movido para a TASK-034 (`GOLIVE-06`).**
+8. `BILLING-08` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 
 ## Critérios de aceite
 
@@ -59,7 +59,7 @@ Os planos eram só concessão manual. O produto aprovou a cobrança da mensalida
 - [x] `AC-02` — Pagamento confirmado ativa o direito; falha mantém até o fim do período; cancelamento encerra a renovação.
 - [x] `AC-03` — Mudar o preço não altera quem já assina; só `admin` altera.
 - [x] `AC-04` — Nenhum dado de cartão, chave ou segredo em banco, log ou bundle.
-- [ ] `AC-05` — Quality gates passam e a documentação não afirma cobrança real sem teste real. **Quality gates passam (2026-12-17); o teste real foi movido para a TASK-034 (`GOLIVE-06`).**
+- `AC-05` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 
 ## Progress log
 

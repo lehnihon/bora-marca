@@ -41,7 +41,7 @@ export class BusinessGalleryController {
     @Param('businessId', new ZodPipe(uuidSchema)) businessId: string,
     @Body(new ZodPipe(addBusinessGalleryItemSchema)) body: AddBusinessGalleryItem,
   ): Promise<BusinessGallery> {
-    return this.service.add(actor, businessId, body.mediaId, body.role);
+    return this.service.add(actor, businessId, body.mediaId, body.role, body.altText);
   }
 
   @Delete(':mediaId')

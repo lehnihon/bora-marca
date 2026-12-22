@@ -58,6 +58,7 @@ export const businessGalleryItemSchema = z.object({
   role: businessGalleryRoleSchema,
   /** URL assinada curta do derivado de cartão. */
   url: z.url(),
+  altText: z.string().nullable(),
 });
 export type BusinessGalleryItem = z.infer<typeof businessGalleryItemSchema>;
 
@@ -72,6 +73,8 @@ export type BusinessGallery = z.infer<typeof businessGallerySchema>;
 export const addBusinessGalleryItemSchema = z.strictObject({
   mediaId: uuidSchema,
   role: businessGalleryRoleSchema,
+  /** Texto alternativo informado por quem enviou; sem ele, o cliente descreve pelo nome. */
+  altText: z.string().trim().max(150, 'Use até 150 caracteres.').optional(),
 });
 export type AddBusinessGalleryItem = z.infer<typeof addBusinessGalleryItemSchema>;
 

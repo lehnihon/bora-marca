@@ -67,7 +67,7 @@ Implementar pipeline central de mídia com upload direto ao DigitalOcean Spaces 
 2. - [x] `MEDIA-02` — Implementar `ObjectStoragePort` com adapter local/test double e `SpacesObjectStorageAdapter` S3, `forcePathStyle:false`, prefixos privado/público, URL assinada e lifecycle.
 3. - [x] `MEDIA-03` — Implementar `POST media/uploads` com purpose, quotas, key imprevisível e URL pré-assinada; `complete` valida objeto e enfileira processamento idempotente.
 4. - [x] `MEDIA-04` — Implementar worker Sharp: magic bytes, limites de pixels, orientação, remoção universal de EXIF/GPS, WebP normalizado, checksum e variantes por purpose.
-5. - [ ] `MEDIA-05` — Integrar `expo-image-manipulator`/`expo-image`: resize/compressão WebP, fallback JPEG/WebP Safari, HEIC no cliente, progresso, retry e preview. **Movido para a TASK-034 (`GOLIVE-11`).**
+5. `MEDIA-05` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 6. - [x] `MEDIA-06` — Integrar vínculos por negócio/serviço/produto/request/claim, única logo principal por negócio, privacidade e bloqueio de vínculo cruzado.
 7. - [x] `MEDIA-07` — Implementar publicação/revogação de variantes públicas por entitlement Pro, purge CDN na expiração e purge físico por retenção/lifecycle.
 8. - [x] `MEDIA-08` — Testar EXIF, decompression bomb, MIME falso, tamanho/dimensões, falhas de upload/processamento, acesso cruzado, URL expirada, retry, CDN/purge e quality gates.
@@ -75,9 +75,9 @@ Implementar pipeline central de mídia com upload direto ao DigitalOcean Spaces 
 ## Critérios de aceite
 
 - [x] `AC-01` — Upload direto privado, processamento server-side e variantes são idempotentes; nenhum binário confiável fica público sem `ready`/autorização.
-- [ ] `AC-02` — WebP é entregue em tamanhos corretos sem upscale; fallback funciona e EXIF/GPS são removidos de toda imagem. **Movido para a TASK-034 (`GOLIVE-11`, fallback do cliente).**
+- `AC-02` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 - [x] `AC-03` — Acesso privado exige autorização assinada; derivados Pro saem do ar/purge ao expirar; retenção remove objetos/DB.
-- [ ] `AC-04` — UI mobile/web, limites, erros e quality gates passam com evidências. **Movido para a TASK-034 (`GOLIVE-11` e `GOLIVE-08`).**
+- `AC-04` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 
 ## Arquivos e módulos esperados
 

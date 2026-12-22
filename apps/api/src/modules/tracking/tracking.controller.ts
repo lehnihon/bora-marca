@@ -1,6 +1,10 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  type TrackingAccessGrant,
+  trackingAccessGrantSchema,
+  type TrackingAccessRequest,
+  trackingAccessRequestSchema,
   type TrackingPointInput,
   trackingPointInputSchema,
   type TrackingSession,
@@ -10,7 +14,7 @@ import {
 
 import { ApiErrors, ApiJsonBody, ApiJsonResponse } from '../../common/openapi.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
-import { CurrentActor } from '../auth/auth.decorators.js';
+import { CurrentActor, RequireAdminRoles } from '../auth/auth.decorators.js';
 import type { Actor } from '../authz/actor.js';
 import { TrackingService } from './tracking.service.js';
 
@@ -65,5 +69,38 @@ export class TrackingController {
     @Param('sessionId', id) sessionId: string,
   ): Promise<TrackingSession> {
     return this.service.revoke(actor, sessionId);
+  }
+}
+
+@ApiTags('admin')
+@Controller('admin/tracking-access')
+@RequireAdminRoles('support_agent', 'admin')
+@ApiErrors(401, 403, 404)
+export class AdminTrackingController {
+  constructor(@Inject(TrackingService) private readonly service: TrackingService) {}
+
+  @Post()
+  @HttpCode(201)
+  @ApiOperation({
+    summary: 'Abre acesso temporário a um deslocamento, com caso e motivo. Auditado.',
+  })
+  @ApiJsonBody(trackingAccessRequestSchema)
+  @ApiJsonResponse(201, trackingAccessGrantSchema)
+  @ApiErrors(422)
+  grant(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodPipe(trackingAccessRequestSchema)) body: TrackingAccessRequest,
+  ): Promise<TrackingAccessGrant> {
+    return this.service.grantSupport(actor, body);
+  }
+
+  @Get(':grantId')
+  @ApiOperation({ summary: 'Última posição visível pelo acesso aberto. Cada leitura é auditada.' })
+  @ApiJsonResponse(200, trackingSessionSchema)
+  view(
+    @CurrentActor() actor: Actor,
+    @Param('grantId', id) grantId: string,
+  ): Promise<TrackingSession> {
+    return this.service.supportView(actor, grantId);
   }
 }

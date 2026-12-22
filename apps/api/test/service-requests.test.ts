@@ -10,6 +10,7 @@ import {
   categories,
   outboxEvents,
   quotes,
+  serviceRequests,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
 import {
@@ -182,6 +183,18 @@ describe('pedido de orçamento', () => {
     expect(results.map((res) => res.status).sort()).toEqual([200, 409]);
     const rows = await t.db.select().from(quotes).where(eq(quotes.serviceRequestId, id));
     expect(rows.filter((row) => row.status === 'accepted')).toHaveLength(1);
+  });
+
+  it('o banco recusa aceite apontando para proposta de outro pedido', async () => {
+    const mine = data(await create());
+    const other = data(await create());
+    const foreign = data(await offer(other.id)).quotes[0]?.id ?? '';
+    await expect(
+      t.db
+        .update(serviceRequests)
+        .set({ acceptedQuoteId: foreign })
+        .where(eq(serviceRequests.id, mine.id)),
+    ).rejects.toThrow();
   });
 
   it('recusa e cancelamento pedem motivo e encerram as propostas', async () => {

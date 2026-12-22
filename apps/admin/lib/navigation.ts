@@ -8,6 +8,7 @@ export const routes = {
   profileRequests: '/profile-requests',
   deliveries: '/deliveries',
   disputes: '/disputes',
+  trackingAccess: '/tracking-access',
   reviewReports: '/review-reports',
   promotionReports: '/promotion-reports',
   subscriptions: '/subscriptions',
@@ -15,6 +16,7 @@ export const routes = {
   bookingRules: '/booking-rules',
   credits: '/credits',
   points: '/points',
+  catalog: '/catalog',
   signIn: '/sign-in',
 } as const;
 
@@ -33,7 +35,13 @@ export const adminModules: readonly AdminModule[] = [
   { href: routes.reviewReports, label: 'Avaliações denunciadas', roles: ['moderator', 'admin'] },
   { href: routes.promotionReports, label: 'Promoções denunciadas', roles: ['moderator', 'admin'] },
   { href: routes.disputes, label: 'Conclusões contestadas', roles: ['support_agent', 'admin'] },
+  {
+    href: routes.trackingAccess,
+    label: 'Localização em atendimento',
+    roles: ['support_agent', 'admin'],
+  },
   { href: routes.deliveries, label: 'Avisos com falha', roles: ['support_agent', 'admin'] },
+  { href: routes.catalog, label: 'Cidades e categorias', roles: ['admin'] },
   { href: routes.bookingRules, label: 'Regras de reserva', roles: ['admin'] },
   { href: routes.planPrices, label: 'Preços dos planos', roles: ['admin'] },
   { href: routes.subscriptions, label: 'Planos concedidos', roles: ['admin'] },

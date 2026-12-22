@@ -9,6 +9,7 @@ const offerSchema = z.object({
   priceNote: z.string().nullable(),
   /** Fotos do item em ordem de envio, por URL curta. */
   photoUrls: z.array(z.string()),
+  photoAlts: z.array(z.string().nullable()),
 });
 
 /** Página de um negócio com responsável. Nunca leva endereço, coordenadas ou telefone. */
@@ -18,8 +19,10 @@ export const businessProfileSchema = z.object({
   description: z.string().nullable(),
   logoUrl: z.string().nullable(),
   coverUrl: z.string().nullable(),
+  coverAlt: z.string().nullable(),
   /** Galeria em ordem de envio, sem a capa. */
   galleryUrls: z.array(z.string()),
+  galleryAlts: z.array(z.string().nullable()),
   cityName: z.string(),
   neighborhood: z.string().nullable(),
   categories: z.array(z.string()),
@@ -38,6 +41,8 @@ export const businessProfileSchema = z.object({
   acceptsBooking: z.boolean(),
   /** Plano profissional vigente: é destaque pago, não verificação. */
   professional: z.boolean(),
+  /** Vínculo do responsável comprovado por reivindicação aprovada; não se compra nem vem de pontos. */
+  verified: z.boolean(),
   reviews: z.object({ average: z.number().nullable(), count: z.number().int().min(0) }),
   /** Selo da comunidade: nível 3+, 5 contratações em 90 dias, média 4,5 com 5 avaliações e sem sanção. Não é verificação. */
   communityFeatured: z.boolean(),

@@ -1,12 +1,17 @@
 'use client';
 
-import { type AdminReviewReport, affectedIdSchema } from '@bora-marca/contracts';
+import {
+  type AdminReviewAppeal,
+  type AdminReviewReport,
+  affectedIdSchema,
+} from '@bora-marca/contracts';
 import { useState } from 'react';
 
 import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { DecisionForm } from './DecisionForm';
+import { ReviewAppeals } from './ReviewAppeals';
 
 const REASONS: Record<AdminReviewReport['reason'], string> = {
   spam: 'Propaganda ou repetição',
@@ -20,7 +25,13 @@ const REASONS: Record<AdminReviewReport['reason'], string> = {
   other: 'Outro motivo',
 };
 
-export function ReviewReportsScreen({ initial }: { readonly initial: AdminReviewReport[] }) {
+export function ReviewReportsScreen({
+  initial,
+  appeals,
+}: {
+  readonly initial: AdminReviewReport[];
+  readonly appeals: AdminReviewAppeal[];
+}) {
   const [rows, setRows] = useState(initial);
   const [selected, setSelected] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -75,6 +86,7 @@ export function ReviewReportsScreen({ initial }: { readonly initial: AdminReview
           </li>
         ))}
       </ul>
+      <ReviewAppeals initial={appeals} />
     </div>
   );
 }

@@ -5,12 +5,18 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
-import { Form, RadioGroupField } from '../../components/form';
+import { Form, RadioGroupField, TextareaField } from '../../components/form';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { text, theme } from '../../lib/theme';
-import { reviewFormSchema, type ReviewFormValues, toContent } from './review-forms';
+import {
+  appealFormSchema,
+  type AppealFormValues,
+  reviewFormSchema,
+  type ReviewFormValues,
+  toContent,
+} from './review-forms';
 
 const RATINGS = [
   { value: '5', label: '5 · Ótimo' },
@@ -54,6 +60,9 @@ function Loaded({ sourceType, sourceId, initial }: Props & { readonly initial: O
           {review.status !== 'published' ? ' (ocultada pela moderação)' : ''}
         </Text>
       ) : null}
+      {review?.moderation ? (
+        <Moderation reviewId={review.id} moderation={review.moderation} onDone={setData} />
+      ) : null}
       {review?.editable && !editing ? (
         <Button
           label="Editar avaliação"
@@ -75,6 +84,72 @@ function Loaded({ sourceType, sourceId, initial }: Props & { readonly initial: O
         />
       ) : null}
     </View>
+  );
+}
+
+type ModerationState = NonNullable<NonNullable<OwnReview['review']>['moderation']>;
+
+function Moderation({
+  reviewId,
+  moderation,
+  onDone,
+}: {
+  readonly reviewId: string;
+  readonly moderation: ModerationState;
+  readonly onDone: (next: OwnReview) => void;
+}) {
+  return (
+    <View style={{ gap: theme.space[2] }}>
+      <Text style={text.body}>Motivo da ocultação: {moderation.reason}</Text>
+      {moderation.appeal === 'pending' ? (
+        <Text style={text.body} accessibilityLiveRegion="polite">
+          Recurso enviado. A moderação ainda vai decidir.
+        </Text>
+      ) : null}
+      {moderation.appeal === 'upheld' ? (
+        <Text style={text.body}>Recurso negado: {moderation.decisionReason}</Text>
+      ) : null}
+      {moderation.appeal === 'available' ? (
+        <AppealForm reviewId={reviewId} onDone={onDone} />
+      ) : null}
+    </View>
+  );
+}
+
+function AppealForm({
+  reviewId,
+  onDone,
+}: {
+  readonly reviewId: string;
+  readonly onDone: (next: OwnReview) => void;
+}) {
+  const [store] = useState(() =>
+    createBitStore<AppealFormValues>({
+      initialValues: { reason: '' },
+      validation: { resolver: zodResolver(appealFormSchema) },
+    }),
+  );
+  return (
+    <Form
+      store={store}
+      onSubmit={async (values) => {
+        try {
+          onDone(
+            await api.request(`/reviews/${reviewId}/appeal`, ownReviewSchema, {
+              method: 'POST',
+              body: appealFormSchema.parse(values),
+            }),
+          );
+          return undefined;
+        } catch (error) {
+          return mapSubmitError(error, { fields: ['reason'] });
+        }
+      }}
+      submitLabel="Enviar recurso"
+      pendingLabel="Enviando…"
+    >
+      <TextareaField name="reason" label="Por que a avaliação deve voltar" />
+    </Form>
   );
 }
 

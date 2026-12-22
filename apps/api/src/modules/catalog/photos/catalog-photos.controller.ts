@@ -45,7 +45,7 @@ export class ServicePhotosController {
     @Param('itemId', id) itemId: string,
     @Body(new ZodPipe(addCatalogPhotoSchema)) body: AddCatalogPhoto,
   ): Promise<CatalogPhotos> {
-    return this.service.add(actor, 'service', businessId, itemId, body.mediaId);
+    return this.service.add(actor, 'service', businessId, itemId, body.mediaId, body.altText);
   }
 
   @Delete(':mediaId')
@@ -90,7 +90,7 @@ export class ProductPhotosController {
     @Param('itemId', id) itemId: string,
     @Body(new ZodPipe(addCatalogPhotoSchema)) body: AddCatalogPhoto,
   ): Promise<CatalogPhotos> {
-    return this.service.add(actor, 'product', businessId, itemId, body.mediaId);
+    return this.service.add(actor, 'product', businessId, itemId, body.mediaId, body.altText);
   }
 
   @Delete(':mediaId')

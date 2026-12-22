@@ -5,8 +5,10 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import {
   adminRoleAssignments,
+  auditLogs,
   reviews,
   businesses,
+  outboxEvents,
   businessMembers,
   businessQuoteCategories,
   categories,
@@ -176,6 +178,90 @@ describe('avaliações', () => {
     expect((await decide()).status).toBe(200);
     expect((await decide()).status).toBe(409);
     expect((await profile()).count).toBe(before.count - 1);
+  });
+
+  it('o autor recorre uma vez; a moderação restaura ou mantém, com auditoria', async () => {
+    /** Oculta pela denúncia uma avaliação nova e devolve o id dela. */
+    const hidden = async () => {
+      const source = await completed();
+      const created = data<{ review: { id: string } }>(await review(source, 2));
+      await provider
+        .post(`/api/v1/reviews/${created.review.id}/reports`)
+        .send({ reason: 'offensive', details: null });
+      const reports = data<{ id: string }[]>(await moderator.get('/api/v1/admin/review-reports'));
+      await moderator
+        .post(`/api/v1/admin/review-reports/${reports.at(-1)?.id ?? ''}/decision`)
+        .send({ decision: 'approve', reason: 'Linguagem imprópria.' });
+      return { id: created.review.id, source };
+    };
+    const appeal = (id: string, agent = customer, reason = 'O atendimento aconteceu comigo.') =>
+      agent.post(`/api/v1/reviews/${id}/appeal`).send({ reason });
+    const decide = (id: string, decision: 'approve' | 'reject', agent = moderator) =>
+      agent
+        .post(`/api/v1/admin/review-appeals/${id}/decision`)
+        .send({ decision, reason: 'Conferido pela moderação.' });
+    const mine = async (source: string) =>
+      data<{ review: { status: string; moderation: { appeal: string } | null } }>(
+        await customer.get(`/api/v1/me/reviews/service_request/${source}`),
+      ).review;
+
+    const before = (await profile()).count;
+    const first = await hidden();
+    expect((await mine(first.source)).moderation).toMatchObject({
+      reason: 'Linguagem imprópria.',
+      appeal: 'available',
+    });
+    expect((await decide(first.id, 'approve')).status).toBe(404);
+    expect((await appeal(first.id, provider)).status).toBe(404);
+    expect((await appeal(first.id, customer, 'curto')).status).toBe(422);
+    expect((await appeal(first.id)).status).toBe(200);
+    expect((await appeal(first.id)).status).toBe(200);
+    expect((await appeal(first.id, customer, 'Outro texto para o recurso.')).status).toBe(409);
+    expect((await mine(first.source)).moderation?.appeal).toBe('pending');
+    expect((await customer.get('/api/v1/admin/review-appeals')).status).toBe(403);
+    expect((await decide(first.id, 'approve', support)).status).toBe(403);
+    const queue = data<{ reviewId: string }[]>(await moderator.get('/api/v1/admin/review-appeals'));
+    expect(queue.map((row) => row.reviewId)).toEqual([first.id]);
+    expect((await decide(first.id, 'approve')).status).toBe(200);
+    expect((await decide(first.id, 'reject')).status).toBe(409);
+    expect(await mine(first.source)).toMatchObject({ status: 'published', moderation: null });
+    expect((await profile()).count).toBe(before + 1);
+
+    const second = await hidden();
+    await appeal(second.id);
+    expect((await decide(second.id, 'reject')).status).toBe(200);
+    expect((await mine(second.source)).moderation?.appeal).toBe('upheld');
+    expect((await profile()).count).toBe(before + 1);
+
+    const events = await t.db
+      .select({ type: outboxEvents.eventType, aggregateId: outboxEvents.aggregateId })
+      .from(outboxEvents)
+      .where(inArray(outboxEvents.aggregateId, [first.id, second.id]));
+    const of = (id: string) =>
+      events
+        .filter((row) => row.aggregateId === id)
+        .map((row) => row.type)
+        .sort();
+    // Um aviso ao negócio, um da ocultação e um da decisão do recurso, para cada avaliação.
+    for (const id of [first.id, second.id]) {
+      expect(of(id)).toEqual([
+        'review.moderation_updated',
+        'review.moderation_updated',
+        'review.received',
+      ]);
+    }
+    const actions = await t.db
+      .select({ action: auditLogs.action })
+      .from(auditLogs)
+      .where(inArray(auditLogs.targetId, [first.id, second.id]));
+    expect(actions.map((row) => row.action)).toEqual(
+      expect.arrayContaining([
+        'review_reported',
+        'review_appealed',
+        'review_restored',
+        'review_appeal_rejected',
+      ]),
+    );
   });
 });
 

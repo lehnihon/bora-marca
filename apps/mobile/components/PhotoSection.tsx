@@ -9,7 +9,11 @@ import { Notice } from './Notice';
 import { PhotoUpload } from './PhotoUpload';
 
 export interface Photos {
-  readonly items: readonly { readonly mediaId: string; readonly url: string }[];
+  readonly items: readonly {
+    readonly mediaId: string;
+    readonly url: string;
+    readonly altText?: string | null;
+  }[];
   readonly canEdit: boolean;
   readonly limit: number;
 }
@@ -26,6 +30,7 @@ export function PhotoSection({
   load,
   add,
   remove,
+  describable,
 }: {
   readonly title: string;
   /** Usado no texto alternativo: "Foto 1 do pedido". */
@@ -33,7 +38,8 @@ export function PhotoSection({
   readonly note: string;
   readonly target: { readonly purpose: MediaPurpose; readonly contextId: string };
   readonly load: () => Promise<Photos>;
-  readonly add: (mediaId: string) => Promise<Photos>;
+  readonly add: (mediaId: string, altText?: string) => Promise<Photos>;
+  readonly describable?: boolean;
   readonly remove: (mediaId: string) => Promise<Photos>;
 }) {
   const [photos, setPhotos] = useState<Photos | null>(null);
@@ -76,7 +82,7 @@ export function PhotoSection({
           <Image
             source={{ uri: item.url }}
             style={styles.image}
-            accessibilityLabel={`Foto ${String(index + 1)} ${subject}`}
+            accessibilityLabel={item.altText ?? `Foto ${String(index + 1)} ${subject}`}
           />
           {photos.canEdit ? (
             <Button
@@ -95,8 +101,9 @@ export function PhotoSection({
           target={target}
           label="Nova foto"
           submitLabel="Anexar foto"
-          attach={async (mediaId) => {
-            setPhotos(await add(mediaId));
+          describable={describable}
+          attach={async (mediaId, altText) => {
+            setPhotos(await add(mediaId, altText));
             setRound((value) => value + 1);
           }}
         />

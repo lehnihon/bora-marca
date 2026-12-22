@@ -386,7 +386,7 @@ A constraint `claim_verification_shape_check` exige, para `otp`, canal, destino,
 #### Estado de implementação (`TASK-021`, núcleo)
 
 - Migration `0002_task021_media` cria `media_assets` e `media_variants` com os enums desta seção. A FK de `business_id` entrou em `0004_task005_businesses`. Os vínculos acima também chegam com as tasks donas de negócio, catálogo, solicitação e claim. `business_media` entrou em `0021_task021_business_media`, com FK composta `(media_id, business_id)` e índice único parcial para a logo; por ora só o papel `logo` é usado.
-- Checks no banco: chave do master sempre em `private/`; `media_kind` coerente com `purpose`; `business_id` obrigatório nas finalidades de negócio/catálogo; `public_profile` só para logo, capa e galeria; `ready` exige MIME, tamanho, checksum e `processed_at`; tamanhos e dimensões positivos; checksum SHA-256 hex; `status = 'deleted'` se e só se `deleted_at` preenchido. Variantes: chave `^[a-z]+_[0-9]+$` e prefixo coerente com o escopo (`private/media/` ou `public/profiles/`).
+- Checks no banco: chave do master sempre em `private/`; `media_kind` coerente com `purpose`; `business_id` obrigatório nas finalidades de negócio/catálogo; `public_profile` só para logo, capa, galeria e fotos de serviço e produto (migration `0043`); `ready` exige MIME, tamanho, checksum e `processed_at`; tamanhos e dimensões positivos; checksum SHA-256 hex; `status = 'deleted'` se e só se `deleted_at` preenchido. Variantes: chave `^[a-z]+_[0-9]+$` e prefixo coerente com o escopo (`private/media/` ou `public/profiles/`).
 - Chaves de objeto: upload bruto em `private/uploads/<media_id>/<aleatório>`, apagado após o processamento; master normalizado em `private/media/<media_id>/master.webp` (ou `master.pdf`) e derivados em `private/media/<media_id>/<variant_key>.webp`.
 - Limites iniciais: imagens JPEG/PNG/WebP de até 10 MB (anexo de solicitação até 5 MB); PDF só em `claim_evidence`; até 40 MP decodificados; menor lado de 64 px; master com maior lado de até 2560 px; imagem animada rejeitada; até 20 uploads pendentes por usuário; URL de upload válida por 15 min e de leitura por 5 min. Variante extra `evidence_1600` para evidência de claim.
 - Ainda não implementados: `scan_status` (antimalware), `placeholder_hash`, publicação `public_profile` e purge por `retention_until`.
@@ -544,7 +544,7 @@ Implementado em `2026-12-16` somente o modo direto (migration `0022`): `business
 | `idempotency_key` | Unique por cliente quando presente. |
 | `version` | Concorrência otimista. |
 
-A constraint lógica `service_request_mode_shape_check` exige `business_id` no direto e a combinação `business_id is null`, `service_id is null`, `public_area_label not null` e `expires_at = created_at + interval '48 hours'` no aberto. A criação de qualquer request `direct`/`open_category` exige o consumo de 1 crédito de ação na mesma transação, via `credit_consumptions` com `action_type = quote_request` e unique por `service_request_id` (seção 8.6); sem crédito elegível não há request. `home_service` exige `service_address_snapshot`; `ride_like` exige origem/destino. A FK composta lógica `(accepted_quote_id, id)` referencia `(quotes.id, quotes.service_request_id)`, impedindo aceite de quote de outro request; `quotes` expõe unique auxiliar `(id, service_request_id)`.
+A constraint lógica `service_request_mode_shape_check` exige `business_id` no direto e a combinação `business_id is null`, `service_id is null`, `public_area_label not null` e `expires_at = created_at + interval '48 hours'` no aberto. A criação de qualquer request `direct`/`open_category` exige o consumo de 1 crédito de ação na mesma transação, via `credit_consumptions` com `action_type = quote_request` e unique por `service_request_id` (seção 8.6); sem crédito elegível não há request. `home_service` exige `service_address_snapshot`; `ride_like` exige origem/destino. A FK composta lógica `(accepted_quote_id, id)` referencia `(quotes.id, quotes.service_request_id)`, impedindo aceite de quote de outro request; `quotes` expõe unique auxiliar `(id, service_request_id)` (migration `0042`).
 
 No pedido aberto ou direto de orçamento, o fornecedor pode ser um perfil com serviço `on_demand` ativo ou com categoria correspondente em `business_quote_categories`; essa segunda via não autoriza appointment/produto internos sem item. A projeção inicial de `open_category` não inclui `service_address_snapshot`, coordenadas ou nome completo; cliente não possui avatar. As iniciais do cliente são derivadas de `user_profiles.display_name` na resposta (primeira letra do primeiro e do último nome; uma inicial se houver nome único), sem criar cópia pública do nome. O endereço completo e a mídia só são retornados para cliente e negócio escolhido após `accepted`, sob autorização revalidada. Não existe avatar de cliente; as iniciais são derivadas e a imagem pública do negócio é a única logo/identidade definida em `business_media`.
 
@@ -797,6 +797,10 @@ Na migration `0038` ainda não existem `access_token_hash` (não há leitura por
 
 Somente o fornecedor participante autorizado envia pontos; nunca se coleta localização do cliente. Cliente da origem e membros autorizados leem por polling autenticado; suporte exige caso ativo, escopo temporal e auditoria. Token convidado é somente leitura, expira e é revogado no encerramento. Ingestão valida sessão `active`, autenticidade, freshness, frequência-alvo de 30 segundos e precisão; após 120 segundos, a interface marca dado desatualizado. Chegada manual é permitida sem usar localização como prova. Localização nunca é pública nem aparece em logs/métricas.
 
+#### `tracking_access_grants`
+
+Acesso excepcional do suporte (migration `0041`): `id`, `tracking_session_id` (cascade), `granted_to_user_id`, `case_reference`, `justification`, `expires_at` (5 a 60 minutos) e `created_at`. A leitura exige a mesma pessoa e prazo vigente, respeita o limite de 15 minutos após o fim da sessão e é auditada (`tracking_access_granted`, `tracking_access_read`), sem coordenadas na auditoria.
+
 ### 4.10 Reviews e moderação — MVP
 
 #### `reviews`
@@ -812,7 +816,7 @@ Somente o fornecedor participante autorizado envia pontos; nunca se coleta local
 | `current_revision` | Inteiro positivo; aponta logicamente para a revisão publicada mais recente. |
 | `submitted_at`, `editable_until` | Envio em até 30 dias da conclusão e edição permitida por 7 dias após o envio. |
 | `moderation_reason`, `moderated_by_user_id`, `moderated_at` | Trilha da decisão, sem alterar nota para favorecer uma parte. |
-| `appeal_reason`, `appealed_at`, `appeal_decision`, `appeal_decided_at` | Recurso do autor e decisão fundamentada; restauração volta a `published` se elegível. |
+| `appeal_reason`, `appealed_at`, `appeal_decision`, `appeal_decision_reason`, `appeal_decided_at` | Recurso do autor (um por avaliação) e decisão fundamentada; `appeal_decision` é o enum `review_appeal_decision` (`restored`, `upheld`). Restauração volta a `published` se elegível. |
 
 A constraint `review_exactly_one_source` exige exatamente uma FK de origem. Três unique parciais, uma por FK não nula, garantem uma review por origem. FKs compostas lógicas `(source_id, business_id)` para as origens garantem o mesmo negócio; as origens expõem unique auxiliar `(id, business_id)`.
 

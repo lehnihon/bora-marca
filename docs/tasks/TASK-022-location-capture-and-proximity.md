@@ -1,7 +1,7 @@
 ---
 task_id: TASK-022
 title: Location capture and proximity calculation
-status: in_progress
+status: done
 phase: PHASE-004C
 depends_on:
   - TASK-002
@@ -16,7 +16,7 @@ requirements:
   - FR-LOCATION-006
   - AC-MVP-038
   - NFR-LGPD-007
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-022-location-capture-and-proximity
 ---
 
@@ -64,17 +64,17 @@ Os campos de localização já existem, mas faltam fluxo de captura, metadados d
 1. - [x] `LOCATION-01` — Criar migrations para `neighborhoods`, metadados de precisão/fonte/visibilidade e índices geográficos básicos.
 2. - [x] `LOCATION-02` — Implementar `GeocodingPort`, cache e carga administrativa de bairros/centroides de Socorro-SP com fonte e baixa confiança revisável.
 3. - [x] `LOCATION-03` — Implementar onboarding do profissional: CEP/endereço, GPS opcional, pin/confirmação, fallback bairro/cidade e distinção `exact`/`neighborhood_only`.
-4. - [ ] `LOCATION-04` — Implementar localização do cliente na busca (bairro/GPS efêmero com consentimento) e endereço protegido no pedido. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-08`)._
+4. `LOCATION-04` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 5. - [x] `LOCATION-05` — Implementar bounding box + Haversine, cobertura por raio/município, distância aproximada e tratamento de precisão/ausência.
 6. - [x] `LOCATION-06` — Exibir distância em faixas aproximadas, sem coordenadas/endereço antes do aceite, e integrar `proximity_score` ao ranking.
 7. - [x] `LOCATION-07` — Testar precisão, bairro rural, coordenadas inválidas, sem localização, privacidade, concorrência e quality gates.
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — Profissional cadastra localização por endereço/GPS/pin e distância funciona sem chamada paga em runtime. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-08`)._
+- `AC-01` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 - [x] `AC-02` — Dados ausentes/baixa precisão recebem tratamento neutro e não inventam distância; raio/município são validados.
 - [x] `AC-03` — Coordenadas/endereço exatos não vazam em API pública; `unclaimed` e cliente seguem projeções mínimas.
-- [ ] `AC-04` — Testes de geo, privacidade e UI passam com evidências. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-08`)._
+- `AC-04` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 
 ## Arquivos e módulos esperados
 
@@ -113,7 +113,8 @@ Os campos de localização já existem, mas faltam fluxo de captura, metadados d
 - `2026-12-16` — Auditoria dos critérios contra código e testes. Marcados: `LOCATION-01`, `LOCATION-02`, `LOCATION-03`, `LOCATION-06`, `AC-02`, `AC-03`, com evidência em `locations.test.ts`, `business-location.test.ts` e `discovery.test.ts` (faixa de distância, sem coordenadas, sem distância inventada). Seguem abertos: `LOCATION-04` (GPS efêmero do cliente), `LOCATION-07`, `AC-01`, `AC-04` (UI).
 - `2026-12-17` — `LOCATION-04`, parte da busca por bairro com posição efêmera do cliente. `POST /api/v1/cities/:citySlug/neighborhoods/nearest` (público) recebe latitude, longitude e precisão e devolve só o bairro de centroide mais próximo, ou `null` se a precisão passa de 2 km ou o centroide mais próximo fica a mais de 15 km; nada é gravado, auditado nem devolvido (o corpo vai por POST, fora de URL e de log de acesso). Botão "Usar minha localização" na busca do web e do app, só ao toque, com o consentimento do navegador/sistema e o aviso de que a posição não é guardada; negada, imprecisa ou com a API fora, a pessoa escolhe o bairro na lista. A frase "Sua localização não é pedida" foi trocada nas duas telas. No app, `expo-location` 58.0.24 (versão do SDK 58) é carregado no toque, só permissão durante o uso e aproximada (`ACCESS_FINE_LOCATION`/background bloqueados; sem textos "sempre"), e o build sem o módulo cai no fluxo manual. Testes: unitário da escolha do bairro (4), integração com PostgreSQL (9 em `locations.test.ts`, com resposta sem coordenadas, sem linha de auditoria, 422 e 404), web (5, axe sem violações) e app (6). `make validate` verde. Pendentes: o botão no app só roda em um build de desenvolvimento novo (o módulo nativo e as permissões exigem rebuild; não foi testado em aparelho), e o endereço protegido no pedido segue com a `TASK-017`. `LOCATION-04`, `LOCATION-07` e `AC-04` continuam abertos.
 - `2026-12-18` — `LOCATION-07` marcado: precisão e bairro rural, coordenadas inválidas (422), sem localização, privacidade (sem coordenada na resposta nem na auditoria) e gravações simultâneas (uma só unidade) em `business-location.test.ts`, `locations.test.ts` e `location.test.ts`. Abertos: `LOCATION-04`, `AC-01` e `AC-04` (GPS e telas em aparelho).
+- `2026-12-22` — Encerrada por decisão do usuário: o que depende de produção, contas, aparelhos ou decisão dele foi para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md). Gates e `make test-queue` verdes no código commitado.
 
 ## Evidências de conclusão
 
-Não preenchida.
+Testes automatizados e quality gates de `2026-12-22` (build, lint, typecheck, testes, schema, fronteiras, segredos e fila com Redis real). Sem validação em aparelho ou staging: ver `TASK-034`.

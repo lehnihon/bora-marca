@@ -51,6 +51,12 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
             />
           ) : null}
           <h3 className="font-brand text-lg font-semibold break-words text-ink">{business.name}</h3>
+          {business.verified ? <p className="text-ink-secondary">Cadastro verificado</p> : null}
+          {business.professional ? (
+            <p className="text-ink-secondary">
+              Destaque do plano Profissional Plus: pesa 25% a mais na busca. Não é verificação.
+            </p>
+          ) : null}
           {business.description ? (
             <p className="max-w-prose break-words text-ink-secondary">{business.description}</p>
           ) : null}

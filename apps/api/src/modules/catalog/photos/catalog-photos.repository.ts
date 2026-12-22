@@ -34,7 +34,11 @@ export class CatalogPhotosRepository {
 
   async list(kind: CatalogKind, itemId: string) {
     return this.db
-      .select({ mediaId: catalogMedia.mediaId, storageKey: mediaVariants.storageKey })
+      .select({
+        mediaId: catalogMedia.mediaId,
+        storageKey: mediaVariants.storageKey,
+        altText: mediaAssets.altText,
+      })
       .from(catalogMedia)
       .innerJoin(mediaAssets, eq(mediaAssets.id, catalogMedia.mediaId))
       .innerJoin(mediaVariants, eq(mediaVariants.mediaId, catalogMedia.mediaId))
@@ -56,6 +60,7 @@ export class CatalogPhotosRepository {
         serviceId: catalogMedia.serviceId,
         productId: catalogMedia.productId,
         storageKey: mediaVariants.storageKey,
+        altText: mediaAssets.altText,
       })
       .from(catalogMedia)
       .innerJoin(mediaAssets, eq(mediaAssets.id, catalogMedia.mediaId))

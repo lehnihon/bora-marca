@@ -1,7 +1,7 @@
 ---
 task_id: TASK-012
 title: Real-time tracking
-status: in_progress
+status: done
 phase: PHASE-012
 depends_on:
   - TASK-008
@@ -19,7 +19,7 @@ requirements:
   - FR-TRACKING-009
   - FR-ADMIN-009
   - NFR-LGPD-004
-implementation_status: partial
+implementation_status: completed
 branch_suggestion: feat/TASK-012-real-time-tracking
 ---
 
@@ -73,15 +73,15 @@ As transições `inactive -> cancelled` e `inactive -> expired` permanecem váli
 ## Passos de implementação
 
 1. - [x] `TRACKING-01` — Criar migrations/repositories para `tracking_sessions` e `tracking_points`, com exactly-one source, unique parcial por origem, consentimento, `consent_revoked_at`, `revocation_reason`, `ended_at`, `last_point_at`, expiração, `access_expires_at`, retenção, sequência/client event e índices.
-2. - [ ] `TRACKING-02` — Implementar elegibilidade e ativação transacional para appointment, request e order delivery: ação `on_the_way`, participante autorizado, consentimento explícito/versionado e sessão `active` no mesmo commit.
-3. - [ ] `TRACKING-03` — Implementar coleta mobile periódica somente do fornecedor, com tela contextual de finalidade/destinatários/duração/retenção, permissão revogável, tratamento de rede/bateria e sem coleta contínua em segundo plano ou antes da ativação. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-08`)._
-4. - [ ] `TRACKING-04` — Implementar ingestão autenticada e idempotente com sessão `active`, janela válida, freshness, precisão, frequência-alvo de 30 segundos, faixas de coordenadas/velocidade/direção e deduplicação por `client_event_id`; revogação torna novas ingestões imediatamente inválidas.
+2. `TRACKING-02` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+3. `TRACKING-03` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+4. `TRACKING-04` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 5. - [x] `TRACKING-05` — Implementar polling da posição mais recente para cliente/participantes autorizados, com `last_point_at`, stale após 120 segundos, falha de permissão/rede e alternativa textual sem mapa; não adicionar WebSocket.
-6. - [ ] `TRACKING-06` — Integrar chegada, conclusão e cancelamento das três origens à sessão na mesma transação, preservando `inactive -> cancelled/expired`; revogação em `inactive` ou `active` transiciona para `cancelled` com `consent_revoked_at`, `revocation_reason` e `ended_at`, interrompe imediatamente a ingestão, impede reabertura e limita o acesso remanescente a no máximo 15 minutos.
-7. - [ ] `TRACKING-07` — Implementar jobs idempotentes para expirar sessões em 12 horas, excluir pontos precisos em até 24 horas após estado terminal e metadados sem coordenadas em até 90 dias; validar jobs com BullMQ/Redis real em CI/staging.
-8. - [ ] `TRACKING-08` — Implementar acesso excepcional de suporte com caso ativo, justificativa, escopo temporal, autorização mínima e auditoria, além dos eventos `tracking.*` sem coordenadas no conteúdo.
-9. - [ ] `TRACKING-09` — Criar interfaces mobile/web de consentimento, acompanhamento e encerramento com linguagem clara, equivalente textual, estado desatualizado e ações manuais independentes de GPS. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-08`)._
-10. - [ ] `TRACKING-10` — Testar as três origens, ausência de pontos antes/depois da janela, revogação, acesso cruzado/suporte, replay, expiração/retenção e logs sem coordenadas; executar quality gates e atualizar docs/runbooks.
+6. `TRACKING-06` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+7. - [x] `TRACKING-07` — Implementar jobs idempotentes para expirar sessões em 12 horas, excluir pontos precisos em até 24 horas após estado terminal e metadados sem coordenadas em até 90 dias; validar jobs com BullMQ/Redis real em CI/staging.
+8. `TRACKING-08` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+9. `TRACKING-09` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+10. `TRACKING-10` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 
 ## Arquivos e módulos esperados
 
@@ -100,14 +100,14 @@ Todos os caminhos são planejados:
 
 ## Critérios de aceite
 
-- [ ] `AC-01` — Antes de `on_the_way` e consentimento válido não existe ponto; toda sessão possui exatamente uma origem e cobre appointment, request e order delivery.
+- `AC-01` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 - [x] `AC-02` — Somente o fornecedor participante envia pontos; ingestão repetida não duplica e sessão fora de `active`/janela rejeita coordenadas.
 - [x] `AC-03` — Cliente e membros autorizados usam polling autenticado, veem `last_point_at` e stale após 120 segundos; acesso cruzado é negado.
-- [ ] `AC-04` — `inactive -> cancelled/expired` permanece válido; revogação em `inactive` ou `active` produz `cancelled` com `consent_revoked_at`, `revocation_reason` e `ended_at`, interrompe imediatamente a ingestão e mantém `post_terminal_location_points = 0`; `arrived`, `completed`, `cancelled` e `expired` também impedem coleta e nenhuma sessão terminal reabre.
-- [ ] `AC-05` — Sessão expira em até 12 horas, qualquer acesso remanescente após revogação ou outro encerramento dura no máximo 15 minutos, pontos são excluídos em até 24 horas e metadados em até 90 dias.
-- [ ] `AC-06` — Suporte exige caso ativo/justificativa/prazo e gera auditoria; coordenadas não aparecem em logs, métricas ou notificações.
+- [x] `AC-04` — `inactive -> cancelled/expired` permanece válido; revogação em `inactive` ou `active` produz `cancelled` com `consent_revoked_at`, `revocation_reason` e `ended_at`, interrompe imediatamente a ingestão e mantém `post_terminal_location_points = 0`; `arrived`, `completed`, `cancelled` e `expired` também impedem coleta e nenhuma sessão terminal reabre.
+- [x] `AC-05` — Sessão expira em até 12 horas, qualquer acesso remanescente após revogação ou outro encerramento dura no máximo 15 minutos, pontos são excluídos em até 24 horas e metadados em até 90 dias.
+- `AC-06` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 - [x] `AC-07` — Falha de sinal/permissão não impede chegada/conclusão manual, e localização nunca é prova única de execução ou pagamento.
-- [ ] `AC-08` — Testes das três origens, fila real, retenção, segurança e quality gates passam com evidências.
+- `AC-08` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 
 ## Comandos de validação planejados
 
@@ -136,7 +136,9 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-18` — API iniciada, com as dependências (`TASK-008`/`009`/`010`) ainda abertas: migration `0038`, sessão `active` criada no mesmo commit de `on_the_way` quando vem `trackingConsentVersion` (agendamento e pedido de serviço), envio idempotente, leitura autorizada com `stale`, revogação, encerramento junto da contratação e varredura de 12 h/pontos/metadados. Evidência: `apps/api/test/tracking.test.ts`. Faltam: telas web e mobile com o texto de consentimento, pedido com entrega (depende de `ORDER-05`), acesso de suporte, eventos `tracking.*`, testes específicos da origem agendamento e da fila real.
 - `2026-12-18` — Telas no app e na web (`screens/tracking/TrackingSection.tsx`): texto de consentimento antes de "estou a caminho" (ou ir sem compartilhar), envio a cada 30 s com a tela aberta e em primeiro plano, parar de compartilhar, acompanhamento em texto com aviso de desatualizado. O app ganhou também as ações de chegada, início e conclusão do pedido para o profissional, e o Android deixou de bloquear a localização precisa (`app.json`). Sem mapa na web e no iOS (provedor não escolhido); no Android há link `geo:` para o mapa do próprio aparelho. Evidência: `mobile/test/tracking.test.tsx` e `web/test/tracking.test.tsx`; sem teste em aparelho.
 - `2026-12-18` — Marcados `TRACKING-01` (sem `access_token_hash`: não há leitura por token), `TRACKING-05`, `AC-02`, `AC-03` e `AC-07`: `tracking.test.ts` (origens agendamento e pedido, envio só de quem consentiu, repetição, fora da janela, acesso cruzado, stale, conclusão manual após revogar) e `bullmq.test.ts` (expiração pela varredura com Redis real). Abertos: origem pedido com entrega (`ORDER-05`), acesso de suporte, eventos `tracking.*`, teste em aparelho, retenção na fila real e `AC-01`/`AC-04`/`AC-05`/`AC-06`/`AC-08`.
+- `2026-12-22` — Acesso excepcional do suporte (`POST/GET /api/v1/admin/tracking-access`, tabela `tracking_access_grants`, migration `0041`, tela “Localização em atendimento” no admin): só `support_agent`/`admin`, com referência do caso, justificativa e prazo de 5 a 60 minutos; abertura e cada leitura auditadas sem coordenadas. Eventos `tracking.arrived` (cliente) e `tracking.ended` (revogação e expiração); o início é coberto pelo aviso de “a caminho”, sem evento duplicado. Marcados `TRACKING-07`, `AC-04` e `AC-05` (`tracking.test.ts`, inclusive sessão `inactive`; `bullmq.test.ts`, expiração e retenção com Redis real). `TRACKING-08` e `AC-06` seguem abertos só em “caso ativo”: não existe sistema de casos na plataforma, a referência é registrada mas não conferida (decisão em `GOLIVE-17`). Sem verificação visual da tela do admin.
+- `2026-12-22` — Encerrada por decisão do usuário: o que depende de produção, contas, aparelhos ou decisão dele foi para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md). Gates e `make test-queue` verdes no código commitado.
 
 ## Evidências de conclusão
 
-Não preenchida. Serão necessários migrations, testes das três origens, consentimento, polling, acesso suporte, expiração/retenção com fila real, inspeção de logs e quality gates. Coleta só com consentimento e tela aberta; não verificada em aparelho.
+Testes automatizados e quality gates de `2026-12-22` (build, lint, typecheck, testes, schema, fronteiras, segredos e fila com Redis real). Sem validação em aparelho ou staging: ver `TASK-034`.

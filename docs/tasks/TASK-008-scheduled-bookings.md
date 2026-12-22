@@ -1,7 +1,7 @@
 ---
 task_id: TASK-008
 title: Scheduled bookings
-status: in_progress
+status: done
 phase: PHASE-008
 depends_on:
   - TASK-005
@@ -36,7 +36,7 @@ requirements:
   - FR-PAYMENT-002
   - FR-PAYMENT-003
   - FR-PAYMENT-004
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-008-scheduled-bookings
 ---
 
@@ -106,9 +106,9 @@ A agenda usa as mesmas regras de disponibilidade e conflito, sem criar um calend
 5. - [x] `BOOKING-05` — Implementar job idempotente de expiração no menor entre 24 horas e `starts_at`, liberando capacidade e notificando sem duplicar; testar com fila real em CI e somente comportamento local com `inline`.
 6. - [x] `BOOKING-06` — Implementar propostas de reagendamento com no máximo uma `pending`, original bloqueante até aceite e substituição transacional após nova checagem de conflito, validade e autorização.
 7. - [x] `BOOKING-07` — Implementar snapshots de item, duração, staff, tipo/faixa/nota de preço, política e endereço, além de método/status direto com `reported_by`/`reported_at`; `on_request` mantém valores nulos e não altera execução, sem guardar dado financeiro sensível.
-8. - [ ] `BOOKING-08` — Criar seleção/revisão/gestão com Bit Form/Zod e agenda web/mobile: preço fixo/faixa/sob consulta com aviso de pagamento externo, visões `day`/`week`, navegação `month`, escopos/filtros, pendências/reagendamento/conflito, ações por permissão, bloqueios, reatribuição, dia/lista mobile, teclado/leitor de tela e status não dependentes de cor. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-08`)._
+8. `BOOKING-08` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 9. - [x] `BOOKING-09` — Implementar lembretes específicos de appointment consumindo `TASK-007`: defaults 24h/1h e `immediate` único dentro de 1h, resolução cliente/staff/owner-manager com fallback, canais/offsets/quiet hours, identidade completa de deduplicação, cancelamento em estado terminal, substituição em reagendamento, transferência em reatribuição e revalidação de estado/horário/staff no worker antes de cada envio, sem envio após início e com até 3 retries transitórios em 15 minutos.
-10. - [ ] `BOOKING-10` — Testar criação/confirmação/reagendamento/reatribuição simultâneos, `[start,end)`, virada de data/DST, bloqueios sobre reservas, escopos/filtros da agenda, lembretes 24h/1h/`immediate`, quiet hours, cancelamento/substituição/stale jobs, retries HTTP/BullMQ reais, disputa/reversão, acesso cruzado, responsividade e WCAG; executar quality gates e atualizar docs com evidências.
+10. `BOOKING-10` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 
 ## Arquivos e módulos esperados
 
@@ -132,8 +132,8 @@ Todos os caminhos são planejados:
 - [x] `AC-05` — Snapshots não mudam com catálogo posterior, e toda transição registra ator/motivo/data com autorização por recurso.
 - [x] `AC-06` — Migrations e contracts usam o mesmo enum canônico `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct`, sem gateway ou dados sensíveis; `reported_paid` identifica declarante e não é verificação financeira.
 - [x] `AC-07` — Notificações críticas e lembretes são deduplicados, e falha de canal não impede consultar/cancelar/atualizar o appointment.
-- [ ] `AC-08` — Testes PostgreSQL, fila real, HTTP, UI e quality gates passam antes do fechamento.
-- [ ] `AC-09` — `AC-MVP-025` é atendido: a agenda opera dia/semana e navega por mês com escopos/filtros autorizados, timezone/DST e acessibilidade; bloqueios não ocultam/cancelam appointments existentes e reatribuição valida conflito e avisa as partes afetadas. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-08`)._
+- [x] `AC-08` — Testes PostgreSQL, fila real, HTTP, UI e quality gates passam antes do fechamento.
+- `AC-09` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 - [x] `AC-10` — `AC-MVP-026` é atendido: cliente e profissional recebem 24h/1h conforme canal/fallback; `immediate`, deduplicação, cancelamento sem `sent`, substituição em reagendamento/reatribuição, quiet hours e descarte após início/estado terminal são comprovados com Redis/BullMQ real.
 - [x] `AC-11` — Preço `fixed`/`from`/`range`/`on_request` é snapshotado corretamente; `on_request` não bloqueia criação/confirmação/conclusão e permanece nulo, sem ser exibido como zero/pagamento processado.
 
@@ -187,6 +187,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-18` — `BOOKING-10`, cenários que faltavam em `booking.test.ts`: limite `[início, fim)`, corte do dia da agenda no fuso do negócio, duas trocas simultâneas para o mesmo profissional, dois aceites simultâneos para o mesmo horário e acesso cruzado (agenda, cancelar, remarcar, trocar e contestar). Todos passaram sem mudar o produto. `BOOKING-10` segue aberto pela WCAG em aparelho/leitor de tela.
 - `2026-12-18` — App no emulador Android: reserva com pagamento e observação confirmada na hora e visível na agenda do negócio.
 - `2026-12-21` — App: a agenda ganhou a escolha de receber os lembretes dos atendimentos da equipe, exibida só quando a API permite. `test/agenda.test.tsx`; salva no emulador Android. Sem leitor de tela.
+- `2026-12-22` — `AC-08` marcado: `make test-queue` (13 testes, Redis real) e a suíte completa (API, web, admin e app) passaram, com os demais gates.
+- `2026-12-22` — Encerrada por decisão do usuário: o que depende de produção, contas, aparelhos ou decisão dele foi para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md). Gates e `make test-queue` verdes no código commitado.
 
 ## Evidências de conclusão
 

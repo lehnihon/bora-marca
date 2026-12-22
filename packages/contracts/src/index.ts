@@ -395,6 +395,8 @@ export {
   reportReviewSchema,
   adminReviewReportSchema,
   affectedIdSchema,
+  appealReviewSchema,
+  adminReviewAppealSchema,
 } from './reviews.js';
 export type {
   ReviewSource,
@@ -405,6 +407,8 @@ export type {
   ReviewReportReason,
   ReportReview,
   AdminReviewReport,
+  AppealReview,
+  AdminReviewAppeal,
 } from './reviews.js';
 
 export {
@@ -518,4 +522,27 @@ export {
   trackingSessionSchema,
   type TrackingStatus,
   trackingStatusSchema,
+  type TrackingAccessRequest,
+  trackingAccessRequestSchema,
+  type TrackingAccessGrant,
+  trackingAccessGrantSchema,
 } from './tracking.js';
+
+export {
+  adminCategorySchema,
+  adminCitySchema,
+  adminDirectorySchema,
+  categoryKindSchema,
+  createCategorySchema,
+  createCitySchema,
+  updateDirectoryEntrySchema,
+} from './admin-catalog.js';
+export type {
+  AdminCategory,
+  AdminCity,
+  AdminDirectory,
+  CategoryKind,
+  CreateCategory,
+  CreateCity,
+  UpdateDirectoryEntry,
+} from './admin-catalog.js';

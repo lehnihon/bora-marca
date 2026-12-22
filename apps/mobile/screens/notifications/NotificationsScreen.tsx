@@ -23,6 +23,7 @@ const ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const APPOINTMENT = new RegExp(`^/appointments/(${ID})$`, 'i');
 const REQUEST = new RegExp(`^/requests/(${ID})$`, 'i');
 const ORDER = new RegExp(`^/orders/(${ID})$`, 'i');
+const REVIEWS = /^\/profiles\/([a-z0-9-]+)\/reviews$/;
 
 /** Só destinos conhecidos do app abrem; qualquer outro caminho do aviso fica como texto. */
 export function destinationOf(route: string | null) {
@@ -39,6 +40,8 @@ export function destinationOf(route: string | null) {
     return { pathname: '/requests/[requestId]', params: { requestId: request } } as const;
   const order = ORDER.exec(route)?.[1];
   if (order) return { pathname: '/orders/[orderId]', params: { orderId: order } } as const;
+  const reviewed = REVIEWS.exec(route)?.[1];
+  if (reviewed) return { pathname: '/reviews/[slug]', params: { slug: reviewed } } as const;
   return null;
 }
 

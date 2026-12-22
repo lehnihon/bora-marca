@@ -1,4 +1,4 @@
-import { adminReviewReportSchema } from '@bora-marca/contracts';
+import { adminReviewAppealSchema, adminReviewReportSchema } from '@bora-marca/contracts';
 import type { Metadata } from 'next';
 import { z } from 'zod';
 
@@ -13,12 +13,14 @@ export const metadata: Metadata = { title: 'Avaliações denunciadas' };
 export default async function ReviewReportsPage() {
   const access = await requireStaff(routes.reviewReports, ['moderator', 'admin']);
   if (access.status !== 'granted') return <BackofficeFrame access={access}>{null}</BackofficeFrame>;
-  const initial = await (
-    await getServerApi()
-  ).request('/admin/review-reports', z.array(adminReviewReportSchema));
+  const api = await getServerApi();
+  const [initial, appeals] = await Promise.all([
+    api.request('/admin/review-reports', z.array(adminReviewReportSchema)),
+    api.request('/admin/review-appeals', z.array(adminReviewAppealSchema)),
+  ]);
   return (
     <BackofficeFrame access={access}>
-      <ReviewReportsScreen initial={initial} />
+      <ReviewReportsScreen initial={initial} appeals={appeals} />
     </BackofficeFrame>
   );
 }

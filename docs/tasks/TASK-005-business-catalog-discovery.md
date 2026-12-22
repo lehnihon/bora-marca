@@ -1,7 +1,7 @@
 ---
 task_id: TASK-005
 title: Business catalog and discovery
-status: in_progress
+status: done
 phase: PHASE-005
 depends_on:
   - TASK-003
@@ -24,7 +24,7 @@ requirements:
   - BR-CATALOG-001
   - BR-PRICE-001
   - BR-RANKING-001
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-005-business-catalog-discovery
 ---
 
@@ -84,11 +84,11 @@ Socorro-SP será a cidade inicial, mas regras e queries não podem fixá-la. O `
 1. - [x] `CATALOG-01` — Criar migrations e repositories para `cities`, `categories`, `businesses`, `business_locations`, `business_members`, `business_capabilities`, `business_quote_categories`, categorias de negócio e service areas, com FKs, soft delete e constraints de tenant.
 2. - [x] `CATALOG-02` — Implementar seeds sintéticos idempotentes para Socorro-SP, uma segunda cidade de teste, categorias e negócios variados, sem dados pessoais reais ou ativação operacional de nova cidade.
 3. - [x] `CATALOG-03` — Implementar serviços, `staff_members`/`service_staff`, produtos, option groups/options e regras/exceções de disponibilidade, validando capability, `price_type` `fixed`/`from`/`range`/`on_request`, mín/máx e nota em minor units, duração/buffer, preparo e fulfillment; preço ausente nunca vira zero.
-4. - [ ] `CATALOG-04` — Consumir `media_assets` e `ObjectStoragePort` de `TASK-021` para logo única, capa/galeria, serviços e produtos, com ownership, quotas, texto alternativo e URL CDN somente quando o perfil `professional_plus` estiver ativo; não reimplementar o pipeline nem publicar mídia de perfil gratuito.
+4. - [x] `CATALOG-04` — Consumir `media_assets` e `ObjectStoragePort` de `TASK-021` para logo única, capa/galeria, serviços e produtos, com ownership, quotas, texto alternativo e URL CDN somente quando o perfil `professional_plus` estiver ativo; não reimplementar o pipeline nem publicar mídia de perfil gratuito.
 5. - [x] `CATALOG-05` — Implementar proveniência com `business_sources`, estados de moderação e apresentação de `unclaimed`, incluindo origem/coleta/ausência de verificação e entrypoints para correção, denúncia, claim e oposição.
 6. - [x] `CATALOG-06` — Implementar descoberta paginada com filtros obrigatórios de cidade ativa, moderação, opt-out, publicação e visibilidade; adicionar busca textual em português, categorias de item/orçamento, tipo, preço conhecido/sob consulta e proximidade aproximada via `TASK-022` sem expor localização exata. Perfil sem itens usa categorias de orçamento e não aparece como vazio; score orgânico e peso explícito de plano são completados/integrados por `TASK-024`.
 7. - [x] `CATALOG-07` — Implementar gestão de apresentação, contatos comerciais, equipe, áreas, categorias de orçamento, catálogo/preços e disponibilidade somente com membership/permissão válidos; fixture pode representar negócios `claimed` e sem itens até `TASK-006`.
-8. - [ ] `CATALOG-08` — Criar telas públicas/gestão web/mobile e admin com Bit Form/Zod, erros `422` e acessibilidade; exibir perfil sem catálogo como “Atende sob consulta”, CTAs de orçamento/WhatsApp, preços/faixa/sob consulta e ações adequadas a cada tipo.
+8. - [x] `CATALOG-08` — Criar telas públicas/gestão web/mobile e admin com Bit Form/Zod, erros `422` e acessibilidade; exibir perfil sem catálogo como “Atende sob consulta”, CTAs de orçamento/WhatsApp, preços/faixa/sob consulta e ações adequadas a cada tipo.
 9. - [x] `CATALOG-09` — Testar constraints, publicação inválida, ownership cruzado, isolamento entre cidades, buscas, ranking, perfil sem itens, preços `on_request`/faixa e filtros com “sob consulta”; executar quality gates e reconciliar migrations/índices/docs com evidências.
 
 ## Arquivos e módulos esperados
@@ -112,7 +112,7 @@ Todos os caminhos de implementação são planejados:
 - [x] `AC-03` — Negócio misto publica cada item somente com capability, categoria, preço coerente com `price_type` ou duração/preparo/fulfillment válidos e autorização de membership; `on_request` permanece sem valor.
 - [x] `AC-04` — Serviços agendados exigem duração e staff elegível quando aplicável, mas não exigem preço; produtos/preorders validam opções, antecedência-base, pickup/delivery, faixa/nota e preço calculável quando aplicável.
 - [x] `AC-05` — Busca e ordenação aplicam filtros obrigatórios e score orgânico 30/25/15/15/10/5 com valor neutro para dados ausentes; qualquer peso de plano ocorre depois e de forma explícita (`+25%` em `TASK-024`), sem espaço patrocinado.
-- [ ] `AC-06` — Mídia pública/privada é separada via pipeline `TASK-021`: vínculo/ownership/quotas validados, texto alternativo presente, EXIF/GPS removido, CDN público só para Pro ativo e nenhuma URL pública para gratuito/anexo/evidência.
+- [x] `AC-06` — Mídia pública/privada é separada via pipeline `TASK-021`: vínculo/ownership/quotas validados, texto alternativo presente, EXIF/GPS removido, CDN público só para Pro ativo e nenhuma URL pública para gratuito/anexo/evidência.
 - [x] `AC-07` — Testes de ownership, constraints, paginação, queries e quality gates passam com PostgreSQL real e evidências registradas.
 - [x] `AC-08` — Perfil aprovado sem itens declara `business_quote_categories`, aparece na descoberta com CTA de orçamento/WhatsApp e não recebe booking/carrinho incompatível; não existe item fictício.
 - [x] `AC-09` — `fixed`, `from`, `range` e `on_request` são exibidos/filtrados corretamente; `on_request` nunca vira zero, e preço não representa pagamento processado.
@@ -198,7 +198,11 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-21` — App: tela "Logo e fotos" (`/photos/[businessId]`) para enviar, trocar e remover logo, capa e galeria, com a cota do plano, sobre a API existente. `test/business-photos.test.tsx`; no emulador Android (API 33, armazenamento local) a tela abriu com a logo existente e uma capa foi enviada e removida. `CATALOG-04` não muda de estado.
 - `2026-12-21` — A página do negócio (web e app) passou a mostrar capa, galeria e fotos de serviço e produto, que antes só quem administra via. A API entrega URLs curtas (`coverUrl`, `galleryUrls`, `photoUrls`): visitante só alcança perfil `professional_plus`, perfil gratuito exige sessão. O texto alternativo é gerado a partir do nome. Evidências: `catalog-photos.test.ts`, `business-profile.test.tsx` (web), `profile.test.tsx` (app) e `make validate`. Sem verificação visual em navegador ou aparelho. `CATALOG-04` segue aberto pela URL de CDN do perfil Pro e pelo texto alternativo informado por quem envia.
 - `2026-12-21` — `FR-CATALOG-008`: a página de negócio com responsável ganhou “Informar um erro nesta página” na web e no app, que antes só o perfil não reivindicado oferecia. Envia somente correção para a fila do admin; a remoção segue exclusiva de perfil sem responsável (regra da API). Testes em `business-profile.test.tsx` (web) e `profile.test.tsx` (app). Sem verificação visual.
+- `2026-12-22` — `CATALOG-04` e `AC-06` marcados: quem envia informa o texto alternativo (web e app; sem ele, descrição pelo nome) e o perfil `professional_plus` recebe URL de `MEDIA_CDN_BASE_URL`; sem a variável, URL assinada curta. Corrigido um defeito: a constraint `media_assets_public_profile_check` recusava publicar fotos de serviço e produto, e o envio de imagem por um Pro respondia `500` (migration `0043`). Evidências: `catalog-photos.test.ts`, `entitlement.test.ts`, `media.test.ts` (EXIF). O CDN real e o purge seguem em `TASK-034` (`GOLIVE-05`).
+- `2026-12-22` — `CATALOG-08` marcado: faltava o admin. Backoffice ganhou "Cidades e categorias" (`FR-ADMIN-001`; `/api/v1/admin/directory|cities|categories`, só `admin`, auditado, cidade nasce inativa, nada é apagado). Evidências: `admin-directory.test.ts`, `directory.test.ts`; telas web/app do catálogo já existiam. Sem verificação visual.
+- `2026-12-22` — Todos os critérios desta task estão marcados. Ela segue `in_progress` porque há dependências ainda não concluídas (`TASK-004`, `TASK-022` e as que derivam delas), presas a verificação em aparelho real e leitor de tela.
+- `2026-12-22` — Encerrada por decisão do usuário: o que depende de produção, contas, aparelhos ou decisão dele foi para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md). Gates e `make test-queue` verdes no código commitado.
 
 ## Evidências de conclusão
 
-Não preenchida. Serão necessários migrations, seeds, resultados de isolamento por cidade, testes de publicação/ownership/mídia, telas e quality gates. Nada disso está sendo declarado como existente.
+Testes automatizados e quality gates de `2026-12-22` (build, lint, typecheck, testes, schema, fronteiras, segredos e fila com Redis real). Sem validação em aparelho ou staging: ver `TASK-034`.

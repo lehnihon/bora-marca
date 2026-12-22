@@ -1,7 +1,7 @@
 ---
 task_id: TASK-017
 title: Open category quote requests
-status: in_progress
+status: done
 phase: PHASE-009B
 depends_on:
   - TASK-005
@@ -30,7 +30,7 @@ requirements:
   - FR-LOCATION-004
   - FR-LOCATION-005
   - NFR-LGPD-007
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-017-open-category-quote-requests
 ---
 
@@ -157,6 +157,7 @@ Todos os caminhos são planejados:
 - `2026-12-17` — `OPEN-QUOTE-08`: depois do aceite, o pedido mostra "Combinar o atendimento" na web e no app. O cliente abre o WhatsApp do negócio escolhido pelo atalho existente da API; o negócio escolhido abre o do cliente (`wa.me`, telefone que a API só entrega depois do aceite). Antes do aceite, em pedido cancelado/expirado ou sem telefone não há atalho; não há chat interno; o texto diz que abrir não confirma envio nem muda o pedido. A revogação de acesso dos convidados não escolhidos já estava na API (404 após o aceite). Evidências: `contact.ts` compartilhado por cópia nas duas superfícies, 3 testes web (axe sem violações) e 4 testes mobile. `OPEN-QUOTE-09` segue aberto só pelo teste com leitor de tela/aparelho; `OPEN-QUOTE-03` e `OPEN-QUOTE-10` seguem abertos.
 - `2026-12-17` — Telas web e mobile, inbox de oportunidades, comparação e contato pós-aceite conferidas contra os testes; `OPEN-QUOTE-03` segue aberto (fan-out em lotes por worker).
 - `2026-12-18` — `OPEN-QUOTE-03` marcado: o pedido e o bairro são gravados na transação (migration `0039`) e `OpenRequestFanOutSweep` convida todos os elegíveis em lotes de 100 por transação, retomando só quem falta. A resposta da criação sai antes dos convites. Evidência: `open-requests.test.ts` (sem convite na resposta, repetição, retomada e execuções simultâneas); sem teste com mais de um lote.
+- `2026-12-22` — Encerrada por decisão do usuário: o que depende de produção, contas, aparelhos ou decisão dele foi para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md). Gates e `make test-queue` verdes no código commitado.
 
 ## Evidências de conclusão
 
@@ -166,5 +167,4 @@ Todos os caminhos são planejados:
 
 ## Pendências
 
-- `OPEN-QUOTE-03`: fan-out em lotes por worker (hoje, convites na transação do pedido).
 - Redis/BullMQ real: `GOLIVE-04`; leitor de tela: `GOLIVE-08`.

@@ -5,10 +5,16 @@ import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useEffect, useState } from 'react';
 
-import { Form, RadioGroupField } from '../../components/form';
+import { Form, RadioGroupField, TextareaField } from '../../components/form';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
-import { reviewFormSchema, type ReviewFormValues, toContent } from './review-forms';
+import {
+  appealFormSchema,
+  type AppealFormValues,
+  reviewFormSchema,
+  type ReviewFormValues,
+  toContent,
+} from './review-forms';
 
 const RATINGS = [
   { value: '5', label: '5 · Ótimo' },
@@ -55,6 +61,9 @@ export function ReviewSection({ sourceType, sourceId }: Props) {
           {review.status !== 'published' ? ' (ocultada pela moderação)' : ''}
         </p>
       ) : null}
+      {review?.moderation ? (
+        <Moderation reviewId={review.id} moderation={review.moderation} onDone={setData} />
+      ) : null}
       {review?.editable && !editing ? (
         <button
           type="button"
@@ -78,6 +87,68 @@ export function ReviewSection({ sourceType, sourceId }: Props) {
         />
       ) : null}
     </section>
+  );
+}
+
+type ModerationState = NonNullable<NonNullable<OwnReview['review']>['moderation']>;
+
+function Moderation({
+  reviewId,
+  moderation,
+  onDone,
+}: {
+  readonly reviewId: string;
+  readonly moderation: ModerationState;
+  readonly onDone: (next: OwnReview) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2 break-words">
+      <p>Motivo da ocultação: {moderation.reason}</p>
+      {moderation.appeal === 'pending' ? (
+        <p role="status">Recurso enviado. A moderação ainda vai decidir.</p>
+      ) : null}
+      {moderation.appeal === 'upheld' ? <p>Recurso negado: {moderation.decisionReason}</p> : null}
+      {moderation.appeal === 'available' ? (
+        <AppealForm reviewId={reviewId} onDone={onDone} />
+      ) : null}
+    </div>
+  );
+}
+
+function AppealForm({
+  reviewId,
+  onDone,
+}: {
+  readonly reviewId: string;
+  readonly onDone: (next: OwnReview) => void;
+}) {
+  const [store] = useState(() =>
+    createBitStore<AppealFormValues>({
+      initialValues: { reason: '' },
+      validation: { resolver: zodResolver(appealFormSchema) },
+    }),
+  );
+  return (
+    <Form
+      store={store}
+      onSubmit={async (values) => {
+        try {
+          onDone(
+            await api.request(`/reviews/${reviewId}/appeal`, ownReviewSchema, {
+              method: 'POST',
+              body: appealFormSchema.parse(values),
+            }),
+          );
+          return undefined;
+        } catch (error) {
+          return mapSubmitError(error, { fields: ['reason'] });
+        }
+      }}
+      submitLabel="Enviar recurso"
+      pendingLabel="Enviando…"
+    >
+      <TextareaField name="reason" label="Por que a avaliação deve voltar" maxLength={500} />
+    </Form>
   );
 }
 

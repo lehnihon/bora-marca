@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ReviewSource } from '@bora-marca/contracts';
-import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 
 import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
 import {
@@ -175,9 +175,60 @@ export class ReviewRepository {
       .limit(50);
   }
 
+  /** Para os avisos: o negócio avaliado e quem o administra. */
+  async noticeFacts(businessId: string, tx: DbOrTx) {
+    const [business] = await tx
+      .select({ name: businesses.name, slug: businesses.slug, cityId: businesses.cityId })
+      .from(businesses)
+      .where(eq(businesses.id, businessId));
+    const managers = await tx
+      .select({ userId: businessMembers.userId })
+      .from(businessMembers)
+      .where(
+        and(
+          eq(businessMembers.businessId, businessId),
+          eq(businessMembers.status, 'active'),
+          inArray(businessMembers.role, ['owner', 'manager']),
+        ),
+      );
+    return business ? { ...business, managers: managers.map((row) => row.userId) } : undefined;
+  }
+
   async report(values: typeof reviewReports.$inferInsert, tx: DbOrTx): Promise<boolean> {
     const rows = await tx.insert(reviewReports).values(values).onConflictDoNothing().returning();
     return rows.length > 0;
+  }
+
+  async appeal(reviewId: string, reason: string, tx: DbOrTx) {
+    const [row] = await tx
+      .update(reviews)
+      .set({ appealReason: reason, appealedAt: new Date() })
+      .where(eq(reviews.id, reviewId))
+      .returning();
+    if (!row) throw new Error('review update returned no row');
+    return row;
+  }
+
+  pendingAppeals() {
+    return this.db
+      .select({ review: reviews, businessName: businesses.name })
+      .from(reviews)
+      .innerJoin(businesses, eq(businesses.id, reviews.businessId))
+      .where(and(isNotNull(reviews.appealedAt), isNull(reviews.appealDecidedAt)))
+      .orderBy(asc(reviews.appealedAt))
+      .limit(100);
+  }
+
+  async decideAppeal(reviewId: string, restore: boolean, reason: string, tx: DbOrTx) {
+    await tx
+      .update(reviews)
+      .set({
+        ...(restore ? { status: 'published' as const } : {}),
+        appealDecision: restore ? 'restored' : 'upheld',
+        appealDecisionReason: reason,
+        appealDecidedAt: new Date(),
+      })
+      .where(eq(reviews.id, reviewId));
   }
 
   openReports() {

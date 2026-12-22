@@ -6,14 +6,17 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 import { z } from 'zod';
 
-import { Form, UploadField } from '../../components/form';
+import { Form, TextField, UploadField } from '../../components/form';
 import { Notice } from '../../components/Notice';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { waitForMedia } from '../../lib/api/media';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 
-const schema = z.object({ mediaId: z.string().min(1, 'Escolha uma imagem.') });
+const schema = z.object({
+  mediaId: z.string().min(1, 'Escolha uma imagem.'),
+  altText: z.string().trim().max(150, 'Use até 150 caracteres.'),
+});
 
 const ROLES = {
   cover: { purpose: 'business_cover', label: 'Nova capa', submit: 'Salvar capa' },
@@ -63,7 +66,10 @@ export function GalleryForm({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={item.url}
-                alt={`${item.role === 'cover' ? 'Capa' : `Foto ${String(index)}`} de ${businessName}`}
+                alt={
+                  item.altText ??
+                  `${item.role === 'cover' ? 'Capa' : `Foto ${String(index)}`} de ${businessName}`
+                }
                 width={240}
                 height={180}
                 className="aspect-4/3 w-full rounded-md border border-border-strong object-cover"
@@ -118,14 +124,14 @@ function Upload({
   readonly onSaved: (gallery: BusinessGallery) => void;
 }) {
   const [store] = useState(() =>
-    createBitStore<{ mediaId: string }>({
-      initialValues: { mediaId: '' },
+    createBitStore<{ mediaId: string; altText: string }>({
+      initialValues: { mediaId: '', altText: '' },
       validation: { resolver: zodResolver(schema) },
     }),
   );
   const config = ROLES[role];
 
-  async function submit({ mediaId }: { mediaId: string }) {
+  async function submit({ mediaId, altText }: { mediaId: string; altText: string }) {
     try {
       if (!(await waitForMedia(mediaId))) {
         return {
@@ -136,12 +142,12 @@ function Upload({
       onSaved(
         await api.request(`/businesses/${businessId}/gallery`, businessGallerySchema, {
           method: 'POST',
-          body: { mediaId, role },
+          body: { mediaId, role, ...(altText.trim() && { altText }) },
         }),
       );
       return undefined;
     } catch (error) {
-      return mapSubmitError(error, { fields: ['mediaId'] });
+      return mapSubmitError(error, { fields: ['mediaId', 'altText'] });
     }
   }
 
@@ -155,6 +161,12 @@ function Upload({
         accept="image/jpeg,image/png,image/webp"
         purpose={config.purpose}
         contextId={businessId}
+      />
+      <TextField
+        name="altText"
+        label="Descrição da imagem"
+        description="Lida por quem usa leitor de tela. Ex.: Quadro de luz instalado."
+        optional
       />
     </Form>
   );

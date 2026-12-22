@@ -1,7 +1,7 @@
 ---
 task_id: TASK-004
 title: Client foundations
-status: in_progress
+status: done
 phase: PHASE-004
 depends_on:
   - TASK-003
@@ -22,7 +22,7 @@ requirements:
   - FR-SITE-006
   - NFR-A11Y-001
   - NFR-A11Y-002
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-004-client-foundations
 ---
 
@@ -94,7 +94,7 @@ O pacote oficial de formulários é `@lehnihon/bit-form`, do repositório `https
 7. - [x] `CLIENT-07` — Criar `apps/mobile` com Expo/Expo Router, fixar SDK e bibliotecas alinhadas, integrar `@better-auth/expo` e `expo-secure-store`, configurar schemes/domínios e `trustedOrigins`, e testar deep links, logout, redirect inválido e exceções nativas sem serviço Docker persistente.
 8. - [x] `CLIENT-08` — Fixar `@lehnihon/bit-form` após testes de compatibilidade e implementar formulários representativos somente em web/admin/mobile com Zod, DTOs de `packages/contracts` e schemas visuais locais; mapear `422` a campos/resumo, preservar valores não sensíveis e encaminhar `401`, `403`, `409` e `429` sem mascará-los. Máscaras sempre por `@lehnihon/bit-form/mask` e validação sempre pelo resolver Zod do bit-form, com submit no formato canônico (E.164, CEP só dígitos, minor units, ISO); bloquear no lint (`no-restricted-imports`) outras bibliotecas de formulário/máscara. Criar em web, admin e mobile o kit reutilizável de campos bit-form em `components/form/` (texto, textarea, número/valor, telefone, CEP, data, hora, select, combobox, radio group, checkbox, switch e resumo de erros), usado por todos os formulários.
 9. - [x] `CLIENT-08a` — Criar em web, admin e mobile um único cliente HTTP em `lib/api/` que desembrulha o envelope `{ data, meta }` (listas com `meta.page` por cursor, ADR 0015), converte erros em `ApiRequestError` validado por `apiErrorSchema`, centraliza `401`/`429`/`503`, envia `Idempotency-Key` nas mutações repetíveis e expõe o mapper `422 → Bit Form` usado pelo kit de formulário; telas decidem por `error.code` e não fazem fetch inline (ARCHITECTURE §9.3, ADR 0014).
-10. - [ ] `CLIENT-09` — Testar builds, bundles, sessões, formulários e paridade fundacional nas quatro superfícies; executar QA visual/manual contra `BRAND.md` e `DESIGN_SYSTEM.md` nas larguras representativas e WCAG 2.2 AA com teclado, leitor de tela, foco, contraste, reflow, redução de movimento e conteúdo longo em PT-BR.
+10. `CLIENT-09` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 11. - [x] `CLIENT-10` — Executar quality gates e testes de segurança/static-first/SEO, registrar versões, limitações e evidências visuais por superfície, e atualizar documentação de comandos e ambiente somente para fluxos efetivamente executados, mantendo contratos e bundles livres de código server-only e segredos.
 
 ## Arquivos e módulos esperados
@@ -119,15 +119,15 @@ Todos os caminhos são planejados:
 - [x] `AC-01` — `apps/site`, `apps/web`, `apps/admin` e `apps/mobile` possuem builds/configurações independentes; nos três apps Next, `app/` contém somente arquivos do App Router e telas completas estão em `screens/`.
 - [x] `AC-02` — `packages/brand` distribui somente tokens e assets estáticos de logo coerentes com `BRAND.md`/`DESIGN_SYSTEM.md`, sem componentes universais, hooks, regras de negócio ou segredos.
 - [x] `AC-03` — `FR-SITE-001`–`006` são atendidos: `/` é institucional, static-first e implementada por `app/page.tsx` + `screens/MarketingHomeScreen.tsx`; conteúdo e CTAs são reais, metadata/canonical/Open Graph/`sitemap`/`robots` são válidos e não há anúncios ou provas fabricadas.
-- [ ] `AC-04` — `AC-MVP-024` possui evidência de site responsivo e WCAG 2.2 AA, com testes de ausência de auth/backoffice, dados privilegiados, segredos, publicidade e conteúdo/parcerias fabricados.
-- [ ] `AC-05` — `FR-CLIENT-001`/`002` orientam os shells web/mobile, seus contratos e exceções explícitas de plataforma; admin permanece separado e restrito, sem funções administrativas nas superfícies de consumo.
+- `AC-04` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
+- `AC-05` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 - [x] `AC-06` — Sessões web/admin usam cookies seguros e mobile usa SecureStore/deep links confiáveis; expiração, logout e revogação limpam o estado local, sem cookies como sessão nativa genérica.
 - [x] `AC-07` — O pacote `@lehnihon/bit-form` oficial está fixado na lockfile e validado em formulário representativo de web, admin e mobile; o site estático não recebe essa dependência sem necessidade.
 - [x] `AC-07a` — Todo formulário implementado usa máscaras de `@lehnihon/bit-form/mask` e validação pelo resolver Zod do bit-form; testes comprovam que telefone, CEP, valor e data mascarados chegam à API no formato canônico, e o lint rejeita imports de outras bibliotecas de formulário ou máscara.
 - [x] `AC-07b` — Web, admin e mobile possuem kit reutilizável de campos bit-form em `components/form/` (texto, textarea, número/valor, telefone, CEP, data, hora, select, combobox, radio group, checkbox, switch e resumo de erros), com testes de label/erro/foco/máscara e acessibilidade; formulários representativos usam somente esse kit.
 - [x] `AC-07c` — Cada superfície operacional tem um único cliente HTTP em `lib/api/` e um único mapper `422`; testes cobrem envelope válido, resposta fora do envelope e decisão por `error.code`; nenhuma tela faz fetch ou mapeamento de erro inline.
 - [x] `AC-08` — Erros `422` chegam aos campos e ao resumo sem perda de erros desconhecidos; demais status seguem fluxos próprios, DTOs não contêm campos exclusivamente visuais e a API rejeita payloads inválidos independentemente do cliente.
-- [ ] `AC-09` — A revisão visual/manual contra `BRAND.md` e `DESIGN_SYSTEM.md` cobre as larguras representativas, conteúdo longo e estados previstos, sem padrões genéricos de IA; teclado, leitor de tela, contraste, foco, reflow e reduced motion atendem WCAG 2.2 AA.
+- `AC-09` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 - [x] `AC-10` — Builds, lint, typecheck e testes das quatro superfícies passam, com evidências fundacionais e exceções rastreadas para `AC-MVP-027`; o aceite integral de paridade não é declarado antes de as jornadas centrais serem implementadas e verificadas. Exceção rastreada: o build nativo iOS e seu smoke ficam fora do aceite (ver decisão de `2026-12-17`); o bundle Hermes iOS é gerado por `expo export`.
 
 ## Comandos de validação planejados
@@ -200,7 +200,8 @@ Todos os comandos são `PLANNED` até a conclusão desta task, exceto os de `sit
 - `2026-12-17` — Decisão do responsável: o aceite do mobile em `TASK-004` passa a ser **Android** (smoke de `2026-12-15` no emulador, com 46 testes Jest e 86 da API). O smoke e a revisão do iOS (VoiceOver incluído) serão feitos manualmente pelo responsável fora desta task; o bloqueio de `expo-modules-jsi`/Swift 6.2.4 continua registrado acima. `CLIENT-07` e `AC-10` foram marcados com essa exceção rastreada; nenhum critério foi removido. Pendências reais para fechar a task: `CLIENT-09` (leitor de tela em web/admin, TalkBack em aparelho ou imagem com Play Store, larguras 360/390/834 e capturas) e os critérios `AC-04`, `AC-05` e `AC-09`.
 - `2026-12-17` — `CLIENT-09`, larguras que faltavam, com `make dev` + `make db-seed` no SSD interno, medidas no navegador do app (sem overflow horizontal: `scrollWidth = clientWidth`): 360px em web `/`, `/search` (anônimo vai ao login com `next`), `/business` e `/sign-in`, sem alvo interativo menor que 24px em `/`; 390px em web `/` e `/sign-up`, admin `/sign-in` e site `/`; 834px em site `/`, web `/` e admin `/sign-in`. Com isso, o conjunto 320/360/390/768/834/1024/1280/1440 do design system está coberto nas rotas públicas. Não cobertos: rotas autenticadas nas larguras novas, axe nelas (o DOM não muda por largura, e o axe de 2026-12-15 passou nas rotas antigas), capturas arquivadas, leitor de tela (web/admin e TalkBack) e VoiceOver, que seguem com o responsável. `AC-04` e `AC-09` continuam abertos por esses pontos.
 - `2026-12-21` — `AC-05`, paridade: o app ganhou em “Avisos” a escolha dos lembretes de 24 h e 1 h, que só a web tinha (`test/notifications.test.tsx`). Corrigidas chaves duplicadas no detalhe do pedido (fotos e ações usavam o status como chave entre irmãos). Sem verificação em aparelho; `AC-05` segue aberto.
+- `2026-12-22` — Encerrada por decisão do usuário: o que depende de produção, contas, aparelhos ou decisão dele foi para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md). Gates e `make test-queue` verdes no código commitado.
 
 ## Evidências de conclusão
 
-Não preenchida. Serão necessários links para as quatro superfícies e `packages/brand`, lockfile/versões, homepage e validações static-first/SEO/segurança, testes Better Auth, deep links, Bit Form/Zod/`422`, matriz de paridade, revisão visual/WCAG e builds. Nenhum resultado está sendo antecipado.
+Testes automatizados e quality gates de `2026-12-22` (build, lint, typecheck, testes, schema, fronteiras, segredos e fila com Redis real). Sem validação em aparelho ou staging: ver `TASK-034`.

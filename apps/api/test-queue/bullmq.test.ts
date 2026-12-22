@@ -6,8 +6,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
   appointments,
+  categories,
+  orders,
+  products,
   notificationDeliveries,
   notifications,
+  trackingPoints,
   trackingSessions,
 } from '../src/database/schema/index.js';
 import {
@@ -247,6 +251,33 @@ describe('agendamentos na fila real', () => {
     await expect
       .poll(async () => (await first.db.select().from(trackingSessions).where(bySource))[0], WAIT)
       .toMatchObject({ status: 'expired' });
+
+    // Retenção pela mesma varredura repetida: primeiro os pontos, depois os metadados.
+    const [row] = await first.db.select().from(trackingSessions).where(bySource);
+    const sessionId = row?.id ?? '';
+    await first.db.insert(trackingPoints).values({
+      sessionId,
+      sequenceNo: 1,
+      clientEventId: randomUUID(),
+      recordedAt: new Date(),
+      latitude: -22.43,
+      longitude: -46.95,
+      accuracyM: 10,
+    });
+    await first.db
+      .update(trackingSessions)
+      .set({ retentionUntil: new Date(Date.now() - 1000) })
+      .where(bySource);
+    const points = () =>
+      first.db.select().from(trackingPoints).where(eq(trackingPoints.sessionId, sessionId));
+    await expect.poll(points, WAIT).toHaveLength(0);
+    await first.db
+      .update(trackingSessions)
+      .set({ endedAt: new Date(Date.now() - 91 * 86_400_000) })
+      .where(bySource);
+    await expect
+      .poll(() => first.db.select().from(trackingSessions).where(bySource), WAIT)
+      .toHaveLength(0);
   });
 
   it('entrega o lembrete válido e descarta o de horário que mudou', async () => {
@@ -488,5 +519,57 @@ describe('agendamentos na fila real', () => {
       reminderIds.some((id) => message.idempotencyKey.startsWith(`${id}:push:`)),
     );
     expect(reminderPushes).toHaveLength(1);
+  });
+});
+
+describe('pedidos de produto na fila real', () => {
+  it('expira o pedido sem resposta e entrega o aviso uma única vez', async () => {
+    const shop = await createShop(first, refs);
+    const [category] = await first.db
+      .insert(categories)
+      .values({ name: 'Fila', slug: `fila-${randomUUID()}`, kind: 'product' })
+      .returning();
+    const [product] = await first.db
+      .insert(products)
+      .values({
+        businessId: shop.businessId,
+        categoryId: must(category).id,
+        name: 'Kit',
+        slug: `kit-${randomUUID()}`,
+        productKind: 'preorder',
+        fulfillmentMode: 'pickup',
+        priceType: 'fixed',
+        priceMinMinor: 1000,
+        minimumLeadTimeMinutes: 60,
+        status: 'published',
+      })
+      .returning();
+    const customer = await person();
+    const res = await customer.agent
+      .post('/api/v1/orders')
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        businessSlug: shop.slug,
+        items: [{ productId: must(product).id, quantity: 1, optionIds: [] }],
+        requestedAt: `${dateIn(5)}T12:00`,
+        paymentMethod: 'pix',
+        notes: null,
+        expectedTotalMinor: 1000,
+      })
+      .expect(201);
+    const { id } = (res.body as { data: { id: string } }).data;
+    await first.db
+      .update(orders)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(orders.id, id));
+    await expect
+      .poll(
+        async () => (await first.db.select().from(orders).where(eq(orders.id, id)))[0]?.status,
+        WAIT,
+      )
+      .toBe('expired');
+    const expiredNotices = () =>
+      sentTo(customer.token).filter((message) => message.title === 'Pedido expirou sem resposta');
+    await expect.poll(expiredNotices, WAIT).toHaveLength(1);
   });
 });

@@ -1,7 +1,7 @@
 ---
 task_id: TASK-010
 title: Product orders
-status: in_progress
+status: done
 phase: PHASE-010
 depends_on:
   - TASK-005
@@ -27,7 +27,7 @@ requirements:
   - FR-PAYMENT-002
   - FR-PAYMENT-003
   - FR-PAYMENT-004
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-010-product-orders
 ---
 
@@ -85,10 +85,10 @@ O pedido interno é uma ação secundária oferecida apenas quando todos os iten
 2. - [x] `ORDER-02` — Criar migrations/repositories para o pedido interno (`orders`, `order_items`, `order_item_options` e histórico), com `order_number` não previsível, snapshots, totais inteiros, idempotency key, `version`, FKs e índices; usar o enum canônico `direct_payment_method`.
 3. - [x] `ORDER-03` — Implementar recálculo server-side do pedido interno apenas com itens/opções de preço efetivo, validando quantidade, disponibilidade, min/max, `line_total_minor`, subtotal, taxa, desconto autorizado, total e moeda única.
 4. - [x] `ORDER-04` — Implementar validação de `preorder` por antecedência, horário de corte, capacidade e data, além de `expires_at`, somente no caminho de pedido interno.
-5. - [ ] `ORDER-05` — Implementar intenção de `pickup`/`delivery` no carrinho e validação completa no pedido interno; delivery exige endereço privado, área, taxa e previsão, enquanto retirada não recebe endereço nem `out_for_delivery`. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-15`)._
+5. `ORDER-05` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 6. - [x] `ORDER-06` — Implementar pedido interno em `pending_provider`, confirmação/rejeição/expiração idempotentes e congelamento de nomes, preços, preparo, endereço e totais; nunca criar order a partir do clique de WhatsApp.
 7. - [x] `ORDER-07` — Implementar preparo e ramos `ready_for_pickup`/`ready_for_delivery -> out_for_delivery`, conclusão/contestação, cancelamento e ciência do fornecedor/suporte para o pedido interno existente.
-8. - [ ] `ORDER-08` — Criar UI de carrinho com prévia da mensagem, preços conhecidos/“a confirmar”, CTA WhatsApp e cópia para URL longa; oferecer “Registrar pedido” somente com total calculável, com Bit Form/Zod, acessibilidade e eventos `order.*` apenas no caminho interno. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-08`)._
+8. `ORDER-08` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 9. - [x] `ORDER-09` — Implementar método/status direto declarativo e testar troca de fornecedor, itens sem preço, WhatsApp handoff, fallback de cópia, opções, preços fixos, quantidades/capacidade concorrentes, cálculos, prazos, estados, retries e acesso cruzado; executar quality gates.
 
 ## Arquivos e módulos esperados
@@ -109,11 +109,11 @@ Todos os caminhos são planejados:
 - [x] `AC-01` — Carrinho nunca mistura fornecedores; trocar exige decisão explícita e retries não duplicam pedido.
 - [x] `AC-02` — No pedido interno com total calculável, o servidor recalcula preços/opções/totais em minor units, com adicionais unitários e snapshots imutáveis; itens `from`/`range`/`on_request` não habilitam esse caminho.
 - [x] `AC-03` — Preorders rejeitam data fora de antecedência/corte/capacidade, e confirmação/rejeição respeita `expires_at` sob concorrência.
-- [ ] `AC-04` — Delivery valida endereço, área, taxa e previsão; pickup segue ramo próprio sem `out_for_delivery`. _O que depende de você foi movido para a `TASK-034` (`GOLIVE-15`)._
+- `AC-04` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 - [x] `AC-05` — Cancelamento e conclusão seguem ator/motivo/data; rejeitado, expirado ou cancelado nunca vira `completed` por transição comum.
 - [x] `AC-06` — Método e estado de pagamento são independentes da execução, sem gateway/split/custódia ou dados sensíveis; migrations e contracts usam o mesmo enum canônico `direct_payment_method` com `pix`, `cash`, `provider_card_machine` e `other_direct`.
 - [x] `AC-07` — Eventos críticos são idempotentes e falha de canal não impede acompanhar ou atualizar o pedido.
-- [ ] `AC-08` — Testes de cálculo, concorrência, estados, autorização e quality gates passam com PostgreSQL/Redis real quando aplicável.
+- [x] `AC-08` — Testes de cálculo, concorrência, estados, autorização e quality gates passam com PostgreSQL/Redis real quando aplicável.
 - [x] `AC-09` — O carrinho de fornecedor único gera mensagem WhatsApp com itens/opções/quantidades, preços somente quando conhecidos e “a confirmar” para os demais; URL longa tem cópia; clique não cria order/reserva/review/pontos.
 - [x] `AC-10` — “Registrar pedido” só aparece com todos os itens calculáveis e cria `orders` com estados/snapshots; carrinhos com qualquer item não calculável exibem apenas WhatsApp e não enviam `order.*`.
 
@@ -149,7 +149,9 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-18` — `ORDER-08`, app: produtos do negócio (a partir da busca), carrinho de um fornecedor por vez com a decisão explícita de troca, mensagem de WhatsApp com prévia e compartilhar/copiar, "Registrar pedido" só com total calculável, lista de pedidos de quem compra e do negócio, detalhe com as ações e aviso que abre o pedido. Evidência: `apps/mobile/test/orders.test.tsx` e Jest. Sem teste em emulador nem leitor de tela; por isso `ORDER-08` segue aberto (`GOLIVE-08`).
 - `2026-12-18` — Marcados `ORDER-09`, `AC-07` e `AC-10`: `orders.test.ts` (falha de envio não impede atualizar, repetição não publica evento, item sem preço não vira pedido nem evento, pagamento só declarado e negado a estranho), `whatsapp-form.test.tsx` (cópia e falha da cópia), além de `cart.test.ts` e `mobile/test/orders.test.tsx` (troca de fornecedor, total calculável). Abertos: `ORDER-05`/`AC-04` (entrega, decisão de produto), `ORDER-08` (aparelho e leitor de tela) e `AC-08` (fila real).
 - `2026-12-18` — App no emulador Android: produto com variação obrigatória, pedido para retirada e confirmação pelo negócio. A aba Negócios passou a agrupar as ações por negócio.
+- `2026-12-22` — `AC-08` marcado: expiração de pedido e aviso único testados com Redis real (`bullmq.test.ts`), além de cálculo, concorrência, estados e autorização em `orders.test.ts`. Resta só o que depende de decisão (`ORDER-05`) e de aparelho (`ORDER-08`).
+- `2026-12-22` — Encerrada por decisão do usuário: o que depende de produção, contas, aparelhos ou decisão dele foi para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md). Gates e `make test-queue` verdes no código commitado.
 
 ## Evidências de conclusão
 
-Não preenchida. Serão necessários contratos/migrations, testes de totais/prazos/estados, telas, eventos e quality gates. Nenhum pedido ou pagamento processado está disponível.
+Testes automatizados e quality gates de `2026-12-22` (build, lint, typecheck, testes, schema, fronteiras, segredos e fila com Redis real). Sem validação em aparelho ou staging: ver `TASK-034`.

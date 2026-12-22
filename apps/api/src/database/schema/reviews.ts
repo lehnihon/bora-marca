@@ -22,6 +22,7 @@ import { serviceRequests } from './service-requests.js';
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
 export const reviewStatus = pgEnum('review_status', ['published', 'hidden', 'removed']);
+export const reviewAppealDecision = pgEnum('review_appeal_decision', ['restored', 'upheld']);
 export const reviewReportReason = pgEnum('review_report_reason', [
   'spam',
   'offensive',
@@ -68,6 +69,11 @@ export const reviews = pgTable(
       onDelete: 'restrict',
     }),
     moderatedAt: timestamptz('moderated_at'),
+    appealReason: text('appeal_reason'),
+    appealedAt: timestamptz('appealed_at'),
+    appealDecision: reviewAppealDecision('appeal_decision'),
+    appealDecisionReason: text('appeal_decision_reason'),
+    appealDecidedAt: timestamptz('appeal_decided_at'),
   },
   (t) => [
     uniqueIndex('reviews_appointment_key').on(t.appointmentId),

@@ -86,6 +86,28 @@ export type DomainEvent =
       readonly version: number;
     }
   | {
+      /** Deslocamento consentido; nunca leva coordenadas. */
+      readonly type: 'tracking.arrived' | 'tracking.ended';
+      readonly sourceType: 'appointment' | 'service_request';
+      readonly sourceId: string;
+      readonly recipientUserId: string;
+      readonly businessName: string;
+      readonly cityId: string;
+      readonly version: number;
+    }
+  | {
+      readonly type: 'review.received' | 'review.moderation_updated';
+      readonly reviewId: string;
+      /** Só tem sentido na moderação. */
+      readonly outcome?: 'hidden' | 'restored' | 'upheld';
+      /** Onde ler o aviso no app e na web. */
+      readonly route: string;
+      readonly recipientUserId: string;
+      readonly businessName: string;
+      readonly cityId: string;
+      readonly version: number;
+    }
+  | {
       readonly type: 'claim.approved' | 'claim.rejected';
       readonly claimId: string;
       readonly recipientUserId: string;

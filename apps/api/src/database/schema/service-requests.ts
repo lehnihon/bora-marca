@@ -1,8 +1,10 @@
 /** Pedidos sob demanda, diretos ou abertos, e seus orçamentos (DATABASE_SCHEMA §4.6, TASK-009/017). */
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -10,6 +12,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -26,6 +29,9 @@ const timestamps = () => ({
   createdAt: timestamptz('created_at').notNull().defaultNow(),
   updatedAt: timestamptz('updated_at').notNull().defaultNow(),
 });
+
+// O tipo anotado quebra a referência circular entre pedidos e propostas.
+const acceptedQuoteTarget = (): [AnyPgColumn, AnyPgColumn] => [quotes.id, quotes.serviceRequestId];
 
 export const serviceRequestStatus = pgEnum('service_request_status', [
   'submitted',
@@ -147,6 +153,12 @@ export const serviceRequests = pgTable(
       'service_requests_address_check',
       sql`${t.contextType} = 'general' OR ${t.serviceAddress} IS NOT NULL`,
     ),
+    // O aceite só pode apontar para uma proposta deste mesmo pedido (DATABASE_SCHEMA §4.6).
+    foreignKey({
+      name: 'service_requests_accepted_quote_fk',
+      columns: [t.acceptedQuoteId, t.id],
+      foreignColumns: acceptedQuoteTarget(),
+    }).onDelete('restrict'),
   ],
 );
 
@@ -177,6 +189,8 @@ export const quotes = pgTable(
     ...timestamps(),
   },
   (t) => [
+    // Alvo da FK composta do aceite.
+    unique('quotes_id_request_key').on(t.id, t.serviceRequestId),
     uniqueIndex('quotes_version_key').on(t.serviceRequestId, t.businessId, t.quoteVersion),
     uniqueIndex('quotes_idempotency_key').on(t.serviceRequestId, t.businessId, t.idempotencyKey),
     // No máximo um aceite por pedido, mesmo sob concorrência (BR-QUOTE).

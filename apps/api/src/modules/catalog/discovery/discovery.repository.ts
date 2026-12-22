@@ -7,6 +7,7 @@ import { DATABASE, type Database } from '../../../database/client.js';
 import {
   availabilityRules,
   businessCapabilities,
+  businessClaims,
   businesses,
   businessLocations,
   businessQuoteCategories,
@@ -135,6 +136,21 @@ export class DiscoveryRepository {
         ),
       );
     return row;
+  }
+
+  /** Negócios com reivindicação aprovada: a única origem do selo de cadastro verificado. */
+  async verifiedAmong(businessIds: readonly string[]): Promise<Set<string>> {
+    if (businessIds.length === 0) return new Set();
+    const rows = await this.db
+      .select({ businessId: businessClaims.businessId })
+      .from(businessClaims)
+      .where(
+        and(
+          inArray(businessClaims.businessId, [...businessIds]),
+          eq(businessClaims.status, 'approved'),
+        ),
+      );
+    return new Set(rows.map((row) => row.businessId));
   }
 
   /** Perfis reivindicados e aprovados em cidade ativa; o plano vigente filtra depois. */

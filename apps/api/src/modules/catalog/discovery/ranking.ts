@@ -54,8 +54,19 @@ export function organicScore({
 export interface Ranked {
   readonly id: string;
   readonly score: number;
+  /** Selo da comunidade: só desempata, nunca soma ao score (FR-GAMIFICATION-005). */
+  readonly featured: boolean;
+  readonly proximity: number;
+  readonly reviewCount: number;
+  /** Última atualização do perfil, em milissegundos. */
+  readonly updatedAt: number;
 }
 
-/** Ordem estável: maior score primeiro, id como desempate. */
+/** Ordem estável (ADR 0009): score; no empate, selo, proximidade, volume de avaliações, atualização e id. */
 export const byRank = (a: Ranked, b: Ranked): number =>
-  b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  b.score - a.score ||
+  Number(b.featured) - Number(a.featured) ||
+  b.proximity - a.proximity ||
+  b.reviewCount - a.reviewCount ||
+  b.updatedAt - a.updatedAt ||
+  (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);

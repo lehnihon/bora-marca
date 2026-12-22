@@ -109,3 +109,22 @@ export const trackingPoints = pgTable(
     check('tracking_points_accuracy_check', sql`${t.accuracyM} >= 0`),
   ],
 );
+
+/** Janela de leitura excepcional do suporte; a justificativa também fica na auditoria. */
+export const trackingAccessGrants = pgTable(
+  'tracking_access_grants',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    sessionId: uuid('tracking_session_id')
+      .notNull()
+      .references(() => trackingSessions.id, { onDelete: 'cascade' }),
+    grantedToUserId: text('granted_to_user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    caseReference: text('case_reference').notNull(),
+    justification: text('justification').notNull(),
+    expiresAt: timestamptz('expires_at').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('tracking_access_grants_session_idx').on(t.sessionId)],
+);

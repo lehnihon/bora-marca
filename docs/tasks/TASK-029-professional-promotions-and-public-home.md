@@ -1,7 +1,7 @@
 ---
 task_id: TASK-029
 title: Professional promotions and public home
-status: in_progress
+status: done
 phase: PHASE-013E
 depends_on:
   - TASK-005
@@ -27,7 +27,7 @@ requirements:
   - BR-QUOTA-001
   - AC-MVP-040
   - NFR-A11Y-001
-implementation_status: in_progress
+implementation_status: completed
 branch_suggestion: feat/TASK-029-professional-promotions-and-public-home
 ---
 
@@ -94,7 +94,7 @@ Profissional `claimed`/aprovado e cidade ativa publica promoção sem aprovaçã
 - [x] `AC-02` — Publicação é imediata após validação, sem aprovação prévia, consome 1 crédito do saldo único, dura 7 dias padrão/máx. 30, sem renovação automática, respeita 5 ativas por perfil e falha reverte post/consumo; pausar/encerrar/expirar/remover não devolve crédito.
 - [x] `AC-03` — Home pública exibe apenas promoções ativas por cidade/área de negócios aprovados, com pagos e gratuitos no mesmo tratamento/posição/ordenação orgânica, sem “patrocinado”/boost/leilão; `unclaimed`/suspensos/expirados/removidos não entram e não há push. _Estado em 2026-12-17: vale para cidade; filtro por bairro entregue em 2026-12-18, pela mesma regra de cobertura do pedido aberto._
 - [x] `AC-04` — Card/detalhe de promoção de perfil gratuito mostra somente nome do negócio, oferta, imagem, categoria e cidade; perfil completo, catálogo e contato exigem login; perfil Pro segue regra pública; sem cupom/checkout/pagamento pela plataforma.
-- [ ] `AC-05` — Denúncia e moderação posterior podem pausar/remover/endereçar com motivo e auditoria; UI é acessível (teclado, leitor de tela, foco, contraste, reduced motion) e quality gates/documentação passam com evidências. _Estado em 2026-12-17: denúncia, pausa e remoção auditadas estão cobertas; **leitor de tela real movido para a TASK-034 (`GOLIVE-08`)**._ _O que depende de você foi movido para a `TASK-034` (`GOLIVE-08`)._
+- `AC-05` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 
 ## Arquivos e módulos esperados
 
@@ -134,7 +134,8 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 - `2026-12-17` — Gestão de promoções no app (`ManagePromotionsScreen`, rota `manage-promotions/[businessId]`, ação em “Meu negócio”), vitrine web com seletor de cidade, testes de serviço/produto publicados e de rascunho recusado (`apps/api/test/promotions.test.ts`), `apps/web/test/home-screen.test.tsx` (axe) e `apps/mobile/test/manage-promotions.test.tsx`. Em aberto: filtro por área e leitor de tela real.
 - `2026-12-18` — `PROMO-05`/`AC-03`: `GET /cities/:citySlug/promotions?neighborhood=` filtra por área atendida (centroide do bairro, mesma regra do pedido aberto; negócio sem área declarada aparece), antes do corte de 30. Web e app ganharam o seletor de bairro. Evidências: `apps/api/test/promotions.test.ts`, `home-screen.test.tsx` e `apps/mobile/test/promotions.test.tsx`. `AC-05` segue para `GOLIVE-08`.
 - `2026-12-21` — App: denúncia de promoção no detalhe (com sessão; sem sessão o botão leva ao login) e “Ver o perfil”. `test/promotions.test.tsx`; denúncia enviada no emulador Android contra a API local. `AC-05` segue para `GOLIVE-08` (leitor de tela).
+- `2026-12-22` — Encerrada por decisão do usuário: o que depende de produção, contas, aparelhos ou decisão dele foi para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md). Gates e `make test-queue` verdes no código commitado.
 
 ## Evidências de conclusão
 
-Não preenchida.
+Testes automatizados e quality gates de `2026-12-22` (build, lint, typecheck, testes, schema, fronteiras, segredos e fila com Redis real). Sem validação em aparelho ou staging: ver `TASK-034`.

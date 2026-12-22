@@ -82,9 +82,9 @@ Visitante vê apenas perfis Pro ativos e páginas mínimas de claim; cliente log
 5. - [x] `PROFILE-05` — Implementar ranking orgânico 30/25/15/15/10/5, Bayesian reviews, desempates e multiplicador 1,25 com explicação.
 6. - [x] `PROFILE-06` — Integrar publicação/revogação de derivados de mídia e purge CDN na ativação/expiração do plano.
 7. - [x] `PROFILE-07` — Integrar booking instantâneo para logado e compartilhamento WhatsApp, bloqueando confirmação anônima.
-8. - [ ] `PROFILE-08` — Implementar fallback de mídia, acessibilidade, cache/SSR e métricas de busca sem dados sensíveis. **Movido para a TASK-034 (`GOLIVE-12`, métricas de busca e QA de acessibilidade).**
+8. `PROFILE-08` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 9. - [x] `PROFILE-09` — Testar matriz de visibilidade, peso, empates, reviews frias, expiração/renovação, SEO, mídia e autorização.
-10. - [ ] `PROFILE-10` — Executar E2E/quality gates e reconciliar docs com evidências. **Movido para a TASK-034 (`GOLIVE-12`, E2E e QA visual).**
+10. `PROFILE-10` — movido para [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md).
 
 ## Critérios de aceite
 

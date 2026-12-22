@@ -113,7 +113,7 @@ export const mediaAssets = pgTable(
     // Só mídia de perfil de negócio pode ser publicável; anexo, evidência e catálogo de outro contexto não.
     check(
       'media_assets_public_profile_check',
-      sql`${t.visibility} = 'private' OR ${t.purpose} IN ('business_logo', 'business_cover', 'business_gallery')`,
+      sql`${t.visibility} = 'private' OR ${t.purpose} IN ('business_logo', 'business_cover', 'business_gallery', 'service_photo', 'product_photo')`,
     ),
     check(
       'media_assets_ready_metadata_check',

@@ -42,6 +42,8 @@ const envSchema = z
     APP_ENV: appEnvSchema,
     API_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     API_PUBLIC_URL: z.url(),
+    /** Domínio do CDN dos derivados públicos de perfis profissionais; sem ele, URL assinada curta. */
+    MEDIA_CDN_BASE_URL: z.url().optional(),
     DATABASE_URL: z
       .url()
       .refine((v) => /^postgres(ql)?:\/\//.test(v), 'DATABASE_URL deve ser postgres://'),
@@ -198,6 +200,7 @@ export interface AppConfig {
   readonly isLocal: boolean;
   readonly port: number;
   readonly publicUrl: string;
+  readonly cdnBaseUrl: string | null;
   readonly webUrl: string;
   readonly databaseUrl: string;
   readonly databasePoolMax: number;
@@ -249,6 +252,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     isLocal,
     port: e.API_PORT,
     publicUrl: e.API_PUBLIC_URL.replace(/\/$/, ''),
+    cdnBaseUrl: e.MEDIA_CDN_BASE_URL?.replace(/\/$/, '') ?? null,
     webUrl: e.WEB_PUBLIC_URL.replace(/\/$/, ''),
     databaseUrl: e.DATABASE_URL,
     databasePoolMax: e.DATABASE_POOL_MAX,

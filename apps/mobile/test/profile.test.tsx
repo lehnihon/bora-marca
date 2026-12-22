@@ -16,13 +16,16 @@ const profile = {
   description: 'Instalações e reparos.',
   logoUrl: null,
   coverUrl: null,
+  coverAlt: null,
   galleryUrls: [],
+  galleryAlts: [],
   cityName: 'Socorro',
   neighborhood: 'Centro',
   categories: ['Elétrica'],
   services: [],
   products: [],
   hasWhatsapp: false,
+  verified: false,
   hours: [{ weekday: 1, start: '08:00', end: '18:00' }],
   acceptsBooking: false,
   professional: false,
@@ -55,7 +58,9 @@ describe('perfil do negócio no app', () => {
     mockRequest.mockResolvedValue({
       ...profile,
       coverUrl: 'https://media.test/capa.webp',
+      coverAlt: null,
       galleryUrls: ['https://media.test/galeria.webp'],
+      galleryAlts: [],
       services: [
         {
           name: 'Troca de tomada',
@@ -65,6 +70,7 @@ describe('perfil do negócio no app', () => {
           priceMaxMinor: null,
           priceNote: null,
           photoUrls: ['https://media.test/servico.webp'],
+          photoAlts: [],
         },
       ],
     });

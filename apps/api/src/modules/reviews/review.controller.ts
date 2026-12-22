@@ -1,8 +1,12 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  type AdminReviewAppeal,
+  adminReviewAppealSchema,
   type AdminReviewReport,
   adminReviewReportSchema,
+  type AppealReview,
+  appealReviewSchema,
   type CreateReview,
   createReviewSchema,
   type OwnReview,
@@ -74,6 +78,20 @@ export class ReviewController {
     return this.service.update(actor, reviewId, body);
   }
 
+  @Post('reviews/:reviewId/appeal')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Recurso do autor contra a ocultação (um por avaliação).' })
+  @ApiJsonBody(appealReviewSchema)
+  @ApiJsonResponse(200, ownReviewSchema)
+  @ApiErrors(409, 422)
+  appeal(
+    @CurrentActor() actor: Actor,
+    @Param('reviewId', id) reviewId: string,
+    @Body(new ZodPipe(appealReviewSchema)) body: AppealReview,
+  ): Promise<OwnReview> {
+    return this.service.appeal(actor, reviewId, body);
+  }
+
   @Get('profiles/:slug/reviews')
   @ApiOperation({ summary: 'Média, quantidade e as 50 avaliações mais recentes.' })
   @ApiJsonResponse(200, publicReviewsSchema)
@@ -122,5 +140,34 @@ export class AdminReviewsController {
     @Body(new ZodPipe(reviewDecisionSchema)) body: ReviewDecision,
   ): Promise<{ id: string }> {
     return this.service.decide(actor, reportId, body);
+  }
+}
+
+@ApiTags('admin')
+@Controller('admin/review-appeals')
+@RequireAdminRoles('moderator', 'admin')
+@ApiErrors(401, 403)
+export class AdminReviewAppealsController {
+  constructor(@Inject(ReviewService) private readonly service: ReviewService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Recursos sem decisão, dos mais antigos (até 100).' })
+  @ApiJsonResponse(200, z.array(adminReviewAppealSchema))
+  queue(): Promise<AdminReviewAppeal[]> {
+    return this.service.appeals();
+  }
+
+  @Post(':reviewId/decision')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Restaura a avaliação ou mantém oculta, com motivo.' })
+  @ApiJsonBody(reviewDecisionSchema)
+  @ApiJsonResponse(200, affectedIdSchema)
+  @ApiErrors(404, 409, 422)
+  decide(
+    @CurrentActor() actor: Actor,
+    @Param('reviewId', id) reviewId: string,
+    @Body(new ZodPipe(reviewDecisionSchema)) body: ReviewDecision,
+  ): Promise<{ id: string }> {
+    return this.service.decideAppeal(actor, reviewId, body);
   }
 }

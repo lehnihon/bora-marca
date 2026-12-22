@@ -29,10 +29,12 @@ function Hours({ hours }: { readonly hours: BusinessProfile['hours'] }) {
 
 function Photos({
   urls,
+  alts,
   of,
   className,
 }: {
   readonly urls: readonly string[];
+  readonly alts: readonly (string | null)[];
   readonly of: string;
   readonly className: string;
 }) {
@@ -45,7 +47,7 @@ function Photos({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={url}
-            alt={`Foto ${String(index + 1)} de ${of}`}
+            alt={alts[index] ?? `Foto ${String(index + 1)} de ${of}`}
             loading="lazy"
             className={`${className} rounded-md object-cover`}
           />
@@ -76,7 +78,12 @@ function Offers({
             {item.description ? (
               <p className="break-words text-ink-secondary">{item.description}</p>
             ) : null}
-            <Photos urls={item.photoUrls} of={item.name} className="size-24" />
+            <Photos
+              urls={item.photoUrls}
+              alts={item.photoAlts}
+              of={item.name}
+              className="size-24"
+            />
           </li>
         ))}
       </ul>
@@ -118,7 +125,7 @@ export function BusinessProfileScreen({
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={profile.coverUrl}
-          alt={`Capa de ${profile.name}`}
+          alt={profile.coverAlt ?? `Capa de ${profile.name}`}
           className="aspect-video w-full rounded-md object-cover"
         />
       ) : null}
@@ -139,6 +146,11 @@ export function BusinessProfileScreen({
           .filter(Boolean)
           .join(' · ')}
       />
+      {profile.verified ? (
+        <p className="text-ink-secondary">
+          Cadastro verificado: o responsável comprovou o vínculo com o negócio.
+        </p>
+      ) : null}
       {profile.professional ? (
         <p className="text-ink-secondary">
           Destaque do plano Profissional Plus. Não é uma verificação.
@@ -176,7 +188,12 @@ export function BusinessProfileScreen({
       {profile.galleryUrls.length > 0 ? (
         <section className="flex flex-col gap-2">
           <h2 className="font-brand text-xl font-semibold text-ink">Fotos</h2>
-          <Photos urls={profile.galleryUrls} of={profile.name} className="size-32" />
+          <Photos
+            urls={profile.galleryUrls}
+            alts={profile.galleryAlts}
+            of={profile.name}
+            className="size-32"
+          />
         </section>
       ) : null}
       {visitor ? (

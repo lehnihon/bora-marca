@@ -1,4 +1,8 @@
-import { reviewReportReasonSchema, type ReviewReportReason } from '@bora-marca/contracts';
+import {
+  appealReviewSchema,
+  reviewReportReasonSchema,
+  type ReviewReportReason,
+} from '@bora-marca/contracts';
 import { z } from 'zod';
 
 export const reviewFormSchema = z.object({
@@ -7,6 +11,9 @@ export const reviewFormSchema = z.object({
 export type ReviewFormValues = z.infer<typeof reviewFormSchema>;
 
 export const toContent = (values: ReviewFormValues) => ({ rating: Number(values.rating) });
+
+export const appealFormSchema = appealReviewSchema;
+export type AppealFormValues = z.infer<typeof appealFormSchema>;
 
 export const REPORT_REASONS: Record<ReviewReportReason, string> = {
   spam: 'Propaganda ou repetição',

@@ -58,7 +58,7 @@ function Offers({
               </Text>
               {item.description ? <Text style={text.small}>{item.description}</Text> : null}
             </View>
-            <PhotoStrip urls={item.photoUrls} of={item.name} size={96} />
+            <PhotoStrip urls={item.photoUrls} alts={item.photoAlts} of={item.name} size={96} />
           </View>
         ))}
       </Card>
@@ -94,7 +94,7 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
           source={{ uri: profile.coverUrl }}
           accessible
           accessibilityRole="image"
-          accessibilityLabel={`Capa de ${profile.name}`}
+          accessibilityLabel={profile.coverAlt ?? `Capa de ${profile.name}`}
           resizeMode="cover"
           style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: theme.radius.md }}
         />
@@ -148,6 +148,11 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
         ) : null}
         {failure ? <Notice tone="error" live="assertive" title={failure} /> : null}
       </View>
+      {profile.verified ? (
+        <Text style={text.small}>
+          Cadastro verificado: o responsável comprovou o vínculo com o negócio.
+        </Text>
+      ) : null}
       {profile.professional ? (
         <Text style={text.small}>Destaque do plano Profissional Plus. Não é uma verificação.</Text>
       ) : null}
@@ -167,7 +172,12 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
       <Offers title="Produtos" items={profile.products} />
       {profile.galleryUrls.length > 0 ? (
         <Section title="Fotos">
-          <PhotoStrip urls={profile.galleryUrls} of={profile.name} size={104} />
+          <PhotoStrip
+            urls={profile.galleryUrls}
+            alts={profile.galleryAlts}
+            of={profile.name}
+            size={104}
+          />
         </Section>
       ) : null}
       {profile.hours.length > 0 ? (

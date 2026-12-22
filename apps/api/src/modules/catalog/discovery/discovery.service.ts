@@ -16,6 +16,7 @@ import { notFound } from '../../../common/errors.js';
 import { PageResult, toPage } from '../../../common/page.js';
 import { BusinessGalleryService } from '../../businesses/media/business-gallery.service.js';
 import { BusinessLogoService } from '../../businesses/media/business-logo.service.js';
+import { PublicMediaPublisher } from '../../media/public/public-media.publisher.js';
 import { CatalogPhotosService } from '../photos/catalog-photos.service.js';
 import { evaluateCoverage, type ServiceArea } from '../../businesses/location/coverage.js';
 import { distanceBucket, type LocatedPoint } from '../../businesses/location/distance.js';
@@ -29,15 +30,14 @@ import { decodeRankCursor, encodeRankCursor } from './rank-cursor.js';
 import { EntitlementService } from '../../plans/entitlement.service.js';
 import { GamificationService } from '../../gamification/gamification.service.js';
 import { ReviewRepository } from '../../reviews/review.repository.js';
-import { byRank, organicScore, proximityScore, reputationScore } from './ranking.js';
+import { FEATURED } from '../../gamification/community-featured.js';
+import { byRank, organicScore, proximityScore, type Ranked, reputationScore } from './ranking.js';
 import { mentions, searchTerms, textMatch } from './text-match.js';
 import { whatsappUrl } from './whatsapp.js';
 
 type Details = Awaited<ReturnType<DiscoveryRepository['details']>>;
 
-interface Candidate {
-  readonly id: string;
-  readonly score: number;
+interface Candidate extends Ranked {
   readonly summary: BusinessSummary;
 }
 
@@ -100,6 +100,7 @@ export class DiscoveryService {
     @Inject(DiscoveryRepository) private readonly repo: DiscoveryRepository,
     @Inject(NeighborhoodsRepository) private readonly neighborhoods: NeighborhoodsRepository,
     @Inject(BusinessLogoService) private readonly logos: BusinessLogoService,
+    @Inject(PublicMediaPublisher) private readonly publicMedia: PublicMediaPublisher,
     @Inject(BusinessGalleryService) private readonly gallery: BusinessGalleryService,
     @Inject(CatalogPhotosService) private readonly itemPhotos: CatalogPhotosService,
   ) {}
@@ -151,16 +152,19 @@ export class DiscoveryService {
     const { business, cityName } = found;
     const professional = await this.entitlements.isProfessional(business.id);
     if (visitor && !professional) throw notFound();
+    const cdn = professional
+      ? await this.publicMedia.cdnUrls(business.id)
+      : new Map<string, string>();
     const [details, categories, logos, reviews, hours, scheduling, photos, itemPhotos] =
       await Promise.all([
         this.repo.details([business.id]),
         this.repo.activeCategories(),
-        this.logos.urls([business.id]),
+        this.logos.urls([business.id], cdn),
         this.reviews.summary(business.id),
         this.repo.businessHours(business.id),
         this.repo.acceptsScheduling(business.id),
-        this.gallery.forProfile(business.id),
-        this.itemPhotos.forProfile(business.id),
+        this.gallery.forProfile(business.id, cdn),
+        this.itemPhotos.forProfile(business.id, cdn),
       ]);
     const offer = (item: Details['services'][number] | Details['products'][number]) => ({
       name: item.name,
@@ -169,7 +173,8 @@ export class DiscoveryService {
       priceMinMinor: item.priceMinMinor,
       priceMaxMinor: item.priceMaxMinor,
       priceNote: item.priceNote,
-      photoUrls: itemPhotos.get(item.id) ?? [],
+      photoUrls: itemPhotos.get(item.id)?.urls ?? [],
+      photoAlts: itemPhotos.get(item.id)?.alts ?? [],
     });
     const used = new Set(
       [...details.quoteCategories, ...details.services, ...details.products].map(
@@ -182,7 +187,9 @@ export class DiscoveryService {
       description: business.description,
       logoUrl: logos.get(business.id) ?? null,
       coverUrl: photos.cover,
+      coverAlt: photos.coverAlt,
       galleryUrls: photos.gallery,
+      galleryAlts: photos.galleryAlts,
       cityName,
       neighborhood: details.locations.find((item) => item.district)?.district ?? null,
       categories: categories.filter((item) => used.has(item.id)).map((item) => item.name),
@@ -196,6 +203,7 @@ export class DiscoveryService {
       })),
       acceptsBooking: scheduling && details.services.length > 0,
       professional,
+      verified: (await this.repo.verifiedAmong([business.id])).has(business.id),
       reviews,
       communityFeatured: await this.gamification.communityFeatured(business.id, {
         average: (await this.reviews.summaries([business.id])).get(business.id)?.average ?? null,
@@ -253,9 +261,11 @@ export class DiscoveryService {
     const weights = await this.entitlements.searchWeights(
       ranked.filter((candidate) => !candidate.summary.unclaimed).map((candidate) => candidate.id),
     );
+    const featured = await this.featuredAmong(ranked, reputations);
     const ordered = ranked
       .map((candidate) => ({
         ...candidate,
+        featured: featured.has(candidate.id),
         score: Math.round(candidate.score * (weights.get(candidate.id) ?? 1) * 1e6) / 1e6,
       }))
       .sort(byRank);
@@ -267,9 +277,14 @@ export class DiscoveryService {
     const logos = await this.logos.urls(
       items.filter((candidate) => !candidate.summary.unclaimed).map((candidate) => candidate.id),
     );
+    const verified = await this.repo.verifiedAmong(
+      items.filter((candidate) => !candidate.summary.unclaimed).map((candidate) => candidate.id),
+    );
     return new PageResult(
       items.map((candidate) => ({
         ...candidate.summary,
+        professional: weights.has(candidate.id),
+        verified: verified.has(candidate.id),
         logoUrl: logos.get(candidate.id) ?? null,
       })),
       {
@@ -278,6 +293,26 @@ export class DiscoveryService {
         nextCursor: hasMore && last ? encodeRankCursor(last) : null,
       },
     );
+  }
+
+  /** O selo exige 5 avaliações com média 4,5: só quem chega lá é consultado. */
+  private async featuredAmong(
+    candidates: readonly Candidate[],
+    reputations: ReadonlyMap<string | null, { average: number; count: number }>,
+  ): Promise<Set<string>> {
+    const found = new Set<string>();
+    for (const { id, summary } of candidates) {
+      const reputation = reputations.get(id);
+      if (summary.unclaimed || !reputation) continue;
+      if (
+        reputation.count < FEATURED.minimumReviews ||
+        reputation.average < FEATURED.minimumAverage
+      ) {
+        continue;
+      }
+      if (await this.gamification.communityFeatured(id, reputation)) found.add(id);
+    }
+    return found;
   }
 
   private async originOf(cityId: string, slug: string | undefined): Promise<LocatedPoint | null> {
@@ -381,15 +416,21 @@ export class DiscoveryService {
       points.length > 0,
       offered.length + published.length + goods.length > 0,
     ];
+    const proximity = proximityScore(origin, points);
     const score = organicScore({
       match,
-      proximity: proximityScore(origin, points),
+      proximity,
       completeness: filled.filter(Boolean).length / filled.length,
       reputation: reputationScore(reputations.get(row.id)),
     });
     return {
       id: row.id,
       score,
+      // Preenchido depois: só vale para quem já tem avaliações suficientes.
+      featured: false,
+      proximity,
+      reviewCount: unclaimed ? 0 : (reputations.get(row.id)?.count ?? 0),
+      updatedAt: row.updatedAt.getTime(),
       summary: {
         id: row.id,
         name: row.name,
@@ -398,6 +439,9 @@ export class DiscoveryService {
         logoUrl: null,
         unclaimed,
         hasWhatsapp: !unclaimed && row.phoneE164 !== null,
+        // Preenchidos depois, só para a página devolvida ou com o peso do plano.
+        professional: false,
+        verified: false,
         distanceBucket: distanceBucket(origin, nearest),
         // A amostra mostra primeiro o que foi procurado.
         services: highlights(

@@ -35,11 +35,15 @@ export class BusinessGalleryService {
   }
 
   /** Fotos para a página do negócio. Quem pode ver a página é decidido por quem a monta. */
-  async forProfile(businessId: string): Promise<{ cover: string | null; gallery: string[] }> {
-    const { items } = await this.snapshot(businessId);
+  async forProfile(businessId: string, cdn: ReadonlyMap<string, string>) {
+    const { items } = await this.snapshot(businessId, cdn);
+    const cover = items.find((item) => item.role === 'cover');
+    const gallery = items.filter((item) => item.role === 'gallery');
     return {
-      cover: items.find((item) => item.role === 'cover')?.url ?? null,
-      gallery: items.flatMap((item) => (item.role === 'gallery' ? [item.url] : [])),
+      cover: cover?.url ?? null,
+      coverAlt: cover?.altText ?? null,
+      gallery: gallery.map((item) => item.url),
+      galleryAlts: gallery.map((item) => item.altText),
     };
   }
 
@@ -48,6 +52,7 @@ export class BusinessGalleryService {
     businessId: string,
     mediaId: string,
     role: BusinessGalleryRole,
+    altText?: string,
   ): Promise<BusinessGallery> {
     await this.access.assertManages(actor, businessId);
     const asset = await this.assets.findById(mediaId);
@@ -63,6 +68,7 @@ export class BusinessGalleryService {
     const result = await this.repo.add(businessId, mediaId, role, limit);
     if (!result.ok) throw galleryLimit(limit);
     if (result.replaced) await this.media.discard(result.replaced);
+    if (altText) await this.assets.setAltText(mediaId, altText);
     await this.publisher.sync(businessId);
     await this.audit.record({
       actorUserId: actor.userId,
@@ -89,7 +95,10 @@ export class BusinessGalleryService {
     return this.snapshot(businessId);
   }
 
-  private async snapshot(businessId: string): Promise<BusinessGallery> {
+  private async snapshot(
+    businessId: string,
+    cdn: ReadonlyMap<string, string> = new Map(),
+  ): Promise<BusinessGallery> {
     const [rows, used, limit] = await Promise.all([
       this.repo.gallery(businessId),
       this.repo.used(businessId),
@@ -99,12 +108,15 @@ export class BusinessGalleryService {
       rows.map(async (row) => ({
         mediaId: row.mediaId,
         role: row.role === 'cover' ? ('cover' as const) : ('gallery' as const),
-        url: (
-          await this.storage.createDownloadUrl({
-            key: row.storageKey,
-            expiresInSeconds: URL_TTL_SECONDS,
-          })
-        ).url,
+        altText: row.altText,
+        url:
+          cdn.get(row.storageKey) ??
+          (
+            await this.storage.createDownloadUrl({
+              key: row.storageKey,
+              expiresInSeconds: URL_TTL_SECONDS,
+            })
+          ).url,
       })),
     );
     return { items, used, limit };

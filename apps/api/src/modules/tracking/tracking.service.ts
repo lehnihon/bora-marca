@@ -1,12 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { TrackingPointInput, TrackingSession } from '@bora-marca/contracts';
+import type {
+  TrackingAccessGrant,
+  TrackingAccessRequest,
+  TrackingPointInput,
+  TrackingSession,
+} from '@bora-marca/contracts';
 
 import { conflict, fieldInvalid, notFound } from '../../common/errors.js';
 import type { DbOrTx } from '../../database/client.js';
+import { AuditLogRepository } from '../audit/audit-log.repository.js';
 import type { Actor } from '../authz/actor.js';
 import { RequestRepository } from '../quotes/request.repository.js';
 import { BookingRepository } from '../scheduling/bookings/booking.repository.js';
 import { BookingViews } from '../scheduling/bookings/booking-views.js';
+import { TrackingNotices } from './tracking-notices.js';
 import { endedValues } from './tracking-sessions.js';
 import { type SessionRow, TrackingRepository, type TrackingSource } from './tracking.repository.js';
 
@@ -25,6 +32,8 @@ export class TrackingService {
     @Inject(BookingRepository) private readonly bookings: BookingRepository,
     @Inject(BookingViews) private readonly views: BookingViews,
     @Inject(RequestRepository) private readonly requests: RequestRepository,
+    @Inject(TrackingNotices) private readonly notices: TrackingNotices,
+    @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
   ) {}
 
   async bySource(actor: Actor, source: TrackingSource): Promise<TrackingSession> {
@@ -72,7 +81,7 @@ export class TrackingService {
       if (!session) throw notFound();
       if (session.status !== 'active' && session.status !== 'inactive') return session;
       const now = new Date();
-      return this.repo.update(
+      const ended = await this.repo.update(
         session.id,
         {
           ...endedValues('cancelled', now),
@@ -81,8 +90,62 @@ export class TrackingService {
         },
         tx,
       );
+      await this.notices.send('ended', ended, tx);
+      return ended;
     });
     return this.view(actor, row);
+  }
+
+  /** Abre a janela do suporte. O papel é conferido na rota; o caso e o motivo ficam auditados. */
+  async grantSupport(actor: Actor, input: TrackingAccessRequest): Promise<TrackingAccessGrant> {
+    const source =
+      input.sourceType === 'appointment'
+        ? { appointmentId: input.sourceId }
+        : { serviceRequestId: input.sourceId };
+    const grant = await this.repo.transaction(async (tx) => {
+      const session = await this.repo.bySource(source, tx);
+      if (!session) throw notFound();
+      const created = await this.repo.addGrant(
+        {
+          sessionId: session.id,
+          grantedToUserId: actor.userId,
+          caseReference: input.caseReference,
+          justification: input.justification,
+          expiresAt: new Date(Date.now() + input.minutes * 60_000),
+        },
+        tx,
+      );
+      await this.audit.record(
+        {
+          actorUserId: actor.userId,
+          actorType: 'admin',
+          action: 'tracking_access_granted',
+          targetType: 'tracking_session',
+          targetId: session.id,
+          reason: `${input.caseReference}: ${input.justification}`,
+        },
+        tx,
+      );
+      return created;
+    });
+    return { id: grant.id, expiresAt: grant.expiresAt.toISOString() };
+  }
+
+  /** Cada leitura do suporte é auditada e obedece ao mesmo prazo de visibilidade dos participantes. */
+  async supportView(actor: Actor, grantId: string): Promise<TrackingSession> {
+    const grant = await this.repo.findGrant(grantId);
+    if (grant?.grantedToUserId !== actor.userId || grant.expiresAt <= new Date()) throw notFound();
+    const row = await this.repo.find(grant.sessionId);
+    if (!row) throw notFound();
+    await this.audit.record({
+      actorUserId: actor.userId,
+      actorType: 'admin',
+      action: 'tracking_access_read',
+      targetType: 'tracking_session',
+      targetId: row.id,
+      reason: grant.caseReference,
+    });
+    return { ...(await this.view(actor, row)), canShare: false };
   }
 
   /** Só quem consentiu envia ou revoga, e enquanto continuar atendendo pelo negócio. */

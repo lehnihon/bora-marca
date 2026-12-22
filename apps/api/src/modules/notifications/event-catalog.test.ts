@@ -40,6 +40,27 @@ function sample(type: (typeof NOTIFICATION_EVENT_TYPES)[number]): DomainEvent {
       cityId: id,
     };
   }
+  if (type === 'tracking.arrived' || type === 'tracking.ended') {
+    return {
+      ...base,
+      type,
+      sourceType: 'appointment',
+      sourceId: id,
+      businessName: 'Negócio',
+      cityId: id,
+    };
+  }
+  if (type === 'review.received' || type === 'review.moderation_updated') {
+    return {
+      ...base,
+      type,
+      reviewId: id,
+      outcome: 'hidden',
+      route: `/appointments/${id}`,
+      businessName: 'Negócio',
+      cityId: id,
+    };
+  }
   if (type === 'subscription.entitlement_changed') {
     return {
       ...base,

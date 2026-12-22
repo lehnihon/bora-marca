@@ -4,7 +4,7 @@
 
 Este diretório decompõe o [ROADMAP](../ROADMAP.md) em unidades pequenas, rastreáveis e verificáveis. As fontes de comportamento são o [PRD](../../PRD.md), a [arquitetura](../../ARCHITECTURE.md), o [schema](../../DATABASE_SCHEMA.md) e os [ADRs](../adr/README.md).
 
-Em `2026-12-16`, o repositório tem a fundação do monorepo e a fundação de `apps/api` (banco, autenticação e autorização-base) concluídas, sem funcionalidades de produto. `TASK-001`, `TASK-002`, `TASK-003`, `TASK-015`, `TASK-016`, `TASK-019`, `TASK-020`, `TASK-025`, `TASK-026`, `TASK-028` e `TASK-030` estão `done`; `TASK-031` (refactor de camadas e erros de domínio da API) está `done`; `TASK-032` (envelope de respostas da API) está `done`; `TASK-004`, `TASK-005`, `TASK-006`, `TASK-007`, `TASK-008`, `TASK-009`, `TASK-010`, `TASK-021`, `TASK-011`, `TASK-013`, `TASK-022`, `TASK-017`, `TASK-018`, `TASK-023`, `TASK-024`, `TASK-027` e `TASK-029` estão `in_progress`; `TASK-012`, `TASK-014`, `TASK-017`, `TASK-018` e `TASK-024` estão `in_progress`, com `implementation_status: partial`. Comandos Make/package citados nas tasks só estão disponíveis quando listados no [README](../../README.md#7-automação).
+Em `2026-12-22`, todas as tasks estão `done`, exceto [TASK-014](TASK-014-production-readiness.md) (`backlog`) e [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md), que reúne o que depende de produção, contas, aparelhos ou decisão do usuário. `done` aqui significa código e testes locais, não aceite de release. Comandos Make/package citados nas tasks só estão disponíveis quando listados no [README](../../README.md#7-automação).
 
 ## 2. Índice
 
@@ -13,32 +13,32 @@ Em `2026-12-16`, o repositório tem a fundação do monorepo e a fundação de `
 | [TASK-001](TASK-001-documentation-foundation.md) | Documentation foundation | `done` | Nenhuma | `completed` |
 | [TASK-002](TASK-002-monorepo-foundation.md) | Monorepo foundation | `done` | `TASK-001` | `completed` |
 | [TASK-003](TASK-003-database-api-auth-foundation.md) | Database, API and auth foundation | `done` | `TASK-002` | `completed` |
-| [TASK-004](TASK-004-client-foundations.md) | Client foundations | `in_progress` | `TASK-003`, `TASK-015`, `TASK-016`, `TASK-030` | `in_progress` |
-| [TASK-005](TASK-005-business-catalog-discovery.md) | Business catalog and discovery | `in_progress` | `TASK-003`, `TASK-004`, `TASK-020`, `TASK-021`, `TASK-022` | `in_progress` |
+| [TASK-004](TASK-004-client-foundations.md) | Client foundations | `done` | `TASK-003`, `TASK-015`, `TASK-016`, `TASK-030` | `completed` |
+| [TASK-005](TASK-005-business-catalog-discovery.md) | Business catalog and discovery | `done` | `TASK-003`, `TASK-004`, `TASK-020`, `TASK-021`, `TASK-022` | `completed` |
 | [TASK-006](TASK-006-claimable-profiles.md) | Claimable profiles | `done` | `TASK-005`, `TASK-021` | `completed` |
 | [TASK-007](TASK-007-notifications-whatsapp.md) | Notifications and WhatsApp | `done` | `TASK-005`, `TASK-006` | `completed` |
-| [TASK-008](TASK-008-scheduled-bookings.md) | Scheduled bookings | `in_progress` | `TASK-005`, `TASK-007`, `TASK-020`, `TASK-025` | `in_progress` |
-| [TASK-009](TASK-009-on-demand-quotes.md) | On-demand quotes | `in_progress` | `TASK-005`, `TASK-007`, `TASK-020`, `TASK-021`, `TASK-022`, `TASK-026`, `TASK-028` | `in_progress` |
-| [TASK-010](TASK-010-product-orders.md) | Product orders | `in_progress` | `TASK-005`, `TASK-007`, `TASK-020` | `in_progress` |
-| [TASK-011](TASK-011-reviews-gamification.md) | Reviews and gamification | `in_progress` | `TASK-008`, `TASK-009`, `TASK-010`, `TASK-026`, `TASK-028` | `in_progress` |
-| [TASK-012](TASK-012-real-time-tracking.md) | Real-time tracking | `in_progress` | `TASK-008`, `TASK-009`, `TASK-010` | `partial` |
+| [TASK-008](TASK-008-scheduled-bookings.md) | Scheduled bookings | `done` | `TASK-005`, `TASK-007`, `TASK-020`, `TASK-025` | `completed` |
+| [TASK-009](TASK-009-on-demand-quotes.md) | On-demand quotes | `done` | `TASK-005`, `TASK-007`, `TASK-020`, `TASK-021`, `TASK-022`, `TASK-026`, `TASK-028` | `completed` |
+| [TASK-010](TASK-010-product-orders.md) | Product orders | `done` | `TASK-005`, `TASK-007`, `TASK-020` | `completed` |
+| [TASK-011](TASK-011-reviews-gamification.md) | Reviews and gamification | `done` | `TASK-008`, `TASK-009`, `TASK-010`, `TASK-026`, `TASK-028` | `completed` |
+| [TASK-012](TASK-012-real-time-tracking.md) | Real-time tracking | `done` | `TASK-008`, `TASK-009`, `TASK-010` | `completed` |
 | [TASK-013](TASK-013-subscriptions-entitlements.md) | Subscriptions and entitlements | `done` | `TASK-011`, `TASK-025`, `TASK-026`, `TASK-028` | `completed` |
-| [TASK-014](TASK-014-production-readiness.md) | Production readiness | `in_progress` | `TASK-001`, `TASK-002`, `TASK-003`, `TASK-004`, `TASK-005`, `TASK-006`, `TASK-007`, `TASK-008`, `TASK-009`, `TASK-010`, `TASK-011`, `TASK-012`, `TASK-013`, `TASK-015`, `TASK-016`, `TASK-017`, `TASK-018`, `TASK-019`, `TASK-020`, `TASK-021`, `TASK-022`, `TASK-023`, `TASK-024`, `TASK-025`, `TASK-026`, `TASK-027`, `TASK-028`, `TASK-029`, `TASK-030` | `partial` |
+| [TASK-014](TASK-014-production-readiness.md) | Production readiness | `backlog` | `TASK-001`, `TASK-002`, `TASK-003`, `TASK-004`, `TASK-005`, `TASK-006`, `TASK-007`, `TASK-008`, `TASK-009`, `TASK-010`, `TASK-011`, `TASK-012`, `TASK-013`, `TASK-015`, `TASK-016`, `TASK-017`, `TASK-018`, `TASK-019`, `TASK-020`, `TASK-021`, `TASK-022`, `TASK-023`, `TASK-024`, `TASK-025`, `TASK-026`, `TASK-027`, `TASK-028`, `TASK-029`, `TASK-030` | `partial` |
 | [TASK-015](TASK-015-experience-and-brand-foundation.md) | Experience and brand foundation | `done` | `TASK-001` | `completed` |
 | [TASK-016](TASK-016-stacked-logo-redesign.md) | Stacked logo redesign | `done` | `TASK-015` | `completed` |
-| [TASK-017](TASK-017-open-category-quote-requests.md) | Open category quote requests | `in_progress` | `TASK-005`, `TASK-007`, `TASK-009`, `TASK-019`, `TASK-020`, `TASK-021`, `TASK-022`, `TASK-026`, `TASK-028` | `in_progress` |
+| [TASK-017](TASK-017-open-category-quote-requests.md) | Open category quote requests | `done` | `TASK-005`, `TASK-007`, `TASK-009`, `TASK-019`, `TASK-020`, `TASK-021`, `TASK-022`, `TASK-026`, `TASK-028` | `completed` |
 | [TASK-018](TASK-018-priority-quote-waves.md) | Priority quote waves | `done` | `TASK-013`, `TASK-017`, `TASK-019` | `completed` |
 | [TASK-019](TASK-019-open-quote-request-planning.md) | Open quote request planning | `done` | `TASK-015`, `TASK-016` | `completed` |
 | [TASK-020](TASK-020-optional-catalog-and-whatsapp-commerce-planning.md) | Optional catalog and WhatsApp commerce planning | `done` | `TASK-019` | `completed` |
 | [TASK-021](TASK-021-media-pipeline.md) | Media storage and optimization pipeline | `done` | `TASK-002`, `TASK-003`, `TASK-025` | `completed` |
-| [TASK-022](TASK-022-location-capture-and-proximity.md) | Location capture and proximity calculation | `in_progress` | `TASK-002`, `TASK-003`, `TASK-025` | `in_progress` |
+| [TASK-022](TASK-022-location-capture-and-proximity.md) | Location capture and proximity calculation | `done` | `TASK-002`, `TASK-003`, `TASK-025` | `completed` |
 | [TASK-023](TASK-023-instant-booking-and-limits.md) | Instant booking and anti-abuse limits | `done` | `TASK-004`, `TASK-008`, `TASK-025` | `completed` |
 | [TASK-024](TASK-024-professional-public-profile-and-visibility.md) | Professional public profile and visibility | `done` | `TASK-005`, `TASK-006`, `TASK-013`, `TASK-021`, `TASK-022`, `TASK-023`, `TASK-025` | `completed` |
 | [TASK-025](TASK-025-media-profile-booking-geography-planning.md) | Media, public profile, booking and geography planning | `done` | `TASK-020` | `completed` |
 | [TASK-026](TASK-026-customer-pro-and-quote-credits-planning.md) | Customer Pro plan and quote credits planning | `done` | `TASK-025` | `completed` |
 | [TASK-027](TASK-027-quote-credit-quota-and-counter.md) | Unified action credits and counter | `done` | `TASK-009`, `TASK-011`, `TASK-013`, `TASK-017`, `TASK-026`, `TASK-028` | `completed` |
 | [TASK-028](TASK-028-unified-credits-and-promotions-planning.md) | Unified credits and professional promotions planning | `done` | `TASK-026` | `completed` |
-| [TASK-029](TASK-029-professional-promotions-and-public-home.md) | Professional promotions and public home | `in_progress` | `TASK-005`, `TASK-006`, `TASK-011`, `TASK-013`, `TASK-021`, `TASK-024`, `TASK-027`, `TASK-028` | `in_progress` |
+| [TASK-029](TASK-029-professional-promotions-and-public-home.md) | Professional promotions and public home | `done` | `TASK-005`, `TASK-006`, `TASK-011`, `TASK-013`, `TASK-021`, `TASK-024`, `TASK-027`, `TASK-028` | `completed` |
 | [TASK-030](TASK-030-brand-identity-option-04.md) | Brand identity option 04 | `done` | `TASK-015`, `TASK-016` | `completed` |
 | [TASK-031](TASK-031-api-layering-and-domain-errors.md) | API layering and domain errors | `done` | `TASK-003` | `completed` |
 | [TASK-032](TASK-032-api-response-envelope.md) | API response envelope | `done` | `TASK-031` | `completed` |

@@ -125,6 +125,55 @@ function subscriptionDraft(
   };
 }
 
+function trackingDraft(
+  event: Extract<DomainEvent, { sourceId: string }>,
+  cityName: string,
+): NotificationDraft {
+  const appointment = event.sourceType === 'appointment';
+  return {
+    userId: event.recipientUserId,
+    type: 'tracking_update',
+    critical: false,
+    title:
+      event.type === 'tracking.arrived'
+        ? 'Profissional chegou'
+        : 'Compartilhamento de localização encerrado',
+    body: `${event.businessName} (${cityName}).`,
+    data: {
+      route: `/${appointment ? 'appointments' : 'requests'}/${event.sourceId}`,
+      subject: `${event.sourceType}:${event.sourceId}`,
+    },
+    cityId: event.cityId,
+    deduplicationKey: `${event.type}:${event.sourceId}:${String(event.version)}`,
+  };
+}
+
+const moderationTitles = {
+  hidden: 'Sua avaliação foi ocultada',
+  restored: 'Sua avaliação voltou a aparecer',
+  upheld: 'Recurso da avaliação negado',
+} as const;
+
+function reviewDraft(
+  event: Extract<DomainEvent, { reviewId: string }>,
+  cityName: string,
+): NotificationDraft {
+  return {
+    userId: event.recipientUserId,
+    type: 'review_request',
+    // Moderação é essencial para o autor; avaliação nova, não (PRD §14).
+    critical: event.type === 'review.moderation_updated',
+    title:
+      event.type === 'review.received'
+        ? 'Você recebeu uma avaliação'
+        : moderationTitles[event.outcome ?? 'hidden'],
+    body: `${event.businessName} (${cityName}).`,
+    data: { route: event.route, subject: `review:${event.reviewId}` },
+    cityId: event.cityId,
+    deduplicationKey: `${event.type}:${event.reviewId}:${String(event.version)}`,
+  };
+}
+
 /**
  * Texto de cada evento: compreensível, com cidade, horário local e caminho do registro, sem conteúdo privado na
  * tela bloqueada (FR-NOTIFICATION-003).
@@ -137,6 +186,8 @@ export function draftsFor(
   if ('requestId' in event) return [requestDraft(event, context.cityName)];
   if ('orderId' in event) return [orderDraft(event, context.cityName)];
   if ('subscriptionId' in event) return [subscriptionDraft(event)];
+  if ('reviewId' in event) return [reviewDraft(event, context.cityName)];
+  if ('sourceId' in event) return [trackingDraft(event, context.cityName)];
   const approved = event.type === 'claim.approved';
   return [
     {

@@ -29,6 +29,7 @@ import { OrderExpirySweep } from './modules/orders/order-expiry.sweep.js';
 import { EntitlementService } from './modules/plans/entitlement.service.js';
 import { OpenRequestFanOutSweep } from './modules/quotes/open-request-fanout.sweep.js';
 import { TrackingExpirySweep } from './modules/tracking/tracking-expiry.sweep.js';
+import { TrackingNotices } from './modules/tracking/tracking-notices.js';
 import { TrackingSessions } from './modules/tracking/tracking-sessions.js';
 import { TrackingRepository } from './modules/tracking/tracking.repository.js';
 import { OrderNotices } from './modules/orders/order-notices.js';
@@ -221,6 +222,7 @@ export class CoreModule {
         OrderNotices,
         OrderExpirySweep,
         TrackingRepository,
+        TrackingNotices,
         TrackingSessions,
         TrackingExpirySweep,
         SubscriptionRepository,
@@ -391,6 +393,7 @@ export class CoreModule {
         RequestNotices,
         OrderRepository,
         TrackingRepository,
+        TrackingNotices,
         TrackingSessions,
         SubscriptionRepository,
         EntitlementService,

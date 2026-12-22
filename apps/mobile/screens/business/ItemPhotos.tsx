@@ -33,7 +33,8 @@ export function ItemPhotos({
       note="Até 5 fotos. A foto é opcional."
       target={{ purpose: config.purpose, contextId: businessId }}
       load={() => call()}
-      add={(mediaId) => call('', { method: 'POST', body: { mediaId } })}
+      describable
+      add={(mediaId, altText) => call('', { method: 'POST', body: { mediaId, altText } })}
       remove={(mediaId) => call(`/${mediaId}`, { method: 'DELETE' })}
     />
   );

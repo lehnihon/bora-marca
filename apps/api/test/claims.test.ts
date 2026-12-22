@@ -287,6 +287,9 @@ describe('revisão manual', () => {
     expect((await decide('approve')).status).toBe(200);
     const [after] = await t.db.select().from(businesses).where(eq(businesses.id, business.id));
     expect(after?.claimState).toBe('claimed');
+    // O selo de cadastro verificado nasce só da reivindicação aprovada.
+    const profile = await claimant.agent.get(`/api/v1/profiles/${business.slug}/details`);
+    expect(profile.body).toMatchObject({ data: { verified: true, professional: false } });
     const actions = await t.db
       .select({ action: auditLogs.action })
       .from(auditLogs)

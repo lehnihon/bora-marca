@@ -272,7 +272,7 @@ export class RequestService {
           return moving;
         }
         case 'arrive':
-          await this.tracking.close(source, 'arrived', tx);
+          await this.tracking.arrive(source, tx);
           return this.repo.update(row, { arrivedAt: new Date() }, tx);
         case 'start': {
           const started = await this.move(row, 'in_progress', actor, {}, tx);

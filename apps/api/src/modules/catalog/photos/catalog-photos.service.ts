@@ -42,6 +42,7 @@ export class CatalogPhotosService {
     businessId: string,
     itemId: string,
     mediaId: string,
+    altText?: string,
   ): Promise<CatalogPhotos> {
     await this.assertItem(actor, kind, businessId, itemId);
     const asset = await this.assets.findById(mediaId);
@@ -73,6 +74,7 @@ export class CatalogPhotosService {
         `Cada item aceita até ${String(CATALOG_PHOTO_LIMIT)} imagens. Remova uma para enviar outra.`,
       );
     }
+    if (altText) await this.assets.setAltText(mediaId, altText);
     await this.publisher.sync(businessId);
     return this.snapshot(kind, itemId);
   }
@@ -91,15 +93,24 @@ export class CatalogPhotosService {
     return this.snapshot(kind, itemId);
   }
 
-  /** URLs por id de serviço ou produto, para a página do negócio. */
-  async forProfile(businessId: string): Promise<ReadonlyMap<string, string[]>> {
+  /** Fotos por id de serviço ou produto, para a página do negócio. */
+  async forProfile(
+    businessId: string,
+    cdn: ReadonlyMap<string, string>,
+  ): Promise<ReadonlyMap<string, { urls: string[]; alts: (string | null)[] }>> {
     const rows = await this.repo.listByBusiness(businessId);
-    const urls = await Promise.all(rows.map((row) => this.signedUrl(row.storageKey)));
-    const byItem = new Map<string, string[]>();
+    const urls = await Promise.all(
+      rows.map(async (row) => cdn.get(row.storageKey) ?? (await this.signedUrl(row.storageKey))),
+    );
+    const byItem = new Map<string, { urls: string[]; alts: (string | null)[] }>();
     rows.forEach((row, index) => {
       const itemId = row.serviceId ?? row.productId;
       const url = urls[index];
-      if (itemId && url) byItem.set(itemId, [...(byItem.get(itemId) ?? []), url]);
+      if (!itemId || !url) return;
+      const photos = byItem.get(itemId) ?? { urls: [], alts: [] };
+      photos.urls.push(url);
+      photos.alts.push(row.altText);
+      byItem.set(itemId, photos);
     });
     return byItem;
   }
@@ -119,6 +130,7 @@ export class CatalogPhotosService {
       rows.map(async (row) => ({
         mediaId: row.mediaId,
         url: await this.signedUrl(row.storageKey),
+        altText: row.altText,
       })),
     );
     return { items, used: await this.repo.used(kind, itemId), limit: CATALOG_PHOTO_LIMIT };

@@ -55,6 +55,10 @@ export const businessSummarySchema = z.object({
   /** Perfil de fonte pública ainda sem responsável: informativo e não verificado. */
   unclaimed: z.boolean(),
   hasWhatsapp: z.boolean(),
+  /** Plano profissional vigente: destaque pago, com peso na busca. Não é verificação. */
+  professional: z.boolean(),
+  /** Vínculo do responsável comprovado por reivindicação aprovada; não se compra nem vem de pontos. */
+  verified: z.boolean(),
   /** `null` sem bairro escolhido ou sem localização suficiente; nunca há coordenada. */
   distanceBucket: distanceBucketSchema.nullable(),
   /** Até três serviços publicados; vazio significa atendimento sob consulta. */

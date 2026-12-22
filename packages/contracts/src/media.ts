@@ -136,11 +136,15 @@ export type MediaUploadIntent = z.infer<typeof mediaUploadIntentSchema>;
 
 /** Fotos de um serviço ou produto (até 5), com URL assinada curta de leitura. */
 export const catalogPhotosSchema = z.object({
-  items: z.array(z.object({ mediaId: uuidSchema, url: z.url() })),
+  items: z.array(z.object({ mediaId: uuidSchema, url: z.url(), altText: z.string().nullable() })),
   used: z.number().int().min(0),
   limit: z.number().int().min(1),
 });
 export type CatalogPhotos = z.infer<typeof catalogPhotosSchema>;
 
-export const addCatalogPhotoSchema = z.object({ mediaId: uuidSchema });
+export const addCatalogPhotoSchema = z.object({
+  mediaId: uuidSchema,
+  /** Texto alternativo informado por quem enviou; sem ele, o cliente descreve pelo nome. */
+  altText: z.string().trim().max(150, 'Use até 150 caracteres.').optional(),
+});
 export type AddCatalogPhoto = z.infer<typeof addCatalogPhotoSchema>;

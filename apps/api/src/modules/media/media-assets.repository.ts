@@ -66,6 +66,13 @@ export class MediaAssetsRepository {
     return this.db.query.mediaAssets.findFirst({ where: eq(mediaAssets.id, id) });
   }
 
+  async setAltText(id: string, altText: string): Promise<void> {
+    await this.db
+      .update(mediaAssets)
+      .set({ altText, updatedAt: sql`now()` })
+      .where(eq(mediaAssets.id, id));
+  }
+
   async markDeleted(id: string): Promise<void> {
     await this.db
       .update(mediaAssets)
