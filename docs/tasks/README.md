@@ -46,6 +46,7 @@ Em `2026-12-22`, todas as tasks estão `done`, exceto [TASK-014](TASK-014-produc
 | [TASK-034](TASK-034-go-live-real-accounts-and-e2e.md) | Go-live with real accounts and end-to-end verification | `backlog` | `TASK-006`, `TASK-007`, `TASK-013`, `TASK-021`, `TASK-023`, `TASK-024`, `TASK-033` | `not_started` |
 | [TASK-035](TASK-035-mobile-interface-redesign.md) | Mobile interface redesign | `done` | `TASK-004` | `completed` |
 | [TASK-036](TASK-036-brand-identity-chosen-day.md) | Brand identity chosen day | `done` | `TASK-004`, `TASK-030` | `completed` |
+| [TASK-037](TASK-037-site-homepage-redesign.md) | Site homepage redesign | `done` | `TASK-004`, `TASK-036` | `completed` |
 
 `TASK-007` depende também de `TASK-006` para integrar os eventos de claim sem duplicar OTP. `TASK-012` inclui `TASK-008` porque o tracking do modelo aceita appointment, service request ou order como origem. As justificativas completas estão no [ROADMAP](../ROADMAP.md#32-dependências-e-paralelismo).
 

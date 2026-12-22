@@ -14,6 +14,7 @@ import {
   SelectField,
   TextField,
 } from '../../components/form';
+import { neighborhoodFilterEnabled } from '../../lib/features';
 import { searchHref } from './search-params';
 import { UseMyLocation } from './UseMyLocation';
 
@@ -81,12 +82,14 @@ export function SearchFilters({
 
   return (
     <>
-      <UseMyLocation
-        city={city}
-        onFound={(slug) => {
-          store.write.setField('neighborhood', slug);
-        }}
-      />
+      {neighborhoodFilterEnabled ? (
+        <UseMyLocation
+          city={city}
+          onFound={(slug) => {
+            store.write.setField('neighborhood', slug);
+          }}
+        />
+      ) : null}
       <Form
         store={store}
         onSubmit={submit}
@@ -123,13 +126,15 @@ export function SearchFilters({
             { value: 'on_request', label: 'Sob consulta' },
           ]}
         />
-        <ComboboxField
-          name="neighborhood"
-          label="Seu bairro"
-          optional
-          description="Mostra quem atende aí e coloca os mais próximos na frente."
-          options={[{ value: ANY, label: 'Qualquer bairro' }, ...neighborhoodOptions]}
-        />
+        {neighborhoodFilterEnabled ? (
+          <ComboboxField
+            name="neighborhood"
+            label="Seu bairro"
+            optional
+            description="Mostra quem atende aí e coloca os mais próximos na frente."
+            options={[{ value: ANY, label: 'Qualquer bairro' }, ...neighborhoodOptions]}
+          />
+        ) : null}
       </Form>
     </>
   );

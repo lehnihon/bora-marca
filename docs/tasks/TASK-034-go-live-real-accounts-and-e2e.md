@@ -71,6 +71,7 @@ Os itens abaixo, cada um com responsável (V = você, C = Claude), pré-requisit
 16. - [ ] `GOLIVE-16` (V) — **Mapa no acompanhamento:** decidir se haverá provedor de mapas; hoje a web e o iOS mostram coordenadas em texto. Origem: `TASK-012` `TRACKING-09`.
 17. - [ ] `GOLIVE-17` (V) — **Caso do suporte:** dizer o que vale como “caso ativo” para o acesso à localização (número de atendimento externo, como hoje, ou um registro de casos na plataforma). Origem: `TASK-012` `TRACKING-08`, `AC-06`.
 18. - [ ] `GOLIVE-18` (V) — **Selos e level-up:** os selos são calculados na leitura e o level-up fica em `level_achievements`; confirmar isso ou pedir as tabelas `badges`/`user_badges` e o evento em outbox previstos na `TASK-011` (`REPUTATION-05`, `REPUTATION-08`).
+19. - [ ] `GOLIVE-19` (V) — **Fotos do site:** confirmar a autorização de imagem das pessoas nas fotos do Unsplash (`apps/site/assets/photos/README.md`) ou trocar por fotos próprias antes de publicar. Origem: `TASK-037`.
 
 ## Critérios transferidos
 

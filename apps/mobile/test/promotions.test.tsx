@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { useRouter } from 'expo-router';
 
 import { PromotionScreen } from '../screens/promotions/PromotionScreen';
+// O filtro por bairro está desligado no lançamento (lib/features.ts); aqui ele é testado ligado.
+jest.mock('../lib/features', () => ({ neighborhoodFilterEnabled: true }));
+
 import { PromotionsSection } from '../screens/promotions/PromotionsSection';
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));

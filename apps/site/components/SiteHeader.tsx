@@ -14,9 +14,11 @@ const navItems = [
  * Header do site. O menu compacto usa <details>/<summary> nativos: funciona por teclado e leitor
  * de tela sem JavaScript no cliente.
  */
-export function SiteHeader() {
+export function SiteHeader({ overHero = false }: { readonly overHero?: boolean }) {
   return (
-    <header className="sticky top-0 z-10 border-b border-border-subtle bg-canvas">
+    <header
+      className={`top-0 z-10 w-full border-b border-border-subtle bg-canvas ${overHero ? 'header-over-hero fixed' : 'sticky'}`}
+    >
       <a
         href="#conteudo"
         className="sr-only rounded-sm bg-raised px-4 py-3 font-semibold focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
@@ -37,12 +39,14 @@ export function SiteHeader() {
             <a
               key={item.href}
               href={item.href}
-              className="inline-flex min-h-11 items-center font-semibold text-ink no-underline hover:text-brand-primary hover:underline"
+              className="header-link link-soft inline-flex min-h-11 items-center font-semibold text-ink"
             >
               {item.label}
             </a>
           ))}
-          <ButtonLink href={webLink('/')}>Encontrar profissionais</ButtonLink>
+          <span className="header-cta">
+            <ButtonLink href={webLink('/')}>Encontrar profissionais</ButtonLink>
+          </span>
         </nav>
 
         <details className="group relative lg:hidden">

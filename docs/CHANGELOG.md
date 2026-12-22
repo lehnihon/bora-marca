@@ -4,6 +4,11 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
+## Homepage com busca e sem filtro por bairro (2026-12-22)
+
+- Site: busca no topo (fixa em Socorro, abre o app web), header transparente que ganha fundo ao rolar, fotos ilustrativas e as três funções sem numeração.
+- Web e app: filtro por bairro oculto na busca e nas promoções enquanto só Socorro estiver ativa (`lib/features.ts`).
+
 ## Nova identidade “Dia escolhido” (2026-12-22)
 
 - Logo novo (nove pontos com o dia marcado) e subtítulo “Agendamento de serviços”, com versão vertical; azul-marinho e âmbar substituem azul e verde (`brand-primary`/`brand-accent`).

@@ -21,7 +21,7 @@ export function ButtonLink({
   return (
     <a
       href={href}
-      className={`inline-flex min-h-11 items-center justify-center rounded-sm px-5 py-2.5 text-md font-semibold no-underline transition-colors duration-fast ease-standard motion-reduce:transition-none ${variants[variant]}`}
+      className={`press inline-flex min-h-11 items-center justify-center rounded-sm px-5 py-2.5 text-md font-semibold no-underline ${variants[variant]}`}
     >
       {children}
     </a>

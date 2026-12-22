@@ -4,6 +4,7 @@ import { ButtonLink } from '../components/ButtonLink';
 import { Notice } from '../components/Notice';
 import { PageHeading } from '../components/PageHeading';
 import type { loadHomePromotions } from '../lib/api/promotions';
+import { neighborhoodFilterEnabled } from '../lib/features';
 import { routes } from '../lib/navigation';
 import { PromotionCard } from './promotions/PromotionCard';
 import { NeighborhoodFilter } from './promotions/NeighborhoodFilter';
@@ -18,7 +19,7 @@ export function HomeScreen({
     <div className="flex flex-col gap-8">
       <PageHeading
         title="Encontre quem atende perto de você"
-        lead="Busque profissionais e negócios por serviço, bairro e horário disponível, e combine o atendimento direto com quem você escolher."
+        lead="Busque profissionais e negócios por serviço e horário disponível, e combine o atendimento direto com quem você escolher."
       />
       <Notice tone="info" title="A primeira cidade está em preparação">
         Crie sua conta para buscar. Os profissionais aparecem conforme forem cadastrados.
@@ -53,7 +54,10 @@ export function HomeScreen({
             </ul>
           </nav>
         ) : null}
-        {promotions.status === 'ok' && promotions.city && promotions.neighborhoods.length > 0 ? (
+        {neighborhoodFilterEnabled &&
+        promotions.status === 'ok' &&
+        promotions.city &&
+        promotions.neighborhoods.length > 0 ? (
           <NeighborhoodFilter
             key={`${promotions.city.slug}:${promotions.neighborhood?.slug ?? ''}`}
             citySlug={promotions.city.slug}

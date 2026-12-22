@@ -28,7 +28,7 @@ export function Logo({ preload = false }: { readonly preload?: boolean }) {
         width={200}
         height={42}
         preload={preload}
-        className="hidden h-[42px] w-[200px] sm:block"
+        className="logo-lockup hidden h-[42px] w-[200px] sm:block"
       />
     </>
   );

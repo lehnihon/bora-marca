@@ -25,7 +25,7 @@ export function HomeScreen() {
           Encontre quem atende perto de você
         </Text>
         <Text style={text.lead}>
-          Busque por serviço e bairro e combine o atendimento direto com quem você escolher.
+          Busque por serviço e combine o atendimento direto com quem você escolher.
         </Text>
         <Button
           label="Buscar profissionais"

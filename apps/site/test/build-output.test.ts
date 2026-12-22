@@ -37,13 +37,13 @@ describe('static-first', () => {
 });
 
 describe('homepage institucional (FR-SITE-002/004)', () => {
-  it('tem um único h1 com a headline da marca', () => {
+  it('tem um único h1 e a chamada da marca', () => {
     expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(text).toContain('Ache quem faz, perto de você.');
     expect(text).toContain('Seu bairro tem talento. Bora marcar?');
   });
 
   it.each([
-    'O que dá para encontrar perto de você',
     'Como funciona',
     'Para profissionais e negócios',
     'Confiança que dá para conferir',
@@ -60,14 +60,18 @@ describe('homepage institucional (FR-SITE-002/004)', () => {
     expect(text).not.toMatch(/Baixar para (Android|iPhone)|App Store|Google Play/);
   });
 
-  it('identifica o mockup como demonstração', () => {
-    expect(text).toContain('Exemplo ilustrativo de reserva');
-    expect(text).toContain('Não é uma oferta publicada');
+  it('a busca é um GET para o app web, sem JavaScript', () => {
+    expect(html.match(/<form[\s>]/g)).toHaveLength(1);
+    expect(html).toMatch(/<form[^>]*action="http:\/\/localhost:3002\/search"[^>]*method="get"/);
+    expect(html.match(/<input[\s>]/g)).toHaveLength(2);
+    expect(html).toMatch(/<input type="hidden" name="city" value="socorro"/);
+    expect(html).toMatch(/<input[^>]*name="q"/);
+    expect(html).not.toMatch(/name="neighborhood"/);
   });
 
   it('explica pagamento direto sem checkout nem pedido de cartão', () => {
     expect(text).toContain('não processa, não guarda e não divide pagamentos');
-    expect(html).not.toMatch(/<form[\s>]|<input[\s>]|checkout/i);
+    expect(html).not.toMatch(/checkout/i);
   });
 
   it('não contém publicidade, prova social fabricada ou métricas', () => {
@@ -80,7 +84,7 @@ describe('homepage institucional (FR-SITE-002/004)', () => {
     expect(html).not.toMatch(/"@type":\s*"(AggregateRating|Review)"/);
   });
 
-  it('não expõe autenticação, backoffice ou formulários', () => {
+  it('não expõe autenticação, backoffice ou campos de credencial', () => {
     expect(html).not.toMatch(/\/api\/auth|\/admin|password|senha|type="email"/i);
   });
 });

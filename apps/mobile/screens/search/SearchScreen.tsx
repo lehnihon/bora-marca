@@ -23,6 +23,7 @@ import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
+import { neighborhoodFilterEnabled } from '../../lib/features';
 import { text, theme } from '../../lib/theme';
 import { BusinessList } from './BusinessList';
 import { UseMyLocation } from './UseMyLocation';
@@ -112,6 +113,7 @@ function CityResults({
   readonly categories: readonly ServiceCategory[];
 }) {
   const neighborhoods = useResource(city.slug, async () => {
+    if (!neighborhoodFilterEnabled) return [];
     const page = await api.requestPage(
       `/cities/${city.slug}/neighborhoods${all}`,
       neighborhoodSchema,
@@ -130,7 +132,7 @@ function CityResults({
   return (
     <ResourceView
       resource={neighborhoods.resource}
-      loading="Carregando os bairros…"
+      loading="Carregando a busca…"
       onRetry={neighborhoods.reload}
     >
       {(items: Neighborhood[]) => (
@@ -157,12 +159,14 @@ function CityResults({
             />
             {showFilters ? (
               <>
-                <UseMyLocation
-                  city={city.slug}
-                  onFound={(slug) => {
-                    store.write.setField('neighborhood', slug);
-                  }}
-                />
+                {neighborhoodFilterEnabled ? (
+                  <UseMyLocation
+                    city={city.slug}
+                    onFound={(slug) => {
+                      store.write.setField('neighborhood', slug);
+                    }}
+                  />
+                ) : null}
                 <SelectField
                   name="category"
                   label="Serviço"
@@ -172,18 +176,20 @@ function CityResults({
                     ...categoryOptions(categories),
                   ]}
                 />
-                <ComboboxField
-                  name="neighborhood"
-                  label="Seu bairro"
-                  optional
-                  description="Mostra quem atende aí e coloca os mais próximos na frente."
-                  options={[
-                    { value: ANY, label: 'Qualquer bairro' },
-                    ...[...items]
-                      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-                      .map((item) => ({ value: item.slug, label: item.name })),
-                  ]}
-                />
+                {neighborhoodFilterEnabled ? (
+                  <ComboboxField
+                    name="neighborhood"
+                    label="Seu bairro"
+                    optional
+                    description="Mostra quem atende aí e coloca os mais próximos na frente."
+                    options={[
+                      { value: ANY, label: 'Qualquer bairro' },
+                      ...[...items]
+                        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+                        .map((item) => ({ value: item.slug, label: item.name })),
+                    ]}
+                  />
+                ) : null}
                 <SelectField name="offer" label="Tipo" optional options={OFFER_OPTIONS} />
                 <SelectField name="price" label="Preço" optional options={PRICE_OPTIONS} />
               </>
@@ -252,7 +258,9 @@ function Results({
                 />
               ) : null}
               {failure ? <Notice tone="error" live="assertive" title={failure} /> : null}
-              <Text style={text.small}>Bairros: © colaboradores do OpenStreetMap</Text>
+              {neighborhoodFilterEnabled ? (
+                <Text style={text.small}>Bairros: © colaboradores do OpenStreetMap</Text>
+              ) : null}
             </View>
           );
         }}

@@ -1,22 +1,28 @@
-import { BookingDemo } from '../components/BookingDemo';
+import Image from 'next/image';
+
 import { ButtonLink } from '../components/ButtonLink';
 import { CheckIcon } from '../components/CheckIcon';
 import { PlusIcon } from '../components/PlusIcon';
 import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
 import {
+  categories,
   directPayment,
   faq,
-  flows,
   forBusinesses,
   hero,
-  hiringModes,
+  searchCity,
+  searchSuggestions,
+  services,
   trust,
 } from '../lib/home-content';
+import { categoryPhotos, servicePhotos } from '../lib/photos';
 import { siteConfig, webLink } from '../lib/site-config';
 
 const container = 'mx-auto max-w-site px-4 sm:px-6';
 const sectionTitle = 'text-3xl sm:text-4xl max-w-[18ch]';
+const searchLink = (term: string) =>
+  webLink(`/search?city=${searchCity}&q=${encodeURIComponent(term)}`);
 
 /** Homepage institucional (FR-SITE-001–006). Server Component puro: nenhum JavaScript de cliente. */
 export function MarketingHomeScreen() {
@@ -24,63 +30,83 @@ export function MarketingHomeScreen() {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader overHero />
       <main id="conteudo" tabIndex={-1} className="focus:outline-none">
-        {/* Hero assimétrico 7/5 */}
-        <section aria-labelledby="hero-title" className={`${container} py-12 sm:py-16 lg:py-24`}>
-          <div className="grid items-start gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <p className="font-semibold text-brand-primary">Em {hero.city}</p>
-              <h1
-                id="hero-title"
-                className="mt-3 max-w-[14ch] text-4xl sm:text-5xl lg:text-display"
-              >
-                {hero.title}
-              </h1>
-              <p className="mt-6 max-w-prose text-lg text-ink-secondary">{hero.lead}</p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <ButtonLink href={webLink('/')}>Encontrar profissionais</ButtonLink>
-                <ButtonLink href={webLink('/business')} variant="secondary">
-                  {forBusinesses.cta}
-                </ButtonLink>
-              </div>
-            </div>
-            <div className="lg:col-span-5 lg:pt-16">
-              <BookingDemo />
-            </div>
-          </div>
-        </section>
-
-        {/* Descoberta local: formas de contratação */}
+        {/* Busca primeiro: o topo fica sob o header transparente */}
         <section
-          aria-labelledby="descoberta-title"
-          className="border-y border-border-subtle bg-subtle py-16 lg:py-20"
+          aria-labelledby="hero-title"
+          className="bg-action-primary px-4 pt-32 pb-28 text-center text-inverse sm:px-6 lg:pt-40"
         >
-          <div className={container}>
-            <h2 id="descoberta-title" className={sectionTitle}>
-              O que dá para encontrar perto de você
-            </h2>
-            <p className="mt-4 max-w-prose text-ink-secondary">
-              Cada tipo de trabalho tem o seu jeito de contratar. Em {hero.city}, você encontra:
-            </p>
-            <ul className="mt-10 divide-y divide-border-subtle border-y border-border-subtle">
-              {hiringModes.map((mode) => (
-                <li key={mode.id} className="grid gap-2 py-6 md:grid-cols-12 md:gap-8">
-                  <div className="md:col-span-4">
-                    <h3 className="text-xl">{mode.title}</h3>
-                    <p className="mt-1 text-sm font-semibold text-brand-primary">{mode.action}</p>
-                  </div>
-                  <div className="md:col-span-8">
-                    <p className="font-semibold">{mode.examples}</p>
-                    <p className="mt-1 max-w-prose text-ink-secondary">{mode.summary}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <h1 id="hero-title" className="mx-auto max-w-[18ch] text-4xl sm:text-5xl lg:text-display">
+            {hero.title}
+          </h1>
+          <p className="mt-4 text-lg">{hero.lead}</p>
+          <form
+            role="search"
+            method="get"
+            action={webLink('/search')}
+            className="mx-auto mt-8 flex max-w-2xl flex-col gap-2 rounded-md bg-raised p-2 text-left sm:flex-row sm:items-end"
+          >
+            <input type="hidden" name="city" value={searchCity} />
+            <label className="flex-1 px-3 pt-1 text-sm font-semibold text-ink-secondary">
+              {hero.searchLabel}
+              <input
+                type="search"
+                name="q"
+                required
+                minLength={2}
+                maxLength={80}
+                placeholder="Ex.: corte de cabelo"
+                className="block min-h-11 w-full bg-transparent text-md text-ink"
+              />
+            </label>
+            <button
+              type="submit"
+              className="press min-h-12 cursor-pointer rounded-sm bg-action-accent px-6 font-bold text-ink hover:bg-subtle"
+            >
+              Buscar
+            </button>
+          </form>
+          <p className="mt-3 text-sm">{hero.searchHint}</p>
+          <ul
+            aria-label="Buscas sugeridas"
+            className="mx-auto mt-4 flex max-w-3xl flex-wrap justify-center gap-x-5"
+          >
+            {searchSuggestions.map((term) => (
+              <li key={term}>
+                <a
+                  href={searchLink(term)}
+                  className="link-soft inline-flex min-h-11 items-center font-semibold text-inverse focus-visible:outline-inverse"
+                >
+                  {term}
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        {/* Como funciona: três sequências distintas */}
+        {/* Categorias com foto, sobrepostas ao topo */}
+        <section aria-label="Categorias" className={`${container} -mt-16`}>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {categories.map((category) => (
+              <li key={category.id}>
+                <a
+                  href={searchLink(category.query)}
+                  className="block overflow-hidden rounded-md border border-border-subtle zoom lift bg-raised font-bold text-ink hover:text-brand-primary"
+                >
+                  <Image
+                    src={categoryPhotos[category.id].src}
+                    alt={categoryPhotos[category.id].alt}
+                    sizes="(min-width: 1024px) 280px, (min-width: 640px) 50vw, 100vw"
+                    className="h-48 w-full object-cover"
+                  />
+                  <span className="block px-4 py-3">{category.title}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         <section
           id="como-funciona"
           aria-labelledby="como-funciona-title"
@@ -89,42 +115,39 @@ export function MarketingHomeScreen() {
           <h2 id="como-funciona-title" className={sectionTitle}>
             Como funciona
           </h2>
-          <div className="mt-12 space-y-16">
-            {flows.map((flow, index) => (
-              <article
-                key={flow.id}
-                aria-labelledby={`${flow.id}-title`}
-                className="grid gap-6 lg:grid-cols-12"
-              >
-                <div className="lg:col-span-4">
-                  <p className="font-brand text-5xl font-semibold text-brand-primary tabular-nums">
-                    {String(index + 1).padStart(2, '0')}
-                  </p>
-                  <h3 id={`${flow.id}-title`} className="mt-2 text-2xl">
-                    {flow.title}
-                  </h3>
+          <p className="mt-4 max-w-prose text-lg text-ink-secondary">
+            São três coisas diferentes. Use a que combina com o que você precisa.
+          </p>
+          <ul className="mt-10 grid gap-10 lg:grid-cols-3 lg:gap-6">
+            {services.map((service) => (
+              <li key={service.id} className="flex flex-col">
+                <div className="zoom overflow-hidden rounded-md">
+                  <Image
+                    src={servicePhotos[service.id].src}
+                    alt={servicePhotos[service.id].alt}
+                    sizes="(min-width: 1024px) 380px, 100vw"
+                    className="h-56 w-full object-cover"
+                  />
                 </div>
-                <div className="lg:col-span-8">
-                  <ol className="space-y-4">
-                    {flow.steps.map((step, stepIndex) => (
-                      <li key={step} className="flex gap-4">
-                        <span
-                          aria-hidden="true"
-                          className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border-strong font-bold tabular-nums"
-                        >
-                          {stepIndex + 1}
-                        </span>
-                        <span className="pt-1">{step}</span>
-                      </li>
-                    ))}
-                  </ol>
-                  <p className="mt-6 border-l-2 border-brand-primary pl-4 text-ink-secondary">
-                    {flow.note}
-                  </p>
-                </div>
-              </article>
+                <h3 className="mt-5 text-2xl">{service.title}</h3>
+                <p className="mt-2 font-semibold">{service.examples}</p>
+                <ul className="mt-4 space-y-3 text-ink-secondary">
+                  {service.points.map((point) => (
+                    <li key={point} className="flex gap-3">
+                      <CheckIcon className="mt-1 size-4 shrink-0 text-brand-primary" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-4 text-sm text-ink-secondary">{service.note}</p>
+                <p className="mt-auto pt-5">
+                  <a href={webLink('/')} className="link-arrow font-semibold">
+                    {service.action}
+                  </a>
+                </p>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
 
         {/* Para profissionais e negócios */}
@@ -142,7 +165,7 @@ export function MarketingHomeScreen() {
               <div className="mt-8">
                 <a
                   href={webLink('/business')}
-                  className="inline-flex min-h-11 items-center justify-center rounded-sm bg-canvas px-5 py-2.5 font-semibold text-brand-primary no-underline hover:bg-raised hover:text-ink focus-visible:outline-inverse"
+                  className="inline-flex min-h-11 items-center justify-center rounded-sm bg-canvas px-5 py-2.5 font-semibold text-brand-primary no-underline press hover:bg-raised hover:text-ink focus-visible:outline-inverse"
                 >
                   {forBusinesses.cta}
                 </a>
@@ -227,7 +250,7 @@ export function MarketingHomeScreen() {
                 </p>
               )}
               <p className="mt-6">
-                <a href={webLink('/')} className="font-semibold">
+                <a href={webLink('/')} className="link-arrow font-semibold">
                   Abrir a versão web
                 </a>
               </p>
@@ -248,7 +271,7 @@ export function MarketingHomeScreen() {
             <div className="divide-y divide-border-subtle border-y border-border-subtle lg:col-span-8">
               {faq.map((item) => (
                 <details key={item.question} className="group">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-4 font-semibold hover:text-brand-primary [&::-webkit-details-marker]:hidden">
                     <h3 className="font-body text-lg font-semibold">{item.question}</h3>
                     <PlusIcon className="size-6 shrink-0 text-brand-primary group-open:rotate-45 motion-safe:transition-transform motion-safe:duration-base" />
                   </summary>

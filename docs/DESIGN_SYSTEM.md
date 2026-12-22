@@ -237,14 +237,9 @@ Exemplo de conteúdo de demonstração, sem representar oferta publicada: **“C
 #### Homepage
 
 1. **Header:** assinatura completa à esquerda quando houver largura para a tagline; em espaço compacto, usar o símbolo com nome acessível, poucos links (“Como funciona”, “Para negócios”, “Perguntas frequentes”) e CTA “Encontrar profissionais”. Menu mobile é simples e não ocupa a tela com decoração.
-2. **Hero assimétrico:** desktop em proporção aproximada `7/5`, com texto à esquerda e um mockup real de busca/agendamento à direita, deslocado pela grade em vez de flutuando com glow. No mobile, headline, CTAs e só então o mockup.
-   - H1: **“Seu bairro tem talento. Bora marcar?”**
-   - Apoio: “Descubra serviços e produtos locais, escolha como contratar e combine os detalhes diretamente com quem faz.”
-   - CTA primário: **“Encontrar profissionais”**.
-   - CTA secundário: **“Divulgar meu negócio”**.
-   - Não adicionar contadores, estrelas, badges de loja ou parceiros sem dados e destinos reais.
-3. **Descoberta local:** categorias e formas de contratação em uma lista editorial com fotos reais, não um bento genérico. Socorro-SP aparece como contexto, sem sugerir cobertura nacional.
-4. **Como funciona:** três sequências distintas — agendar, pedir orçamento e pedir produtos — em linhas com passos numerados e telas específicas. Não reduzir os três fluxos a três cards idênticos.
+2. **Topo com busca primeiro** (escolha do usuário em `2026-12-22`, `TASK-037`): bloco azul sólido com H1 **“Ache quem faz, perto de você.”**, apoio **“Seu bairro tem talento. Bora marcar?”**, busca que envia um `GET` para `/search` do app web (avisando que os resultados pedem conta) e atalhos de busca. O header é transparente no topo e fica branco ao rolar, só com CSS; sem suporte do navegador, permanece branco.
+3. **Categorias:** quatro atalhos com foto sobrepostos ao topo.
+4. **Como funciona:** agendar, pedir orçamento e encomendar são funções independentes, lado a lado com foto, **sem numeração** que sugira etapas.
 5. **Para profissionais e negócios:** composição dividida entre copy curta e mockup da agenda/catálogo. Explicar perfil reivindicável, gestão essencial gratuita e ausência de comissão transacional sem prometer volume de clientes.
 6. **Confiança:** origem de perfis, avaliação somente após contratação concluída, privacidade e estados consultáveis. Cada afirmação precisa corresponder ao comportamento publicado.
 7. **Pagamento direto:** bloco textual claro, com exemplos de métodos diretos e a nota de que o Bora Marca não processa, custodia ou divide valores. Não exibir checkout nem pedir cartão.
@@ -440,7 +435,7 @@ Mockups devem nascer dos mesmos tokens e componentes das telas, com conteúdo de
 
 #### Home pública
 
-- Exibir seção própria de promoções ativas, identificada como “Promoções perto de você”, com filtro por cidade e, quando disponível, bairro/área. O `apps/site` institucional não recebe promoções.
+- Exibir seção própria de promoções ativas, identificada como “Promoções perto de você”, com filtro por cidade. O filtro por bairro, na busca e nas promoções, fica desligado enquanto só Socorro estiver ativa (`2026-12-22`, `TASK-037`) e volta na expansão. O `apps/site` institucional não recebe promoções.
 - Cada card mostra rótulo textual “Promoção”, imagem opcional com fallback neutro, título, nome do negócio, categoria e cidade/área. Nunca usar “Patrocinado”, “Destaque pago” ou posição privilegiada por plano; perfis pagos e gratuitos têm o mesmo critério de ordenação orgânica/cronológica/rotativa.
 - `unclaimed`, negócios suspensos/inativos, itens inativos e promoções expiradas ou removidas não aparecem. Estados de carregamento usam skeleton com proporção estável; vazio explica que ainda não há promoções na cidade; erro permite tentar novamente e não exibe conteúdo antigo como atual.
 - **Perfil gratuito:** o card/detalhe pode mostrar nome do negócio, oferta, imagem, categoria e cidade, mas a ação “Ver perfil e contato” exige login e indica isso claramente. Não exibir catálogo completo, WhatsApp ou contato do perfil gratuito a visitante. Perfil Pro ativo segue a regra pública própria.

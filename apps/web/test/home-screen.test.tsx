@@ -12,6 +12,9 @@ vi.mock('next/link', () => ({
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
+// O filtro por bairro está desligado no lançamento (lib/features.ts); aqui ele é testado ligado.
+vi.mock('../lib/features', () => ({ neighborhoodFilterEnabled: true }));
+
 import { HomeScreen } from '../screens/HomeScreen';
 
 const cities = [

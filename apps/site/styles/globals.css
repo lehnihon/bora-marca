@@ -31,8 +31,7 @@
 
   a {
     color: var(--color-brand-primary);
-    text-decoration-line: underline;
-    text-underline-offset: 0.2em;
+    text-decoration-line: none;
   }
 
   :focus-visible {
@@ -48,6 +47,141 @@
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
+    }
+  }
+}
+
+/*
+ * Header sobre o topo azul: transparente no início e branco ao rolar, sem JavaScript.
+ * Navegadores sem animação ligada à rolagem mantêm o header branco.
+ */
+@supports (animation-timeline: scroll()) {
+  .header-over-hero,
+  .header-over-hero .header-link,
+  .header-over-hero .header-cta > a,
+  .header-over-hero .logo-lockup {
+    animation: linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 120px;
+  }
+
+  .header-over-hero {
+    animation-name: header-fill;
+  }
+
+  .header-over-hero .header-link {
+    animation-name: header-link-ink;
+  }
+
+  .header-over-hero .header-cta > a {
+    animation-name: header-cta-ink;
+  }
+
+  .header-over-hero .logo-lockup {
+    animation-name: header-logo-ink;
+  }
+
+  /* O texto troca de cor no meio do caminho para manter o contraste durante a transição. */
+  @keyframes header-fill {
+    from {
+      background-color: transparent;
+      border-color: transparent;
+    }
+  }
+
+  @keyframes header-link-ink {
+    0%,
+    35% {
+      color: var(--color-inverse);
+    }
+    45%,
+    100% {
+      color: var(--color-ink);
+    }
+  }
+
+  @keyframes header-cta-ink {
+    0%,
+    35% {
+      background-color: var(--color-raised);
+      color: var(--color-brand-primary);
+    }
+    45%,
+    100% {
+      background-color: var(--color-action-primary);
+      color: var(--color-inverse);
+    }
+  }
+
+  @keyframes header-logo-ink {
+    0%,
+    35% {
+      filter: brightness(0) invert(1);
+    }
+    45%,
+    100% {
+      filter: none;
+    }
+  }
+}
+
+/* Hover sem sublinhado: fundo em textos de navegação, seta nas ações e leve elevação em cartões e botões. */
+@layer components {
+  .link-soft {
+    border-radius: var(--radius-sm);
+    margin-inline: calc(var(--spacing) * -2);
+    padding-inline: calc(var(--spacing) * 2);
+  }
+
+  .link-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    min-height: 2.75rem;
+  }
+
+  .link-arrow::after {
+    content: '→';
+    content: '→' / '';
+  }
+
+  @media (hover: hover) {
+    .link-soft:hover {
+      background-color: color-mix(in srgb, currentColor 12%, transparent);
+    }
+
+    .link-arrow:hover {
+      gap: calc(var(--spacing) * 3.5);
+    }
+
+    .lift:hover {
+      translate: 0 -4px;
+      box-shadow: var(--shadow-overlay);
+    }
+
+    .press:hover {
+      translate: 0 -2px;
+    }
+
+    .zoom:hover img {
+      scale: 1.05;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .link-soft,
+    .link-arrow,
+    .lift,
+    .press,
+    .zoom img,
+    summary {
+      transition:
+        background-color 0.2s ease,
+        color 0.2s ease,
+        gap 0.2s ease,
+        translate 0.2s ease,
+        scale 0.3s ease,
+        box-shadow 0.2s ease;
     }
   }
 }

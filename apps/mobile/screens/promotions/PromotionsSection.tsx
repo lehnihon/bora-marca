@@ -20,6 +20,7 @@ import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
+import { neighborhoodFilterEnabled } from '../../lib/features';
 import { text, theme } from '../../lib/theme';
 
 /** Valor de “a cidade toda”, porque o seletor não aceita texto vazio. */
@@ -33,10 +34,14 @@ async function loadPromotions(neighborhood: string) {
     return { neighborhoods: [] as Neighborhood[], promotions: [] as PublicPromotion[] };
   }
   const base = `/cities/${encodeURIComponent(city.slug)}`;
-  const { items: neighborhoods } = await api.requestPage(
-    `${base}/neighborhoods?limit=${String(PAGE_LIMIT_MAX)}`,
-    neighborhoodSchema,
-  );
+  const neighborhoods: Neighborhood[] = neighborhoodFilterEnabled
+    ? (
+        await api.requestPage(
+          `${base}/neighborhoods?limit=${String(PAGE_LIMIT_MAX)}`,
+          neighborhoodSchema,
+        )
+      ).items
+    : [];
   const query = neighborhood === ALL ? '' : `?neighborhood=${encodeURIComponent(neighborhood)}`;
   const promotions = await api.request(
     `${base}/promotions${query}`,

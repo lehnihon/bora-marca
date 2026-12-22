@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import type { NextConfig } from 'next';
 
-// Cabeçalhos de segurança do site público. Não há sessão, cookies de auth nem formulários.
+// Cabeçalhos de segurança do site público. Não há sessão nem cookies de auth.
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

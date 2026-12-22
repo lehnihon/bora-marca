@@ -5,6 +5,7 @@ import { PageHeading } from '../../components/PageHeading';
 import type { SearchData } from '../../lib/api/search';
 import { categoryOptions } from '../../lib/category-options';
 import { cn } from '../../lib/cn';
+import { neighborhoodFilterEnabled } from '../../lib/features';
 import { BusinessList } from './BusinessList';
 import { SearchFilters } from './SearchFilters';
 import { searchHref, type SearchParams } from './search-params';
@@ -39,7 +40,7 @@ export function SearchScreen({
         <PageHeading
           id="search-title"
           title={`Buscar em ${city.name}`}
-          lead="Procure pelo que precisa e escolha o seu bairro. Sua localização só é usada se você pedir, e não é guardada."
+          lead="Procure pelo que precisa e compare quem atende."
         />
         {cities.length > 1 ? (
           <nav aria-label="Cidade">
@@ -66,7 +67,9 @@ export function SearchScreen({
             city={city.slug}
             q={params.q}
             category={data.status === 'ok' ? params.category : undefined}
-            neighborhood={data.status === 'ok' ? params.neighborhood : undefined}
+            neighborhood={
+              neighborhoodFilterEnabled && data.status === 'ok' ? params.neighborhood : undefined
+            }
             offer={params.offer}
             price={params.price}
             categoryOptions={categoryOptions(data.categories)}
@@ -110,7 +113,7 @@ export function SearchScreen({
               </Link>
             ) : null}
           </div>
-          {neighborhoods.length > 0 ? (
+          {neighborhoodFilterEnabled && neighborhoods.length > 0 ? (
             <p className="text-sm text-ink-secondary">
               Bairros:{' '}
               <a

@@ -62,6 +62,8 @@ export function resolveSiteConfig(env: Record<string, string | undefined>): Site
 export const siteConfig: SiteConfig = resolveSiteConfig(process.env);
 
 /** Destinos dos CTAs em apps/web. Rotas do web app são definidas nesta mesma task. */
-export function webLink(path: '/' | '/business' | '/sign-in'): string {
+export function webLink(
+  path: '/' | '/business' | '/sign-in' | '/search' | `/search?${string}`,
+): string {
   return new URL(path, siteConfig.webAppUrl).toString();
 }

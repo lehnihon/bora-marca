@@ -4,83 +4,76 @@
  */
 
 export const hero = {
-  title: 'Seu bairro tem talento. Bora marcar?',
-  lead: 'Descubra serviços e produtos locais, escolha como contratar e combine os detalhes diretamente com quem faz.',
-  city: 'Socorro-SP',
+  title: 'Ache quem faz, perto de você.',
+  lead: 'Seu bairro tem talento. Bora marcar?',
+  searchLabel: 'Serviço ou produto',
+  searchHint: 'Busca em Socorro-SP. Para ver os resultados, entre na sua conta.',
 } as const;
 
-export interface HiringMode {
-  readonly id: string;
+export interface Service {
+  readonly id: 'agendar' | 'orcamento' | 'produtos';
   readonly title: string;
-  readonly action: string;
   readonly examples: string;
-  readonly summary: string;
+  readonly points: readonly string[];
+  readonly note: string;
+  readonly action: string;
 }
 
-export const hiringModes: readonly HiringMode[] = [
+/** Cidade de lançamento: a busca do site fica nela até a expansão. */
+export const searchCity = 'socorro';
+
+/** Atalhos da busca do app web (`/search?q=`). */
+export const searchSuggestions = [
+  'Barbearia',
+  'Manicure',
+  'Eletricista',
+  'Encanador',
+  'Bolos',
+  'Costura',
+  'Marcenaria',
+] as const;
+
+export const categories = [
+  { id: 'beleza', title: 'Beleza', query: 'Barbearia' },
+  { id: 'reparos', title: 'Casa e reparos', query: 'Encanador' },
+  { id: 'comida', title: 'Comida', query: 'Bolos' },
+  { id: 'atelies', title: 'Ateliês', query: 'Costura' },
+] as const;
+
+/** Três funções independentes do produto: não são etapas de um mesmo fluxo. */
+export const services: readonly Service[] = [
   {
     id: 'agendar',
-    title: 'Serviços com horário',
-    action: 'Agendar',
-    examples: 'Salões, barbearias, estética e agendamento de clínicas',
-    summary:
-      'Veja serviços, duração, preço de referência e horários livres de cada profissional, e reserve sem precisar ligar.',
+    title: 'Agendar um horário',
+    examples: 'Salões, barbearias, estética e clínicas',
+    points: [
+      'Veja serviços, duração, preço de referência e horários livres.',
+      'O agendamento é confirmado na hora e você recebe lembretes.',
+    ],
+    note: 'Mudou de planos? Cancele pelo app: o horário é liberado na hora.',
+    action: 'Ver horários',
   },
   {
     id: 'orcamento',
-    title: 'Serviços sob orçamento',
+    title: 'Pedir um orçamento',
+    examples: 'Eletricistas, encanadores, construção e fretes',
+    points: [
+      'Descreva o que precisa e, se quiser, anexe fotos.',
+      'Envie a um profissional ou abra para a categoria por 48 horas e compare as propostas.',
+    ],
+    note: 'Endereço, fotos e contato só são liberados para quem você escolher.',
     action: 'Pedir orçamento',
-    examples: 'Eletricistas, encanadores, construção, fretes e motoristas',
-    summary:
-      'Descreva o que precisa para um profissional ou para todos os que atendem a categoria no seu bairro, compare os orçamentos e escolha um.',
   },
   {
     id: 'produtos',
-    title: 'Produtos e encomendas',
-    action: 'Fazer pedido',
+    title: 'Encomendar produtos',
     examples: 'Bolos, doces, refeições e produtores locais',
-    summary:
-      'Monte um carrinho com itens de um mesmo fornecedor e envie o resumo pelo WhatsApp para combinar retirada ou entrega.',
-  },
-];
-
-export interface Flow {
-  readonly id: string;
-  readonly title: string;
-  readonly steps: readonly string[];
-  readonly note: string;
-}
-
-export const flows: readonly Flow[] = [
-  {
-    id: 'fluxo-agendar',
-    title: 'Agendar um horário',
-    steps: [
-      'Escolha o serviço e o profissional e veja os horários livres.',
-      'Revise duração, preço de referência e condições de cancelamento antes de confirmar.',
-      'O agendamento é confirmado na hora e você recebe lembretes antes do horário.',
-    ],
-    note: 'Precisa de outro horário? Cancele pelo app e escolha outro: o horário anterior é liberado na hora.',
-  },
-  {
-    id: 'fluxo-orcamento',
-    title: 'Pedir um orçamento',
-    steps: [
-      'Descreva a necessidade, o bairro, a urgência e, se quiser, anexe fotos.',
-      'Peça a um profissional específico ou abra o pedido para a categoria: ele fica aberto por 48 horas.',
-      'Compare valores, prazos e condições e escolha um orçamento.',
-    ],
-    note: 'Endereço completo, fotos e contato só são liberados para o profissional que você escolher.',
-  },
-  {
-    id: 'fluxo-produtos',
-    title: 'Pedir produtos',
-    steps: [
-      'Adicione itens de um mesmo fornecedor ao carrinho, com quantidades e observações.',
-      'Confira a prévia e envie o pedido pelo WhatsApp do fornecedor.',
-      'Combine retirada, entrega e pagamento diretamente com quem vende.',
+    points: [
+      'Monte um carrinho com itens de um mesmo fornecedor.',
+      'Envie o resumo pelo WhatsApp e combine retirada ou entrega.',
     ],
     note: 'Abrir o WhatsApp não confirma o pedido: a confirmação é sempre do fornecedor.',
+    action: 'Ver produtos',
   },
 ];
 

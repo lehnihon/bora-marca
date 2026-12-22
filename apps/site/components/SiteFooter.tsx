@@ -8,7 +8,7 @@ export function SiteFooter() {
           <p className="font-brand text-xl font-semibold">Bora Marca</p>
           <p className="mt-2 text-ink-secondary">
             Serviços e produtos locais, começando por Socorro-SP. Pagamento sempre combinado
-            diretamente com quem faz.
+            diretamente com quem faz. Fotos ilustrativas.
           </p>
         </div>
         <nav aria-label="Rodapé — produto">
@@ -17,17 +17,20 @@ export function SiteFooter() {
           </h2>
           <ul className="mt-3 space-y-1">
             <li>
-              <a className="inline-flex min-h-11 items-center" href={webLink('/')}>
+              <a className="link-soft inline-flex min-h-11 items-center" href={webLink('/')}>
                 Encontrar profissionais
               </a>
             </li>
             <li>
-              <a className="inline-flex min-h-11 items-center" href={webLink('/business')}>
+              <a
+                className="link-soft inline-flex min-h-11 items-center"
+                href={webLink('/business')}
+              >
                 Divulgar meu negócio
               </a>
             </li>
             <li>
-              <a className="inline-flex min-h-11 items-center" href={webLink('/sign-in')}>
+              <a className="link-soft inline-flex min-h-11 items-center" href={webLink('/sign-in')}>
                 Entrar
               </a>
             </li>
@@ -39,17 +42,20 @@ export function SiteFooter() {
           </h2>
           <ul className="mt-3 space-y-1">
             <li>
-              <a className="inline-flex min-h-11 items-center" href="#como-funciona">
+              <a className="link-soft inline-flex min-h-11 items-center" href="#como-funciona">
                 Como funciona
               </a>
             </li>
             <li>
-              <a className="inline-flex min-h-11 items-center" href="#pagamento">
+              <a className="link-soft inline-flex min-h-11 items-center" href="#pagamento">
                 Pagamento direto
               </a>
             </li>
             <li>
-              <a className="inline-flex min-h-11 items-center" href="#perguntas-frequentes">
+              <a
+                className="link-soft inline-flex min-h-11 items-center"
+                href="#perguntas-frequentes"
+              >
                 Perguntas frequentes
               </a>
             </li>
