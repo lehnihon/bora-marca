@@ -14,7 +14,10 @@ const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'UT
 export function CreditBar({
   credits,
   spending = false,
+  featured = false,
 }: {
+  /** Cartão azul no alto de Propostas, com um traço por crédito. */
+  readonly featured?: boolean;
   readonly credits: CreditBalance;
   /** Na revisão de um envio: avisa que ele usa 1 crédito. */
   readonly spending?: boolean;
@@ -22,6 +25,51 @@ export function CreditBar({
   const { balance, limit, nextRechargeAt } = credits;
   const label = `${String(balance)} de ${String(limit)} créditos`;
   const filled = limit > 0 ? Math.min(1, balance / limit) : 0;
+  if (featured) {
+    return (
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={label}
+        accessibilityValue={{ min: 0, max: limit, now: balance, text: label }}
+        style={{
+          gap: theme.space[3],
+          padding: theme.space[5],
+          borderRadius: theme.radius.lg,
+          backgroundColor: theme.color.brandPrimary,
+        }}
+      >
+        <Text style={[text.title, { color: theme.color.inverse }]}>
+          {balance} de {limit}
+        </Text>
+        <Text style={[text.body, { color: theme.color.inverse }]}>
+          pedidos de propostas disponíveis
+        </Text>
+        <View
+          importantForAccessibility="no-hide-descendants"
+          style={{ flexDirection: 'row', gap: theme.space[1] }}
+        >
+          {Array.from({ length: limit }, (_, index) => (
+            <View
+              key={index}
+              style={{
+                flex: 1,
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: index < balance ? theme.color.accent : theme.color.inverse,
+                opacity: index < balance ? 1 : 0.25,
+              }}
+            />
+          ))}
+        </View>
+        <Text style={[text.small, { color: theme.color.inverse }]}>
+          {nextRechargeAt
+            ? `Próxima recarga do plano em ${day.format(new Date(nextRechargeAt))}.`
+            : 'Você ganha créditos ao subir de nível.'}
+        </Text>
+      </View>
+    );
+  }
   return (
     <View
       accessible
@@ -56,10 +104,10 @@ export function CreditBar({
       </View>
       <Text style={text.small}>
         {balance === 0
-          ? 'Sem créditos, não é possível enviar um pedido de orçamento nem publicar uma promoção. '
+          ? 'Sem créditos, não é possível enviar um pedido de propostas nem publicar uma promoção. '
           : spending
             ? 'Esta ação usa 1 crédito, que não volta se ela for cancelada, pausada ou vencer. '
-            : 'Cada pedido de orçamento ou promoção usa 1 crédito. '}
+            : 'Cada pedido de propostas ou promoção usa 1 crédito. '}
         {nextRechargeAt
           ? `Próxima recarga do plano em ${day.format(new Date(nextRechargeAt))}.`
           : 'Você ganha créditos ao subir de nível.'}
@@ -69,7 +117,13 @@ export function CreditBar({
 }
 
 /** Carrega o saldo; sem ele a tela segue funcionando, só com um aviso discreto. */
-export function CreditStatus({ spending = false }: { readonly spending?: boolean }) {
+export function CreditStatus({
+  spending = false,
+  featured = false,
+}: {
+  readonly spending?: boolean;
+  readonly featured?: boolean;
+}) {
   const { resource, reload } = useResource('credits', () =>
     api.request('/me/credits', creditBalanceSchema),
   );
@@ -86,5 +140,5 @@ export function CreditStatus({ spending = false }: { readonly spending?: boolean
       </Text>
     );
   }
-  return <CreditBar credits={resource.data} spending={spending} />;
+  return <CreditBar credits={resource.data} spending={spending} featured={featured} />;
 }

@@ -70,10 +70,7 @@ export function SignInScreen({
       </Form>
       <p className="text-ink-secondary">
         Ainda não tem conta?{' '}
-        <Link
-          href={routes.signUp}
-          className="font-semibold text-brand-primary underline underline-offset-2"
-        >
+        <Link href={routes.signUp} className="font-semibold text-brand-primary underline-offset-2">
           Criar conta
         </Link>
       </p>

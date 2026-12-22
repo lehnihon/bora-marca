@@ -21,7 +21,7 @@ export class NeighborhoodsService {
     if (cursor && !after) throw invalidCursor();
     const rows = await this.repo.pageActiveCities(limit, after);
     return toPage(rows, limit, (row) => ({ at: row.createdAt, id: row.id })).map(
-      ({ id, name, slug }) => ({ id, name, slug }),
+      ({ id, name, slug, timezone }) => ({ id, name, slug, timezone }),
     );
   }
 

@@ -23,6 +23,14 @@ export const managedBusinessSummarySchema = z.object({
 });
 export type ManagedBusinessSummary = z.infer<typeof managedBusinessSummarySchema>;
 
+/** Ferramentas que o responsável deixa disponíveis ao cliente (FR-CATALOG-015). */
+export const businessToolsSchema = z.object({
+  booking: z.boolean(),
+  catalog: z.boolean(),
+  whatsapp: z.boolean(),
+});
+export type BusinessTools = z.infer<typeof businessToolsSchema>;
+
 export const managedBusinessSchema = managedBusinessSummarySchema.extend({
   cityName: z.string(),
   description: z.string().nullable(),
@@ -30,6 +38,7 @@ export const managedBusinessSchema = managedBusinessSummarySchema.extend({
   moderationStatus: businessModerationStatusSchema,
   /** Categorias de serviço para as quais o negócio recebe pedidos de orçamento. */
   quoteCategorySlugs: z.array(slugSchema),
+  tools: businessToolsSchema,
   version: z.number().int(),
 });
 export type ManagedBusiness = z.infer<typeof managedBusinessSchema>;

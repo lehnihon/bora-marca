@@ -86,7 +86,7 @@ describe('pedidos de orçamento no app', () => {
   it('sem pedidos mostra o estado vazio', async () => {
     mockRequest.mockResolvedValue([]);
     await render(<RequestsScreen />);
-    expect(await screen.findByText('Você ainda não pediu nenhum orçamento')).toBeOnTheScreen();
+    expect(await screen.findByText('Você ainda não pediu propostas')).toBeOnTheScreen();
   });
 
   it('o detalhe explica a regra de 6 horas e aceita a proposta com a forma de pagamento', async () => {

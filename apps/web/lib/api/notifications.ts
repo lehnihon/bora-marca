@@ -25,10 +25,11 @@ export function loadNotifications() {
   );
 }
 
-export function loadWhatsappLink(slug: string) {
+export function loadWhatsappLink(slug: string, item?: string) {
   return guarded(async (): Promise<{ link: WhatsappLink }> => {
     const api = await serverClient();
-    const path = `/profiles/${encodeURIComponent(slug)}/whatsapp`;
+    const query = item ? `?${new URLSearchParams({ item }).toString()}` : '';
+    const path = `/profiles/${encodeURIComponent(slug)}/whatsapp${query}`;
     return { link: await api.request(path, whatsappLinkSchema) };
   });
 }

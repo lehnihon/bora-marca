@@ -175,6 +175,8 @@ export const serviceRequestSchema = z.object({
   customerName: z.string(),
   /** Só depois do aceite, para quem vai atender. */
   customerPhone: z.string().nullable(),
+  /** Só para o negócio escolhido, depois do aceite (ADR 0023). */
+  customerPhotoUrl: z.url().nullable(),
   description: z.string(),
   urgency: requestUrgencySchema,
   context: requestContextSchema,

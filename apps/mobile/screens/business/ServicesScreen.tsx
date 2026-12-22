@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { managedServiceSchema, PAGE_LIMIT_MAX } from '@bora-marca/contracts';
 import { useFocusEffect, useRouter } from 'expo-router';
 
@@ -10,7 +11,14 @@ import { api } from '../../lib/api/client';
 import { formatPrice } from '../../lib/price';
 import { ItemList } from './ItemList';
 
-export function ServicesScreen({ businessId }: { readonly businessId: string }) {
+export function ServicesScreen({
+  businessId,
+  header,
+}: {
+  readonly businessId: string;
+  /** No modo profissional, a troca entre serviços e produtos. */
+  readonly header?: ReactNode;
+}) {
   const router = useRouter();
   const { resource, reload } = useResource(`services:${businessId}`, async () => {
     const path = `/businesses/${encodeURIComponent(businessId)}/services`;
@@ -26,6 +34,7 @@ export function ServicesScreen({ businessId }: { readonly businessId: string }) 
   };
   return (
     <Screen>
+      {header}
       <Heading
         title="Serviços e preços"
         lead="O catálogo é opcional. Sem serviços, seu negócio atende sob consulta."

@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Param } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type BusinessProfile,
@@ -9,6 +9,8 @@ import {
   type UnclaimedProfile,
   unclaimedProfileSchema,
   type WhatsappLink,
+  type WhatsappLinkQuery,
+  whatsappLinkQuerySchema,
   whatsappLinkSchema,
 } from '@bora-marca/contracts';
 
@@ -64,7 +66,10 @@ export class ProfilesController {
   @ApiOperation({ summary: 'Atalho para conversar no WhatsApp do negócio.' })
   @ApiJsonResponse(200, whatsappLinkSchema)
   @ApiErrors(401, 404, 422)
-  whatsapp(@Param('slug', new ZodPipe(slugSchema)) slug: string): Promise<WhatsappLink> {
-    return this.service.whatsappLink(slug);
+  whatsapp(
+    @Param('slug', new ZodPipe(slugSchema)) slug: string,
+    @Query(new ZodPipe(whatsappLinkQuerySchema)) query: WhatsappLinkQuery,
+  ): Promise<WhatsappLink> {
+    return this.service.whatsappLink(slug, query.item);
   }
 }

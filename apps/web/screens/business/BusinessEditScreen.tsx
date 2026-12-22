@@ -13,6 +13,7 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 
+import { ButtonLink } from '../../components/ButtonLink';
 import {
   CheckboxField,
   Form,
@@ -22,15 +23,16 @@ import {
   TextField,
 } from '../../components/form';
 import { fieldId } from '../../components/form/form-context';
+import { LinkGroup } from '../../components/LinkGroup';
 import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { categoryOptions } from '../../lib/category-options';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
-import { BackLink } from './BackLink';
 import { GalleryForm } from './GalleryForm';
 import { LogoForm } from './LogoForm';
+import { ToolsForm } from './ToolsForm';
 import {
   businessFormFields,
   businessFormSchema,
@@ -39,6 +41,25 @@ import {
   toBusinessFormValues,
   toUpdateBusinessRequest,
 } from './business-form';
+
+const LINKS = [
+  {
+    title: 'Cadastro',
+    links: [
+      ['Horários e bloqueios', 'hours'],
+      ['Equipe', 'staff'],
+      ['Onde você atende', 'location'],
+    ],
+  },
+  {
+    title: 'Divulgação e pedidos',
+    links: [
+      ['Promoções', 'promotions'],
+      ['Pedidos de orçamento', 'requests'],
+      ['Pedidos de produtos', 'orders'],
+    ],
+  },
+] as const;
 
 export function BusinessEditScreen({
   business,
@@ -87,7 +108,6 @@ export function BusinessEditScreen({
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <BackLink href={routes.business}>Voltar aos meus negócios</BackLink>
       <PageHeading
         id="business-title"
         title={business.name}
@@ -98,18 +118,20 @@ export function BusinessEditScreen({
           O cadastro ainda não está aprovado.
         </Notice>
       ) : null}
-      <BackLink href={`${routes.business}/${business.id}/requests`}>Pedidos de orçamento</BackLink>
-      <BackLink href={`${routes.business}/${business.id}/opportunities`}>
-        Oportunidades abertas
-      </BackLink>
-      <BackLink href={`${routes.business}/${business.id}/orders`}>Pedidos de produtos</BackLink>
-      <BackLink href={`${routes.business}/${business.id}/location`}>Onde você atende</BackLink>
-      <BackLink href={`${routes.business}/${business.id}/services`}>Serviços e preços</BackLink>
-      <BackLink href={`${routes.business}/${business.id}/agenda`}>Agenda</BackLink>
-      <BackLink href={`${routes.business}/${business.id}/products`}>Produtos</BackLink>
-      <BackLink href={`${routes.business}/${business.id}/promotions`}>Promoções</BackLink>
-      <BackLink href={`${routes.business}/${business.id}/staff`}>Equipe</BackLink>
-      <BackLink href={`${routes.business}/${business.id}/hours`}>Horários e bloqueios</BackLink>
+      <ToolsForm businessId={business.id} initial={business.tools} />
+      <ButtonLink href={`/profiles/${business.slug}`} variant="secondary">
+        Ver como o cliente vê
+      </ButtonLink>
+      {LINKS.map((group) => (
+        <LinkGroup
+          key={group.title}
+          title={group.title}
+          links={group.links.map(([label, area]) => [
+            label,
+            `${routes.business}/${business.id}/${area}`,
+          ])}
+        />
+      ))}
       <LogoForm businessId={business.id} businessName={business.name} initial={logo} />
       <GalleryForm businessId={business.id} businessName={business.name} initial={gallery} />
       {saved ? <Notice tone="success" role="status" title="Dados salvos" /> : null}
@@ -132,7 +154,7 @@ export function BusinessEditScreen({
           name="phone"
           label="Telefone comercial"
           optional
-          description="Com DDD. Ainda não aparece para os clientes."
+          description="Com DDD. É o número do botão WhatsApp no seu perfil."
         />
         <fieldset id={fieldId('categories')} tabIndex={-1} className="flex flex-col gap-1">
           <legend className="font-semibold text-ink">Serviços que você orça</legend>

@@ -35,7 +35,7 @@ const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
 
 const PERKS: Record<PlanOffer['code'], readonly string[]> = {
   customer_pro: [
-    'Recarga de 3 créditos por mês para pedidos de orçamento (o saldo máximo continua sendo 5).',
+    'Recarga de 3 créditos por mês para pedidos de propostas (o saldo máximo continua sendo 5).',
     'Selo “Cliente Pro” no seu perfil. O selo mostra o plano ativo; não é verificação nem garantia de pagamento.',
   ],
   professional_plus: [

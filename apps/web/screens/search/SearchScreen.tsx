@@ -11,13 +11,15 @@ import { SearchFilters } from './SearchFilters';
 import { searchHref, type SearchParams } from './search-params';
 
 const linkClass =
-  'inline-flex min-h-11 items-center rounded-sm font-semibold text-brand-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'inline-flex min-h-11 items-center rounded-sm font-semibold text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 export function SearchScreen({
   data,
+  favorites = [],
   params,
 }: {
   readonly data: Exclude<SearchData, { status: 'unavailable' }>;
+  readonly favorites?: readonly string[];
   readonly params: SearchParams;
 }) {
   if (data.status === 'no_city') {
@@ -37,11 +39,7 @@ export function SearchScreen({
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <PageHeading
-          id="search-title"
-          title={`Buscar em ${city.name}`}
-          lead="Procure pelo que precisa e compare quem atende."
-        />
+        <PageHeading id="search-title" title="Buscar" city={city.name} />
         {cities.length > 1 ? (
           <nav aria-label="Cidade">
             <ul className="flex flex-wrap gap-x-4">
@@ -96,7 +94,7 @@ export function SearchScreen({
               </Link>
             </Notice>
           ) : (
-            <BusinessList items={results.items} />
+            <BusinessList items={results.items} favorites={favorites} />
           )}
           <div className="flex flex-wrap gap-x-6">
             {params.cursor ? (
@@ -118,7 +116,7 @@ export function SearchScreen({
               Bairros:{' '}
               <a
                 href="https://www.openstreetmap.org/copyright"
-                className="text-brand-primary underline"
+                className="text-brand-primary font-semibold"
               >
                 © colaboradores do OpenStreetMap
               </a>

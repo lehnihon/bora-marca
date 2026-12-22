@@ -36,7 +36,7 @@ export function PromotionScreen({
       ) : (
         <p>
           <a
-            className="font-semibold text-brand-primary underline"
+            className="font-semibold text-brand-primary"
             href={`${routes.signIn}?next=${encodeURIComponent(`/promotions/${promotion.id}`)}`}
           >
             Entre para ver o perfil completo ou denunciar

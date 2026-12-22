@@ -28,6 +28,8 @@ export const businessSearchQuerySchema = cursorPageQuerySchema.extend({
   q: z.string().trim().min(2).max(80).optional(),
   offer: offerKindSchema.optional(),
   price: priceFilterSchema.optional(),
+  /** Só o nome do negócio: atalho para marcar com um profissional (FR-CATALOG-013). */
+  name: z.string().trim().min(2).max(80).optional(),
 });
 export type BusinessSearchQuery = z.infer<typeof businessSearchQuerySchema>;
 
@@ -55,6 +57,8 @@ export const businessSummarySchema = z.object({
   /** Perfil de fonte pública ainda sem responsável: informativo e não verificado. */
   unclaimed: z.boolean(),
   hasWhatsapp: z.boolean(),
+  /** Tem agenda ativa com serviço marcável: só então a tela oferece “Marcar”. */
+  bookable: z.boolean(),
   /** Plano profissional vigente: destaque pago, com peso na busca. Não é verificação. */
   professional: z.boolean(),
   /** Vínculo do responsável comprovado por reivindicação aprovada; não se compra nem vem de pontos. */
@@ -67,3 +71,47 @@ export const businessSummarySchema = z.object({
   products: z.array(productHighlightSchema),
 });
 export type BusinessSummary = z.infer<typeof businessSummarySchema>;
+
+/** Favorito do usuário: só o necessário para o atalho e para saber quais ferramentas oferecer. */
+export const favoriteBusinessSchema = z.object({
+  businessId: uuidSchema,
+  name: z.string(),
+  slug: slugSchema,
+  logoUrl: z.url().nullable(),
+  bookable: z.boolean(),
+  hasCatalog: z.boolean(),
+  hasWhatsapp: z.boolean(),
+});
+export type FavoriteBusiness = z.infer<typeof favoriteBusinessSchema>;
+export const favoriteListSchema = z.array(favoriteBusinessSchema);
+
+export const dayAvailabilityQuerySchema = z.object({
+  category: slugSchema,
+  date: z.iso.date(),
+});
+export type DayAvailabilityQuery = z.infer<typeof dayAvailabilityQuerySchema>;
+
+/** Um serviço de um negócio com horários livres no dia pedido (FR-BOOKING-018). */
+export const dayAvailabilitySchema = z.object({
+  businessId: uuidSchema,
+  businessSlug: slugSchema,
+  businessName: z.string(),
+  logoUrl: z.url().nullable(),
+  serviceId: uuidSchema,
+  serviceName: z.string(),
+  durationMinutes: z.int().nonnegative(),
+  priceType: z.enum(['fixed', 'from', 'range', 'on_request']),
+  priceMinMinor: z.int().nullable(),
+  priceMaxMinor: z.int().nullable(),
+  priceNote: z.string().nullable(),
+  currency: z.string(),
+  slots: z.array(z.object({ startsAt: z.iso.datetime(), localStart: z.string() })).min(1),
+});
+export type DayAvailability = z.infer<typeof dayAvailabilitySchema>;
+export const dayAvailabilityListSchema = z.array(dayAvailabilitySchema);
+
+/** `item` abre a conversa já perguntando o preço de um item publicado no catálogo. */
+export const whatsappLinkQuerySchema = z.object({
+  item: z.string().trim().min(1).max(120).optional(),
+});
+export type WhatsappLinkQuery = z.infer<typeof whatsappLinkQuerySchema>;

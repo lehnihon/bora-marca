@@ -19,6 +19,8 @@ export interface FormProps<T extends object> {
   /** Nome acessível do formulário quando não há título visível associado. */
   readonly 'aria-labelledby'?: string;
   readonly footer?: ReactNode;
+  /** Busca de um campo só: Enter envia; o botão existe para teclado e leitor de tela. */
+  readonly hideSubmit?: boolean;
 }
 
 /**
@@ -41,6 +43,7 @@ function FormBody<T extends object>({
   pendingLabel,
   children,
   footer,
+  hideSubmit = false,
   ...rest
 }: FormProps<T>) {
   const form = useBitForm<T>();
@@ -92,11 +95,13 @@ function FormBody<T extends object>({
       >
         <ErrorSummary items={items} focusKey={summaryKey} />
         {children}
-        <SubmitButton
-          pending={form.meta.isSubmitting}
-          label={submitLabel}
-          pendingLabel={pendingLabel}
-        />
+        <div className={hideSubmit ? 'sr-only focus-within:not-sr-only' : 'contents'}>
+          <SubmitButton
+            pending={form.meta.isSubmitting}
+            label={submitLabel}
+            pendingLabel={pendingLabel}
+          />
+        </div>
         {footer}
       </form>
     </FormUiContext.Provider>

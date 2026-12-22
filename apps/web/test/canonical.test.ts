@@ -48,6 +48,8 @@ describe('máscaras do kit (Bit Form) e DTO canônico', () => {
 
   it('perfil: valores do formulário viram um PATCH aceito pelo contrato', () => {
     const values = toProfileFormValues({
+      id: '7f1f2b0a-1111-4222-8333-944455556666',
+      photoUrl: null,
       userId: 'u1',
       displayName: 'Ana',
       phoneE164: null,

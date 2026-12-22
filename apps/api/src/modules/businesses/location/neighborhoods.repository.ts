@@ -30,7 +30,13 @@ export class NeighborhoodsRepository {
   async pageActiveCities(limit: number, after: CursorKey | null) {
     const at = sql`date_trunc('milliseconds', ${cities.createdAt})`;
     return this.db
-      .select({ id: cities.id, name: cities.name, slug: cities.slug, createdAt: cities.createdAt })
+      .select({
+        id: cities.id,
+        name: cities.name,
+        slug: cities.slug,
+        timezone: cities.timezone,
+        createdAt: cities.createdAt,
+      })
       .from(cities)
       .where(
         and(

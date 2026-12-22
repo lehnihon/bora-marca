@@ -33,7 +33,7 @@ export function ShopScreen({ shop }: { readonly shop: Shop }) {
           Ao adicionar um item daqui, você escolhe entre manter aquele carrinho ou trocar.{' '}
           <Link
             href={`/profiles/${encodeURIComponent(cart.businessSlug)}/order`}
-            className="underline"
+            className="font-semibold"
           >
             Voltar ao carrinho de {cart.businessName}
           </Link>
@@ -123,7 +123,7 @@ export function ShopScreen({ shop }: { readonly shop: Shop }) {
                 <button
                   type="button"
                   aria-label={`Remover ${line.product.name}`}
-                  className="min-h-11 text-brand-primary underline"
+                  className="min-h-11 text-brand-primary font-semibold"
                   onClick={() => {
                     removeFromCart(line.key);
                   }}

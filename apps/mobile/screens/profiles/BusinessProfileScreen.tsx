@@ -10,6 +10,7 @@ import { Image, Linking, Text, View } from 'react-native';
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
+import { FavoriteButton } from '../../components/FavoriteButton';
 import { Heading } from '../../components/Heading';
 import { Notice } from '../../components/Notice';
 import { PhotoStrip } from '../../components/PhotoStrip';
@@ -18,6 +19,7 @@ import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
+import { loadFavorites } from '../../lib/api/client-app';
 import { describeApiError } from '../../lib/api/errors';
 import { formatPrice } from '../../lib/price';
 import { text, theme } from '../../lib/theme';
@@ -41,9 +43,12 @@ export function BusinessProfileScreen({ slug }: { readonly slug: string }) {
 function Offers({
   title,
   items,
+  onConsult,
 }: {
   readonly title: string;
   readonly items: BusinessProfile['services'];
+  /** Ausente quando o negócio não tem WhatsApp. */
+  readonly onConsult?: ((item: string) => void) | undefined;
 }) {
   if (items.length === 0) return null;
   return (
@@ -59,6 +64,17 @@ function Offers({
               {item.description ? <Text style={text.small}>{item.description}</Text> : null}
             </View>
             <PhotoStrip urls={item.photoUrls} alts={item.photoAlts} of={item.name} size={96} />
+            {onConsult ? (
+              <Button
+                label="Consultar preço"
+                variant="secondary"
+                compact
+                accessibilityLabel={`Consultar preço de ${item.name}`}
+                onPress={() => {
+                  onConsult(item.name);
+                }}
+              />
+            ) : null}
           </View>
         ))}
       </Card>
@@ -71,21 +87,23 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
   const [failure, setFailure] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const { slug, reviews } = profile;
-  const open = (
-    pathname: '/quote/[slug]' | '/book/[slug]' | '/shop/[slug]' | '/reviews/[slug]',
-  ) => {
+  const open = (pathname: '/book/[slug]' | '/shop/[slug]' | '/reviews/[slug]') => {
     router.push({ pathname, params: { slug } });
   };
 
-  async function openWhatsapp() {
+  async function openWhatsapp(item?: string) {
     setFailure(null);
     try {
-      const link = await api.request(`/profiles/${slug}/whatsapp`, whatsappLinkSchema);
+      const query = item ? `?item=${encodeURIComponent(item)}` : '';
+      const link = await api.request(`/profiles/${slug}/whatsapp${query}`, whatsappLinkSchema);
       await Linking.openURL(link.url);
     } catch (error) {
       setFailure(describeApiError(error));
     }
   }
+
+  const consult = profile.hasWhatsapp ? (item: string) => void openWhatsapp(item) : undefined;
+  const liked = useResource(`favorite:${profile.id}`, loadFavorites).resource;
 
   return (
     <View style={{ gap: theme.space[5] }}>
@@ -100,23 +118,28 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
         />
       ) : null}
       <Avatar name={profile.name} uri={profile.logoUrl} size={96} />
-      <Heading
-        title={profile.name}
-        lead={[...profile.categories, profile.neighborhood, profile.cityName]
-          .filter(Boolean)
-          .join(' · ')}
-      />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: theme.space[3] }}>
+        <View style={{ flex: 1 }}>
+          <Heading
+            title={profile.name}
+            lead={[...profile.categories, profile.neighborhood, profile.cityName]
+              .filter(Boolean)
+              .join(' · ')}
+          />
+        </View>
+        {liked.status === 'ready' ? (
+          <FavoriteButton
+            businessId={profile.id}
+            name={profile.name}
+            initial={liked.data.some((item) => item.businessId === profile.id)}
+          />
+        ) : null}
+      </View>
       <View style={{ gap: theme.space[3] }}>
-        <Button
-          label="Pedir orçamento"
-          onPress={() => {
-            open('/quote/[slug]');
-          }}
-        />
-        {profile.services.length > 0 ? (
+        {profile.acceptsBooking ? (
           <Button
-            label="Agendar horário"
-            variant="secondary"
+            label="Marcar"
+            icon="calendar-outline"
             onPress={() => {
               open('/book/[slug]');
             }}
@@ -140,7 +163,7 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
         />
         {profile.hasWhatsapp ? (
           <Button
-            label="Falar no WhatsApp"
+            label="WhatsApp"
             variant="secondary"
             hint="Abre a conversa fora da Bora Marca"
             onPress={() => void openWhatsapp()}
@@ -168,8 +191,8 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
           ? 'Ainda sem avaliações.'
           : `Média ${reviews.average.toLocaleString('pt-BR')} de 5 · ${String(reviews.count)} ${reviews.count === 1 ? 'avaliação' : 'avaliações'}`}
       </Text>
-      <Offers title="Serviços" items={profile.services} />
-      <Offers title="Produtos" items={profile.products} />
+      <Offers title="Serviços" items={profile.services} onConsult={consult} />
+      <Offers title="Produtos" items={profile.products} onConsult={consult} />
       {profile.galleryUrls.length > 0 ? (
         <Section title="Fotos">
           <PhotoStrip

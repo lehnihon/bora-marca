@@ -4,12 +4,14 @@ import { redirect } from 'next/navigation';
 import { getSession } from '../../lib/api/server';
 import { routes } from '../../lib/navigation';
 import { ServiceUnavailableScreen } from '../../screens/ServiceUnavailableScreen';
+import { loadMyOrders } from '../../lib/api/orders';
 import { loadAppointments } from '../../lib/api/booking';
 import { AppointmentsScreen } from '../../screens/appointments/AppointmentsScreen';
 
-export const metadata: Metadata = { title: 'Meus horários' };
+export const metadata: Metadata = { title: 'Agenda' };
 
-export default async function Page() {
+export default async function Page({ searchParams }: PageProps<'/appointments'>) {
+  const { when } = await searchParams;
   const session = await getSession();
   if (session.status === 'anonymous') {
     redirect(`${routes.signIn}?next=${encodeURIComponent(routes.appointments)}`);
@@ -17,5 +19,12 @@ export default async function Page() {
   if (session.status === 'unavailable') return <ServiceUnavailableScreen />;
   const data = await loadAppointments();
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;
-  return <AppointmentsScreen items={data.items} />;
+  const orders = await loadMyOrders();
+  return (
+    <AppointmentsScreen
+      items={data.items}
+      orders={orders.status === 'ok' ? orders.orders : []}
+      past={when === 'past'}
+    />
+  );
 }

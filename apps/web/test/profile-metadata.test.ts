@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { profileMetadata } from '../screens/profiles/profile-metadata';
 
 const profile: BusinessProfile = {
+  id: '7f1f2b0a-1111-4222-8333-944455556666',
   slug: 'eletrica-exemplo-central',
   name: 'Elétrica Exemplo Central',
   description: null,

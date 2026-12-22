@@ -38,7 +38,7 @@ export function ProfileReviewsScreen({ reviews }: { readonly reviews: PublicRevi
                 type="button"
                 aria-expanded={open === item.id}
                 aria-label={`Denunciar avaliação de ${item.authorName}`}
-                className="min-h-11 w-fit text-brand-primary underline"
+                className="min-h-11 w-fit text-brand-primary font-semibold"
                 onClick={() => {
                   setOpen(open === item.id ? null : item.id);
                 }}

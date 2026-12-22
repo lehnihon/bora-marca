@@ -14,6 +14,8 @@ const offerSchema = z.object({
 
 /** Página de um negócio com responsável. Nunca leva endereço, coordenadas ou telefone. */
 export const businessProfileSchema = z.object({
+  /** Identificador do negócio, usado para favoritar. */
+  id: z.uuid(),
   slug: z.string(),
   name: z.string(),
   description: z.string().nullable(),

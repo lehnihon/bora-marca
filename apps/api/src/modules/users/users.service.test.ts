@@ -1,3 +1,6 @@
+import type { MediaAssetsRepository } from '../media/media-assets.repository.js';
+import type { MediaService } from '../media/media.service.js';
+import type { CustomerPhotos } from './customer-photos.js';
 import type { RecordConsentRequest } from '@bora-marca/contracts';
 import { describe, expect, it } from 'vitest';
 
@@ -36,6 +39,8 @@ function service(result: { row: ConsentRow; inserted: boolean }) {
   return new UsersService(
     {} as UserProfilesRepository,
     consents as unknown as UserConsentsRepository,
+    // O consentimento não toca em foto nem mídia.
+    ...([{}, {}, {}] as unknown as [CustomerPhotos, MediaAssetsRepository, MediaService]),
   );
 }
 

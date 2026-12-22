@@ -23,6 +23,11 @@ const REQUEST: readonly VariantSpec[] = [
 ];
 const EVIDENCE: readonly VariantSpec[] = [{ key: 'evidence_1600', maxSide: 1600 }];
 
+const AVATAR: readonly VariantSpec[] = [
+  { key: 'avatar_96', maxSide: 96 },
+  { key: 'avatar_256', maxSide: 256 },
+];
+
 /** Variantes de imagem por finalidade (DATABASE_SCHEMA §4.3). PDF não tem derivado: o master é o PDF validado. */
 export const IMAGE_VARIANTS: Readonly<Record<MediaPurpose, readonly VariantSpec[]>> = {
   business_logo: LOGO,
@@ -32,6 +37,7 @@ export const IMAGE_VARIANTS: Readonly<Record<MediaPurpose, readonly VariantSpec[
   product_photo: CATALOG,
   request_attachment: REQUEST,
   claim_evidence: EVIDENCE,
+  customer_photo: AVATAR,
 };
 
 /** Master normalizado: WebP sem metadados, maior lado limitado, também sem upscale. */

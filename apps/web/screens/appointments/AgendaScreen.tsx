@@ -45,7 +45,7 @@ export function AgendaScreen(props: AgendaScreenProps) {
     }).toString();
     return `${routes.business}/${businessId}/agenda?${query}`;
   };
-  const link = 'inline-flex min-h-11 items-center font-semibold text-brand-primary underline';
+  const link = 'inline-flex min-h-11 items-center font-semibold text-brand-primary';
 
   return (
     <div className="flex max-w-xl flex-col gap-6">

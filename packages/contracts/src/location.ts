@@ -27,6 +27,8 @@ export const citySchema = z.object({
   id: uuidSchema,
   name: z.string(),
   slug: slugSchema,
+  /** Fuso IANA da cidade: define os dias oferecidos para marcar. */
+  timezone: z.string(),
 });
 export type City = z.infer<typeof citySchema>;
 

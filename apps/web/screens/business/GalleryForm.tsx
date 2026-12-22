@@ -80,7 +80,7 @@ export function GalleryForm({
               <button
                 type="button"
                 onClick={() => void remove(item.mediaId)}
-                className="min-h-11 self-start font-semibold text-ink underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="min-h-11 self-start font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
               >
                 Remover {item.role === 'cover' ? 'capa' : `foto ${String(index)}`}
               </button>

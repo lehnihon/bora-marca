@@ -13,6 +13,7 @@ export {
 } from './MaskedFields';
 export { SelectField } from './SelectField';
 export { ComboboxField } from './ComboboxField';
+export { AutocompleteField } from './AutocompleteField';
 export { CheckboxField, RadioGroupField, SwitchField } from './ChoiceFields';
 export { formMasks } from './masks';
 export type { FieldOption } from './options';

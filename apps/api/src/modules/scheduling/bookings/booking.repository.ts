@@ -66,12 +66,21 @@ export class BookingRepository {
     return row;
   }
 
-  services(businessId: string, db: DbOrTx = this.db): Promise<ServiceRow[]> {
-    return db
-      .select()
+  /** Vazio quando o responsável desligou a marcação (FR-CATALOG-015). */
+  async services(businessId: string, db: DbOrTx = this.db): Promise<ServiceRow[]> {
+    const rows = await db
+      .select({ service: services })
       .from(services)
-      .where(and(eq(services.businessId, businessId), bookableService))
+      .innerJoin(businesses, eq(businesses.id, services.businessId))
+      .where(
+        and(
+          eq(services.businessId, businessId),
+          eq(businesses.bookingEnabled, true),
+          bookableService,
+        ),
+      )
       .orderBy(asc(services.name));
+    return rows.map((row) => row.service);
   }
 
   async acceptsScheduling(businessId: string, db: DbOrTx = this.db): Promise<boolean> {

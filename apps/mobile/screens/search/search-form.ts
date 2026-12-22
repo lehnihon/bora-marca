@@ -7,6 +7,7 @@ export const ANY = 'any';
 
 export const searchFormSchema = z.object({
   city: z.string(),
+  term: z.string().trim().max(80, 'Use no máximo 80 caracteres.'),
   q: z
     .string()
     .trim()
@@ -21,6 +22,7 @@ export type SearchFormValues = z.infer<typeof searchFormSchema>;
 
 export const initialSearch = (city: string): SearchFormValues => ({
   city,
+  term: '',
   q: '',
   category: ANY,
   neighborhood: ANY,

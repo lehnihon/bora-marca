@@ -95,6 +95,7 @@ import { RetentionRepository } from './modules/retention/retention.repository.js
 import { RetentionService } from './modules/retention/retention.service.js';
 import { ReminderRevalidator } from './modules/scheduling/bookings/reminder.revalidator.js';
 import { UserConsentsRepository } from './modules/users/user-consents.repository.js';
+import { CustomerPhotos } from './modules/users/customer-photos.js';
 import { UserProfilesRepository } from './modules/users/user-profiles.repository.js';
 import { CreditRechargeSweep } from './modules/credits/credit-recharge.sweep.js';
 import { CreditRepository } from './modules/credits/credit.repository.js';
@@ -319,19 +320,27 @@ export class CoreModule {
         BusinessAccess,
         BusinessLogoResolver,
         RequestAttachmentResolver,
+        CustomerPhotos,
         {
           provide: MEDIA_CONTEXT_RESOLVERS,
-          inject: [ClaimEvidenceResolver, BusinessLogoResolver, RequestAttachmentResolver],
+          inject: [
+            ClaimEvidenceResolver,
+            BusinessLogoResolver,
+            RequestAttachmentResolver,
+            CustomerPhotos,
+          ],
           // Os dos testes vêm primeiro e vencem para a mesma finalidade.
           useFactory: (
             claims: ClaimEvidenceResolver,
             logos: BusinessLogoResolver,
             attachments: RequestAttachmentResolver,
+            photos: CustomerPhotos,
           ): readonly MediaContextResolver[] => [
             ...(overrides.mediaContextResolvers ?? []),
             claims,
             logos,
             attachments,
+            photos,
           ],
         },
         {
@@ -380,6 +389,7 @@ export class CoreModule {
         PoolCloser,
       ],
       exports: [
+        CustomerPhotos,
         RetentionService,
         APP_CONFIG,
         PG_POOL,

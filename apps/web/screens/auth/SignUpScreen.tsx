@@ -72,10 +72,7 @@ export function SignUpScreen() {
       </Form>
       <p className="text-ink-secondary">
         Já tem conta?{' '}
-        <Link
-          href={routes.signIn}
-          className="font-semibold text-brand-primary underline underline-offset-2"
-        >
+        <Link href={routes.signIn} className="font-semibold text-brand-primary underline-offset-2">
           Entrar
         </Link>
       </p>
@@ -104,10 +101,7 @@ function CheckEmail({ email }: { readonly email: string }) {
       <p className="text-ink-secondary">
         Não chegou? Confira a caixa de spam. Ao tentar entrar, enviamos um novo link.
       </p>
-      <Link
-        href={routes.signIn}
-        className="font-semibold text-brand-primary underline underline-offset-2"
-      >
+      <Link href={routes.signIn} className="font-semibold text-brand-primary underline-offset-2">
         Ir para o login
       </Link>
     </div>

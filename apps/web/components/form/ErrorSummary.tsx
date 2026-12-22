@@ -53,7 +53,7 @@ export function ErrorSummary({
             {item.name ? (
               <a
                 href={`#${fieldId(item.name)}`}
-                className="font-semibold text-ink underline underline-offset-2"
+                className="font-semibold text-ink underline-offset-2"
                 onClick={(event) => {
                   const target = document.getElementById(fieldId(item.name ?? ''));
                   if (target) {

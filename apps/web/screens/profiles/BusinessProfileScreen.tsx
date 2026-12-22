@@ -1,7 +1,9 @@
 import type { BusinessProfile } from '@bora-marca/contracts';
 import Link from 'next/link';
 
+import { BackButton } from '../../components/BackButton';
 import { ButtonLink } from '../../components/ButtonLink';
+import { FavoriteButton } from '../../components/FavoriteButton';
 import { PageHeading } from '../../components/PageHeading';
 import { formatPrice } from '../../lib/price';
 import { profileJsonLd, serializeJsonLd } from './profile-jsonld';
@@ -60,9 +62,12 @@ function Photos({
 function Offers({
   title,
   items,
+  consultHref,
 }: {
   readonly title: string;
   readonly items: BusinessProfile['services'];
+  /** Ausente quando não há como consultar (visitante ou sem WhatsApp). */
+  readonly consultHref?: string | undefined;
 }) {
   if (items.length === 0) return null;
   return (
@@ -84,6 +89,15 @@ function Offers({
               of={item.name}
               className="size-24"
             />
+            {consultHref ? (
+              <Link
+                href={`${consultHref}?item=${encodeURIComponent(item.name)}`}
+                aria-label={`Consultar preço de ${item.name}`}
+                className="mt-2 inline-flex min-h-11 items-center rounded-md border border-border-subtle bg-raised px-3 font-semibold text-ink hover:bg-subtle hover:no-underline"
+              >
+                Consultar preço
+              </Link>
+            ) : null}
           </li>
         ))}
       </ul>
@@ -95,7 +109,9 @@ export function BusinessProfileScreen({
   profile,
   visitor,
   canonicalUrl,
+  favorite = false,
 }: {
+  readonly favorite?: boolean;
   readonly profile: BusinessProfile;
   readonly visitor: boolean;
   /** Endereço absoluto da página, para os dados estruturados. Ausente fora de produção. */
@@ -104,13 +120,14 @@ export function BusinessProfileScreen({
   const base = `/profiles/${profile.slug}`;
   const { average, count } = profile.reviews;
   const actions = [
-    { href: `${base}/quote`, label: 'Pedir orçamento', show: true },
-    { href: `${base}/book`, label: 'Agendar horário', show: profile.services.length > 0 },
+    { href: `${base}/book`, label: 'Marcar', show: profile.acceptsBooking },
     { href: `${base}/order`, label: 'Montar pedido', show: profile.products.length > 0 },
-    { href: `${base}/contact`, label: 'Falar no WhatsApp', show: profile.hasWhatsapp },
+    { href: `${base}/contact`, label: 'WhatsApp', show: profile.hasWhatsapp },
   ];
+  const consultHref = !visitor && profile.hasWhatsapp ? `${base}/contact` : undefined;
   return (
     <div className="flex max-w-xl flex-col gap-6">
+      <BackButton />
       {visitor && profile.professional && canonicalUrl ? (
         <script
           type="application/ld+json"
@@ -140,12 +157,32 @@ export function BusinessProfileScreen({
           className="size-24 rounded-md object-cover"
         />
       ) : null}
-      <PageHeading
-        title={profile.name}
-        lead={[...profile.categories, profile.neighborhood, profile.cityName]
-          .filter(Boolean)
-          .join(' · ')}
-      />
+      <div className="flex items-start justify-between gap-3">
+        <PageHeading
+          title={profile.name}
+          lead={[...profile.categories, profile.neighborhood, profile.cityName]
+            .filter(Boolean)
+            .join(' · ')}
+        />
+        {visitor ? null : (
+          <FavoriteButton businessId={profile.id} name={profile.name} initial={favorite} />
+        )}
+      </div>
+      {visitor ? null : (
+        <div className="flex flex-wrap items-center gap-2">
+          <ul className="flex flex-wrap gap-2">
+            {actions
+              .filter((action) => action.show)
+              .map((action, index) => (
+                <li key={action.href}>
+                  <ButtonLink href={action.href} variant={index === 0 ? 'primary' : 'secondary'}>
+                    {action.label}
+                  </ButtonLink>
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
       {profile.verified ? (
         <p className="text-ink-secondary">
           Cadastro verificado: o responsável comprovou o vínculo com o negócio.
@@ -172,19 +209,19 @@ export function BusinessProfileScreen({
             {visitor ? (
               `${String(count)} ${count === 1 ? 'avaliação' : 'avaliações'}`
             ) : (
-              <Link href={`${base}/reviews`} className="text-brand-primary underline">
+              <Link href={`${base}/reviews`} className="text-brand-primary font-semibold">
                 {String(count)} {count === 1 ? 'avaliação' : 'avaliações'}
               </Link>
             )}
           </>
         )}
       </p>
-      {profile.acceptsBooking ? (
+      {visitor && profile.acceptsBooking ? (
         <p className="text-ink">Aceita reserva de horário. Entre na conta para escolher o seu.</p>
       ) : null}
       <Hours hours={profile.hours} />
-      <Offers title="Serviços" items={profile.services} />
-      <Offers title="Produtos" items={profile.products} />
+      <Offers title="Serviços" items={profile.services} consultHref={consultHref} />
+      <Offers title="Produtos" items={profile.products} consultHref={consultHref} />
       {profile.galleryUrls.length > 0 ? (
         <section className="flex flex-col gap-2">
           <h2 className="font-brand text-xl font-semibold text-ink">Fotos</h2>
@@ -198,26 +235,11 @@ export function BusinessProfileScreen({
       ) : null}
       {visitor ? (
         <div className="flex flex-col gap-2">
-          <p>Entre na sua conta para pedir orçamento, agendar ou falar com o negócio.</p>
+          <p>Entre na sua conta para marcar horário ou falar com o negócio.</p>
           <ButtonLink href={`/sign-in?next=${encodeURIComponent(base)}`}>Entrar</ButtonLink>
         </div>
-      ) : (
-        <ul className="flex flex-col">
-          {actions
-            .filter((action) => action.show)
-            .map((action) => (
-              <li key={action.href}>
-                <Link
-                  href={action.href}
-                  className="inline-flex min-h-11 items-center text-brand-primary underline"
-                >
-                  {action.label}
-                </Link>
-              </li>
-            ))}
-        </ul>
-      )}
-      <Link href={`${base}/request`} className="inline-flex min-h-11 items-center underline">
+      ) : null}
+      <Link href={`${base}/request`} className="inline-flex min-h-11 items-center font-semibold">
         Informar um erro nesta página
       </Link>
     </div>

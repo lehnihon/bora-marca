@@ -10,18 +10,17 @@ import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
 
-import { Card } from '../../components/Card';
-import { Button } from '../../components/Button';
+import { Avatar } from '../../components/Avatar';
 import { ComboboxField, Form } from '../../components/form';
 import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { neighborhoodFilterEnabled } from '../../lib/features';
-import { text, theme } from '../../lib/theme';
+import { fonts, text, theme } from '../../lib/theme';
 
 /** Valor de “a cidade toda”, porque o seletor não aceita texto vazio. */
 const ALL = 'all';
@@ -69,7 +68,7 @@ export function PromotionsSection() {
   return (
     <View style={{ gap: theme.space[3] }}>
       <Text style={text.heading} accessibilityRole="header">
-        Promoções perto de você
+        Promoções
       </Text>
       <ResourceView resource={resource} loading="Carregando promoções…" onRetry={reload}>
         {({ neighborhoods, promotions }) => (
@@ -101,25 +100,31 @@ export function PromotionsSection() {
             ) : (
               <View style={{ gap: theme.space[4] }}>
                 {promotions.map((promotion) => (
-                  <Card key={promotion.id}>
-                    <Text style={text.label}>{promotion.title}</Text>
-                    <Text style={text.body}>{promotion.businessName}</Text>
-                    <Text style={text.small}>
-                      {promotion.categoryName} · {promotion.cityName}
-                    </Text>
-                    <Button
-                      label="Ver promoção"
-                      variant="text"
-                      compact
-                      hint={`${promotion.title}, ${promotion.businessName}`}
-                      onPress={() => {
-                        router.push({
-                          pathname: '/promotions/[promotionId]',
-                          params: { promotionId: promotion.id },
-                        });
-                      }}
-                    />
-                  </Card>
+                  <View key={promotion.id} style={banner.card}>
+                    <View style={banner.body}>
+                      <Text style={banner.kicker}>Promoção</Text>
+                      <Text style={banner.title}>{promotion.title}</Text>
+                      <Text style={banner.detail}>{promotion.businessName}</Text>
+                      <Text style={banner.detail}>
+                        {promotion.categoryName} · {promotion.cityName}
+                      </Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Ver promoção"
+                        accessibilityHint={`${promotion.title}, ${promotion.businessName}`}
+                        onPress={() => {
+                          router.push({
+                            pathname: '/promotions/[promotionId]',
+                            params: { promotionId: promotion.id },
+                          });
+                        }}
+                        style={banner.action}
+                      >
+                        <Text style={banner.actionText}>Ver promoção</Text>
+                      </Pressable>
+                    </View>
+                    <Avatar name={promotion.businessName} uri={promotion.logoUrl} size={72} />
+                  </View>
                 ))}
               </View>
             )}
@@ -129,3 +134,28 @@ export function PromotionsSection() {
     </View>
   );
 }
+
+const banner = StyleSheet.create({
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.space[3],
+    padding: theme.space[4],
+    borderRadius: theme.radius.lg,
+    backgroundColor: theme.color.brandPrimary,
+  },
+  body: { flex: 1, gap: theme.space[1] },
+  kicker: { fontFamily: fonts.bodyBold, fontSize: 14, color: theme.color.accent },
+  title: { fontFamily: fonts.brandSemibold, fontSize: 20, color: theme.color.inverse },
+  detail: { ...text.small, color: theme.color.inverse },
+  action: {
+    alignSelf: 'flex-start',
+    minHeight: 48,
+    justifyContent: 'center',
+    marginTop: theme.space[2],
+    paddingHorizontal: theme.space[4],
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.color.accent,
+  },
+  actionText: { fontFamily: fonts.bodySemibold, fontSize: 16, color: theme.color.ink },
+});

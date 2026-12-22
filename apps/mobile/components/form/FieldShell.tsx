@@ -14,6 +14,8 @@ export interface FieldShellProps {
   readonly optional?: boolean | undefined;
   /** O controle já mostra o rótulo (checkbox): sem título, e a descrição vai abaixo dele. */
   readonly inlineLabel?: boolean | undefined;
+  /** O nome segue para o leitor de tela quando o desenho usa só o texto de exemplo. */
+  readonly labelHidden?: boolean | undefined;
   readonly error: string | undefined;
   readonly touched: boolean;
   readonly focus?: (() => void) | undefined;
@@ -33,6 +35,7 @@ export function FieldShell({
   description,
   optional,
   inlineLabel,
+  labelHidden,
   error,
   touched,
   focus,
@@ -57,7 +60,7 @@ export function FieldShell({
   ) : null;
   return (
     <View style={fieldStyles.field}>
-      {inlineLabel ? null : (
+      {inlineLabel || labelHidden ? null : (
         <Text style={fieldStyles.label} accessibilityElementsHidden importantForAccessibility="no">
           {label}
           {optional ? <Text style={fieldStyles.optional}> (opcional)</Text> : null}

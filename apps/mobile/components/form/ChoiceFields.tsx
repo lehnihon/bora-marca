@@ -59,7 +59,13 @@ export function ComboboxField({
   optional,
   options,
   placeholder,
-}: ListProps) {
+  allowCustom,
+  labelHidden,
+}: ListProps & {
+  readonly labelHidden?: boolean;
+  /** Aceita o texto digitado mesmo sem opção correspondente (busca livre). */
+  readonly allowCustom?: boolean;
+}) {
   return (
     <PickerField
       name={name}
@@ -69,6 +75,8 @@ export function ComboboxField({
       options={options}
       placeholder={placeholder ?? 'Buscar'}
       searchable
+      allowCustom={allowCustom}
+      labelHidden={labelHidden}
     />
   );
 }
@@ -81,12 +89,20 @@ function PickerField({
   options,
   placeholder,
   searchable,
-}: ListProps & { readonly searchable: boolean; readonly placeholder: string }) {
+  allowCustom = false,
+  labelHidden,
+}: ListProps & {
+  readonly labelHidden?: boolean | undefined;
+  readonly searchable: boolean;
+  readonly placeholder: string;
+  readonly allowCustom?: boolean | undefined;
+}) {
   const field = useBitField(name);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const value = typeof field.value === 'string' ? field.value : '';
-  const selected = labelOf(options, value);
+  const selected = labelOf(options, value) || (allowCustom ? value : '');
+  const typed = query.trim();
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('pt-BR');
     return q
@@ -110,6 +126,7 @@ function PickerField({
       error={field.meta.error}
       touched={field.meta.touched}
       focus={focus}
+      labelHidden={labelHidden}
     >
       {({ visibleError, hint }) => (
         <>
@@ -148,6 +165,20 @@ function PickerField({
                     autoFocus
                     style={fieldStyles.control}
                   />
+                ) : null}
+                {allowCustom && (typed || value) ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      field.setValue(typed);
+                      close();
+                    }}
+                    style={styles.option}
+                  >
+                    <Text style={[text.body, styles.optionCheckedText]}>
+                      {typed ? `Buscar por “${typed}”` : 'Limpar a busca'}
+                    </Text>
+                  </Pressable>
                 ) : null}
                 <FlatList
                   data={filtered}

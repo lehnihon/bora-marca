@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
+import { loadFavorites } from '../../lib/api/client-app';
 import { loadSearch } from '../../lib/api/search';
 import { getSession } from '../../lib/api/server';
 import { routes } from '../../lib/navigation';
@@ -20,5 +21,11 @@ export default async function SearchPage({ searchParams }: PageProps<'/search'>)
   if (session.status === 'unavailable') return <ServiceUnavailableScreen />;
   const data = await loadSearch(params);
   if (data.status === 'unavailable') return <ServiceUnavailableScreen />;
-  return <SearchScreen data={data} params={params} />;
+  return (
+    <SearchScreen
+      favorites={(await loadFavorites()).map((item) => item.businessId)}
+      data={data}
+      params={params}
+    />
+  );
 }

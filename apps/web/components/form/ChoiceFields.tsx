@@ -31,10 +31,19 @@ export interface RadioGroupFieldProps {
   readonly label: string;
   readonly options: readonly FieldOption[];
   readonly description?: string;
+  /** `chips`: opções lado a lado como botões, para dias e horários. */
+  readonly variant?: 'list' | 'chips';
 }
 
 /** Escolha única visível (fieldset + legend), navegável por setas. */
-export function RadioGroupField({ name, label, options, description }: RadioGroupFieldProps) {
+export function RadioGroupField({
+  name,
+  label,
+  options,
+  description,
+  variant = 'list',
+}: RadioGroupFieldProps) {
+  const chips = variant === 'chips';
   const field = useBitField(name);
   const error = useVisibleError(name, label, field.meta.error, field.meta.touched);
   const value = typeof field.value === 'string' ? field.value : '';
@@ -51,21 +60,32 @@ export function RadioGroupField({ name, label, options, description }: RadioGrou
             }}
           />
         }
-        className="flex flex-col gap-2"
+        className={chips ? 'flex flex-row flex-wrap gap-2' : 'flex flex-col gap-2'}
       >
-        <Fieldset.Legend className="font-semibold text-ink">{label}</Fieldset.Legend>
+        <Fieldset.Legend className="w-full font-semibold text-ink">{label}</Fieldset.Legend>
         {description ? <p className="text-sm text-ink-secondary">{description}</p> : null}
         {options.map((option) => (
           <Field.Item key={option.value}>
-            <Field.Label className="flex min-h-11 cursor-pointer items-center gap-3">
-              <Radio.Root
-                value={option.value}
-                className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-border-strong bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[checked]:border-brand-primary"
-              >
-                <Radio.Indicator className="size-3 rounded-full bg-brand-primary" />
-              </Radio.Root>
-              {option.label}
-            </Field.Label>
+            {chips ? (
+              <Field.Label className="flex cursor-pointer">
+                <Radio.Root
+                  value={option.value}
+                  className="flex min-h-11 min-w-20 items-center justify-center rounded-md border border-border-subtle bg-raised px-3 font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[checked]:border-brand-primary data-[checked]:bg-brand-primary data-[checked]:text-inverse"
+                >
+                  {option.label}
+                </Radio.Root>
+              </Field.Label>
+            ) : (
+              <Field.Label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <Radio.Root
+                  value={option.value}
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-border-strong bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[checked]:border-brand-primary"
+                >
+                  <Radio.Indicator className="size-3 rounded-full bg-brand-primary" />
+                </Radio.Root>
+                {option.label}
+              </Field.Label>
+            )}
           </Field.Item>
         ))}
         <FieldErrorText message={error} />

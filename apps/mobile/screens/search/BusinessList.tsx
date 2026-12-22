@@ -10,6 +10,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
+import { FavoriteButton } from '../../components/FavoriteButton';
 import { Notice } from '../../components/Notice';
 import { StatusBadge } from '../../components/StatusBadge';
 import { api } from '../../lib/api/client';
@@ -26,17 +27,34 @@ const DISTANCE: Record<DistanceBucket, string> = {
   over_20km: 'mais de 20 km',
 };
 
-export function BusinessList({ items }: { readonly items: readonly BusinessSummary[] }) {
+export function BusinessList({
+  items,
+  favorites = [],
+}: {
+  readonly items: readonly BusinessSummary[];
+  /** Ids dos negócios favoritados. */
+  readonly favorites?: readonly string[];
+}) {
   return (
     <View style={styles.list}>
       {items.map((business) => (
-        <BusinessRow key={business.id} business={business} />
+        <BusinessRow
+          key={business.id}
+          business={business}
+          favorite={favorites.includes(business.id)}
+        />
       ))}
     </View>
   );
 }
 
-function BusinessRow({ business }: { readonly business: BusinessSummary }) {
+function BusinessRow({
+  business,
+  favorite,
+}: {
+  readonly business: BusinessSummary;
+  readonly favorite: boolean;
+}) {
   const router = useRouter();
   const [failure, setFailure] = useState<string | null>(null);
   const items = [...business.services, ...business.products];
@@ -51,9 +69,8 @@ function BusinessRow({ business }: { readonly business: BusinessSummary }) {
     }
   }
 
-  const canBook = !business.unclaimed && business.services.length > 0;
-  const go = (pathname: '/book/[slug]' | '/quote/[slug]' | '/shop/[slug]' | '/reviews/[slug]') => {
-    router.push({ pathname, params: { slug: business.slug } });
+  const openProfile = () => {
+    router.push({ pathname: '/profiles/[slug]', params: { slug: business.slug } });
   };
 
   return (
@@ -70,6 +87,9 @@ function BusinessRow({ business }: { readonly business: BusinessSummary }) {
             </Text>
           ) : null}
         </View>
+        {business.unclaimed ? null : (
+          <FavoriteButton businessId={business.id} name={business.name} initial={favorite} />
+        )}
       </View>
       {business.verified ? <StatusBadge tone="success" label="Cadastro verificado" /> : null}
       {business.professional ? (
@@ -100,75 +120,49 @@ function BusinessRow({ business }: { readonly business: BusinessSummary }) {
       ) : (
         <>
           {items.length === 0 ? <Text style={text.small}>Atende sob consulta</Text> : null}
+          <View style={styles.actions}>
+            {business.bookable ? (
+              <Button
+                label="Marcar"
+                icon="calendar-outline"
+                compact
+                accessibilityLabel={`Marcar horário com ${business.name}`}
+                onPress={() => {
+                  router.push({ pathname: '/book/[slug]', params: { slug: business.slug } });
+                }}
+              />
+            ) : null}
+            {items.length > 0 ? (
+              <Button
+                label="Ver catálogo"
+                variant="secondary"
+                compact
+                hint={`Abre o catálogo de ${business.name}`}
+                onPress={openProfile}
+              />
+            ) : null}
+            {business.hasWhatsapp ? (
+              <Button
+                label="WhatsApp"
+                variant="secondary"
+                compact
+                hint={`Abre a conversa com ${business.name} fora da Bora Marca`}
+                onPress={() => void openWhatsapp()}
+              />
+            ) : null}
+          </View>
           <Button
-            label={canBook ? 'Agendar horário' : 'Pedir orçamento'}
-            icon={canBook ? 'calendar-outline' : 'chatbubbles-outline'}
-            hint={
-              canBook
-                ? `Abre os horários de ${business.name}`
-                : `Pede um orçamento a ${business.name}`
-            }
-            onPress={() => {
-              go(canBook ? '/book/[slug]' : '/quote/[slug]');
-            }}
+            label="Ver perfil"
+            variant="text"
+            compact
+            hint={`Abre o perfil de ${business.name}`}
+            onPress={openProfile}
           />
         </>
       )}
-      <View style={styles.actions}>
-        {!business.unclaimed ? (
-          <>
-            <Button
-              label="Ver perfil"
-              variant="text"
-              compact
-              hint={`Abre o perfil de ${business.name}`}
-              onPress={() => {
-                router.push({ pathname: '/profiles/[slug]', params: { slug: business.slug } });
-              }}
-            />
-            {canBook ? (
-              <Button
-                label="Pedir orçamento"
-                variant="text"
-                compact
-                hint={`Pede um orçamento a ${business.name}`}
-                onPress={() => {
-                  go('/quote/[slug]');
-                }}
-              />
-            ) : null}
-            {business.products.length > 0 ? (
-              <Button
-                label="Ver produtos"
-                variant="text"
-                compact
-                hint={`Abre os produtos de ${business.name}`}
-                onPress={() => {
-                  go('/shop/[slug]');
-                }}
-              />
-            ) : null}
-            <Button
-              label="Avaliações"
-              variant="text"
-              compact
-              hint={`Abre as avaliações de ${business.name}`}
-              onPress={() => {
-                go('/reviews/[slug]');
-              }}
-            />
-          </>
-        ) : null}
-        {business.hasWhatsapp ? (
-          <Button
-            label="Falar no WhatsApp"
-            variant="text"
-            compact
-            hint={`Abre a conversa com ${business.name} fora da Bora Marca`}
-            onPress={() => void openWhatsapp()}
-          />
-        ) : null}
-      </View>
+      {business.unclaimed && business.hasWhatsapp ? (
+        <Button label="WhatsApp" variant="text" compact onPress={() => void openWhatsapp()} />
+      ) : null}
       {failure ? <Notice tone="error" live="assertive" title={failure} /> : null}
     </Card>
   );

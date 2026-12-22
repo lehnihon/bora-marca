@@ -4,8 +4,12 @@ import { useRouter } from 'expo-router';
 import { ApiRequestError } from '../lib/api/errors';
 import { endLocalSession } from '../lib/auth/session';
 import { AccountScreen } from '../screens/account/AccountScreen';
+import { EditProfileScreen } from '../screens/account/EditProfileScreen';
 
-jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
+jest.mock('expo-router', () => ({
+  useRouter: jest.fn(),
+  useFocusEffect: jest.fn(),
+}));
 const mockRequest = jest.fn();
 jest.mock('../lib/api/client', () => ({
   api: { request: (...args: unknown[]): unknown => mockRequest(...args) },
@@ -18,6 +22,8 @@ const replace = jest.fn();
 const me = {
   user: { id: 'u1', email: 'pessoa@example.com', emailVerified: true, name: 'Pessoa' },
   profile: {
+    id: '7f1f2b0a-1111-4222-8333-944455556666',
+    photoUrl: null,
     userId: 'u1',
     displayName: 'Pessoa de Teste',
     phoneE164: null,
@@ -35,7 +41,9 @@ const respond = (overrides: Record<string, () => Promise<unknown>> = {}) => {
   request.mockImplementation((path: string) => {
     const override = overrides[path];
     if (override) return override();
-    return Promise.resolve(path === '/me/credits' ? credits : me);
+    if (path === '/me/credits') return Promise.resolve(credits);
+    if (path === '/me/favorites') return Promise.resolve([]);
+    return Promise.resolve(me);
   });
 };
 
@@ -64,11 +72,11 @@ describe('conta no app', () => {
           new ApiRequestError({ code: 'service_unavailable', status: 0, message: 'offline' }),
         ),
     });
-    await render(<AccountScreen />);
+    await render(<EditProfileScreen />);
     expect(await screen.findByText(/Sem conexão com o servidor/)).toBeOnTheScreen();
     respond();
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar novamente' }));
-    expect(await screen.findByText('Conectado como pessoa@example.com')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Telefone, opcional')).toBeOnTheScreen();
   });
 
   it('422 da API aparece no campo e telefone vai em E.164', async () => {
@@ -85,7 +93,7 @@ describe('conta no app', () => {
           }),
         ),
     });
-    await render(<AccountScreen />);
+    await render(<EditProfileScreen />);
     await fireEvent.changeText(await screen.findByLabelText('Telefone, opcional'), '19999998888');
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar dados' }));
     expect(
@@ -102,14 +110,14 @@ describe('conta no app', () => {
     expect(options.body.phoneE164).toBe('+5519999998888');
   });
 
-  it('mostra a barra de créditos na conta, sem bloquear a tela se o saldo falhar', async () => {
+  it('mostra o saldo no resumo da conta, sem bloquear a tela se ele falhar', async () => {
     respond();
     const first = await render(<AccountScreen />);
-    expect(await screen.findByRole('progressbar', { name: '3 de 5 créditos' })).toBeOnTheScreen();
+    expect(await screen.findByText('3/5')).toBeOnTheScreen();
     await first.unmount();
     respond({ '/me/credits': () => Promise.reject(new Error('fora do ar')) });
     await render(<AccountScreen />);
-    expect(await screen.findByLabelText('Telefone, opcional')).toBeOnTheScreen();
-    expect(await screen.findByText(/Não foi possível carregar seus créditos/)).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Sair da conta' })).toBeOnTheScreen();
+    expect(screen.queryByText('3/5')).toBeNull();
   });
 });

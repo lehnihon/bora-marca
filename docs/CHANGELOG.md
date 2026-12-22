@@ -4,6 +4,14 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
+## App mobile-first com abas (2026-12-22)
+
+- Web e app com as abas Início, Propostas, Marcar, Agenda e Conta (menu no topo no desktop); marcar por horário ou por profissional.
+- Favoritos, foto de perfil opcional e privada (ADR 0023) e “Consultar preço” pelo WhatsApp; o pedido direto a um negócio saiu das telas.
+- Migration `0044_favorites_and_customer_photo`.
+- Modo profissional com as abas Hoje, Propostas, Agenda, Catálogo e Negócio; o dono liga ou desliga marcar, catálogo e WhatsApp (migration `0045_business_tools`).
+- Sem barra de topo no celular; telas revisadas contra a prévia aprovada.
+
 ## Homepage com busca e sem filtro por bairro (2026-12-22)
 
 - Site: busca no topo (fixa em Socorro, abre o app web), header transparente que ganha fundo ao rolar, fotos ilustrativas e as três funções sem numeração.

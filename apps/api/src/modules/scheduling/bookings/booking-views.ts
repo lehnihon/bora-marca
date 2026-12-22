@@ -4,6 +4,7 @@ import type { Appointment } from '@bora-marca/contracts';
 import { notFound } from '../../../common/errors.js';
 import type { DbOrTx } from '../../../database/client.js';
 import type { Actor } from '../../authz/actor.js';
+import { CustomerPhotos } from '../../users/customer-photos.js';
 import { type AppointmentRow, BookingRepository } from './booking.repository.js';
 import { allowedActions, BUSY, type Role } from './lifecycle.js';
 
@@ -11,7 +12,10 @@ const CONFIRMED = new Set(['confirmed', 'on_the_way', 'in_progress']);
 
 @Injectable()
 export class BookingViews {
-  constructor(@Inject(BookingRepository) private readonly repo: BookingRepository) {}
+  constructor(
+    @Inject(BookingRepository) private readonly repo: BookingRepository,
+    @Inject(CustomerPhotos) private readonly photos: CustomerPhotos,
+  ) {}
 
   /** Quem a conta é neste agendamento; quem não participa recebe `404`. */
   async roleOf(actor: Actor, row: AppointmentRow, db?: DbOrTx): Promise<Role> {
@@ -35,6 +39,12 @@ export class BookingViews {
 
   async many(rows: AppointmentRow[], role: Role, now = new Date()): Promise<Appointment[]> {
     const businesses = new Map<string, { slug: string; role: string }>();
+    const photos =
+      role === 'provider'
+        ? await this.photos.urls(
+            rows.filter((row) => CONFIRMED.has(row.status)).map((row) => row.customerUserId),
+          )
+        : new Map<string, string>();
     return Promise.all(
       rows.map(async (row) => {
         let business = businesses.get(row.businessId);
@@ -44,7 +54,8 @@ export class BookingViews {
           business = { slug: found.business.slug, role };
           businesses.set(row.businessId, business);
         }
-        return this.view(row, role, business.slug, now);
+        const photo = CONFIRMED.has(row.status) ? photos.get(row.customerUserId) : undefined;
+        return this.view(row, role, business.slug, now, photo ?? null);
       }),
     );
   }
@@ -54,6 +65,7 @@ export class BookingViews {
     role: Role,
     businessSlug: string,
     now: Date,
+    customerPhotoUrl: string | null,
   ): Promise<Appointment> {
     const proposal = await this.repo.pendingProposal(row.id);
     const busy = BUSY.includes(row.status);
@@ -90,6 +102,7 @@ export class BookingViews {
       role,
       customerName: provider ? row.customerNameSnapshot : null,
       customerPhone: provider ? row.customerPhoneSnapshot : null,
+      customerPhotoUrl,
       notes: row.customerNotes,
       statusReason: row.cancellationReason,
       disputed: row.disputeOpenedAt !== null,

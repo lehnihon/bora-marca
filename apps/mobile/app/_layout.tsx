@@ -11,8 +11,9 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { BackBar } from '../components/BackBar';
 import { SCREEN_TITLES } from '../lib/screen-titles';
-import { fonts, theme } from '../lib/theme';
+import { theme } from '../lib/theme';
 
 /** Raiz: fontes da marca (OFL-1.1, empacotadas no app) e pilha nativa com abas + telas de conta. */
 export default function RootLayout() {
@@ -31,15 +32,12 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: theme.color.canvas },
-          headerShadowVisible: false,
-          headerTintColor: theme.color.ink,
-          headerTitleStyle: { fontFamily: fonts.brandSemibold },
+          header: ({ back }) => <BackBar back={Boolean(back)} />,
           contentStyle: { backgroundColor: theme.color.canvas },
-          headerBackTitle: 'Voltar',
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="pro/[businessId]" options={{ headerShown: false }} />
         {SCREEN_TITLES.map(([name, title]) => (
           <Stack.Screen key={name} name={name} options={{ title }} />
         ))}

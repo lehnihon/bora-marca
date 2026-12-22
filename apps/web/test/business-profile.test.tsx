@@ -1,10 +1,13 @@
 import type { BusinessProfile } from '@bora-marca/contracts';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { BusinessProfileScreen } from '../screens/profiles/BusinessProfileScreen';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
 const profile: BusinessProfile = {
+  id: '7f1f2b0a-1111-4222-8333-944455556666',
   slug: 'eletrica-exemplo',
   name: 'Elétrica Exemplo',
   description: null,

@@ -11,6 +11,7 @@ jest.mock('../lib/api/client', () => ({
 
 const push = jest.fn();
 const profile = {
+  id: '7f1f2b0a-1111-4222-8333-944455556666',
   slug: 'eletrica-exemplo',
   name: 'Elétrica Exemplo',
   description: 'Instalações e reparos.',
@@ -36,26 +37,31 @@ const profile = {
 beforeEach(() => {
   (useRouter as jest.Mock).mockReturnValue({ push });
   push.mockReset();
-  mockRequest.mockReset().mockResolvedValue(profile);
+  mockRequest.mockReset();
+  respond(profile);
 });
+
+/** Favoritos vêm de outra rota e não podem receber o perfil como resposta. */
+function respond(body: unknown) {
+  mockRequest.mockImplementation((path: string) =>
+    Promise.resolve(path === '/me/favorites' ? [] : body),
+  );
+}
 
 describe('perfil do negócio no app', () => {
   it('mostra horários e só oferece o que o perfil permite', async () => {
     await render(<BusinessProfileScreen slug="eletrica-exemplo" />);
     expect(await screen.findByText('Segunda: 08:00 às 18:00')).toBeOnTheScreen();
     expect(screen.getByText('Ainda sem avaliações.')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Agendar horário' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Marcar' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ver produtos' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Falar no WhatsApp' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Pedir orçamento' }));
-    expect(push).toHaveBeenCalledWith({
-      pathname: '/quote/[slug]',
-      params: { slug: 'eletrica-exemplo' },
-    });
+    expect(screen.queryByRole('button', { name: 'WhatsApp' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pedir orçamento' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Favoritar Elétrica Exemplo' })).toBeOnTheScreen();
   });
 
   it('mostra capa, galeria e fotos do serviço com texto alternativo', async () => {
-    mockRequest.mockResolvedValue({
+    respond({
       ...profile,
       coverUrl: 'https://media.test/capa.webp',
       coverAlt: null,

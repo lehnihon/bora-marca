@@ -2,6 +2,9 @@
 export const routes = {
   home: '/',
   search: '/search',
+  book: '/book',
+  favorites: '/favorites',
+  editProfile: '/account-edit',
   appointments: '/appointments',
   requests: '/requests',
   orders: '/orders',
@@ -17,6 +20,9 @@ export const routes = {
 const NEXT_ALLOWED: readonly string[] = [
   routes.home,
   routes.search,
+  routes.book,
+  routes.favorites,
+  routes.editProfile,
   routes.appointments,
   routes.requests,
   routes.orders,
@@ -34,3 +40,6 @@ export function safeNextPath(value: string | string[] | undefined | null): strin
   const raw = Array.isArray(value) ? value[0] : value;
   return raw && NEXT_ALLOWED.includes(raw) ? raw : routes.account;
 }
+
+/** Cidade em que o produto abre; aparece no topo das telas das abas. */
+export const LAUNCH_CITY = 'Socorro-SP';

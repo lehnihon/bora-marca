@@ -11,8 +11,9 @@ type ProfileRow = typeof userProfiles.$inferSelect;
 /** `time` volta como `HH:MM:SS`; o contrato usa `HH:MM`. */
 const toLocalTime = (value: string) => value.slice(0, 5);
 
-export function toUserProfile(row: ProfileRow): UserProfile {
+export function toUserProfile(row: ProfileRow, photoUrl: string | null = null): UserProfile {
   return {
+    id: row.id,
     userId: row.userId,
     displayName: row.displayName,
     phoneE164: row.phoneE164,
@@ -20,6 +21,7 @@ export function toUserProfile(row: ProfileRow): UserProfile {
     timezone: row.timezone,
     quietHoursStartLocal: toLocalTime(row.quietHoursStartLocal),
     quietHoursEndLocal: toLocalTime(row.quietHoursEndLocal),
+    photoUrl,
   };
 }
 
@@ -43,6 +45,13 @@ export class UserProfilesRepository {
     return this.db.query.userProfiles.findFirst({
       where: and(eq(userProfiles.userId, userId), isNull(userProfiles.deletedAt)),
     });
+  }
+
+  async setPhoto(userId: string, mediaId: string | null): Promise<void> {
+    await this.db
+      .update(userProfiles)
+      .set({ photoMediaId: mediaId, updatedAt: sql`now()` })
+      .where(and(eq(userProfiles.userId, userId), isNull(userProfiles.deletedAt)));
   }
 
   /** Atualização parcial; `undefined` se o perfil não existe. Regras de negócio ficam no `UsersService`. */

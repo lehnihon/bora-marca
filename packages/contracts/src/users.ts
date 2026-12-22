@@ -5,9 +5,12 @@ import {
   instantSchema,
   localTimeSchema,
   phoneE164Schema,
+  uuidSchema,
 } from './primitives.js';
 
 export const userProfileSchema = z.object({
+  /** Identificador do perfil: é o `contextId` do envio da foto. */
+  id: uuidSchema,
   userId: z.string().min(1),
   displayName: z.string().min(1).max(80),
   phoneE164: phoneE164Schema.nullable(),
@@ -15,6 +18,8 @@ export const userProfileSchema = z.object({
   timezone: ianaTimezoneSchema,
   quietHoursStartLocal: localTimeSchema,
   quietHoursEndLocal: localTimeSchema,
+  /** Foto opcional do próprio usuário, por URL assinada curta (ADR 0023). */
+  photoUrl: z.url().nullable(),
 });
 
 export const updateUserProfileRequestSchema = z
@@ -98,3 +103,6 @@ export type ConsentType = z.infer<typeof consentTypeSchema>;
 export type RecordConsentRequest = z.infer<typeof recordConsentRequestSchema>;
 export type ConsentEventResponse = z.infer<typeof consentEventResponseSchema>;
 export type ConsentStateResponse = z.infer<typeof consentStateResponseSchema>;
+
+export const updateUserPhotoSchema = z.object({ mediaId: uuidSchema.nullable() }).strict();
+export type UpdateUserPhoto = z.infer<typeof updateUserPhotoSchema>;

@@ -10,7 +10,7 @@ const validDate = z
 export const searchFormSchema = z.object({
   serviceId: z.string().min(1, 'Escolha o serviço.'),
   staffId: z.string(),
-  date: validDate,
+  date: z.iso.date('Escolha o dia.'),
 });
 export type SearchFormValues = z.infer<typeof searchFormSchema>;
 

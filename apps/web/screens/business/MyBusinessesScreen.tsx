@@ -20,11 +20,11 @@ export function MyBusinessesScreen({
           >
             <span className="min-w-0 font-semibold break-words text-ink">{business.name}</span>
             <Link
-              href={`${routes.business}/${business.id}`}
-              className="inline-flex min-h-11 items-center font-semibold text-brand-primary underline"
-              aria-label={`Editar ${business.name}`}
+              href={`${routes.business}/${business.id}/today`}
+              className="inline-flex min-h-11 items-center font-semibold text-brand-primary"
+              aria-label={`Abrir ${business.name}`}
             >
-              Editar
+              Abrir
             </Link>
           </li>
         ))}

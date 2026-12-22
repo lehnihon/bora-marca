@@ -14,6 +14,8 @@ export interface FormProps<T extends object> {
   readonly submitLabel: string;
   readonly pendingLabel: string;
   readonly children: ReactNode;
+  /** Busca de um campo só, que já age ao escolher: sem botão. */
+  readonly hideSubmit?: boolean;
 }
 
 /**
@@ -39,6 +41,7 @@ function FormBody<T extends object>({
   submitLabel,
   pendingLabel,
   children,
+  hideSubmit = false,
 }: FormProps<T>) {
   const form = useBitForm<T>();
   const [submitted, setSubmitted] = useState(false);
@@ -96,17 +99,19 @@ function FormBody<T extends object>({
       <View style={styles.form}>
         <ErrorSummary items={items} focusKey={summaryKey} />
         {children}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: pending, busy: pending }}
-          accessibilityLabel={pending ? pendingLabel : submitLabel}
-          disabled={pending}
-          onPress={() => void handleSubmit()}
-          style={({ pressed }) => [styles.submit, pressed ? styles.submitPressed : null]}
-        >
-          {pending ? <ActivityIndicator color={theme.color.inverse} /> : null}
-          <Text style={styles.submitText}>{pending ? pendingLabel : submitLabel}</Text>
-        </Pressable>
+        {hideSubmit ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: pending, busy: pending }}
+            accessibilityLabel={pending ? pendingLabel : submitLabel}
+            disabled={pending}
+            onPress={() => void handleSubmit()}
+            style={({ pressed }) => [styles.submit, pressed ? styles.submitPressed : null]}
+          >
+            {pending ? <ActivityIndicator color={theme.color.inverse} /> : null}
+            <Text style={styles.submitText}>{pending ? pendingLabel : submitLabel}</Text>
+          </Pressable>
+        )}
       </View>
     </FormUiContext.Provider>
   );

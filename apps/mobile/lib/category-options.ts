@@ -21,3 +21,12 @@ export function categoryOptions(categories: readonly ServiceCategory[]): FieldOp
       });
   return walk(null, '');
 }
+
+/** O texto da busca vira filtro de serviço quando é o nome de um deles; senão, busca livre. */
+export function readTerm(term: string, options: readonly FieldOption[]) {
+  const text = term.trim();
+  const lower = text.toLocaleLowerCase('pt-BR');
+  const match = options.find((option) => option.label.toLocaleLowerCase('pt-BR') === lower);
+  if (match) return { category: match.value, q: undefined };
+  return { category: undefined, q: text || undefined };
+}

@@ -67,7 +67,7 @@ export function ReviewSection({ sourceType, sourceId }: Props) {
       {review?.editable && !editing ? (
         <button
           type="button"
-          className="min-h-11 w-fit text-brand-primary underline"
+          className="min-h-11 w-fit text-brand-primary font-semibold"
           onClick={() => {
             setEditing(true);
           }}

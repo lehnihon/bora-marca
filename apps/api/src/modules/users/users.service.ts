@@ -8,8 +8,11 @@ import type {
   UserProfile,
 } from '@bora-marca/contracts';
 
-import { idempotencyKeyReused, notFound } from '../../common/errors.js';
+import { fieldInvalid, idempotencyKeyReused, notFound } from '../../common/errors.js';
 import type { Actor } from '../authz/actor.js';
+import { MediaAssetsRepository } from '../media/media-assets.repository.js';
+import { MediaService } from '../media/media.service.js';
+import { CustomerPhotos } from './customer-photos.js';
 import { canViewUserProfile } from '../authz/policies.js';
 import {
   type ConsentRow,
@@ -38,6 +41,9 @@ export class UsersService {
   constructor(
     @Inject(UserProfilesRepository) private readonly profiles: UserProfilesRepository,
     @Inject(UserConsentsRepository) private readonly consents: UserConsentsRepository,
+    @Inject(CustomerPhotos) private readonly photos: CustomerPhotos,
+    @Inject(MediaAssetsRepository) private readonly assets: MediaAssetsRepository,
+    @Inject(MediaService) private readonly media: MediaService,
   ) {}
 
   async me(actor: Actor): Promise<MeResponse> {
@@ -49,7 +55,7 @@ export class UsersService {
         emailVerified: actor.emailVerified,
         name: actor.name,
       },
-      profile: toUserProfile(profile),
+      profile: await this.withPhoto(profile),
       capabilities: { customer: true, adminRoles: [...actor.adminRoles] },
     };
   }
@@ -63,7 +69,30 @@ export class UsersService {
     );
     const row = await this.profiles.update(actor.userId, patch);
     if (!row) throw notFound();
-    return toUserProfile(row);
+    return this.withPhoto(row);
+  }
+
+  /** Troca ou remove a própria foto; a anterior é apagada do armazenamento. */
+  async setPhoto(actor: Actor, mediaId: string | null): Promise<UserProfile> {
+    const current = await this.profiles.ensureForUser(actor.userId, actor.name);
+    if (mediaId) {
+      const asset = await this.assets.findById(mediaId);
+      if (
+        !asset ||
+        asset.ownerUserId !== actor.userId ||
+        asset.purpose !== 'customer_photo' ||
+        asset.status !== 'ready'
+      ) {
+        throw fieldInvalid('mediaId', 'media_not_ready', 'Envie a foto e aguarde o processamento.');
+      }
+    }
+    await this.profiles.setPhoto(actor.userId, mediaId);
+    if (current.photoMediaId && current.photoMediaId !== mediaId) {
+      await this.media.discard(current.photoMediaId);
+    }
+    const row = await this.profiles.findRow(actor.userId);
+    if (!row) throw notFound();
+    return this.withPhoto(row);
   }
 
   async profileOf(actor: Actor, userId: string): Promise<UserProfile> {
@@ -71,7 +100,11 @@ export class UsersService {
     if (!canViewUserProfile(actor, userId)) throw notFound();
     const row = await this.profiles.findRow(userId);
     if (!row) throw notFound();
-    return toUserProfile(row);
+    return this.withPhoto(row);
+  }
+
+  private async withPhoto(row: Parameters<typeof toUserProfile>[0]): Promise<UserProfile> {
+    return toUserProfile(row, (await this.photos.urls([row.userId])).get(row.userId) ?? null);
   }
 
   async consentState(actor: Actor): Promise<ConsentStateResponse> {

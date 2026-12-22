@@ -12,7 +12,7 @@ import {
 } from './option-groups-form';
 
 const button =
-  'inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
 function Options({ group }: { readonly group: number }) {
   const path = `optionGroups.${String(group)}.options`;

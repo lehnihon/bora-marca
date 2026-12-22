@@ -1,141 +1,92 @@
 import {
-  meResponseSchema,
-  updateUserProfileRequestSchema,
-  userProfileSchema,
-  type MeResponse,
+  type ManagedBusinessSummary,
+  managedBusinessSummarySchema,
+  PAGE_LIMIT_MAX,
 } from '@bora-marca/contracts';
-import { createBitStore } from '@lehnihon/bit-form';
-import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
-import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import {
+  creditBalanceSchema,
+  meResponseSchema,
+  type MeResponse,
+  pointsSummarySchema,
+} from '@bora-marca/contracts';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Avatar } from '../../components/Avatar';
+import { BrandHero } from '../../components/BrandHero';
+import { Icon } from '../../components/Icon';
 import { Button } from '../../components/Button';
-import { CreditStatus } from '../../components/CreditStatus';
+import { Card } from '../../components/Card';
 import { ListGroup } from '../../components/ListGroup';
 import { ListRow } from '../../components/ListRow';
-import { Section } from '../../components/Section';
-import {
-  Form,
-  PhoneField,
-  SelectField,
-  TextField,
-  TimeField,
-  formMasks,
-} from '../../components/form';
-import { Heading } from '../../components/Heading';
-import { Notice } from '../../components/Notice';
+import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
+import { Section } from '../../components/Section';
+import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
-import { ApiRequestError, describeApiError } from '../../lib/api/errors';
+import { loadFavorites } from '../../lib/api/client-app';
 import { endLocalSession } from '../../lib/auth/session';
-import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
-import { text, theme } from '../../lib/theme';
-import {
-  profileFormFields,
-  profileFormSchema,
-  profilePathMap,
-  timezoneOptions,
-  toProfileFormValues,
-  toUpdateProfileRequest,
-  type ProfileFormValues,
-} from './profile-form';
+import { fonts, text, theme } from '../../lib/theme';
 
-const LINKS = [
-  ['Avisos', 'notifications-outline', '/notifications'],
-  ['Meus negócios', 'storefront-outline', routes.business],
-  ['Minhas reivindicações', 'shield-checkmark-outline', '/claims'],
-  ['Pontos e nível', 'ribbon-outline', routes.points],
-  ['Planos e assinatura', 'card-outline', routes.plans],
+const GROUPS = [
+  [
+    'Meus',
+    [
+      ['Favoritos', 'heart-outline', routes.favorites],
+      ['Minhas propostas', 'chatbubbles-outline', routes.requests],
+      ['Meus horários e encomendas', 'calendar-outline', routes.appointments],
+      ['Meus pedidos de produtos', 'bag-handle-outline', routes.orders],
+    ],
+  ],
+  [
+    'Conta',
+    [
+      ['Pontos e nível', 'ribbon-outline', routes.points],
+      ['Planos e assinatura', 'card-outline', routes.plans],
+      ['Avisos', 'notifications-outline', '/notifications'],
+    ],
+  ],
+  [
+    'Profissional',
+    [
+      ['Meus negócios', 'storefront-outline', routes.business],
+      ['Minhas reivindicações', 'shield-checkmark-outline', '/claims'],
+    ],
+  ],
 ] as const;
 
-type LoadState =
-  | { readonly status: 'loading' }
-  | { readonly status: 'ready'; readonly me: MeResponse }
-  | { readonly status: 'error'; readonly message: string };
-
-/** `null` em 401: o cliente já limpou a sessão local e voltou ao login. */
-async function fetchMe(): Promise<LoadState | null> {
-  try {
-    return { status: 'ready', me: await api.request('/me', meResponseSchema) };
-  } catch (error) {
-    if (error instanceof ApiRequestError && error.code === 'unauthenticated') return null;
-    return { status: 'error', message: describeApiError(error) };
-  }
+/** Números do topo; cada um falha sozinho, sem derrubar a tela. */
+async function loadStats() {
+  const or = async (value: Promise<string>) => value.catch(() => '–');
+  const [credits, level, favorites] = await Promise.all([
+    or(
+      api
+        .request('/me/credits', creditBalanceSchema)
+        .then((c) => `${String(c.balance)}/${String(c.limit)}`),
+    ),
+    or(api.request('/me/points', pointsSummarySchema).then((p) => p.level.name)),
+    or(loadFavorites().then((items) => String(items.length))),
+  ]);
+  return [
+    { label: 'Propostas', value: credits, href: routes.requests },
+    { label: 'Nível', value: level, href: routes.points },
+    { label: 'Favoritos', value: favorites, href: routes.favorites },
+  ] as const;
 }
 
-/** Conta: carrega `/api/v1/me` (a sessão é revalidada pela API) e edita o perfil. */
+/** Conta: quem é a pessoa, o resumo e os atalhos. O formulário fica em "Editar dados". */
 export function AccountScreen() {
-  const [state, setState] = useState<LoadState>({ status: 'loading' });
-  const [attempt, setAttempt] = useState(0);
-  // Estado só muda no retorno da chamada; uma nova tentativa volta a "carregando" em `retry`.
-  useEffect(() => {
-    let active = true;
-    void fetchMe().then((next) => {
-      if (active && next) setState(next);
-    });
-    return () => {
-      active = false;
-    };
-  }, [attempt]);
-  const retry = () => {
-    setState({ status: 'loading' });
-    setAttempt((value) => value + 1);
-  };
-
-  if (state.status === 'loading') {
-    return (
-      <Screen>
-        <View accessibilityLiveRegion="polite" style={{ gap: theme.space[3] }}>
-          <ActivityIndicator color={theme.color.action} />
-          <Text style={text.body}>Carregando sua conta…</Text>
-        </View>
-      </Screen>
-    );
-  }
-  if (state.status === 'error') {
-    return (
-      <Screen>
-        <Heading title="Não foi possível carregar sua conta" />
-        <Notice tone="error" live="assertive" title={state.message} />
-        <Button label="Tentar novamente" onPress={retry} />
-      </Screen>
-    );
-  }
-  return <AccountForm me={state.me} />;
-}
-
-function AccountForm({ me }: { readonly me: MeResponse }) {
   const router = useRouter();
-  const [saved, setSaved] = useState(false);
-  const [store] = useState(() =>
-    createBitStore<ProfileFormValues>({
-      initialValues: toProfileFormValues(me.profile),
-      fields: {
-        phone: { mask: formMasks.phone },
-        quietHoursStartLocal: { mask: formMasks.time },
-        quietHoursEndLocal: { mask: formMasks.time },
-      },
-      validation: { resolver: zodResolver(profileFormSchema) },
-    }),
-  );
-
-  async function submit(values: ProfileFormValues) {
-    setSaved(false);
-    const body = updateUserProfileRequestSchema.parse(toUpdateProfileRequest(values));
-    try {
-      const profile = await api.request('/me/profile', userProfileSchema, {
-        method: 'PATCH',
-        body,
-      });
-      store.write.setValues(toProfileFormValues(profile), { rebase: true });
-      setSaved(true);
-      return undefined;
-    } catch (error) {
-      return mapSubmitError(error, { fields: profileFormFields, pathMap: profilePathMap });
-    }
-  }
+  const me = useResource('me', () => api.request('/me', meResponseSchema));
+  const stats = useResource('account-stats', loadStats);
+  const businesses = useResource('managed-businesses', async () => {
+    const path = `/me/businesses?limit=${String(PAGE_LIMIT_MAX)}`;
+    return (await api.requestPage(path, managedBusinessSummarySchema)).items;
+  });
+  // Voltar da edição ou dos favoritos mostra o que mudou.
+  useFocusEffect(me.reload);
+  useFocusEffect(stats.reload);
 
   async function signOut() {
     await endLocalSession();
@@ -144,61 +95,139 @@ function AccountForm({ me }: { readonly me: MeResponse }) {
 
   return (
     <Screen>
-      <Heading
-        title="Sua conta"
-        lead="Esses dados aparecem para os negócios com quem você combina um atendimento."
-      />
-      {saved ? <Notice tone="success" live="polite" title="Dados salvos" /> : null}
-      <CreditStatus />
-      <Form store={store} onSubmit={submit} submitLabel="Salvar dados" pendingLabel="Salvando…">
-        <TextField name="displayName" label="Nome" autoComplete="name" textContentType="name" />
-        <PhoneField
-          name="phone"
-          label="Telefone"
-          optional
-          description="Com DDD. Usado para o negócio falar com você pelo WhatsApp."
-        />
-        <SelectField
-          name="timezone"
-          label="Fuso horário"
-          options={timezoneOptions(me.profile.timezone)}
-          description="Horários de agendamentos e lembretes seguem este fuso."
-        />
-        <Text style={text.heading} accessibilityRole="header">
-          Horário silencioso
-        </Text>
-        <Text style={text.small}>
-          Nesse intervalo não enviamos lembretes nem avisos que possam esperar.
-        </Text>
-        <TimeField
-          name="quietHoursStartLocal"
-          label="Início do horário silencioso"
-          description="Exemplo: 22:00."
-        />
-        <TimeField
-          name="quietHoursEndLocal"
-          label="Fim do horário silencioso"
-          description="Exemplo: 08:00."
-        />
-      </Form>
-      <Section title="Atalhos">
-        <ListGroup>
-          {LINKS.map(([title, icon, href]) => (
-            <ListRow
-              key={href}
-              title={title}
-              icon={icon}
-              onPress={() => {
-                router.push(href);
-              }}
-            />
+      <BrandHero>
+        {me.resource.status === 'ready' ? (
+          <ProfileHeader {...me.resource.data} />
+        ) : (
+          <ActivityIndicator
+            color={theme.color.inverse}
+            accessibilityLabel="Carregando sua conta…"
+          />
+        )}
+      </BrandHero>
+      {me.resource.status === 'error' ? (
+        <ResourceView resource={me.resource} loading="Carregando sua conta…" onRetry={me.reload}>
+          {() => null}
+        </ResourceView>
+      ) : null}
+      {stats.resource.status === 'ready' ? (
+        <View style={styles.stats}>
+          {stats.resource.data.map((item) => (
+            <View key={item.label} style={styles.stat}>
+              <Text style={text.heading}>{item.value}</Text>
+              <Text style={text.small}>{item.label}</Text>
+            </View>
           ))}
-        </ListGroup>
-      </Section>
-      <Section title="Acesso">
-        <Text style={text.body}>Conectado como {me.user.email}</Text>
-        <Button label="Sair da conta" variant="danger" onPress={() => void signOut()} />
-      </Section>
+        </View>
+      ) : null}
+      {businesses.resource.status === 'ready' && businesses.resource.data[0] ? (
+        <ProfessionalDoor businesses={businesses.resource.data} />
+      ) : null}
+      {GROUPS.map(([title, links]) => (
+        <Section key={title} title={title}>
+          <ListGroup>
+            {links.map(([label, icon, href]) => (
+              <ListRow
+                key={label}
+                title={label}
+                icon={icon}
+                onPress={() => {
+                  router.push(href);
+                }}
+              />
+            ))}
+          </ListGroup>
+        </Section>
+      ))}
+      <Button label="Sair da conta" variant="danger" onPress={() => void signOut()} />
     </Screen>
   );
 }
+
+function ProfileHeader({ user, profile }: MeResponse) {
+  const router = useRouter();
+  return (
+    <View style={styles.header}>
+      <View>
+        <Avatar name={profile.displayName} uri={profile.photoUrl} size={104} round />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Trocar foto"
+          onPress={() => {
+            router.push(routes.editProfile);
+          }}
+          style={styles.photoButton}
+        >
+          <Icon name="add" color={theme.color.ink} />
+        </Pressable>
+      </View>
+      <Text style={styles.name} accessibilityRole="header">
+        {profile.displayName}
+      </Text>
+      <Text style={styles.email}>{user.email}</Text>
+      <Button
+        label="Editar dados"
+        variant="secondary"
+        onPress={() => {
+          router.push(routes.editProfile);
+        }}
+      />
+    </View>
+  );
+}
+
+/** Porta para o modo profissional; só aparece a quem administra um negócio. */
+function ProfessionalDoor({
+  businesses,
+}: {
+  readonly businesses: readonly ManagedBusinessSummary[];
+}) {
+  const router = useRouter();
+  const [first] = businesses;
+  if (!first) return null;
+  const many = businesses.length > 1;
+  return (
+    <Card>
+      <Text style={text.heading}>{many ? 'Seus negócios' : first.name}</Text>
+      <Button
+        label="Abrir meu negócio"
+        onPress={() => {
+          if (many) router.push(routes.business);
+          else router.push({ pathname: '/pro/[businessId]', params: { businessId: first.id } });
+        }}
+      />
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { alignItems: 'center', gap: theme.space[2] },
+  photoButton: {
+    position: 'absolute',
+    right: -6,
+    bottom: -6,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 22,
+    backgroundColor: theme.color.accent,
+  },
+  name: {
+    fontFamily: fonts.brandSemibold,
+    fontSize: theme.fontSize['2xl'].size,
+    color: theme.color.inverse,
+    textAlign: 'center',
+  },
+  email: { ...text.small, color: theme.color.inverse },
+  stats: { flexDirection: 'row', gap: theme.space[2] },
+  stat: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: theme.space[3],
+    borderWidth: 1,
+    borderColor: theme.color.borderSubtle,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.color.raised,
+  },
+});

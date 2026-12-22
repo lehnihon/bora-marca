@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Res,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type ConsentEventResponse,
@@ -9,6 +20,8 @@ import {
   meResponseSchema,
   type RecordConsentRequest,
   recordConsentRequestSchema,
+  type UpdateUserPhoto,
+  updateUserPhotoSchema,
   type UpdateUserProfileRequest,
   updateUserProfileRequestSchema,
   type UserProfile,
@@ -62,6 +75,18 @@ export class UsersController {
     @Body(new ZodPipe(updateUserProfileRequestSchema)) body: UpdateUserProfileRequest,
   ): Promise<UserProfile> {
     return this.users.updateProfile(actor, body);
+  }
+
+  @Put('me/photo')
+  @ApiOperation({ summary: 'Define ou remove a própria foto de perfil (mídia `customer_photo`).' })
+  @ApiJsonBody(updateUserPhotoSchema)
+  @ApiJsonResponse(200, userProfileSchema)
+  @ApiErrors(403, 422)
+  setPhoto(
+    @CurrentActor() actor: Actor,
+    @Body(new ZodPipe(updateUserPhotoSchema)) body: UpdateUserPhoto,
+  ): Promise<UserProfile> {
+    return this.users.setPhoto(actor, body.mediaId);
   }
 
   @Get('users/:userId/profile')

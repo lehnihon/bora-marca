@@ -41,9 +41,10 @@ export class OrderService {
     const found = await this.repo.openBusiness(slug);
     if (!found) throw notFound();
     const { business, timezone } = found;
-    const products = await this.repo.published(business.id);
+    const products = business.catalogVisible ? await this.repo.published(business.id) : [];
     const { groups, options } = await this.repo.choices(products.map((item) => item.id));
-    const phone = business.publicSourceOptOutAt ? null : business.phoneE164;
+    const hidden = business.publicSourceOptOutAt !== null || !business.whatsappEnabled;
+    const phone = hidden ? null : business.phoneE164;
     const managers = await this.repo.managerIds(business.id);
     return {
       businessName: business.name,
@@ -99,6 +100,7 @@ export class OrderService {
         return previous;
       }
 
+      if (!business.catalogVisible) throw notFound();
       const { groups, options } = await this.repo.choices(ids, tx);
       const { lines, subtotalMinor } = priceItems(input.items, products, groups, options);
       if (subtotalMinor !== input.expectedTotalMinor) throw priceChanged();

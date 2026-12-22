@@ -9,8 +9,10 @@ import { BookingScreen } from '../../../../screens/appointments/BookingScreen';
 
 export const metadata: Metadata = { title: 'Agendar horário', robots: { index: false } };
 
-export default async function Page({ params }: PageProps<'/profiles/[slug]/book'>) {
+export default async function Page({ params, searchParams }: PageProps<'/profiles/[slug]/book'>) {
   const { slug } = await params;
+  const { service, date, time } = await searchParams;
+  const one = (value: unknown) => (typeof value === 'string' ? value : undefined);
   const session = await getSession();
   if (session.status === 'anonymous') {
     redirect(`${routes.signIn}?next=${encodeURIComponent(`/profiles/${slug}/book`)}`);
@@ -19,5 +21,6 @@ export default async function Page({ params }: PageProps<'/profiles/[slug]/book'
   const data = await loadBookingOptions(slug);
   if (data.status === 'not_found') notFound();
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;
-  return <BookingScreen options={data.options} />;
+  const preset = { serviceId: one(service), date: one(date), time: one(time) };
+  return <BookingScreen options={data.options} preset={preset} />;
 }

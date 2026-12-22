@@ -360,7 +360,7 @@ Mockups devem nascer dos mesmos tokens e componentes das telas, com conteúdo de
 
 **Planejado:** pipeline central com upload direto, preview WebP, estados de processamento e única logo por negócio.
 
-- Perfil do negócio tem **uma logo/imagem principal**, escolhida entre logo enviada ou foto do profissional. Não existe avatar de usuário/staff nem foto em review; clientes usam iniciais derivadas em círculo discreto, nunca placeholder de stock.
+- Perfil do negócio tem **uma logo/imagem principal**, escolhida entre logo enviada ou foto do profissional. Não existe avatar de staff nem foto em review (a foto do usuário é opcional e privada, ADR 0023); clientes usam iniciais derivadas em círculo discreto, nunca placeholder de stock.
 - Upload oferece seleção/câmera, recorte quando necessário, preview e opção de remover antes de salvar. A UI informa limites de quantidade/tamanho e formato aceito; redução no cliente é transparente, sem prometer qualidade de original.
 - Durante upload direto, mostrar progresso por arquivo com ação de cancelar/retry. Após enviar, o card entra em “Processando” e só habilita salvar/publicar quando o servidor marcar `ready`; falha de validação tem mensagem específica, não “erro inesperado”.
 - Imagens usam proporções definidas por finalidade (logo quadrada/1:1, capa ampla, galeria/catálogo 4:3 ou 1:1 conforme contexto) com recorte previsível e foco visível. Não esticar, cortar rosto ou aplicar texto sobre imagem.
@@ -521,7 +521,7 @@ Testar no mínimo `320`, `360` e `390px` em phone; `768` e `834px` em tablet; `1
 - [ ] CTAs têm destino e resultado reais; WhatsApp, pagamento informado e confirmação não recebem claims indevidos.
 - [ ] Perfil sem catálogo exibe categorias/CTAs sem estado vazio; preços fixo/from/range/on_request têm rótulos corretos e “sob consulta” nunca aparece como zero.
 - [ ] Carrinho mostra prévia e itens sem preço como “a confirmar”; URL longa oferece cópia; abrir WhatsApp não altera estado para pedido confirmado.
-- [ ] Upload mostra progresso/processamento/erro/retry; única logo do negócio e iniciais do cliente; nenhuma URL pública de mídia privada, avatar de usuário ou foto em review.
+- [ ] Upload mostra progresso/processamento/erro/retry; única logo do negócio e iniciais do cliente; nenhuma URL pública de mídia privada, avatar de staff ou foto em review.
 - [ ] Visitante vê só Pro/unclaimed mínimo; perfil gratuito autenticado não simula conteúdo bloqueado; página Pro distingue selo de plano de publicidade e exibe disponibilidade sem confirmar reserva anônima.
 - [ ] Booking confirma imediatamente, explica limite com cancelar/rebook, não avalia passado sem baixa e não afirma envio/leitura no share WhatsApp.
 - [ ] Localização pede consentimento em contexto, oferece bairro/endereço/pin como alternativa, mostra distância aproximada e não expõe coordenada/endereço exato em página, DTO, log ou mapa público.

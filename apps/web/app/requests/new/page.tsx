@@ -8,7 +8,7 @@ import { routes } from '../../../lib/navigation';
 import { OpenRequestScreen } from '../../../screens/requests/OpenRequestScreen';
 import { ServiceUnavailableScreen } from '../../../screens/ServiceUnavailableScreen';
 
-export const metadata: Metadata = { title: 'Pedir orçamentos' };
+export const metadata: Metadata = { title: 'Pedir propostas' };
 
 export default async function Page() {
   const session = await getSession();

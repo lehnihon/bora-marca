@@ -11,7 +11,7 @@ export function BackLink({
   return (
     <Link
       href={href}
-      className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary underline"
+      className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary"
     >
       {children}
     </Link>

@@ -27,7 +27,11 @@ export function UnclaimedProfileScreen({ profile }: { readonly profile: Unclaime
           <dt className="font-semibold">Origem da informação</dt>
           <dd className="break-words">
             {profile.source.url ? (
-              <a href={profile.source.url} rel="nofollow" className="text-brand-primary underline">
+              <a
+                href={profile.source.url}
+                rel="nofollow"
+                className="text-brand-primary font-semibold"
+              >
                 {profile.source.name ?? profile.source.url}
               </a>
             ) : (
@@ -45,7 +49,7 @@ export function UnclaimedProfileScreen({ profile }: { readonly profile: Unclaime
         <ButtonLink href={`/profiles/${profile.slug}/claim`}>É o meu negócio</ButtonLink>
         <Link
           href={`/profiles/${profile.slug}/request`}
-          className="inline-flex min-h-11 items-center text-brand-primary underline"
+          className="inline-flex min-h-11 items-center text-brand-primary font-semibold"
         >
           Corrigir ou remover este perfil
         </Link>

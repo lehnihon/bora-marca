@@ -63,7 +63,7 @@ export function NewRequestScreen() {
             <RequestForm {...directory} />
           ) : (
             <Notice tone="info" title="Ainda não há cidade ativa">
-              O pedido de orçamentos abre quando a primeira cidade for ativada.
+              O pedido de propostas abre quando a primeira cidade for ativada.
             </Notice>
           )
         }
@@ -102,7 +102,7 @@ function RequestForm({
   return (
     <>
       <Heading
-        title="Pedir orçamentos"
+        title="Pedir propostas"
         lead={`Os profissionais de ${city.name} que atendem a categoria recebem o pedido. Antes de você escolher, eles veem só suas iniciais e o bairro. Quem tem plano Profissional Plus recebe 6 horas antes; isso não muda a ordem das propostas nem a sua escolha.`}
       />
       <CreditStatus spending />
@@ -130,7 +130,7 @@ function RequestForm({
             });
           }
         }}
-        submitLabel="Pedir orçamentos"
+        submitLabel="Pedir propostas"
         pendingLabel="Enviando…"
       >
         <SelectField name="categorySlug" label="Tipo de serviço" options={options(categories)} />

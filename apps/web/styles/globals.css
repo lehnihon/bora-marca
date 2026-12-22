@@ -7,6 +7,8 @@
     color: var(--color-ink);
     font-family: var(--font-body);
     -webkit-text-size-adjust: 100%;
+    /* A barra de rolagem não empurra o menu ao trocar de aba. */
+    scrollbar-gutter: stable;
     text-rendering: optimizeLegibility;
   }
 
@@ -31,8 +33,12 @@
 
   a {
     color: var(--color-brand-primary);
-    text-decoration-line: underline;
+    text-decoration-line: none;
     text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    text-decoration-line: underline;
   }
 
   :focus-visible {

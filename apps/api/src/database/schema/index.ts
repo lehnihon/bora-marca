@@ -4,6 +4,7 @@ export * from './app.js';
 export * from './geography.js';
 export * from './businesses.js';
 export * from './media.js';
+export * from './favorites.js';
 export * from './claims.js';
 export * from './notifications.js';
 export * from './appointments.js';

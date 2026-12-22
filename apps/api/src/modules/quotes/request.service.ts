@@ -12,6 +12,7 @@ import type {
 import { idempotencyKeyReused, notFound } from '../../common/errors.js';
 import type { DbOrTx } from '../../database/client.js';
 import type { Actor } from '../authz/actor.js';
+import { CustomerPhotos } from '../users/customer-photos.js';
 import { CreditService } from '../credits/credit.service.js';
 import { NotificationPipeline } from '../notifications/notification-pipeline.js';
 import { toLocalDateTime, zonedToUtc } from '../scheduling/zoned-time.js';
@@ -39,6 +40,7 @@ const DAY = 86_400_000;
 @Injectable()
 export class RequestService {
   constructor(
+    @Inject(CustomerPhotos) private readonly photos: CustomerPhotos,
     @Inject(TrackingSessions) private readonly tracking: TrackingSessions,
     @Inject(RequestRepository) private readonly repo: RequestRepository,
     @Inject(InvitationRepository) private readonly invitations: InvitationRepository,
@@ -433,6 +435,15 @@ export class RequestService {
             rows.filter((row) => row.requestMode === 'open_category').map((row) => row.id),
           )
         : new Map<string, Date | null>();
+    // A foto do cliente só chega ao negócio escolhido, depois do aceite (ADR 0023).
+    const mayShowPhoto = (row: RequestRow) =>
+      role === 'provider' &&
+      row.acceptedQuoteId !== null &&
+      row.status !== 'cancelled' &&
+      (asBusinessId === undefined || row.businessId === asBusinessId);
+    const photos = await this.photos.urls(
+      rows.filter(mayShowPhoto).map((row) => row.customerUserId),
+    );
     return rows.map((row) => {
       const invited = asBusinessId !== undefined && row.businessId !== asBusinessId;
       const own = all.filter(
@@ -462,6 +473,7 @@ export class RequestService {
         serviceName: row.serviceNameSnapshot,
         customerName: invited ? initials(row.customerNameSnapshot) : row.customerNameSnapshot,
         customerPhone: reveal ? row.customerPhoneSnapshot : null,
+        customerPhotoUrl: mayShowPhoto(row) ? (photos.get(row.customerUserId) ?? null) : null,
         description: row.description,
         urgency: row.urgency,
         context: row.contextType,

@@ -10,20 +10,25 @@ import {
   serviceCategorySchema,
 } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
+import { useBitField } from '@lehnihon/bit-form/react-native';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
-import { Button } from '../../components/Button';
-import { ComboboxField, Form, SelectField, TextField } from '../../components/form';
 import { Heading } from '../../components/Heading';
+import { Button } from '../../components/Button';
+import { ComboboxField, Form, SelectField } from '../../components/form';
+import { Icon } from '../../components/Icon';
 import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
+import { loadFavorites } from '../../lib/api/client-app';
 import { describeApiError } from '../../lib/api/errors';
+import { readTerm } from '../../lib/category-options';
 import { neighborhoodFilterEnabled } from '../../lib/features';
+import { LAUNCH_CITY } from '../../lib/navigation';
 import { text, theme } from '../../lib/theme';
 import { BusinessList } from './BusinessList';
 import { UseMyLocation } from './UseMyLocation';
@@ -52,7 +57,7 @@ export function SearchScreen() {
   const { resource, reload } = useResource('directory', loadDirectory);
   return (
     <Screen>
-      <Heading title="Buscar profissionais" />
+      <Heading title="Buscar" city={LAUNCH_CITY} />
       <ResourceView resource={resource} loading="Carregando a busca…" onRetry={reload}>
         {({ cities, categories }) =>
           cities[0] ? (
@@ -129,6 +134,14 @@ function CityResults({
     }),
   );
 
+  const chosenTerm = (term: string) => {
+    const chosen = readTerm(term, categoryOptions(categories));
+    return { q: chosen.q ?? '', category: chosen.category ?? ANY };
+  };
+  const apply = (term: string) => {
+    setFilters((current) => ({ ...current, term, ...chosenTerm(term) }));
+  };
+
   return (
     <ResourceView
       resource={neighborhoods.resource}
@@ -140,23 +153,54 @@ function CityResults({
           <Form
             store={store}
             onSubmit={(values) => {
-              setFilters({ ...values });
+              apply(values.term);
+              setFilters((current) => ({ ...current, ...values, ...chosenTerm(values.term) }));
               setShowFilters(false);
               return Promise.resolve(undefined);
             }}
+            hideSubmit={!showFilters}
             submitLabel="Buscar"
             pendingLabel="Buscando…"
           >
-            <TextField name="q" label="Nome, serviço ou produto" optional />
-            <Button
-              label={showFilters ? 'Esconder filtros' : 'Filtros'}
-              icon="options-outline"
-              variant="text"
-              compact
-              onPress={() => {
-                setShowFilters(!showFilters);
-              }}
-            />
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: theme.space[2] }}>
+              <View style={{ flex: 1 }}>
+                <ComboboxField
+                  name="term"
+                  label="Buscar serviço, produto ou nome"
+                  labelHidden
+                  placeholder="Buscar ou escolher serviço"
+                  allowCustom
+                  options={categoryOptions(categories).map((item) => ({
+                    value: item.label,
+                    label: item.label,
+                  }))}
+                />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Filtros avançados"
+                accessibilityState={{ expanded: showFilters }}
+                onPress={() => {
+                  setShowFilters(!showFilters);
+                }}
+                style={{
+                  width: 52,
+                  height: 52,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderWidth: 1,
+                  borderColor: theme.color.borderStrong,
+                  borderRadius: theme.radius.md,
+                  backgroundColor: showFilters ? theme.color.brandPrimary : theme.color.raised,
+                }}
+              >
+                <Icon
+                  name="options-outline"
+                  color={showFilters ? theme.color.inverse : theme.color.ink}
+                />
+              </Pressable>
+            </View>
+            <SearchOnChoice onChoose={apply} />
             {showFilters ? (
               <>
                 {neighborhoodFilterEnabled ? (
@@ -167,15 +211,6 @@ function CityResults({
                     }}
                   />
                 ) : null}
-                <SelectField
-                  name="category"
-                  label="Serviço"
-                  optional
-                  options={[
-                    { value: ANY, label: 'Todos os serviços' },
-                    ...categoryOptions(categories),
-                  ]}
-                />
                 {neighborhoodFilterEnabled ? (
                   <ComboboxField
                     name="neighborhood"
@@ -202,6 +237,19 @@ function CityResults({
   );
 }
 
+/** Escolher ou digitar um termo já busca, sem botão. */
+function SearchOnChoice({ onChoose }: { readonly onChoose: (term: string) => void }) {
+  const value: unknown = useBitField('term').value;
+  const term = typeof value === 'string' ? value : '';
+  const previous = useRef(term);
+  useEffect(() => {
+    if (previous.current === term) return;
+    previous.current = term;
+    onChoose(term);
+  }, [term, onChoose]);
+  return null;
+}
+
 function Results({
   citySlug,
   filters,
@@ -220,6 +268,7 @@ function Results({
     readonly cursor: string | null;
   } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const liked = useResource('search-favorites', loadFavorites).resource;
 
   async function loadMore(cursor: string) {
     setFailure(null);
@@ -249,7 +298,12 @@ function Results({
             </Notice>
           ) : (
             <View style={{ gap: theme.space[3] }}>
-              <BusinessList items={items} />
+              <BusinessList
+                items={items}
+                favorites={
+                  liked.status === 'ready' ? liked.data.map((item) => item.businessId) : []
+                }
+              />
               {cursor ? (
                 <Button
                   label="Mostrar mais"

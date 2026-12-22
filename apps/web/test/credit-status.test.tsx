@@ -18,7 +18,7 @@ describe('barra de créditos', () => {
 
   it('sem plano explica como ganhar e, com saldo zero, diz o motivo do bloqueio', () => {
     render(<CreditStatus credits={{ balance: 0, limit: 5, nextRechargeAt: null }} />);
-    expect(screen.getByText(/não é possível enviar um pedido de orçamento/)).toBeTruthy();
+    expect(screen.getByText(/não é possível enviar um pedido de propostas/)).toBeTruthy();
     expect(screen.getByText(/Você ganha créditos ao subir de nível/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ver pontos e nível' })).toBeTruthy();
   });

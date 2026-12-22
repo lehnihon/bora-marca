@@ -49,7 +49,7 @@ Todos os masters contêm **somente paths e formas vetoriais**, sem elementos `<t
 
 Os assets acima são a identidade do **Bora Marca** e não substituem a identidade de um negócio cadastrado. Cada negócio tem uma única imagem principal em `business_media` (`media_purpose = business_logo`), que pode ser uma foto do profissional ou um logo próprio, com recorte e contraste adequados ao formato exibido. Essa imagem é fornecida pelo profissional e moderada; não é um asset oficial do produto e não deve ser confundida com o símbolo do Bora Marca.
 
-Não existe avatar de usuário ou de membro da equipe. Clientes e profissionais sem imagem de negócio são representados por iniciais derivadas do nome, em componente neutro e acessível. Reviews são somente texto e não recebem foto. A imagem do negócio só aparece em página pública completa quando o perfil `professional_plus` está ativo; ao expirar, o fallback tipográfico assume sem apagar o arquivo original.
+Não existe avatar de membro da equipe. A foto de perfil do usuário é opcional e privada (ADR 0023). Clientes sem foto e profissionais sem imagem de negócio são representados por iniciais derivadas do nome, em componente neutro e acessível. Reviews são somente texto e não recebem foto. A imagem do negócio só aparece em página pública completa quando o perfil `professional_plus` está ativo; ao expirar, o fallback tipográfico assume sem apagar o arquivo original.
 
 ## 4. Cores
 

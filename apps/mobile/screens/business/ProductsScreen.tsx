@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { managedProductSchema, PAGE_LIMIT_MAX } from '@bora-marca/contracts';
 import { useFocusEffect, useRouter } from 'expo-router';
 
@@ -10,7 +11,14 @@ import { api } from '../../lib/api/client';
 import { formatPrice } from '../../lib/price';
 import { ItemList } from './ItemList';
 
-export function ProductsScreen({ businessId }: { readonly businessId: string }) {
+export function ProductsScreen({
+  businessId,
+  header,
+}: {
+  readonly businessId: string;
+  /** No modo profissional, a troca entre serviços e produtos. */
+  readonly header?: ReactNode;
+}) {
   const router = useRouter();
   const { resource, reload } = useResource(`products:${businessId}`, async () => {
     const path = `/businesses/${encodeURIComponent(businessId)}/products`;
@@ -27,6 +35,7 @@ export function ProductsScreen({ businessId }: { readonly businessId: string }) 
   };
   return (
     <Screen>
+      {header}
       <Heading
         title="Produtos"
         lead="O catálogo é opcional. Cadastre o que você vende, pronto ou por encomenda."

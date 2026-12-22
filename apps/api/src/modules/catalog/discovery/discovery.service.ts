@@ -32,7 +32,7 @@ import { GamificationService } from '../../gamification/gamification.service.js'
 import { ReviewRepository } from '../../reviews/review.repository.js';
 import { FEATURED } from '../../gamification/community-featured.js';
 import { byRank, organicScore, proximityScore, type Ranked, reputationScore } from './ranking.js';
-import { mentions, searchTerms, textMatch } from './text-match.js';
+import { mentions, searchTerms, nameMatches, textMatch } from './text-match.js';
 import { whatsappUrl } from './whatsapp.js';
 
 type Details = Awaited<ReturnType<DiscoveryRepository['details']>>;
@@ -182,6 +182,7 @@ export class DiscoveryService {
       ),
     );
     return {
+      id: business.id,
       slug: business.slug,
       name: business.name,
       description: business.description,
@@ -193,9 +194,9 @@ export class DiscoveryService {
       cityName,
       neighborhood: details.locations.find((item) => item.district)?.district ?? null,
       categories: categories.filter((item) => used.has(item.id)).map((item) => item.name),
-      services: details.services.map(offer),
-      products: details.products.map(offer),
-      hasWhatsapp: business.phoneE164 !== null,
+      services: business.catalogVisible ? details.services.map(offer) : [],
+      products: business.catalogVisible ? details.products.map(offer) : [],
+      hasWhatsapp: business.whatsappEnabled && business.phoneE164 !== null,
       hours: hours.map((row) => ({
         weekday: row.weekday,
         start: row.start.slice(0, 5),
@@ -221,10 +222,23 @@ export class DiscoveryService {
       .map((row) => ({ slug: row.slug, updatedAt: row.updatedAt.toISOString() }));
   }
 
-  async whatsappLink(slug: string): Promise<WhatsappLink> {
+  /** Categoria pedida e descendentes; quem consulta disponibilidade usa a mesma árvore da busca. */
+  async categoryIds(slug: string): Promise<ReadonlySet<string>> {
+    return this.categoryTree(await this.repo.activeCategories(), slug);
+  }
+
+  async whatsappLink(slug: string, item?: string): Promise<WhatsappLink> {
     const business = await this.repo.findContactable(slug);
-    if (!business?.phoneE164) throw notFound();
-    return { businessName: business.name, url: whatsappUrl(business.phoneE164, business.slug) };
+    if (!business?.phoneE164 || !business.whatsappEnabled) throw notFound();
+    if (item !== undefined) {
+      if (!business.catalogVisible) throw notFound();
+      const { services, products } = await this.repo.details([business.id]);
+      if (![...services, ...products].some((offer) => offer.name === item)) throw notFound();
+    }
+    return {
+      businessName: business.name,
+      url: whatsappUrl(business.phoneE164, business.slug, item),
+    };
   }
 
   async search(citySlug: string, query: BusinessSearchQuery): Promise<PageResult<BusinessSummary>> {
@@ -235,6 +249,7 @@ export class DiscoveryService {
 
     const origin = await this.originOf(cityId, query.neighborhood);
     const terms = query.q === undefined ? null : searchTerms(query.q);
+    const nameTerms = query.name === undefined ? null : searchTerms(query.name);
     const all = query.category || terms ? await this.repo.activeCategories() : [];
     const wanted = query.category ? this.categoryTree(all, query.category) : null;
     const rows = await this.repo.listPublishable(cityId);
@@ -244,6 +259,9 @@ export class DiscoveryService {
     );
 
     const ranked = rows
+      .filter(
+        (row) => !nameTerms || (row.claimState === 'claimed' && nameMatches(nameTerms, row.name)),
+      )
       .map((row) =>
         this.candidate(row, details, {
           cityId,
@@ -280,9 +298,13 @@ export class DiscoveryService {
     const verified = await this.repo.verifiedAmong(
       items.filter((candidate) => !candidate.summary.unclaimed).map((candidate) => candidate.id),
     );
+    const bookable = await this.repo.bookableAmong(
+      items.filter((candidate) => !candidate.summary.unclaimed).map((candidate) => candidate.id),
+    );
     return new PageResult(
       items.map((candidate) => ({
         ...candidate.summary,
+        bookable: bookable.has(candidate.id),
         professional: weights.has(candidate.id),
         verified: verified.has(candidate.id),
         logoUrl: logos.get(candidate.id) ?? null,
@@ -438,17 +460,21 @@ export class DiscoveryService {
         description: unclaimed ? null : row.description,
         logoUrl: null,
         unclaimed,
-        hasWhatsapp: !unclaimed && row.phoneE164 !== null,
+        hasWhatsapp: !unclaimed && row.whatsappEnabled && row.phoneE164 !== null,
         // Preenchidos depois, só para a página devolvida ou com o peso do plano.
         professional: false,
         verified: false,
+        bookable: false,
         distanceBucket: distanceBucket(origin, nearest),
         // A amostra mostra primeiro o que foi procurado.
+        // A busca ainda encontra pelo que ele faz; só a lista deixa de aparecer.
         services: highlights(
-          published,
+          row.catalogVisible ? published : [],
           (item) => (wanted?.has(item.categoryId) ?? false) || mentions(terms ?? [], item.name),
         ),
-        products: highlights(goods, (item) => mentions(terms ?? [], item.name)),
+        products: highlights(row.catalogVisible ? goods : [], (item) =>
+          mentions(terms ?? [], item.name),
+        ),
       },
     };
   }

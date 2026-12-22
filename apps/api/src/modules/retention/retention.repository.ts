@@ -13,6 +13,7 @@ import {
   outboxEvents,
   serviceRequestAttachments,
   serviceRequests,
+  userProfiles,
 } from '../../database/schema/index.js';
 
 const BATCH = 100;
@@ -145,16 +146,21 @@ export class RetentionRepository {
       .select({ one: sql`1` })
       .from(claimVerifications)
       .where(eq(claimVerifications.manualEvidenceMediaId, mediaAssets.id));
+    const profilePhoto = this.db
+      .select({ one: sql`1` })
+      .from(userProfiles)
+      .where(eq(userProfiles.photoMediaId, mediaAssets.id));
     const rows = await this.db
       .select({ id: mediaAssets.id })
       .from(mediaAssets)
       .where(
         and(
-          inArray(mediaAssets.purpose, ['request_attachment', 'claim_evidence']),
+          inArray(mediaAssets.purpose, ['request_attachment', 'claim_evidence', 'customer_photo']),
           inArray(mediaAssets.status, ['ready', 'rejected', 'failed']),
           lt(mediaAssets.createdAt, limit),
           notExists(attached),
           notExists(evidence),
+          notExists(profilePhoto),
         ),
       )
       .limit(BATCH);

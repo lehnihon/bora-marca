@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { loadBusinessProfile, loadUnclaimedProfile } from '../../../lib/api/profiles';
 import { getSession } from '../../../lib/api/server';
 import { routes } from '../../../lib/navigation';
+import { loadFavorites } from '../../../lib/api/client-app';
 import { resolveServerEnv } from '../../../lib/server-env';
 import { profileMetadata } from '../../../screens/profiles/profile-metadata';
 import { BusinessProfileScreen } from '../../../screens/profiles/BusinessProfileScreen';
@@ -33,6 +34,7 @@ export default async function Page({ params }: PageProps<'/profiles/[slug]'>) {
       <BusinessProfileScreen
         profile={data.profile}
         visitor={visitor}
+        favorite={!visitor && (await loadFavorites()).some((item) => item.slug === slug)}
         canonicalUrl={indexable ? `${publicUrl}/profiles/${encodeURIComponent(slug)}` : undefined}
       />
     );

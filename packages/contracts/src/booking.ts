@@ -120,6 +120,8 @@ export const appointmentSchema = z.object({
   /** Só para quem atende. */
   customerName: z.string().nullable(),
   customerPhone: z.string().nullable(),
+  /** Só para quem atende, com o horário confirmado (ADR 0023). */
+  customerPhotoUrl: z.url().nullable(),
   notes: z.string().nullable(),
   statusReason: z.string().nullable(),
   disputed: z.boolean(),

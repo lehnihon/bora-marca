@@ -11,7 +11,7 @@ const validDate = z
 export const slotFormSchema = z.object({
   serviceId: z.string().min(1, 'Escolha o serviço.'),
   staffId: z.string(),
-  date: validDate,
+  date: z.iso.date('Escolha o dia.'),
 });
 export type SlotFormValues = z.infer<typeof slotFormSchema>;
 

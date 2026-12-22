@@ -10,19 +10,12 @@ import { useBitField } from '@lehnihon/bit-form/react-native';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import * as Crypto from 'expo-crypto';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { z } from 'zod';
 
 import { Button } from '../../components/Button';
-import {
-  DateField,
-  Form,
-  formMasks,
-  RadioGroupField,
-  SelectField,
-  TextareaField,
-} from '../../components/form';
+import { Form, RadioGroupField, SelectField, TextareaField } from '../../components/form';
 import { Heading } from '../../components/Heading';
 import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
@@ -31,7 +24,7 @@ import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { ApiRequestError } from '../../lib/api/errors';
 import { formatDay, formatTime, PAYMENT_LABEL } from '../../lib/appointments';
-import { toIsoDate } from '../../lib/forms/canonical';
+import { nextDays } from '../../lib/dates';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
@@ -51,25 +44,51 @@ interface Search {
   readonly key: string;
 }
 
-export function BookingScreen({ slug }: { readonly slug: string }) {
+/** Escolha já feita em "Marcar": serviço, dia (ISO) e hora local. */
+export interface BookingPreset {
+  readonly serviceId?: string | undefined;
+  readonly date?: string | undefined;
+  readonly time?: string | undefined;
+}
+
+export function BookingScreen({
+  slug,
+  preset = {},
+}: {
+  readonly slug: string;
+  readonly preset?: BookingPreset;
+}) {
   const { resource, reload } = useResource(slug, () =>
     api.request(`/profiles/${encodeURIComponent(slug)}/booking`, bookingOptionsSchema),
   );
   return (
     <Screen>
       <ResourceView resource={resource} loading="Carregando os serviços…" onRetry={reload}>
-        {(options) => <Booking options={options} />}
+        {(options) => <Booking options={options} preset={preset} />}
       </ResourceView>
     </Screen>
   );
 }
 
-function Booking({ options }: { readonly options: BookingOptions }) {
+function Booking({
+  options,
+  preset,
+}: {
+  readonly options: BookingOptions;
+  readonly preset: BookingPreset;
+}) {
+  const [days] = useState(() => nextDays(14, options.timezone));
   const [search, setSearch] = useState<Search | null>(null);
   const [store] = useState(() =>
     createBitStore<SlotFormValues>({
-      initialValues: { serviceId: options.services[0]?.id ?? '', staffId: 'any', date: '' },
-      fields: { date: { mask: formMasks.date } },
+      initialValues: {
+        serviceId:
+          options.services.find((item) => item.id === preset.serviceId)?.id ??
+          options.services[0]?.id ??
+          '',
+        staffId: 'any',
+        date: days.find((day) => day.value === preset.date)?.value ?? '',
+      },
       validation: { resolver: zodResolver(slotFormSchema) },
     }),
   );
@@ -87,7 +106,7 @@ function Booking({ options }: { readonly options: BookingOptions }) {
     const staffId = values.staffId === 'any' ? null : values.staffId;
     const query = [
       `serviceId=${encodeURIComponent(values.serviceId)}`,
-      `date=${toIsoDate(values.date) ?? ''}`,
+      `date=${values.date}`,
       ...(staffId ? [`staffId=${encodeURIComponent(staffId)}`] : []),
     ].join('&');
     try {
@@ -117,7 +136,8 @@ function Booking({ options }: { readonly options: BookingOptions }) {
             options={options.services.map((item) => ({ value: item.id, label: item.name }))}
           />
           <ServiceDetails options={options} />
-          <DateField name="date" label="Data" />
+          <RadioGroupField name="date" label="Dia" layout="chips" options={days} />
+          <LoadOnChoice find={find} />
         </Form>
       </View>
       {search ? (
@@ -125,6 +145,7 @@ function Booking({ options }: { readonly options: BookingOptions }) {
           key={search.key}
           options={options}
           search={search}
+          time={preset.time}
           onReset={() => {
             setSearch(null);
           }}
@@ -132,6 +153,20 @@ function Booking({ options }: { readonly options: BookingOptions }) {
       ) : null}
     </View>
   );
+}
+
+/** Escolhido o dia, os horários aparecem sem precisar enviar o formulário. */
+function LoadOnChoice({ find }: { readonly find: (values: SlotFormValues) => Promise<unknown> }) {
+  const serviceId: unknown = useBitField('serviceId').value;
+  const staffId: unknown = useBitField('staffId').value;
+  const date: unknown = useBitField('date').value;
+  const [load] = useState(() => find);
+  useEffect(() => {
+    if (typeof serviceId === 'string' && typeof date === 'string' && date) {
+      void load({ serviceId, date, staffId: typeof staffId === 'string' ? staffId : 'any' });
+    }
+  }, [load, serviceId, staffId, date]);
+  return null;
 }
 
 /** Acompanha o serviço escolhido dentro do formulário. */
@@ -165,16 +200,23 @@ function ServiceDetails({ options }: { readonly options: BookingOptions }) {
 function ConfirmSlot({
   options,
   search,
+  time,
   onReset,
 }: {
   readonly options: BookingOptions;
   readonly search: Search;
+  readonly time: string | undefined;
   readonly onReset: () => void;
 }) {
   const router = useRouter();
   const [store] = useState(() =>
     createBitStore<ConfirmFormValues>({
-      initialValues: { startsAt: '', paymentMethod: '', notes: '' },
+      initialValues: {
+        startsAt:
+          search.slots.find((slot) => time && slot.localStart.endsWith(`T${time}`))?.startsAt ?? '',
+        paymentMethod: '',
+        notes: '',
+      },
       validation: { resolver: zodResolver(confirmFormSchema) },
     }),
   );

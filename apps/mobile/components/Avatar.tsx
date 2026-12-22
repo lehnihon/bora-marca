@@ -15,12 +15,20 @@ export function Avatar({
   name,
   uri,
   size = 52,
+  round = false,
 }: {
+  /** Foto de pessoa: redonda, com o anel âmbar. */
+  readonly round?: boolean;
   readonly name: string;
   readonly uri?: string | null | undefined;
   readonly size?: number;
 }) {
-  const box = { width: size, height: size, borderRadius: theme.radius.md };
+  const box = {
+    width: size,
+    height: size,
+    borderRadius: round ? size / 2 : theme.radius.md,
+    ...(round ? { borderWidth: 4, borderColor: theme.color.accent } : {}),
+  };
   if (uri) return <Image source={{ uri }} style={[box, styles.image]} />;
   return (
     <View

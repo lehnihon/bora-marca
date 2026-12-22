@@ -5,7 +5,7 @@ import { ButtonLink } from '../../components/ButtonLink';
 import { PageHeading } from '../../components/PageHeading';
 import { routes } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
-import { BackLink } from './BackLink';
+import { CatalogTabs } from './CatalogTabs';
 
 export function ServicesScreen({
   businessId,
@@ -17,7 +17,7 @@ export function ServicesScreen({
   const base = `${routes.business}/${businessId}`;
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <BackLink href={base}>Voltar ao negócio</BackLink>
+      <CatalogTabs base={base} current="services" />
       <PageHeading
         title="Serviços e preços"
         lead="O catálogo é opcional. Sem serviços, seu negócio atende sob consulta."
@@ -39,7 +39,7 @@ export function ServicesScreen({
               <Link
                 href={`${base}/services/${service.id}`}
                 aria-label={`Editar ${service.name}`}
-                className="inline-flex min-h-11 items-center font-semibold text-brand-primary underline"
+                className="inline-flex min-h-11 items-center font-semibold text-brand-primary"
               >
                 Editar
               </Link>

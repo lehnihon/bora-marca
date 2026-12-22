@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   BusinessManagerRole,
+  BusinessTools,
   ManagedBusiness,
   ManagedBusinessSummary,
   UpdateBusinessRequest,
@@ -82,6 +83,27 @@ export class ManagementService {
     });
   }
 
+  updateTools(actor: Actor, businessId: string, input: BusinessTools): Promise<ManagedBusiness> {
+    return this.repo.transaction(async (tx) => {
+      const before = await this.load(actor, businessId, tx);
+      await this.repo.updateTools(businessId, input, tx);
+      const after = await this.load(actor, businessId, tx);
+      await this.audit.record(
+        {
+          actorUserId: actor.userId,
+          actorType: 'user',
+          action: 'business_tools_updated',
+          targetType: 'business',
+          targetId: businessId,
+          before: before.tools,
+          after: after.tools,
+        },
+        tx,
+      );
+      return after;
+    });
+  }
+
   private async load(actor: Actor, businessId: string, tx: DbOrTx): Promise<ManagedBusiness> {
     const row = await this.repo.findManaged(actor.userId, businessId, tx);
     if (!row) throw notFound();
@@ -97,6 +119,11 @@ export class ManagementService {
       phoneE164: business.phoneE164,
       moderationStatus: business.moderationStatus,
       quoteCategorySlugs: categories.map((category) => category.slug),
+      tools: {
+        booking: business.bookingEnabled,
+        catalog: business.catalogVisible,
+        whatsapp: business.whatsappEnabled,
+      },
       version: business.version,
     };
   }

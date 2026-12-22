@@ -41,7 +41,7 @@ export function StaffScreen({
               <Link
                 href={`${base}/staff/${member.id}`}
                 aria-label={`Editar ${member.displayName}`}
-                className="inline-flex min-h-11 items-center font-semibold text-brand-primary underline"
+                className="inline-flex min-h-11 items-center font-semibold text-brand-primary"
               >
                 Editar
               </Link>

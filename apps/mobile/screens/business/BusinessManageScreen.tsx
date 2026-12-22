@@ -9,9 +9,10 @@ import {
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { Button } from '../../components/Button';
 import { ListRow } from '../../components/ListRow';
 import { ListGroup } from '../../components/ListGroup';
 import {
@@ -39,23 +40,26 @@ import {
   toBusinessFormValues,
   toUpdateBusinessRequest,
 } from './business-form';
+import { ToolsForm } from './ToolsForm';
 
 const LINKS = [
   ['Logo e fotos', '/photos/[businessId]', 'images-outline'],
-  ['Serviços e preços', '/services/[businessId]', 'pricetag-outline'],
-  ['Produtos', '/products/[businessId]', 'cube-outline'],
-  ['Equipe', '/staff/[businessId]', 'people-outline'],
-  ['Onde você atende', '/location/[businessId]', 'location-outline'],
   ['Horários de atendimento', '/hours/[businessId]', 'time-outline'],
   ['Bloqueios na agenda', '/blocks/[businessId]', 'ban-outline'],
-  ['Agenda', '/agenda/[businessId]', 'calendar-outline'],
+  ['Equipe', '/staff/[businessId]', 'people-outline'],
+  ['Onde você atende', '/location/[businessId]', 'location-outline'],
+  ['Promoções', '/manage-promotions/[businessId]', 'megaphone-outline'],
   ['Pedidos de orçamento', '/business-requests/[businessId]', 'chatbubbles-outline'],
   ['Pedidos de produto', '/business-orders/[businessId]', 'bag-outline'],
-  ['Oportunidades de orçamento', '/opportunities/[businessId]', 'flash-outline'],
-  ['Promoções', '/manage-promotions/[businessId]', 'megaphone-outline'],
 ] as const;
 
-export function BusinessManageScreen({ businessId }: { readonly businessId: string }) {
+export function BusinessManageScreen({
+  businessId,
+  header,
+}: {
+  readonly businessId: string;
+  readonly header?: (name: string) => ReactNode;
+}) {
   const { resource, reload } = useResource(`business:${businessId}`, async () => {
     const [business, { items: categories }] = await Promise.all([
       api.request(
@@ -69,7 +73,12 @@ export function BusinessManageScreen({ businessId }: { readonly businessId: stri
   return (
     <Screen>
       <ResourceView resource={resource} loading="Carregando o negócio…" onRetry={reload}>
-        {(data) => <Manage {...data} />}
+        {(data) => (
+          <View style={{ gap: theme.space[5] }}>
+            {header?.(data.business.name)}
+            <Manage {...data} />
+          </View>
+        )}
       </ResourceView>
     </Screen>
   );
@@ -106,6 +115,14 @@ function Manage({
           O cadastro ainda não está aprovado.
         </Notice>
       ) : null}
+      <ToolsForm businessId={business.id} initial={business.tools} />
+      <Button
+        label="Ver como o cliente vê"
+        variant="secondary"
+        onPress={() => {
+          router.push({ pathname: '/profiles/[slug]', params: { slug: business.slug } });
+        }}
+      />
       <ListGroup>
         {LINKS.map(([label, pathname, icon]) => (
           <ListRow
@@ -155,7 +172,7 @@ function Manage({
           name="phone"
           label="Telefone comercial"
           optional
-          description="Com DDD. Ainda não aparece para os clientes."
+          description="Com DDD. É o número do botão WhatsApp no seu perfil."
         />
         <Text style={text.heading} accessibilityRole="header">
           Serviços que você orça

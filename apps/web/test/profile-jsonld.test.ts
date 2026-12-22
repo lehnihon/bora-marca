@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { profileJsonLd, serializeJsonLd } from '../screens/profiles/profile-jsonld';
 
 const profile: BusinessProfile = {
+  id: '7f1f2b0a-1111-4222-8333-944455556666',
   slug: 'eletrica-exemplo-central',
   name: 'Elétrica <Exemplo> Central',
   description: 'Instalações elétricas residenciais.',

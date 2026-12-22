@@ -70,7 +70,7 @@ Assim, este documento deliberadamente não congela uma lista supostamente final 
 
 - `user.id` é `text`; toda FK de aplicação para `user.id` usa `text`.
 - As colunas temporais geradas são `timestamp` sem timezone. É a única exceção à regra `timestamptz` e não deve ser corrigida à mão: toda conexão da API força `TimeZone=UTC`, de modo que os valores representam UTC.
-- `user.image` existe no schema gerado, mas a API recusa e mantém nulo (sem avatar de usuário, conforme as regras de mídia).
+- `user.image` existe no schema gerado, mas a API recusa e mantém nulo; a foto opcional do usuário fica em `user_profiles.photo_media_id` (ADR 0023).
 - `pnpm --filter @bora-marca/api auth:check` regenera o schema e falha se divergir do arquivo versionado; `db:check` falha se o schema Drizzle mudou sem migration. Ambos rodam no CI.
 
 ## 3. Inventário faseado de entidades
@@ -173,6 +173,10 @@ Não há `role` nem `user_type`. `customer` é a capacidade de agir nos próprio
 
 É append-only, garantido também no banco: triggers recusam `UPDATE`, `DELETE` e `TRUNCATE` (migration `0001`). `event_key` é `<user_id>:<Idempotency-Key>`; repetir a chave com o mesmo conteúdo devolve o evento original e com outro conteúdo é conflito. O estado atual é o evento mais recente por usuário/tipo. Aceite de termos não implica marketing ou localização. Quando outra base legal for usada, o registro operacional não deve simular consentimento.
 
+#### `favorites`
+
+`user_id` (FK `user`), `business_id` (FK `businesses`), `created_at`; chave primária (`user_id`, `business_id`). Lista privada do usuário (`FR-CATALOG-012`), sem efeito em ranking.
+
 ### 4.2 Cidades, negócios, descoberta e proveniência — MVP
 
 #### `cities`
@@ -207,6 +211,7 @@ Possui `id`, `city_id`, `name`, `slug`, `centroid_latitude`, `centroid_longitude
 | `legal_name` | Opcional e não público por padrão. |
 | `description` | Texto público opcional. |
 | `phone_e164`, `email`, `website_url` | Contatos públicos opcionais e validados. |
+| `booking_enabled`, `catalog_visible`, `whatsapp_enabled` | `boolean not null default true`; chaves do responsável (`FR-CATALOG-015`, migration `0045`). |
 | `default_timezone` | Nome IANA obrigatório, fallback da unidade. |
 | `claim_state` | Enum `business_claim_state`: `unclaimed`, `pending`, `claimed`; default `unclaimed`. |
 | `moderation_status` | Enum `business_moderation_status`: `pending`, `approved`, `rejected`, `suspended`; default `pending`. |
@@ -390,7 +395,7 @@ A constraint `claim_verification_shape_check` exige, para `otp`, canal, destino,
 - Chaves de objeto: upload bruto em `private/uploads/<media_id>/<aleatório>`, apagado após o processamento; master normalizado em `private/media/<media_id>/master.webp` (ou `master.pdf`) e derivados em `private/media/<media_id>/<variant_key>.webp`.
 - Limites iniciais: imagens JPEG/PNG/WebP de até 10 MB (anexo de solicitação até 5 MB); PDF só em `claim_evidence`; até 40 MP decodificados; menor lado de 64 px; master com maior lado de até 2560 px; imagem animada rejeitada; até 20 uploads pendentes por usuário; URL de upload válida por 15 min e de leitura por 5 min. Variante extra `evidence_1600` para evidência de claim.
 - Ainda não implementados: `scan_status` (antimalware), `placeholder_hash`, publicação `public_profile` e purge por `retention_until`.
-- `media_purpose = business_logo` é a única imagem de identidade do negócio, podendo ser foto do profissional ou logo. Não existe avatar de usuário/staff, `review_media` ou mídia de comprovante de pagamento.
+- `media_purpose = business_logo` é a única imagem de identidade do negócio, podendo ser foto do profissional ou logo. A foto do usuário usa `media_purpose = customer_photo`, privada, ligada por `user_profiles.photo_media_id` (FK `media_assets`, nula). Não existe avatar de staff, `review_media` ou mídia de comprovante de pagamento.
 
 #### Upload, publicação e ownership
 
@@ -546,7 +551,7 @@ Implementado em `2026-12-16` somente o modo direto (migration `0022`): `business
 
 A constraint lógica `service_request_mode_shape_check` exige `business_id` no direto e a combinação `business_id is null`, `service_id is null`, `public_area_label not null` e `expires_at = created_at + interval '48 hours'` no aberto. A criação de qualquer request `direct`/`open_category` exige o consumo de 1 crédito de ação na mesma transação, via `credit_consumptions` com `action_type = quote_request` e unique por `service_request_id` (seção 8.6); sem crédito elegível não há request. `home_service` exige `service_address_snapshot`; `ride_like` exige origem/destino. A FK composta lógica `(accepted_quote_id, id)` referencia `(quotes.id, quotes.service_request_id)`, impedindo aceite de quote de outro request; `quotes` expõe unique auxiliar `(id, service_request_id)` (migration `0042`).
 
-No pedido aberto ou direto de orçamento, o fornecedor pode ser um perfil com serviço `on_demand` ativo ou com categoria correspondente em `business_quote_categories`; essa segunda via não autoriza appointment/produto internos sem item. A projeção inicial de `open_category` não inclui `service_address_snapshot`, coordenadas ou nome completo; cliente não possui avatar. As iniciais do cliente são derivadas de `user_profiles.display_name` na resposta (primeira letra do primeiro e do último nome; uma inicial se houver nome único), sem criar cópia pública do nome. O endereço completo e a mídia só são retornados para cliente e negócio escolhido após `accepted`, sob autorização revalidada. Não existe avatar de cliente; as iniciais são derivadas e a imagem pública do negócio é a única logo/identidade definida em `business_media`.
+No pedido aberto ou direto de orçamento, o fornecedor pode ser um perfil com serviço `on_demand` ativo ou com categoria correspondente em `business_quote_categories`; essa segunda via não autoriza appointment/produto internos sem item. A projeção inicial de `open_category` não inclui `service_address_snapshot`, coordenadas ou nome completo; a foto do cliente não entra. As iniciais do cliente são derivadas de `user_profiles.display_name` na resposta (primeira letra do primeiro e do último nome; uma inicial se houver nome único), sem criar cópia pública do nome. O endereço completo e a mídia só são retornados para cliente e negócio escolhido após `accepted`, sob autorização revalidada. Antes do aceite não há foto do cliente (ADR 0023); as iniciais são derivadas e a imagem pública do negócio é a única logo/identidade definida em `business_media`.
 
 > Implementação (`TASK-027`, migration `0029`): `source_event_key` faz também o papel da chave de idempotência (`unique (user_id, source_event_key)`; `free_initial`, `level:<id>`, `month:<AAAA-MM>`, `admin:<chave>`); revogação grava um lote `admin_adjustment` com quantidade 0; `promotion_post_id` ainda não tem FK.
 

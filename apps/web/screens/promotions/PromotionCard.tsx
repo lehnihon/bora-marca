@@ -7,7 +7,7 @@ export function PromotionCard({ promotion }: { readonly promotion: PublicPromoti
     <li className="flex flex-col gap-1 py-4">
       <Link
         href={`/promotions/${promotion.id}`}
-        className="font-semibold break-words text-brand-primary underline"
+        className="font-semibold break-words text-brand-primary"
       >
         {promotion.title}
       </Link>

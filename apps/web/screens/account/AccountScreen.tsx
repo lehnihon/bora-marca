@@ -1,42 +1,22 @@
 'use client';
 
-import {
-  updateUserProfileRequestSchema,
-  userProfileSchema,
-  type MeResponse,
-  type MyPlan,
+import type {
+  CreditBalance,
+  ManagedBusinessSummary,
+  MeResponse,
+  MyPlan,
 } from '@bora-marca/contracts';
-import { createBitStore } from '@lehnihon/bit-form';
-import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
-import type { CreditBalance } from '@bora-marca/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import {
-  Form,
-  PhoneField,
-  SelectField,
-  TextField,
-  TimeField,
-  formMasks,
-} from '../../components/form';
+import { BusinessMark } from '../../components/BusinessMark';
+import { ButtonLink } from '../../components/ButtonLink';
+import { PlusIcon } from '../../components/icons';
+import { LinkGroup } from '../../components/LinkGroup';
 import { Notice } from '../../components/Notice';
-import { PageHeading } from '../../components/PageHeading';
-import { api } from '../../lib/api/client';
 import { authClient } from '../../lib/auth/client';
-import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
-import {
-  profileFormFields,
-  profileFormSchema,
-  profilePathMap,
-  timezoneOptions,
-  toProfileFormValues,
-  toUpdateProfileRequest,
-  type ProfileFormValues,
-} from './profile-form';
-import { CreditStatus } from '../../components/CreditStatus';
 
 const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
 
@@ -59,46 +39,52 @@ function Plans({ plan }: { readonly plan: MyPlan | null }) {
   );
 }
 
+const GROUPS = [
+  {
+    title: 'Meus',
+    links: [
+      ['Favoritos', '/account/favorites'],
+      ['Minhas propostas', routes.requests],
+      ['Meus horários e encomendas', routes.appointments],
+      ['Meus pedidos de produtos', routes.orders],
+    ],
+  },
+  {
+    title: 'Conta',
+    links: [
+      ['Pontos e nível', '/points'],
+      ['Ver planos e assinatura', routes.plans],
+      ['Avisos e lembretes', routes.notifications],
+    ],
+  },
+  {
+    title: 'Profissional',
+    links: [
+      ['Meus negócios', routes.business],
+      ['Minhas reivindicações', routes.claims],
+    ],
+  },
+] as const;
+
 export function AccountScreen({
   me,
   plan,
   credits,
+  level = null,
+  favorites = null,
+  businesses = [],
 }: {
+  /** Negócios que a conta administra: abre a porta para o modo profissional. */
+  readonly businesses?: readonly ManagedBusinessSummary[];
+  /** Nome do nível e total de favoritos; `null` quando não carregaram. */
+  readonly level?: string | null;
+  readonly favorites?: number | null;
   readonly me: MeResponse;
   readonly plan: MyPlan | null;
   readonly credits: CreditBalance | null;
 }) {
   const router = useRouter();
-  const [saved, setSaved] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
-  const [store] = useState(() =>
-    createBitStore<ProfileFormValues>({
-      initialValues: toProfileFormValues(me.profile),
-      fields: {
-        phone: { mask: formMasks.phone },
-        quietHoursStartLocal: { mask: formMasks.time },
-        quietHoursEndLocal: { mask: formMasks.time },
-      },
-      validation: { resolver: zodResolver(profileFormSchema) },
-    }),
-  );
-
-  async function submit(values: ProfileFormValues) {
-    setSaved(false);
-    const body = updateUserProfileRequestSchema.parse(toUpdateProfileRequest(values));
-    try {
-      const profile = await api.request('/me/profile', userProfileSchema, {
-        method: 'PATCH',
-        body,
-      });
-      store.write.setValues(toProfileFormValues(profile), { rebase: true });
-      setSaved(true);
-      router.refresh();
-      return undefined;
-    } catch (error) {
-      return mapSubmitError(error, { fields: profileFormFields, pathMap: profilePathMap });
-    }
-  }
 
   async function signOut() {
     setSignOutError(false);
@@ -112,112 +98,85 @@ export function AccountScreen({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
-      <section aria-labelledby="profile-title" className="flex max-w-xl flex-col gap-6">
-        <PageHeading
-          id="profile-title"
-          title="Sua conta"
-          lead="Esses dados aparecem para os negócios com quem você combina um atendimento."
-        />
-        <Plans plan={plan} />
-        <Link href={routes.plans} className="min-h-11 w-fit text-brand-primary underline">
-          Ver planos e assinatura
-        </Link>
-        {credits ? <CreditStatus credits={credits} /> : null}
-        {saved ? <Notice tone="success" role="status" title="Dados salvos" /> : null}
-        <Form
-          store={store}
-          onSubmit={submit}
-          aria-labelledby="profile-title"
-          submitLabel="Salvar dados"
-          pendingLabel="Salvando…"
-        >
-          <TextField name="displayName" label="Nome" autoComplete="name" />
-          <PhoneField
-            name="phone"
-            label="Telefone"
-            optional
-            description="Com DDD. Usado para o negócio falar com você pelo WhatsApp."
+    <div className="flex flex-col gap-6">
+      <div className="-mx-4 -mt-6 flex flex-col items-center gap-2 rounded-b-2xl bg-brand-primary p-6 text-center text-inverse sm:-mx-6 md:mx-0 md:mt-0 md:rounded-lg">
+        <div className="relative">
+          <BusinessMark
+            name={me.profile.displayName}
+            url={me.profile.photoUrl}
+            className="size-28 rounded-full border-4 border-brand-accent text-3xl"
           />
-          <SelectField
-            name="timezone"
-            label="Fuso horário"
-            options={timezoneOptions(me.profile.timezone)}
-            description="Horários de agendamentos e lembretes seguem este fuso."
-          />
-          <fieldset className="flex flex-col gap-4">
-            <legend className="font-brand text-lg font-semibold text-ink">
-              Horário silencioso
-            </legend>
-            <p className="-mt-2 text-ink-secondary">
-              Nesse intervalo não enviamos lembretes nem avisos que possam esperar.
-            </p>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <TimeField name="quietHoursStartLocal" label="Início" description="Exemplo: 22:00." />
-              <TimeField name="quietHoursEndLocal" label="Fim" description="Exemplo: 08:00." />
-            </div>
-          </fieldset>
-        </Form>
-      </section>
-      <aside
-        aria-labelledby="session-title"
-        className="flex flex-col gap-3 border-t border-border-subtle pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6"
+          <Link
+            href="/account/edit"
+            aria-label="Trocar foto"
+            className="absolute -right-1 -bottom-1 flex size-11 items-center justify-center rounded-full bg-action-accent text-ink no-underline"
+          >
+            <PlusIcon />
+          </Link>
+        </div>
+        <h1 className="font-brand text-2xl font-semibold break-words text-inverse">
+          {me.profile.displayName}
+        </h1>
+        <p className="text-sm break-all">{me.user.email}</p>
+        <ButtonLink href="/account/edit" variant="secondary">
+          Editar dados
+        </ButtonLink>
+      </div>
+      <ul aria-label="Resumo" className="grid grid-cols-3 gap-2">
+        {[
+          {
+            label: 'Propostas',
+            value: credits ? `${String(credits.balance)}/${String(credits.limit)}` : '–',
+            href: routes.requests,
+          },
+          { label: 'Nível', value: level ?? '–', href: '/points' },
+          { label: 'Favoritos', value: favorites ?? '–', href: '/account/favorites' },
+        ].map((item) => (
+          <li key={item.label}>
+            <Link
+              href={item.href}
+              className="flex h-full flex-col items-center rounded-lg border border-border-subtle bg-raised p-3 text-center hover:bg-subtle hover:no-underline"
+            >
+              <strong className="font-brand text-lg break-words text-ink">{item.value}</strong>
+              <span className="text-sm text-ink-secondary">{item.label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {businesses[0] ? (
+        <div className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-raised p-4">
+          <p className="font-semibold break-words text-ink">
+            {businesses.length > 1 ? 'Seus negócios' : businesses[0].name}
+          </p>
+          <ButtonLink
+            href={
+              businesses.length > 1
+                ? routes.business
+                : `${routes.business}/${businesses[0].id}/today`
+            }
+          >
+            Abrir meu negócio
+          </ButtonLink>
+        </div>
+      ) : null}
+      <Plans plan={plan} />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3 md:items-start">
+        {GROUPS.map((group) => (
+          <LinkGroup key={group.title} title={group.title} links={group.links} />
+        ))}
+      </div>
+      {signOutError ? (
+        <Notice tone="error" role="alert" title="Não foi possível sair agora">
+          Verifique sua conexão e tente novamente.
+        </Notice>
+      ) : null}
+      <button
+        type="button"
+        onClick={() => void signOut()}
+        className="inline-flex min-h-11 items-center justify-center rounded-md border-2 border-border-strong bg-raised px-4 font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
-        <h2 id="session-title" className="font-brand text-lg font-semibold text-ink">
-          Acesso
-        </h2>
-        <p className="break-words text-ink-secondary">
-          Conectado como <strong className="text-ink">{me.user.email}</strong>
-        </p>
-        {signOutError ? (
-          <Notice tone="error" role="alert" title="Não foi possível sair agora">
-            Verifique sua conexão e tente novamente.
-          </Notice>
-        ) : null}
-        <Link
-          href={routes.appointments}
-          className="inline-flex min-h-11 items-center text-brand-primary underline"
-        >
-          Meus horários
-        </Link>
-        <Link
-          href="/points"
-          className="inline-flex min-h-11 items-center text-brand-primary underline"
-        >
-          Pontos e nível
-        </Link>
-        <Link
-          href={routes.requests}
-          className="inline-flex min-h-11 items-center text-brand-primary underline"
-        >
-          Meus pedidos de orçamento
-        </Link>
-        <Link
-          href={routes.orders}
-          className="inline-flex min-h-11 items-center text-brand-primary underline"
-        >
-          Meus pedidos de produtos
-        </Link>
-        <Link
-          href={routes.notifications}
-          className="inline-flex min-h-11 items-center text-brand-primary underline"
-        >
-          Avisos e lembretes
-        </Link>
-        <Link
-          href={routes.claims}
-          className="inline-flex min-h-11 items-center text-brand-primary underline"
-        >
-          Minhas reivindicações
-        </Link>
-        <button
-          type="button"
-          onClick={() => void signOut()}
-          className="inline-flex min-h-11 items-center justify-center rounded-md border-2 border-border-strong bg-raised px-4 font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        >
-          Sair da conta
-        </button>
-      </aside>
+        Sair da conta
+      </button>
     </div>
   );
 }

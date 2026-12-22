@@ -126,7 +126,7 @@ export function PromotionsScreen({
               {item.status === 'active' ? (
                 <button
                   type="button"
-                  className="min-h-11 underline"
+                  className="min-h-11 font-semibold"
                   onClick={() => void act(item, 'pause')}
                 >
                   Pausar
@@ -135,7 +135,7 @@ export function PromotionsScreen({
               {item.canResume ? (
                 <button
                   type="button"
-                  className="min-h-11 underline"
+                  className="min-h-11 font-semibold"
                   onClick={() => void act(item, 'resume')}
                 >
                   Retomar
@@ -144,7 +144,7 @@ export function PromotionsScreen({
               {item.status === 'active' || item.canResume ? (
                 <button
                   type="button"
-                  className="min-h-11 underline"
+                  className="min-h-11 font-semibold"
                   onClick={() => void act(item, 'end')}
                 >
                   Encerrar

@@ -18,8 +18,18 @@ vi.mock('../lib/features', () => ({ neighborhoodFilterEnabled: true }));
 import { HomeScreen } from '../screens/HomeScreen';
 
 const cities = [
-  { id: '00000000-0000-4000-8000-000000000001', name: 'Alfa', slug: 'alfa' },
-  { id: '00000000-0000-4000-8000-000000000002', name: 'Beta', slug: 'beta' },
+  {
+    id: '00000000-0000-4000-8000-000000000001',
+    name: 'Alfa',
+    slug: 'alfa',
+    timezone: 'America/Sao_Paulo',
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000002',
+    name: 'Beta',
+    slug: 'beta',
+    timezone: 'America/Sao_Paulo',
+  },
 ];
 
 describe('vitrine de promoções da home', () => {

@@ -116,3 +116,4 @@ A data usa ISO 8601 (`YYYY-MM-DD`) e representa a data da decisão, não a data 
 | [0020](0020-notifications-push-and-in-app-only.md) | Avisos só por push e alerta no app; e-mail só transacional, WhatsApp só no claim | `Accepted` | 2026-12-17 |
 | [0021](0021-no-audio-attachments.md) | Sem anexos de áudio; substitui essa parte do ADR 0008 | `Accepted` | 2026-12-21 |
 | [0022](0022-local-disk-media-storage-first.md) | Mídia em disco local no início; Spaces adiado, substitui essa parte do ADR 0008 | `Accepted` | 2026-12-22 |
+| [0023](0023-optional-customer-photo.md) | Foto de perfil opcional do usuário, privada e visível ao negócio só após a contratação | `Accepted` | 2026-12-22 |

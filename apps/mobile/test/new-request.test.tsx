@@ -60,7 +60,7 @@ describe('pedir orçamentos no app', () => {
   it('valida antes de enviar e recusa telefone na descrição', async () => {
     mockRequest.mockResolvedValue({ balance: 3, limit: 5, nextRechargeAt: null });
     await render(<NewRequestScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Pedir orçamentos' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pedir propostas' }));
     expect(await screen.findByText(/problema.* para corrigir/)).toBeOnTheScreen();
     expect(mockRequest).not.toHaveBeenCalledWith(
       '/open-service-requests',
@@ -85,7 +85,7 @@ describe('pedir orçamentos no app', () => {
       screen.getByLabelText('O que você precisa'),
       'Trocar o disjuntor do quadro.',
     );
-    await fireEvent.press(screen.getByRole('button', { name: 'Pedir orçamentos' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pedir propostas' }));
     await waitFor(() => {
       expect(replace).toHaveBeenCalledWith({
         pathname: '/requests/[requestId]',

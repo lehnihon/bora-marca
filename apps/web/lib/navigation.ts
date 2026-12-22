@@ -2,6 +2,7 @@
 export const routes = {
   home: '/',
   search: '/search',
+  book: '/book',
   business: '/business',
   claims: '/claims',
   appointments: '/appointments',
@@ -31,3 +32,6 @@ export function safeNextPath(value: string | string[] | undefined | null): strin
     return routes.account;
   }
 }
+
+/** Cidade em que o produto abre; aparece no topo das telas das abas. */
+export const LAUNCH_CITY = 'Socorro-SP';

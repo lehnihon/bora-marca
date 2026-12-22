@@ -51,5 +51,9 @@ export function textMatch(terms: readonly string[], text: SearchableText): numbe
   return contains([...offer, ...words(text.description ?? '')], terms) ? 0.6 : 0;
 }
 
+/** Todos os termos começam alguma palavra do nome. */
+export const nameMatches = (terms: readonly string[], name: string): boolean =>
+  terms.length > 0 && contains(words(name), terms);
+
 export const mentions = (terms: readonly string[], value: string): boolean =>
   terms.length > 0 && terms.some((term) => words(value).some((word) => word.startsWith(term)));

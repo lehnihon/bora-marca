@@ -14,9 +14,11 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth.generated.js';
+import { mediaAssets } from './media.js';
 import { cities } from './geography.js';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
@@ -45,6 +47,10 @@ export const userProfiles = pgTable(
     phoneE164: text('phone_e164'),
     locale: text('locale').notNull().default('pt-BR'),
     timezone: text('timezone').notNull().default('America/Sao_Paulo'),
+    /** Foto opcional e privada (ADR 0023). */
+    photoMediaId: uuid('photo_media_id').references((): AnyPgColumn => mediaAssets.id, {
+      onDelete: 'set null',
+    }),
     quietHoursStartLocal: time('quiet_hours_start_local').notNull().default('20:00'),
     quietHoursEndLocal: time('quiet_hours_end_local').notNull().default('08:00'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),

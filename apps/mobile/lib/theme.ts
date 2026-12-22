@@ -26,6 +26,7 @@ export const theme = {
     action: color.action.primary,
     focus: color.focus.ring,
     brandPrimary: color.brand.primary,
+    accent: color.brand.accent,
     error: color.state.error.foreground,
     errorSurface: color.state.error.background,
     success: color.state.success.foreground,

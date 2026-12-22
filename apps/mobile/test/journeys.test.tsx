@@ -6,8 +6,8 @@ import { AppointmentScreen } from '../screens/appointments/AppointmentScreen';
 import { BookingScreen } from '../screens/appointments/BookingScreen';
 import { SearchScreen } from '../screens/search/SearchScreen';
 import { initialSearch, searchQuery } from '../screens/search/search-form';
-import { pickDate } from './pick';
 
+import { nextDays } from '../lib/dates';
 jest.mock('expo-router', () => ({ useRouter: jest.fn(), useFocusEffect: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'chave-fixa-123' }));
 const mockRequest = jest.fn();
@@ -69,10 +69,16 @@ const appointment = {
 
 beforeEach(() => {
   (useRouter as jest.Mock).mockReturnValue({ replace, push });
-  mockRequest.mockReset();
+  mockRequest.mockReset().mockResolvedValue([]);
   mockRequestPage.mockReset();
   replace.mockReset();
 });
+
+/** O dia é escolhido nos botões; os horários carregam sozinhos. */
+async function pickDay() {
+  const day = nextDays(1, 'America/Sao_Paulo')[0]?.label ?? '';
+  await fireEvent.press(await screen.findByRole('radio', { name: day }));
+}
 
 describe('busca no app', () => {
   it('só envia os filtros escolhidos', () => {
@@ -85,7 +91,9 @@ describe('busca no app', () => {
   it('lista quem atende e não oferece contratação a perfil sem responsável', async () => {
     mockRequestPage.mockImplementation((path: string) => {
       if (path.startsWith('/cities?')) {
-        return page([{ id: 'c1', slug: 'socorro', name: 'Socorro' }]);
+        return page([
+          { id: 'c1', slug: 'socorro', name: 'Socorro', timezone: 'America/Sao_Paulo' },
+        ]);
       }
       if (path.startsWith('/categories') || path.includes('/neighborhoods')) return page([]);
       return page([
@@ -104,6 +112,7 @@ describe('busca no app', () => {
           verified: false,
           hasWhatsapp: false,
           distanceBucket: null,
+          bookable: false,
           services: [],
           products: [],
         },
@@ -112,16 +121,18 @@ describe('busca no app', () => {
     await render(<SearchScreen />);
     expect(await screen.findByText('Pintor Exemplo')).toBeOnTheScreen();
     expect(screen.getByText(/Perfil não verificado/)).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Agendar horário' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Falar no WhatsApp' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Marcar horário com/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'WhatsApp' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Pedir orçamento' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Avaliações' })).toBeNull();
   });
 
-  it('perfil sem catálogo atende sob consulta: orçamento e WhatsApp, sem agenda nem carrinho', async () => {
+  it('perfil sem catálogo atende sob consulta: só WhatsApp, sem agenda, catálogo nem orçamento', async () => {
     mockRequestPage.mockImplementation((path: string) => {
       if (path.startsWith('/cities?')) {
-        return page([{ id: 'c1', slug: 'socorro', name: 'Socorro' }]);
+        return page([
+          { id: 'c1', slug: 'socorro', name: 'Socorro', timezone: 'America/Sao_Paulo' },
+        ]);
       }
       if (path.startsWith('/categories') || path.includes('/neighborhoods')) return page([]);
       return page([
@@ -140,6 +151,7 @@ describe('busca no app', () => {
           verified: false,
           hasWhatsapp: true,
           distanceBucket: null,
+          bookable: false,
           services: [],
           products: [],
         },
@@ -147,14 +159,11 @@ describe('busca no app', () => {
     });
     await render(<SearchScreen />);
     expect(await screen.findByText('Atende sob consulta')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Falar no WhatsApp' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Agendar horário' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'WhatsApp' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Marcar horário com/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ver produtos' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Pedir orçamento' }));
-    expect(push).toHaveBeenCalledWith({
-      pathname: '/quote/[slug]',
-      params: { slug: 'jardineiro-exemplo' },
-    });
+    expect(screen.queryByRole('button', { name: 'Pedir orçamento' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ver catálogo' })).toBeNull();
   });
 });
 
@@ -177,8 +186,7 @@ describe('marcação no app', () => {
       return Promise.resolve(appointment);
     });
     await render(<BookingScreen slug="eletrica-exemplo" />);
-    await pickDate('date', '2030-01-10');
-    await fireEvent.press(screen.getByRole('button', { name: 'Ver horários' }));
+    await pickDay();
     await fireEvent.press(await screen.findByRole('radio', { name: '10:00' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Pix' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Reservar este horário' }));
@@ -227,8 +235,7 @@ describe('marcação no app', () => {
       );
     });
     await render(<BookingScreen slug="eletrica-exemplo" />);
-    await pickDate('date', '2030-01-10');
-    await fireEvent.press(screen.getByRole('button', { name: 'Ver horários' }));
+    await pickDay();
     await fireEvent.press(await screen.findByRole('radio', { name: '10:00' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Pix' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Reservar este horário' }));

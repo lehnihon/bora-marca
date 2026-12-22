@@ -5,7 +5,7 @@ import { ButtonLink } from '../../components/ButtonLink';
 import { PageHeading } from '../../components/PageHeading';
 import { routes } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
-import { BackLink } from './BackLink';
+import { CatalogTabs } from './CatalogTabs';
 
 export function ProductsScreen({
   businessId,
@@ -17,7 +17,7 @@ export function ProductsScreen({
   const base = `${routes.business}/${businessId}`;
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <BackLink href={base}>Voltar ao negócio</BackLink>
+      <CatalogTabs base={base} current="products" />
       <PageHeading
         title="Produtos"
         lead="O catálogo é opcional. Cadastre o que você vende, pronto ou por encomenda."
@@ -40,7 +40,7 @@ export function ProductsScreen({
               <Link
                 href={`${base}/products/${product.id}`}
                 aria-label={`Editar ${product.name}`}
-                className="inline-flex min-h-11 items-center font-semibold text-brand-primary underline"
+                className="inline-flex min-h-11 items-center font-semibold text-brand-primary"
               >
                 Editar
               </Link>

@@ -152,7 +152,7 @@ export function Blocks({
               <button
                 type="button"
                 aria-label={`Remover bloqueio de ${formatBlock(block)}`}
-                className="inline-flex min-h-11 items-center font-semibold text-brand-primary underline focus-visible:outline-2 focus-visible:outline-focus"
+                className="inline-flex min-h-11 items-center font-semibold text-brand-primary focus-visible:outline-2 focus-visible:outline-focus"
                 onClick={() => void remove(block.id)}
               >
                 Remover

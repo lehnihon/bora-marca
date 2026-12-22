@@ -143,7 +143,7 @@ function Current({ plan }: { readonly plan: MyPlan }) {
               <button
                 type="button"
                 disabled={pending === item.subscriptionId}
-                className="min-h-11 w-fit text-brand-primary underline"
+                className="min-h-11 w-fit text-brand-primary font-semibold"
                 onClick={() => void cancel(item.subscriptionId)}
               >
                 {pending === item.subscriptionId ? 'Cancelando…' : 'Cancelar renovação'}

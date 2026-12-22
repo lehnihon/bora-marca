@@ -15,6 +15,8 @@ export interface FieldShellProps {
   readonly touched: boolean;
   readonly children: ReactNode;
   readonly className?: string | undefined;
+  /** O nome continua para leitor de tela quando o desenho usa só o texto de exemplo. */
+  readonly labelHidden?: boolean | undefined;
 }
 
 /**
@@ -30,6 +32,7 @@ export function FieldShell({
   touched,
   children,
   className,
+  labelHidden,
 }: FieldShellProps) {
   const { submitted, registerLabel } = useFormUi();
   useEffect(() => {
@@ -43,7 +46,7 @@ export function FieldShell({
       invalid={Boolean(visibleError)}
       className={cn('flex flex-col gap-1.5', className)}
     >
-      <Field.Label className="font-semibold text-ink">
+      <Field.Label className={cn('font-semibold text-ink', labelHidden && 'sr-only')}>
         {label}
         {optional ? <span className="font-normal text-ink-secondary"> (opcional)</span> : null}
       </Field.Label>

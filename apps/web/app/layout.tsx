@@ -3,6 +3,7 @@ import { Manrope, Sora } from 'next/font/google';
 import type { ReactNode } from 'react';
 
 import { AppHeader } from '../components/AppHeader';
+import { TabBar } from '../components/AppNav';
 import { resolveServerEnv } from '../lib/server-env';
 import '../styles/globals.css';
 
@@ -36,10 +37,11 @@ export default function RootLayout({ children }: { readonly children: ReactNode 
         <main
           id="main"
           tabIndex={-1}
-          className="mx-auto w-full max-w-site flex-1 px-4 py-8 outline-none sm:px-6 sm:py-12"
+          className="mx-auto w-full max-w-site flex-1 px-4 pt-6 pb-28 outline-none sm:px-6 md:py-10"
         >
           {children}
         </main>
+        <TabBar />
       </body>
     </html>
   );

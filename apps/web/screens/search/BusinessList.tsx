@@ -2,6 +2,9 @@ import type { BusinessSummary, DistanceBucket, ServiceHighlight } from '@bora-ma
 
 import Link from 'next/link';
 
+import { BusinessMark } from '../../components/BusinessMark';
+import { FavoriteButton } from '../../components/FavoriteButton';
+
 import { formatPrice } from '../../lib/price';
 
 const DISTANCE: Record<DistanceBucket, string> = {
@@ -33,27 +36,53 @@ function Highlights({
   );
 }
 
-/** Lista simples, sem cards clicáveis: cada ação tem o próprio link. */
-export function BusinessList({ items }: { readonly items: readonly BusinessSummary[] }) {
+const tool =
+  'inline-flex min-h-11 flex-1 items-center justify-center rounded-md border px-3 font-semibold whitespace-nowrap no-underline hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:flex-none';
+const plain = `${tool} border-border-subtle bg-raised text-ink hover:bg-subtle`;
+
+/** Cada cartão mostra só as ferramentas que o negócio usa (FR-CATALOG-014). */
+export function BusinessList({
+  items,
+  favorites = [],
+}: {
+  readonly items: readonly BusinessSummary[];
+  readonly favorites?: readonly string[];
+}) {
   return (
-    <ul className="divide-y divide-border-subtle border-y border-border-subtle">
+    <ul className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
       {items.map((business) => (
-        <li key={business.id} className="flex flex-col gap-1 py-4">
-          {business.logoUrl ? (
-            // URL assinada e curta: não passa pelo otimizador. O nome vem logo abaixo.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={business.logoUrl}
-              alt=""
-              width={56}
-              height={56}
-              className="size-14 rounded-md object-cover"
-            />
-          ) : null}
-          <h3 className="font-brand text-lg font-semibold break-words text-ink">{business.name}</h3>
-          {business.verified ? <p className="text-ink-secondary">Cadastro verificado</p> : null}
+        <li key={business.id} className="flex flex-col gap-2 border-b border-border-subtle py-4">
+          <div className="flex items-start gap-3">
+            <BusinessMark name={business.name} url={business.logoUrl} />
+            <div className="min-w-0 flex-1">
+              <h3 className="font-brand text-lg font-semibold break-words text-ink">
+                {business.unclaimed ? (
+                  business.name
+                ) : (
+                  <Link href={`/profiles/${business.slug}`} className="text-ink">
+                    {business.name}
+                  </Link>
+                )}
+              </h3>
+              {business.verified ? (
+                <p className="text-sm text-ink-secondary">Cadastro verificado</p>
+              ) : null}
+              {business.distanceBucket ? (
+                <p className="text-sm text-ink-secondary">
+                  Distância aproximada: {DISTANCE[business.distanceBucket]}
+                </p>
+              ) : null}
+            </div>
+            {business.unclaimed ? null : (
+              <FavoriteButton
+                businessId={business.id}
+                name={business.name}
+                initial={favorites.includes(business.id)}
+              />
+            )}
+          </div>
           {business.professional ? (
-            <p className="text-ink-secondary">
+            <p className="text-sm text-ink-secondary">
               Destaque do plano Profissional Plus: pesa 25% a mais na busca. Não é verificação.
             </p>
           ) : null}
@@ -68,73 +97,42 @@ export function BusinessList({ items }: { readonly items: readonly BusinessSumma
               <Link
                 href={`/profiles/${business.slug}`}
                 aria-label={`Ver origem de ${business.name}`}
-                className="text-brand-primary underline"
+                className="font-semibold text-brand-primary"
               >
                 Ver origem
               </Link>
             </p>
-          ) : business.services.length + business.products.length === 0 ? (
-            <p className="text-ink-secondary">Atende sob consulta</p>
-          ) : null}
-          {business.distanceBucket ? (
-            <p className="text-ink-secondary">
-              Distância aproximada: {DISTANCE[business.distanceBucket]}
-            </p>
-          ) : null}
-          {!business.unclaimed ? (
-            <Link
-              href={`/profiles/${business.slug}`}
-              aria-label={`Ver perfil de ${business.name}`}
-              className="inline-flex min-h-11 w-fit items-center text-brand-primary underline"
-            >
-              Ver perfil
-            </Link>
-          ) : null}
-          {!business.unclaimed ? (
-            <Link
-              href={`/profiles/${business.slug}/quote`}
-              aria-label={`Pedir orçamento a ${business.name}`}
-              className="inline-flex min-h-11 w-fit items-center text-brand-primary underline"
-            >
-              Pedir orçamento
-            </Link>
-          ) : null}
-          {!business.unclaimed && business.products.length > 0 ? (
-            <Link
-              href={`/profiles/${business.slug}/order`}
-              aria-label={`Montar pedido em ${business.name}`}
-              className="inline-flex min-h-11 w-fit items-center text-brand-primary underline"
-            >
-              Montar pedido
-            </Link>
-          ) : null}
-          {!business.unclaimed && business.services.length > 0 ? (
-            <Link
-              href={`/profiles/${business.slug}/book`}
-              aria-label={`Agendar horário com ${business.name}`}
-              className="inline-flex min-h-11 w-fit items-center text-brand-primary underline"
-            >
-              Agendar horário
-            </Link>
-          ) : null}
-          {!business.unclaimed ? (
-            <Link
-              href={`/profiles/${business.slug}/reviews`}
-              aria-label={`Ver avaliações de ${business.name}`}
-              className="inline-flex min-h-11 w-fit items-center text-brand-primary underline"
-            >
-              Avaliações
-            </Link>
-          ) : null}
-          {business.hasWhatsapp ? (
-            <Link
-              href={`/profiles/${business.slug}/contact`}
-              aria-label={`Falar no WhatsApp com ${business.name}`}
-              className="inline-flex min-h-11 w-fit items-center text-brand-primary underline"
-            >
-              Falar no WhatsApp
-            </Link>
-          ) : null}
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {business.bookable ? (
+                <Link
+                  href={`/profiles/${business.slug}/book`}
+                  aria-label={`Marcar horário com ${business.name}`}
+                  className={`${tool} border-brand-primary bg-action-primary text-inverse hover:bg-ink`}
+                >
+                  Marcar
+                </Link>
+              ) : null}
+              {business.services.length + business.products.length > 0 ? (
+                <Link
+                  href={`/profiles/${business.slug}`}
+                  aria-label={`Ver catálogo de ${business.name}`}
+                  className={plain}
+                >
+                  Ver catálogo
+                </Link>
+              ) : null}
+              {business.hasWhatsapp ? (
+                <Link
+                  href={`/profiles/${business.slug}/contact`}
+                  aria-label={`Falar no WhatsApp com ${business.name}`}
+                  className={plain}
+                >
+                  WhatsApp
+                </Link>
+              ) : null}
+            </div>
+          )}
         </li>
       ))}
     </ul>

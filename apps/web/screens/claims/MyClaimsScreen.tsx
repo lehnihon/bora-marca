@@ -19,7 +19,7 @@ export function MyClaimsScreen({ claims }: { readonly claims: readonly Claim[] }
             <li key={claim.id} className="py-3">
               <Link
                 href={`${routes.claims}/${claim.id}`}
-                className="font-semibold text-brand-primary underline"
+                className="font-semibold text-brand-primary"
               >
                 {claim.businessName}
               </Link>

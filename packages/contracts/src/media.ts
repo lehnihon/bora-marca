@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { instantSchema, uuidSchema } from './primitives.js';
 
-/** Finalidades de mídia (DATABASE_SCHEMA §4.3). Não existe avatar de usuário, foto de review nem comprovante. */
+/** Finalidades de mídia (DATABASE_SCHEMA §4.3). A foto do usuário é privada (ADR 0023); não há foto de review nem comprovante. */
 export const mediaPurposeSchema = z.enum([
   'business_logo',
   'business_cover',
@@ -11,6 +11,7 @@ export const mediaPurposeSchema = z.enum([
   'product_photo',
   'request_attachment',
   'claim_evidence',
+  'customer_photo',
 ]);
 export type MediaPurpose = z.infer<typeof mediaPurposeSchema>;
 
@@ -58,6 +59,7 @@ export const MEDIA_PURPOSE_LIMITS: Readonly<Record<MediaPurpose, MediaPurposeLim
   product_photo: { contentTypes: IMAGE_TYPES, maxBytes: 10 * MB },
   request_attachment: { contentTypes: IMAGE_TYPES, maxBytes: 5 * MB },
   claim_evidence: { contentTypes: [...IMAGE_TYPES, 'application/pdf'], maxBytes: 10 * MB },
+  customer_photo: { contentTypes: IMAGE_TYPES, maxBytes: 5 * MB },
 };
 
 export const createMediaUploadRequestSchema = z

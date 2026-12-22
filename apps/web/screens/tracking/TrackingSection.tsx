@@ -24,7 +24,7 @@ const time = (iso: string) =>
 
 const primary =
   'inline-flex min-h-11 w-fit items-center rounded-md bg-action-primary px-5 font-semibold text-inverse hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60';
-const secondary = 'min-h-11 w-fit font-semibold text-brand-primary underline';
+const secondary = 'min-h-11 w-fit font-semibold text-brand-primary';
 
 export function TrackingSection({
   source,

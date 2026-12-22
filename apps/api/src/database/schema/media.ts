@@ -33,6 +33,7 @@ export const mediaPurpose = pgEnum('media_purpose', [
   'product_photo',
   'request_attachment',
   'claim_evidence',
+  'customer_photo',
 ]);
 export const mediaKind = pgEnum('media_kind', ['image', 'audio', 'document']);
 export const mediaVisibility = pgEnum('media_visibility', ['private', 'public_profile']);
@@ -104,7 +105,8 @@ export const mediaAssets = pgTable(
       'media_assets_kind_by_purpose_check',
       sql`(${t.purpose} IN ('business_logo', 'business_cover', 'business_gallery', 'service_photo', 'product_photo') AND ${t.mediaKind} = 'image')
         OR (${t.purpose} = 'request_attachment' AND ${t.mediaKind} IN ('image', 'audio'))
-        OR (${t.purpose} = 'claim_evidence' AND ${t.mediaKind} IN ('image', 'document'))`,
+        OR (${t.purpose} = 'claim_evidence' AND ${t.mediaKind} IN ('image', 'document'))
+        OR (${t.purpose}::text = 'customer_photo' AND ${t.mediaKind} = 'image')`,
     ),
     check(
       'media_assets_business_required_check',

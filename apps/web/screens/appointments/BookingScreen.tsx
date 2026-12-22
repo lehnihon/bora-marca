@@ -11,21 +11,14 @@ import { useBitField } from '@lehnihon/bit-form/react';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 
-import {
-  DateField,
-  Form,
-  formMasks,
-  RadioGroupField,
-  SelectField,
-  TextareaField,
-} from '../../components/form';
+import { Form, RadioGroupField, SelectField, TextareaField } from '../../components/form';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { ApiRequestError } from '../../lib/api/errors';
-import { toIsoDate } from '../../lib/forms/canonical';
+import { nextDays } from '../../lib/dates';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
@@ -45,12 +38,32 @@ interface Search {
   readonly key: string;
 }
 
-export function BookingScreen({ options }: { readonly options: BookingOptions }) {
+/** Escolha já feita em "Marcar": serviço, dia (ISO) e hora local. */
+export interface BookingPreset {
+  readonly serviceId?: string | undefined;
+  readonly date?: string | undefined;
+  readonly time?: string | undefined;
+}
+
+export function BookingScreen({
+  options,
+  preset = {},
+}: {
+  readonly options: BookingOptions;
+  readonly preset?: BookingPreset;
+}) {
+  const [days] = useState(() => nextDays(14, options.timezone));
   const [search, setSearch] = useState<Search | null>(null);
   const [store] = useState(() =>
     createBitStore<SearchFormValues>({
-      initialValues: { serviceId: options.services[0]?.id ?? '', staffId: 'any', date: '' },
-      fields: { date: { mask: formMasks.date } },
+      initialValues: {
+        serviceId:
+          options.services.find((item) => item.id === preset.serviceId)?.id ??
+          options.services[0]?.id ??
+          '',
+        staffId: 'any',
+        date: days.find((day) => day.value === preset.date)?.value ?? '',
+      },
       validation: { resolver: zodResolver(searchFormSchema) },
     }),
   );
@@ -68,7 +81,7 @@ export function BookingScreen({ options }: { readonly options: BookingOptions })
     const staffId = values.staffId === 'any' ? null : values.staffId;
     const query = new URLSearchParams({
       serviceId: values.serviceId,
-      date: toIsoDate(values.date) ?? '',
+      date: values.date,
       ...(staffId ? { staffId } : {}),
     }).toString();
     try {
@@ -98,7 +111,8 @@ export function BookingScreen({ options }: { readonly options: BookingOptions })
             options={options.services.map((item) => ({ value: item.id, label: item.name }))}
           />
           <ServiceDetails options={options} />
-          <DateField name="date" label="Data" />
+          <RadioGroupField name="date" label="Dia" variant="chips" options={days} />
+          <LoadOnChoice find={find} />
         </Form>
       </div>
       {search ? (
@@ -106,6 +120,7 @@ export function BookingScreen({ options }: { readonly options: BookingOptions })
           key={search.key}
           options={options}
           search={search}
+          time={preset.time}
           onTaken={() => {
             setSearch(null);
           }}
@@ -113,6 +128,20 @@ export function BookingScreen({ options }: { readonly options: BookingOptions })
       ) : null}
     </div>
   );
+}
+
+/** Escolhido o dia, os horários aparecem sem precisar enviar o formulário. */
+function LoadOnChoice({ find }: { readonly find: (values: SearchFormValues) => Promise<unknown> }) {
+  const serviceId: unknown = useBitField('serviceId').value;
+  const staffId: unknown = useBitField('staffId').value;
+  const date: unknown = useBitField('date').value;
+  const [load] = useState(() => find);
+  useEffect(() => {
+    if (typeof serviceId === 'string' && typeof date === 'string' && date) {
+      void load({ serviceId, date, staffId: typeof staffId === 'string' ? staffId : 'any' });
+    }
+  }, [load, serviceId, staffId, date]);
+  return null;
 }
 
 /** Acompanha o serviço escolhido dentro do formulário. */
@@ -144,16 +173,23 @@ function ServiceDetails({ options }: { readonly options: BookingOptions }) {
 function ConfirmSlot({
   options,
   search,
+  time,
   onTaken,
 }: {
   readonly options: BookingOptions;
   readonly search: Search;
+  readonly time: string | undefined;
   readonly onTaken: () => void;
 }) {
   const router = useRouter();
   const [store] = useState(() =>
     createBitStore<ConfirmFormValues>({
-      initialValues: { startsAt: '', paymentMethod: '', notes: '' },
+      initialValues: {
+        startsAt:
+          search.slots.find((slot) => time && slot.localStart.endsWith(`T${time}`))?.startsAt ?? '',
+        paymentMethod: '',
+        notes: '',
+      },
       validation: { resolver: zodResolver(confirmFormSchema) },
     }),
   );
@@ -217,7 +253,7 @@ function ConfirmSlot({
             {limitReached ? (
               <Link
                 href={routes.appointments}
-                className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary underline"
+                className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary"
               >
                 Ver meus horários para cancelar um
               </Link>
@@ -225,7 +261,7 @@ function ConfirmSlot({
             <button
               type="button"
               onClick={onTaken}
-              className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary underline"
+              className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary"
             >
               Escolher outra data
             </button>
@@ -235,6 +271,7 @@ function ConfirmSlot({
         <RadioGroupField
           name="startsAt"
           label="Horário"
+          variant="chips"
           options={search.slots.map((slot) => ({
             value: slot.startsAt,
             label: formatTime(slot.startsAt, options.timezone),

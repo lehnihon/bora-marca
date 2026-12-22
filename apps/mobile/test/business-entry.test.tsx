@@ -32,28 +32,26 @@ describe('seus negócios no app', () => {
     expect(mockRequestPage).not.toHaveBeenCalled();
   });
 
-  it('quem tem negócio abre a agenda dele', async () => {
+  it('quem tem negócio abre o modo profissional', async () => {
     mockSession = { data: { user: { id: 'u1' } } };
     mockRequestPage.mockReturnValue(
       page([{ id: BUSINESS, name: 'Elétrica Exemplo', slug: 'eletrica-exemplo', role: 'owner' }]),
     );
     await render(<BusinessScreen />);
-    await fireEvent.press(
-      await screen.findByRole('button', { name: 'Agenda de Elétrica Exemplo' }),
-    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Abrir Elétrica Exemplo' }));
     expect(push).toHaveBeenCalledWith({
-      pathname: '/agenda/[businessId]',
+      pathname: '/pro/[businessId]',
       params: { businessId: BUSINESS },
     });
   });
 
-  it('conta sem negócio mantém o aviso, sem botão de agenda', async () => {
+  it('conta sem negócio mantém o aviso, sem atalho para negócio', async () => {
     mockSession = { data: { user: { id: 'u1' } } };
     mockRequestPage.mockReturnValue(page([]));
     await render(<BusinessScreen />);
     expect(
       await screen.findByText('O cadastro de negócios ainda não está aberto'),
     ).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /Agenda de/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Abrir/ })).toBeNull();
   });
 });

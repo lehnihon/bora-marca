@@ -1,3 +1,4 @@
+import type { BusinessTools } from '@bora-marca/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import type { BusinessManagerRole } from '@bora-marca/contracts';
 import { and, asc, eq, inArray, isNull, notInArray, sql } from 'drizzle-orm';
@@ -108,6 +109,19 @@ export class ManagementRepository {
       .where(and(eq(businesses.id, businessId), eq(businesses.version, version)))
       .returning({ id: businesses.id });
     return rows.length > 0;
+  }
+
+  /** Não mexe em `version`: ligar uma ferramenta não invalida a edição do cadastro aberta. */
+  async updateTools(businessId: string, tools: BusinessTools, db: DbOrTx): Promise<void> {
+    await db
+      .update(businesses)
+      .set({
+        bookingEnabled: tools.booking,
+        catalogVisible: tools.catalog,
+        whatsappEnabled: tools.whatsapp,
+        updatedAt: new Date(),
+      })
+      .where(eq(businesses.id, businessId));
   }
 
   /** Categorias retiradas ficam inativas, sem apagar o histórico do vínculo. */

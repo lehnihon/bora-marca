@@ -110,7 +110,7 @@ A métrica principal é `completed_engagements` por cidade e mês, segmentada po
 10. **Nenhuma garantia automática de pagamento ou execução:** a plataforma registra combinados e dá suporte, sem declarar recebimento ou garantia por terceiros.
 11. **Nenhum leilão de visibilidade:** destaques de plano ou gamificação são limitados, transparentes e subordinados à relevância orgânica.
 12. **Nenhum ranking pago de propostas:** a prioridade do `professional_plus` em pedido aberto antecipa apenas o aviso por 6 horas; não altera ordem, elegibilidade, preço ou escolha do cliente.
-13. **Nenhum contato antes da escolha:** em pedido aberto, profissionais convidados não recebem nome completo, contato, endereço exato, coordenadas ou fotos; cliente não possui avatar e WhatsApp/e-mail entre as partes só é liberado após o aceite.
+13. **Nenhum contato antes da escolha:** em pedido aberto, profissionais convidados não recebem nome completo, contato, endereço exato, coordenadas ou fotos; a foto do cliente não aparece antes da escolha e WhatsApp/e-mail entre as partes só é liberado após o aceite.
 
 ## 5. Personas e papéis de acesso
 
@@ -294,6 +294,8 @@ Rastreabilidade: `FR-PROMOTION-001` a `FR-PROMOTION-008`, `FR-REQUEST-014`/`015`
 | `FR-ACCOUNT-002` | Permitir que o mesmo `user` seja cliente e responsável ou membro de fornecedor, sem duplicar conta. | `MVP` |
 | `FR-ACCOUNT-003` | Aplicar autorização por recurso e `provider_id`; possuir um papel não concede acesso a qualquer negócio. | `MVP` |
 | `FR-ACCOUNT-004` | Permitir revisar contatos, preferências de notificação, consentimentos e pedidos de privacidade. | `MVP` |
+| `FR-ACCOUNT-005` | Permitir ao usuário enviar, trocar e remover uma foto de perfil opcional. A foto é privada (URL assinada curta, sem EXIF/GPS); o negócio só a vê depois de reserva confirmada ou proposta aceita com aquele cliente. Sem foto, usam-se as iniciais ([ADR 0023](docs/adr/0023-optional-customer-photo.md)). | `MVP` |
+| `FR-ACCOUNT-006` | Quem administra um negócio alterna entre usar como cliente e o modo profissional, com abas próprias: Hoje, Propostas, Agenda, Catálogo e Negócio. O modo não muda permissões: o servidor continua conferindo o vínculo em cada recurso. | `MVP` |
 
 ### 9.2 Catálogo e descoberta
 
@@ -310,6 +312,10 @@ Rastreabilidade: `FR-PROMOTION-001` a `FR-PROMOTION-008`, `FR-REQUEST-014`/`015`
 | `FR-CATALOG-009` | Permitir ativação operacional gradual de novas cidades, com categorias, fuso, área e suporte configuráveis. | `R1+` |
 | `FR-CATALOG-010` | Permitir perfil `claimed` e aprovado sem item publicado, declarando categorias de serviço para orçamento (`business_quote_category`) e exibindo ações de orçamento/WhatsApp. Sem item ativo, o perfil não recebe agendamento ou carrinho interno daquele tipo; pode receber orçamento quando a categoria for compatível. | `MVP` |
 | `FR-CATALOG-011` | Representar preço de referência como `fixed`, `from`, `range` ou `on_request`, com valor mínimo/máximo e observação quando aplicáveis. Preço é informativo, não processa pagamento nem garante execução; `on_request` exibe “sob consulta” e não pode ser convertido em valor zero ou receita presumida. | `MVP` |
+| `FR-CATALOG-012` | Permitir ao usuário autenticado favoritar e desfavoritar negócio reivindicado e aprovado; a lista é privada, não altera ranking e não revela quem favoritou ao negócio. | `MVP` |
+| `FR-CATALOG-013` | Permitir buscar profissional somente pelo nome, como atalho para marcar horário; perfil `unclaimed` não entra. | `MVP` |
+| `FR-CATALOG-014` | Cada cartão de negócio mostra apenas as ferramentas que ele usa: marcar (agenda ativa), ver catálogo (itens publicados) e WhatsApp. O negócio não é classificado por “tipo de atendimento”. No catálogo, “Consultar preço” abre o WhatsApp com o item na mensagem, sem consumir crédito nem criar pedido. | `MVP` |
+| `FR-CATALOG-015` | O responsável liga e desliga, no próprio negócio, marcar horário, mostrar catálogo e falar no WhatsApp. Desligado, a ferramenta some das telas e a API a recusa; horários e pedidos já feitos não mudam. A mudança é auditada e não altera ranking. | `MVP` |
 
 ### 9.3 Agendamentos
 
@@ -332,6 +338,7 @@ Rastreabilidade: `FR-PROMOTION-001` a `FR-PROMOTION-008`, `FR-REQUEST-014`/`015`
 | `FR-BOOKING-015` | Cliente autenticado reserva horário livre e recebe `confirmed` imediatamente, com bloqueio transacional e sem aprovação do profissional. Visitante pode ver disponibilidade, mas precisa login para confirmar. Profissional configura horários, pode cancelar com motivo, bloquear cliente e desativar agenda online do serviço. | `MVP` |
 | `FR-BOOKING-016` | Limitar o cliente a 1 agendamento ativo por profissional/negócio (ou por negócio quando não há staff) e 3 ativos futuros globalmente, contando somente `confirmed`, `on_the_way` ou `in_progress` com `ends_at > now()`. Cancelamento libera; para outro horário com o mesmo profissional, cliente cancela e reserva novamente. Rate limits, conta/contato verificado e cooldown por cancelamentos abusivos/`no_show` protegem a agenda: o cooldown pausa novas reservas do cliente por uma semana, com limiares e duração configuráveis pelo admin (padrão: 3 cancelamentos em 7 dias ou 2 ausências em 30 dias; decisão de 2026-12-17). | `MVP` |
 | `FR-BOOKING-017` | Agendamento passado com `ends_at <= now()` sem baixa do profissional não conta no limite, não é marcado `completed` automaticamente e aparece como “Aguardando atualização do profissional”; somente conclusão real libera review/pontos. | `MVP` |
+| `FR-BOOKING-018` | Permitir ao cliente autenticado marcar por horário: escolher categoria e dia, ver os horários livres e os negócios disponíveis em cada um, na ordem orgânica da busca; a confirmação segue o booking do negócio escolhido. | `MVP` |
 
 ### 9.4 Solicitações e orçamentos
 
@@ -352,6 +359,8 @@ Rastreabilidade: `FR-PROMOTION-001` a `FR-PROMOTION-008`, `FR-REQUEST-014`/`015`
 | `FR-REQUEST-013` | A prioridade do `professional_plus` é exclusivamente temporal: não altera elegibilidade, ordem das propostas, preço, distância, reputação, seleção do cliente ou acesso de profissionais gratuitos enquanto o pedido estiver aberto; a regra deve ser explicada ao cliente e ao profissional, sem anúncio ou leilão. | `MVP` |
 | `FR-REQUEST-014` | Manter um saldo único de créditos de ação por usuário, com teto total de 5 e sem expiração individual enquanto a conta estiver ativa. Todo usuário recebe 1 crédito inicial permanente, sem cota mensal no `free`, e +1 crédito permanente por nível 2–4, uma única vez, sem substituição; queda de nível não revoga crédito, salvo fraude/ajuste auditado. Enquanto houver ao menos um plano pago ativo (`customer_pro` ou `professional_plus`), conceder uma única recarga mensal de +3 por mês-calendário UTC, mesmo com os dois planos ativos; a recarga só adiciona até o teto de 5 e não cria saldo acima dele. | `MVP` |
 | `FR-REQUEST-015` | Consumir exatamente 1 crédito por `service_request` submetido (`direct`/`open_category`) ou por promoção publicada, na mesma transação da ação e com idempotência/lock; rascunho, erro de validação ou falha técnica não consome; cancelamento/expiração/pausa/encerramento posterior não devolve crédito, salvo ajuste administrativo auditado por erro da plataforma. Exibir contador/barra único `X/5`, próxima recarga e motivo de bloqueio, com ingestão/consumo determinísticos (FIFO entre lotes ativos), sem efeito em busca, propostas ou ranking. | `MVP` |
+
+Nas telas, o pedido aberto por categoria chama-se **Propostas** (função do cliente, limitada pelo saldo de créditos). O pedido `direct` a um só negócio deixa de ser oferecido pelas telas do cliente desde a `TASK-038`; a API e o histórico continuam.
 
 ### 9.5 Pedidos de produtos
 
@@ -540,7 +549,7 @@ O backoffice fica exclusivamente em `apps/admin` e não integra as superfícies 
 | `FR-MEDIA-004` | Revalidar no servidor com Sharp: magic bytes, pixels, dimensões, MIME, malware conforme política, orientação, remoção de EXIF/GPS de toda imagem e geração de variantes WebP sem upscale. | `MVP` |
 | `FR-MEDIA-005` | Aplicar variantes e limites por finalidade: única logo principal/negócio (96/192/384), perfil/capa/galeria, até 5 imagens por serviço/produto, 3 fotos privadas por request e evidência image/PDF; cota 5/30 no perfil com temporário conforme plano. | `MVP` |
 | `FR-MEDIA-006` | Manter todo perfil gratuito, anexo, evidência e mídia privada com URL assinada curta; publicar em CDN somente derivados de perfil `professional_plus` ativo e revogar/purgar ao expirar, mudar visibilidade ou excluir. | `MVP` |
-| `FR-MEDIA-007` | Não criar avatar de usuário nem foto em avaliação; usar iniciais do cliente, única logo/imagem do negócio (foto ou logo) e não aceitar comprovante de pagamento como mídia. | `MVP` |
+| `FR-MEDIA-007` | Não criar foto em avaliação nem avatar de membro da equipe; a foto de perfil do usuário é opcional e restrita por `FR-ACCOUNT-005`; o negócio tem única logo/imagem (foto ou logo) e não aceitar comprovante de pagamento como mídia. | `MVP` |
 | `FR-MEDIA-008` | Aplicar retenção e lifecycle a uploads pendentes, anexos/evidências, variantes e objetos Spaces; exclusão lógica remove físicos/derivados nos prazos. | `MVP` |
 
 ### 9.18 Perfil público, visibilidade e busca
@@ -608,7 +617,7 @@ As regras de saldo e consumo únicos estão em `FR-REQUEST-014`/`015` e `BR-QUOT
 | `BR-PRICE-001` | Preço no catálogo é referência pública, não cobrança nem confirmação de pagamento. `fixed` mostra valor exato; `from`/`range` são estimativas; `on_request` exibe “sob consulta”. Alterações nunca reescrevem snapshots históricos, e ausência de preço não pode ser convertida em zero. |
 | `BR-CART-001` | Finalização por WhatsApp apenas monta uma mensagem externa; não confirma envio, pedido, reserva, estoque, pagamento, review ou pontos. Pedido interno é oferecido em separado somente quando o servidor calcula um total válido para todos os itens. |
 | `BR-MEDIA-001` | Toda mídia pertence a um propósito/autorização; EXIF/GPS é removido de toda imagem, mídia privada nunca vira URL pública e somente perfil Pro ativo publica derivados em CDN. Upload pendente/rejeitado não é exibido nem vinculado publicamente. |
-| `BR-MEDIA-002` | Existe uma única logo/imagem principal por negócio, podendo ser foto do profissional ou logo; não há avatar separado de cliente/staff. Avaliações são somente texto, fotos de review e comprovantes de pagamento são proibidos. |
+| `BR-MEDIA-002` | Existe uma única logo/imagem principal por negócio, podendo ser foto do profissional ou logo; não há avatar de staff; a foto do cliente é privada e opcional (`FR-ACCOUNT-005`). Avaliações são somente texto, fotos de review e comprovantes de pagamento são proibidos. |
 | `BR-PROFILE-001` | A visibilidade pública depende do estado: visitante vê Pro ativo e `unclaimed` mínimo; cliente logado vê também gratuitos; suspenso/opt-out não aparece. Expiração Pro revoga página/CDN/peso sem apagar perfil/histórico. |
 | `BR-BOOKING-001` | Booking online padrão é confirmado imediatamente e bloqueia capacidade atomicamente sem aprovação do profissional. O limite conta somente estados ativos com `ends_at > now()`: 1 por cliente/profissional ou negócio sem staff e 3 no total. Passado sem baixa não bloqueia, não vira `completed` e não gera review/pontos. |
 | `BR-LOCATION-001` | Latitude/longitude exige fonte/precisão; coordenadas e endereço exato são privados, distância é aproximada/em faixas e o cálculo local não obriga API paga. Raio/município e confirmação pós-aceite resolvem incerteza de baixa precisão. |

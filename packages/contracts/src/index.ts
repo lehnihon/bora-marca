@@ -148,6 +148,7 @@ export type {
 export {
   businessManagerRoleSchema,
   businessModerationStatusSchema,
+  businessToolsSchema,
   managedBusinessSchema,
   managedBusinessSummarySchema,
   updateBusinessRequestSchema,
@@ -161,6 +162,7 @@ export {
 export type {
   BusinessManagerRole,
   BusinessModerationStatus,
+  BusinessTools,
   ManagedBusiness,
   ManagedBusinessSummary,
   UpdateBusinessRequest,
@@ -546,3 +548,20 @@ export type {
   CreateCity,
   UpdateDirectoryEntry,
 } from './admin-catalog.js';
+
+export {
+  dayAvailabilityListSchema,
+  dayAvailabilityQuerySchema,
+  dayAvailabilitySchema,
+  favoriteBusinessSchema,
+  favoriteListSchema,
+  whatsappLinkQuerySchema,
+} from './discovery.js';
+export type {
+  DayAvailability,
+  DayAvailabilityQuery,
+  FavoriteBusiness,
+  WhatsappLinkQuery,
+} from './discovery.js';
+export { updateUserPhotoSchema } from './users.js';
+export type { UpdateUserPhoto } from './users.js';

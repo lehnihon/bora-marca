@@ -153,6 +153,34 @@ export class DiscoveryRepository {
     return new Set(rows.map((row) => row.businessId));
   }
 
+  /** Agenda ligada e pelo menos um serviço marcável publicado. */
+  async bookableAmong(businessIds: readonly string[]): Promise<Set<string>> {
+    if (businessIds.length === 0) return new Set();
+    const rows = await this.db
+      .selectDistinct({ businessId: services.businessId })
+      .from(services)
+      .innerJoin(
+        businessCapabilities,
+        and(
+          eq(businessCapabilities.businessId, services.businessId),
+          eq(businessCapabilities.capability, 'scheduled_services'),
+        ),
+      )
+      .innerJoin(
+        businesses,
+        and(eq(businesses.id, services.businessId), eq(businesses.bookingEnabled, true)),
+      )
+      .where(
+        and(
+          inArray(services.businessId, [...businessIds]),
+          eq(services.bookingMode, 'scheduled'),
+          eq(services.status, 'published'),
+          isNull(services.deletedAt),
+        ),
+      );
+    return new Set(rows.map((row) => row.businessId));
+  }
+
   /** Perfis reivindicados e aprovados em cidade ativa; o plano vigente filtra depois. */
   async claimedApproved() {
     return this.db
@@ -190,6 +218,13 @@ export class DiscoveryRepository {
     const [row] = await this.db
       .select({ capability: businessCapabilities.capability })
       .from(businessCapabilities)
+      .innerJoin(
+        businesses,
+        and(
+          eq(businesses.id, businessCapabilities.businessId),
+          eq(businesses.bookingEnabled, true),
+        ),
+      )
       .where(
         and(
           eq(businessCapabilities.businessId, businessId),
@@ -202,7 +237,14 @@ export class DiscoveryRepository {
   /** Perfil aprovado e com responsável, o único que expõe contato. */
   async findContactable(slug: string) {
     const [row] = await this.db
-      .select({ name: businesses.name, slug: businesses.slug, phoneE164: businesses.phoneE164 })
+      .select({
+        id: businesses.id,
+        name: businesses.name,
+        slug: businesses.slug,
+        phoneE164: businesses.phoneE164,
+        catalogVisible: businesses.catalogVisible,
+        whatsappEnabled: businesses.whatsappEnabled,
+      })
       .from(businesses)
       .innerJoin(cities, eq(cities.id, businesses.cityId))
       .where(

@@ -18,6 +18,11 @@ import { BookingAvailability } from './modules/scheduling/bookings/booking-avail
 import { AdminBookingRestrictionsController } from './modules/scheduling/bookings/booking-restrictions.controller.js';
 import { BookingRestrictions } from './modules/scheduling/bookings/booking-restrictions.js';
 import { BookingViews } from './modules/scheduling/bookings/booking-views.js';
+import { DayAvailabilityController } from './modules/scheduling/bookings/day-availability.controller.js';
+import { DayAvailabilityService } from './modules/scheduling/bookings/day-availability.service.js';
+import { FavoritesController } from './modules/catalog/favorites/favorites.controller.js';
+import { FavoritesRepository } from './modules/catalog/favorites/favorites.repository.js';
+import { FavoritesService } from './modules/catalog/favorites/favorites.service.js';
 import { BookingController } from './modules/scheduling/bookings/booking.controller.js';
 import { BookingService } from './modules/scheduling/bookings/booking.service.js';
 import { ClaimsController } from './modules/claims/claims.controller.js';
@@ -184,6 +189,8 @@ export class AppModule {
         NotificationsController,
         AdminDeliveriesController,
         BookingController,
+        DayAvailabilityController,
+        FavoritesController,
       ],
       providers: [
         AdminRolesService,
@@ -195,6 +202,9 @@ export class AppModule {
         AppEventsRepository,
         AppEventsService,
         BookingService,
+        DayAvailabilityService,
+        FavoritesRepository,
+        FavoritesService,
         RequestService,
         OpenRequestService,
         OrderService,
