@@ -1,4 +1,7 @@
+import { isAbsolute } from 'node:path';
+
 import type { SpacesSettings } from '../modules/media/storage/spaces-object-storage.js';
+
 import { z } from 'zod';
 
 import type { WhatsAppSettings } from '../modules/claims/whatsapp-cloud.js';
@@ -160,12 +163,13 @@ const envSchema = z
         if (!env[name])
           ctx.addIssue({ code: 'custom', path: [name], message: 'obrigatória com spaces' });
       }
-    } else if (!local) {
-      // O driver local de mídia não protege objetos como o Spaces: fora do ambiente local a API não sobe.
+    } else if (!local && !isAbsolute(env.STORAGE_LOCAL_DIR)) {
+      // Disco local vale em staging/production (ADR 0022), mas num caminho fixo: um relativo depende da pasta
+      // de onde o processo sobe e costuma apontar para dentro do deploy, que é apagado na atualização.
       ctx.addIssue({
         code: 'custom',
-        path: ['STORAGE_DRIVER'],
-        message: `driver "${env.STORAGE_DRIVER}" só é permitido em development/test/ci; use spaces`,
+        path: ['STORAGE_LOCAL_DIR'],
+        message: 'use um caminho absoluto, em volume persistente',
       });
     }
     const driver = env.QUEUE_DRIVER ?? (local ? 'inline' : 'bullmq');

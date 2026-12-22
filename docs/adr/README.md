@@ -115,3 +115,4 @@ A data usa ISO 8601 (`YYYY-MM-DD`) e representa a data da decisão, não a data 
 | [0019](0019-minimal-product-events.md) | Registro mínimo de eventos de produto (`whatsapp_shortcut_opened`), sem pipeline de analytics | `Accepted` | 2026-12-17 |
 | [0020](0020-notifications-push-and-in-app-only.md) | Avisos só por push e alerta no app; e-mail só transacional, WhatsApp só no claim | `Accepted` | 2026-12-17 |
 | [0021](0021-no-audio-attachments.md) | Sem anexos de áudio; substitui essa parte do ADR 0008 | `Accepted` | 2026-12-21 |
+| [0022](0022-local-disk-media-storage-first.md) | Mídia em disco local no início; Spaces adiado, substitui essa parte do ADR 0008 | `Accepted` | 2026-12-22 |

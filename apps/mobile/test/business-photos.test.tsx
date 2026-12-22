@@ -59,10 +59,14 @@ describe('logo e fotos do negócio no app', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar imagem' }));
     expect(await screen.findByLabelText('Imagem atual')).toBeOnTheScreen();
     expect(screen.getByText(/1 de 3 imagens/)).toBeOnTheScreen();
-    expect(mockUpload).toHaveBeenCalledWith('file:///cache/reduced.jpg', {
-      purpose: 'business_logo',
-      contextId: ID,
-    });
+    expect(mockUpload).toHaveBeenCalledWith(
+      'file:///cache/reduced.jpg',
+      {
+        purpose: 'business_logo',
+        contextId: ID,
+      },
+      expect.any(Function),
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Remover imagem' }));
     expect(await screen.findByText(/0 de 3 imagens/)).toBeOnTheScreen();
     expect(screen.queryByLabelText('Imagem atual')).toBeNull();

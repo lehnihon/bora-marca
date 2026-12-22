@@ -64,7 +64,7 @@ O essencial permanece gratuito. Destaque de plano ou gamificação não pode eli
 - pnpm workspaces + Turborepo.
 - TypeScript `strict` e ESM.
 - `apps/api`: NestJS 12, Drizzle ORM, PostgreSQL, Better Auth, Zod e Swagger.
-- Mídia: DigitalOcean Spaces privado atrás de `ObjectStoragePort`, upload direto assinado, Sharp/WebP no worker, variantes e CDN público somente para derivados Pro ativos.
+- Mídia: disco local em volume persistente ([ADR 0022](docs/adr/0022-local-disk-media-storage-first.md); DigitalOcean Spaces adiado) atrás de `ObjectStoragePort`, upload direto assinado, Sharp/WebP no worker, variantes e CDN público somente para derivados Pro ativos.
 - `apps/site`: Next.js 16 independente para o site público institucional, com conteúdo static-first.
 - `apps/web`: Next.js 16 para a versão web responsiva das jornadas centrais de `apps/mobile`.
 - `apps/admin`: Next.js 16 separado e restrito para o backoffice.

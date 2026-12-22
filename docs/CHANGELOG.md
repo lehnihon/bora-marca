@@ -9,6 +9,15 @@ O histórico não transforma planejamento em implementação. Enquanto uma task 
 - Logo novo (nove pontos com o dia marcado) e subtítulo “Agendamento de serviços”, com versão vertical; azul-marinho e âmbar substituem azul e verde (`brand-primary`/`brand-accent`).
 - Favicons, imagem de compartilhamento e ícones do app atualizados; substitui a identidade da `TASK-030`.
 
+## Envio de fotos no app (2026-12-22)
+
+- O envio mostra o percentual e repete quando a conexão cai.
+
+## Mídia em disco local (2026-12-22)
+
+- `STORAGE_DRIVER=local` passa a valer em staging e produção, com `STORAGE_LOCAL_DIR` absoluto; a escrita ficou atômica.
+- DigitalOcean Spaces fica adiado (ADR 0022).
+
 ## Encerramento das tasks de produto (2026-12-22)
 
 - Os critérios de produção, contas reais, aparelhos e decisões do usuário foram reunidos em `TASK-034`.

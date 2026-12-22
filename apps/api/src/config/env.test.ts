@@ -71,6 +71,30 @@ describe('loadConfig', () => {
   });
 });
 
+describe('armazenamento de mídia', () => {
+  const production = {
+    ...base,
+    APP_ENV: 'production',
+    API_PUBLIC_URL: 'https://api.exemplo.test',
+    BETTER_AUTH_SECRET: 'segredo-proprio-de-producao-com-mais-de-32-caracteres',
+    MAIL_TRANSPORT: 'brevo',
+    BREVO_API_KEY: 'chave-de-exemplo',
+    MAIL_FROM_EMAIL: 'contato@exemplo.test',
+    REDIS_URL: 'redis://redis:6379',
+  };
+
+  it('aceita disco local em produção com caminho absoluto, sem credenciais do Spaces', () => {
+    expect(loadConfig({ ...production, STORAGE_LOCAL_DIR: '/data/storage' }).storage).toEqual({
+      driver: 'local',
+      localDir: '/data/storage',
+    });
+  });
+
+  it('recusa caminho relativo fora do ambiente local', () => {
+    expect(() => loadConfig(production)).toThrow(/STORAGE_LOCAL_DIR/);
+  });
+});
+
 describe('fila', () => {
   it('é inline no ambiente local e exige REDIS_URL com bullmq', () => {
     expect(loadConfig(base).queue).toEqual({ driver: 'inline' });

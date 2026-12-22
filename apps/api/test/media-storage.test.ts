@@ -108,8 +108,8 @@ describe('configuração de storage', () => {
     });
   });
 
-  it('recusa o driver local fora de development/test/ci', () => {
-    expect(() => loadConfig({ ...base, APP_ENV: 'staging' })).toThrow(/STORAGE_DRIVER/);
+  it('fora de development/test/ci o driver local exige caminho absoluto', () => {
+    expect(() => loadConfig({ ...base, APP_ENV: 'staging' })).toThrow(/STORAGE_LOCAL_DIR/);
   });
 });
 

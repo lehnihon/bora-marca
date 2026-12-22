@@ -37,12 +37,13 @@ export function PhotoUpload({
       validation: { resolver: zodResolver(schema) },
     }),
   );
+  const [percent, setPercent] = useState(0);
   return (
     <Form
       store={store}
       onSubmit={async ({ photo, altText }) => {
         try {
-          const mediaId = await uploadPhoto(photo, target);
+          const mediaId = await uploadPhoto(photo, target, setPercent);
           if (!mediaId) {
             return {
               fieldErrors: {},
@@ -56,7 +57,7 @@ export function PhotoUpload({
         }
       }}
       submitLabel={submitLabel}
-      pendingLabel="Enviando…"
+      pendingLabel={percent > 0 && percent < 100 ? `Enviando… ${String(percent)}%` : 'Enviando…'}
     >
       <PhotoField name="photo" label={label} />
       {describable ? <TextField name="altText" label="Descrição da imagem" optional /> : null}

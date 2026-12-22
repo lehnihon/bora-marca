@@ -2,6 +2,8 @@
 
 > O áudio de solicitação previsto aqui saiu do escopo pelo [ADR 0021](0021-no-audio-attachments.md).
 
+> Spaces deixou de ser obrigatório em produção: o início usa disco local ([ADR 0022](0022-local-disk-media-storage-first.md)).
+
 - **Status:** Accepted
 - **Data:** 2026-12-14
 

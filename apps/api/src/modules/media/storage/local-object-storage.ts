@@ -1,5 +1,5 @@
-import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto';
-import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { createHmac, hkdfSync, randomUUID, timingSafeEqual } from 'node:crypto';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
 import {
@@ -25,10 +25,10 @@ export interface LocalStorageGrant {
 const base64url = (value: Buffer | string) => Buffer.from(value).toString('base64url');
 
 /**
- * Driver de desenvolvimento: grava objetos em disco (`.dev-storage/`, fora do Git) e emite URLs assinadas por
- * HMAC servidas pela própria API em `/local-storage`. Simula o contrato do Spaces: upload direto com
- * `content-type` assinado, leitura por URL curta e nenhum acesso sem token válido. Só é permitido em ambiente
- * local pela validação de configuração.
+ * Storage em disco, usado em desenvolvimento (`.dev-storage/`, fora do Git) e no início da produção, em volume
+ * persistente (ADR 0022). Emite URLs assinadas por HMAC servidas pela própria API em `/local-storage`, com o
+ * mesmo contrato do Spaces: upload direto com `content-type` assinado, leitura por URL curta e nenhum acesso sem
+ * token válido. API e worker precisam enxergar a mesma pasta.
  */
 export class LocalObjectStorage implements ObjectStoragePort {
   readonly provider = 'local' as const;
@@ -108,8 +108,20 @@ export class LocalObjectStorage implements ObjectStoragePort {
   async write(key: string, body: Buffer, contentType: string): Promise<void> {
     const path = this.pathOf(key);
     await mkdir(dirname(path), { recursive: true, mode: 0o700 });
-    await writeFile(path, body, { mode: 0o600 });
-    await writeFile(`${path}.content-type`, contentType, { mode: 0o600 });
+    await this.replace(`${path}.content-type`, contentType);
+    await this.replace(path, body);
+  }
+
+  /** Grava ao lado e renomeia: queda no meio da escrita não deixa objeto truncado no lugar. */
+  private async replace(path: string, body: Buffer | string): Promise<void> {
+    const partial = `${path}.${randomUUID()}.partial`;
+    try {
+      await writeFile(partial, body, { mode: 0o600 });
+      await rename(partial, path);
+    } catch (error) {
+      await rm(partial, { force: true });
+      throw error;
+    }
   }
 
   async delete(key: string): Promise<void> {

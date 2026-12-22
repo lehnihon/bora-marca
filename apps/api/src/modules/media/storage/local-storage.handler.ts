@@ -26,7 +26,7 @@ async function readLimited(req: Request, maxBytes: number): Promise<Buffer | nul
 /**
  * Executa as URLs assinadas do driver local (`PUT`/`GET /local-storage/:token`), como faria o Spaces: o token é a
  * única autorização, o `content-type` do upload precisa ser o assinado e o corpo não passa de `maxBytes`.
- * Montado só quando o driver é `local` (ambiente local).
+ * Montado só quando o driver é `local`; atrás de proxy, `/local-storage/*` precisa chegar à API.
  */
 export function localStorageHandler(storage: LocalObjectStorage): RequestHandler {
   return (req, res, next) => {

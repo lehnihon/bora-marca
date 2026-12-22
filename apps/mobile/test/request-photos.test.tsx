@@ -46,10 +46,14 @@ describe('fotos do pedido no app', () => {
     await choosePhoto();
     await fireEvent.press(screen.getByRole('button', { name: 'Anexar foto' }));
     expect(await screen.findByLabelText('Foto 1 do pedido')).toBeOnTheScreen();
-    expect(mockUpload).toHaveBeenCalledWith('file:///cache/reduced.jpg', {
-      purpose: 'request_attachment',
-      contextId: ID,
-    });
+    expect(mockUpload).toHaveBeenCalledWith(
+      'file:///cache/reduced.jpg',
+      {
+        purpose: 'request_attachment',
+        contextId: ID,
+      },
+      expect.any(Function),
+    );
     expect(mockRequest).toHaveBeenCalledWith(PATH, expect.anything(), {
       method: 'POST',
       body: { mediaId: MEDIA },

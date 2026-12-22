@@ -288,6 +288,8 @@ describe('antecedência, corte e prazo de resposta', () => {
       act(provider, placed.id, 'confirm'),
       t.app.get(OrderExpirySweep).run(new Date()),
     ]);
+    // A varredura pula linha travada pela confirmação; a rodada periódica seguinte a alcança.
+    await t.app.get(OrderExpirySweep).run(new Date());
     const final = data(await customer.get(`/api/v1/orders/${placed.id}`));
     expect(final.status).toBe('expired');
     expect(confirmed.status).toBe(409);
