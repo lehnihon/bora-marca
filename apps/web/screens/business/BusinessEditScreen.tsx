@@ -110,8 +110,10 @@ export function BusinessEditScreen({
     <div className="flex max-w-xl flex-col gap-6">
       <PageHeading
         id="business-title"
-        title={business.name}
-        lead={`Dados que aparecem na busca em ${business.cityName}.`}
+        title="Negócio"
+        lead={business.name}
+        bell
+        info={`Dados que aparecem na busca em ${business.cityName}.`}
       />
       {business.moderationStatus !== 'approved' ? (
         <Notice tone="warning" title="Este negócio não aparece na busca">

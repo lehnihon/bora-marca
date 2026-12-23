@@ -37,5 +37,5 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: theme.space[4],
   },
-  label: { fontFamily: fonts.bodySemibold, fontSize: 16, color: theme.color.brandPrimary },
+  label: { fontFamily: fonts.bodySemibold, fontSize: 14, color: theme.color.brandPrimary },
 });

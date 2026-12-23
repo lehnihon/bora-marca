@@ -133,7 +133,7 @@ function ProfileForm({
     <Screen>
       <Heading
         title="Editar dados"
-        lead="Esses dados aparecem para os negócios com quem você combina um atendimento."
+        info="Esses dados aparecem para os negócios com quem você combina um atendimento."
       />
       <Photo profile={me.profile} onChanged={onChanged} />
       {saved ? <Notice tone="success" live="polite" title="Dados salvos" /> : null}

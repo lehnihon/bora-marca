@@ -3,6 +3,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
 
+import { BrandHero } from '../../components/BrandHero';
+import { BrandRow } from '../../components/BrandRow';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Heading } from '../../components/Heading';
@@ -42,6 +44,12 @@ export function TodayScreen({
   useFocusEffect(reload);
   return (
     <Screen>
+      <BrandHero>
+        <BrandRow />
+        {resource.status === 'ready' ? (
+          <ProBar name={resource.data.agenda.businessName} inverse />
+        ) : null}
+      </BrandHero>
       <ResourceView resource={resource} loading="Carregando o dia…" onRetry={reload}>
         {({ agenda, requests, orders }) => {
           const { total, next, later, toConfirm } = todaySummary(agenda, orders, now ?? new Date());
@@ -52,7 +60,6 @@ export function TodayScreen({
           ] as const;
           return (
             <View style={{ gap: theme.space[5] }}>
-              <ProBar name={agenda.businessName} />
               <Heading
                 title="Hoje"
                 lead={formatDay((now ?? new Date()).toISOString(), agenda.timezone)}

@@ -48,7 +48,7 @@ function Body({ shop }: { readonly shop: Shop }) {
     <View style={{ gap: theme.space[5] }}>
       <Heading
         title={`Pedido em ${shop.businessName}`}
-        lead="O carrinho vale para um negócio por vez e some se você fechar o app."
+        info="O carrinho vale para um negócio por vez e some se você fechar o app."
       />
       {pending ? (
         <View style={{ gap: theme.space[3] }}>

@@ -3,5 +3,5 @@ import { OpportunitiesScreen } from '../../../screens/requests/OpportunitiesScre
 
 export default function Route() {
   const businessId = useProBusiness();
-  return <OpportunitiesScreen businessId={businessId} />;
+  return <OpportunitiesScreen businessId={businessId} bell />;
 }

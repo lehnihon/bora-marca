@@ -99,7 +99,7 @@ export function PromotionsScreen({
       <BackLink href={base}>Voltar ao negócio</BackLink>
       <PageHeading
         title="Promoções"
-        lead={`Aparecem na página inicial, sem aprovação prévia e sem aviso por push. Até ${String(PROMOTION_ACTIVE_LIMIT)} no ar por negócio.`}
+        info={`Aparecem na página inicial, sem aprovação prévia e sem aviso por push. Até ${String(PROMOTION_ACTIVE_LIMIT)} no ar por negócio.`}
       />
       <div role="status" aria-live="polite">
         {status ? <p className="font-semibold">{status}</p> : null}

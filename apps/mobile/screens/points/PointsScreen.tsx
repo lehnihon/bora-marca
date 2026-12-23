@@ -84,7 +84,7 @@ function Points({
     <View style={{ gap: theme.space[5] }}>
       <Heading
         title="Pontos e nível"
-        lead="Pontos não valem dinheiro, não se transferem e não são trocados por serviços."
+        info="Pontos não valem dinheiro, não se transferem e não são trocados por serviços."
       />
       <Card>
         <Text style={text.heading}>

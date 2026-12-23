@@ -28,9 +28,8 @@ export function RequestsScreen({
 }) {
   return (
     <div className="flex max-w-xl flex-col gap-4">
-      <PageHeading title={title} bell={bell} />
+      <PageHeading title={title} info={lead} bell={bell} />
       {children}
-      {lead ? <p className="text-ink-secondary">{lead}</p> : null}
       {askHref ? <ButtonLink href={askHref}>Pedir propostas</ButtonLink> : null}
       {listTitle ? (
         <h2 className="font-brand text-xl font-semibold text-ink">{listTitle}</h2>

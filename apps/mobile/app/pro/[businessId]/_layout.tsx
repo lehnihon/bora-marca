@@ -7,6 +7,7 @@ import { TopInset } from '../../../components/TopInset';
 import { routes } from '../../../lib/navigation';
 import { ProBusinessContext } from '../../../lib/pro-business';
 import { tabScreenOptions } from '../../../lib/tab-options';
+import { theme } from '../../../lib/theme';
 
 const TABS: readonly (readonly [string, string, IconName, IconName])[] = [
   ['index', 'Hoje', 'sunny-outline', 'sunny'],
@@ -22,12 +23,16 @@ export default function ProfessionalLayout() {
   return (
     <RequireSession next={routes.business}>
       <ProBusinessContext value={businessId}>
-        <Tabs screenOptions={{ ...tabScreenOptions, header: () => <TopInset bell /> }}>
+        <Tabs screenOptions={{ ...tabScreenOptions, header: () => <TopInset /> }}>
           {TABS.map(([name, title, icon, activeIcon]) => (
             <Tabs.Screen
               key={name}
               name={name}
               options={{
+                // No Hoje o azul vai até o topo.
+                ...(name === 'index'
+                  ? { header: () => <TopInset color={theme.color.brandPrimary} /> }
+                  : {}),
                 title,
                 tabBarAccessibilityLabel: title,
                 tabBarLabel: ({ color }) => <TabLabel title={title} color={color} />,

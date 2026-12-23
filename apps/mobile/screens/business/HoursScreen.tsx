@@ -49,7 +49,7 @@ export function HoursScreen({ businessId }: { readonly businessId: string }) {
 
   return (
     <Screen>
-      <Heading title="Horários" lead="Quem não tem horário próprio segue o padrão do negócio." />
+      <Heading title="Horários" info="Quem não tem horário próprio segue o padrão do negócio." />
       {members.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
           {[{ id: null, displayName: 'Padrão do negócio' }, ...members].map((member) => (

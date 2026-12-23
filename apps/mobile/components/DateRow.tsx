@@ -61,6 +61,6 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
     backgroundColor: theme.color.subtle,
   },
-  day: { fontFamily: fonts.brandSemibold, fontSize: 20, color: theme.color.ink },
+  day: { fontFamily: fonts.brandSemibold, fontSize: 16, color: theme.color.ink },
   body: { flex: 1, gap: theme.space[1] },
 });

@@ -27,7 +27,7 @@ export function StaffScreen({ businessId }: { readonly businessId: string }) {
     <Screen>
       <Heading
         title="Equipe"
-        lead="Quem atende com horário marcado. Se você trabalha sozinho, cadastre só você."
+        info="Quem atende com horário marcado. Se você trabalha sozinho, cadastre só você."
       />
       <Button
         label="Adicionar profissional"

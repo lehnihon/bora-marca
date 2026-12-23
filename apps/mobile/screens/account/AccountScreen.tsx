@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontFamily: fonts.brandSemibold,
-    fontSize: theme.fontSize['2xl'].size,
+    fontSize: theme.fontSize.xl.size,
     color: theme.color.inverse,
     textAlign: 'center',
   },

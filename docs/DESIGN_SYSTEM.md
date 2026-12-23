@@ -95,6 +95,10 @@ Os foregrounds acima excedem `4.5:1` tanto sobre seus backgrounds quanto sobre `
 
 Sora usa preferencialmente peso `600`; Manrope usa `400`, `500`, `600` e `700`. Limitar headings a uma medida de aproximadamente `12ch–18ch` e corpo a `60ch–70ch`. Números de agenda, preços e tabelas usam algarismos tabulares quando a fonte oferecer o recurso. Inputs mobile mantêm ao menos `16px` para evitar zoom automático indesejado. Os tokens são definidos em `px`. No CSS web, `packages/brand` emite texto, entrelinha, espaçamento, breakpoints, contêiner e alvo mínimo em `rem` (base 16, idêntico no padrão), para acompanhar o tamanho de fonte escolhido no navegador; bordas e raios ficam em `px`. No React Native, o texto segue a escala de fonte do sistema.
 
+**Escala compacta no celular** (app e `apps/web` abaixo de `48rem`), com os mesmos tokens um degrau abaixo: título de página `xl`, título de seção e de cartão `md`, corpo e apoio `sm`. Campos de digitação e botões seguem em `16px`. Do tablet para cima vale a tabela acima.
+
+**Cabeçalho das telas:** título à esquerda, ícone “Sobre esta tela” para a explicação e, nas abas, o sino à direita. Dado (data, nome, situação) fica visível sob o título; explicação abre pelo ícone.
+
 ### 3.3 Espaço e grade
 
 Escala baseada em `4px`, com ritmo predominante de `8px`:

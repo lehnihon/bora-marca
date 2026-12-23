@@ -62,7 +62,8 @@ export function OpportunitiesScreen({
     <div className="flex max-w-xl flex-col gap-4">
       <PageHeading
         title="Oportunidades"
-        lead="Pedidos abertos na sua categoria. O cliente escolhe uma proposta; você não vê as dos outros. O plano Profissional Plus recebe o convite 6 horas antes, sem mudar a ordem das propostas."
+        bell
+        info="Pedidos abertos na sua categoria. O cliente escolhe uma proposta; você não vê as dos outros. O plano Profissional Plus recebe o convite 6 horas antes, sem mudar a ordem das propostas."
       />
       <div role="status" aria-live="polite">
         {status ? <Notice tone="success" title={status} /> : null}

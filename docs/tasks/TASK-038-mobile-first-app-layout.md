@@ -71,6 +71,9 @@ Pedido do usuário em `2026-12-22`: cerca de 20 layouts para escolher; o escolhi
 - `2026-12-22` — Modo profissional (abas Hoje, Propostas, Agenda, Catálogo e Negócio) em web e mobile, com as chaves de marcar, catálogo e WhatsApp (migration `0045`). Negócio abre pela Conta.
 - `2026-12-22` — Revisão contra a prévia a pedido do usuário: removida a barra com o símbolo (no celular só as abas; telas internas com “Voltar”; o menu no topo fica do tablet para cima). Início e Conta com o azul até o topo, saldo de propostas em cartão azul, categorias em blocos, agenda em linhas com o dia, busca com filtro em ícone. Substitui o topo registrado na entrada anterior.
 - `2026-12-22` — Diferenças que ficaram em relação à prévia: categorias sem foto (não há imagem no cadastro), cartões de busca e perfil mantêm preço por item e os demais botões existentes.
+- `2026-12-23` — Hoje do profissional com o mesmo topo de marca do Início do cliente (bloco azul, logo e sino).
+
+- `2026-12-23` — Título com sino nas abas, explicações atrás do ícone de informação e escala de fonte compacta no celular (app e web).
 
 ## Evidências de conclusão
 

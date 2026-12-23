@@ -43,41 +43,17 @@ export const theme = {
   target,
 } as const;
 
+/** Escala compacta do celular (DESIGN_SYSTEM §3.2): um degrau abaixo da do computador. */
+const size = (step: keyof typeof fontSize) => ({
+  fontSize: fontSize[step].size,
+  lineHeight: fontSize[step].lineHeight,
+});
+
 export const text = {
-  title: {
-    fontFamily: fonts.brandBold,
-    fontSize: fontSize['2xl'].size,
-    lineHeight: fontSize['2xl'].lineHeight,
-    color: theme.color.ink,
-  },
-  heading: {
-    fontFamily: fonts.brandSemibold,
-    fontSize: fontSize.xl.size,
-    lineHeight: fontSize.xl.lineHeight,
-    color: theme.color.ink,
-  },
-  body: {
-    fontFamily: fonts.body,
-    fontSize: fontSize.md.size,
-    lineHeight: fontSize.md.lineHeight,
-    color: theme.color.ink,
-  },
-  lead: {
-    fontFamily: fonts.body,
-    fontSize: fontSize.lg.size,
-    lineHeight: fontSize.lg.lineHeight,
-    color: theme.color.inkSecondary,
-  },
-  small: {
-    fontFamily: fonts.body,
-    fontSize: fontSize.sm.size,
-    lineHeight: fontSize.sm.lineHeight,
-    color: theme.color.inkSecondary,
-  },
-  label: {
-    fontFamily: fonts.bodySemibold,
-    fontSize: fontSize.md.size,
-    lineHeight: fontSize.md.lineHeight,
-    color: theme.color.ink,
-  },
+  title: { fontFamily: fonts.brandBold, ...size('xl'), color: theme.color.ink },
+  heading: { fontFamily: fonts.brandSemibold, ...size('md'), color: theme.color.ink },
+  body: { fontFamily: fonts.body, ...size('sm'), color: theme.color.ink },
+  lead: { fontFamily: fonts.body, ...size('sm'), color: theme.color.inkSecondary },
+  small: { fontFamily: fonts.body, ...size('sm'), color: theme.color.inkSecondary },
+  label: { fontFamily: fonts.bodySemibold, ...size('sm'), color: theme.color.ink },
 } as const;

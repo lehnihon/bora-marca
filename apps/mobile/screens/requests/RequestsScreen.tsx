@@ -26,12 +26,12 @@ export function RequestsScreen() {
   useFocusEffect(reload);
   return (
     <Screen>
-      <Heading title="Propostas" bell />
+      <Heading
+        title="Propostas"
+        info="Um pedido seu vai para todos os profissionais da categoria que atendem a sua área. Eles respondem com o valor."
+        bell
+      />
       <CreditStatus featured />
-      <Text style={text.lead}>
-        Um pedido seu vai para todos os profissionais da categoria que atendem a sua área. Eles
-        respondem com o valor.
-      </Text>
       <Button
         label="Pedir propostas"
         icon="add"

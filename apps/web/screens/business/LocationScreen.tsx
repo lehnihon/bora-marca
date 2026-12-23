@@ -110,7 +110,7 @@ export function LocationScreen({
       <PageHeading
         id="location-title"
         title="Onde você atende"
-        lead="O bairro aproxima você de quem procura por perto. Coordenadas nunca aparecem para os clientes."
+        info="O bairro aproxima você de quem procura por perto. Coordenadas nunca aparecem para os clientes."
       />
       {saved ? <Notice tone="success" role="status" title="Endereço salvo" /> : null}
       <p className="text-ink-secondary">

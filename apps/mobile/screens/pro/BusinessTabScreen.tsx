@@ -7,6 +7,7 @@ export function BusinessTabScreen({ businessId }: { readonly businessId: string 
   return (
     <BusinessManageScreen
       businessId={businessId}
+      tab
       header={(name) => <ProBar name={name} />}
       footer={<ProAccount />}
     />

@@ -39,7 +39,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="pro/index" options={{ header: () => <TopInset bell /> }} />
+        <Stack.Screen name="pro/index" options={{ header: () => <TopInset /> }} />
         <Stack.Screen name="pro/[businessId]" options={{ headerShown: false }} />
         {SCREEN_TITLES.map(([name, title]) => (
           <Stack.Screen key={name} name={name} options={{ title }} />

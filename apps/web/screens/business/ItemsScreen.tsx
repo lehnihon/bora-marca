@@ -24,7 +24,8 @@ export function ItemsScreen({
     <div className="flex max-w-xl flex-col gap-6">
       <PageHeading
         title="Catálogo"
-        lead="O catálogo é opcional. Sem itens, seu negócio atende sob consulta."
+        bell
+        info="O catálogo é opcional. Sem itens, seu negócio atende sob consulta."
       />
       {items.length > 0 ? (
         <ul className="divide-y divide-border-subtle border-y border-border-subtle">

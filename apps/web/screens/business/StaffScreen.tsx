@@ -19,7 +19,7 @@ export function StaffScreen({
       <BackLink href={base}>Voltar ao negócio</BackLink>
       <PageHeading
         title="Equipe"
-        lead="Quem atende com horário marcado. Se você trabalha sozinho, cadastre só você."
+        info="Quem atende com horário marcado. Se você trabalha sozinho, cadastre só você."
       />
       {staff.length > 0 ? (
         <ul className="divide-y divide-border-subtle border-y border-border-subtle">

@@ -31,7 +31,7 @@ export function BusinessPhotosScreen({ businessId }: { readonly businessId: stri
   });
   return (
     <Screen>
-      <Heading title="Logo e fotos" lead="As imagens são opcionais." />
+      <Heading title="Logo e fotos" info="As imagens são opcionais." />
       <ResourceView resource={resource} loading="Carregando as imagens…" onRetry={reload}>
         {(data) => <Photos businessId={businessId} base={base} {...data} />}
       </ResourceView>

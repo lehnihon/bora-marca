@@ -1,7 +1,10 @@
 import type { Agenda, Order, ServiceRequest } from '@bora-marca/contracts';
 import Link from 'next/link';
 
+import { AlertBell } from '../../components/AlertBell';
+import { BusinessMark } from '../../components/BusinessMark';
 import { ButtonLink } from '../../components/ButtonLink';
+import { LogoReverse } from '../../components/LogoReverse';
 import { PageHeading } from '../../components/PageHeading';
 import { RecentAlerts } from '../../components/RecentAlerts';
 import { routes } from '../../lib/navigation';
@@ -43,6 +46,17 @@ export function TodayScreen({
   ] as const;
   return (
     <div className="flex max-w-xl flex-col gap-6">
+      {/* Mesmo topo de marca do Início, só no celular. */}
+      <div className="-mx-4 -mt-6 flex flex-col gap-4 rounded-b-2xl bg-brand-primary p-5 sm:-mx-6 md:hidden">
+        <div className="flex items-center justify-between gap-3">
+          <LogoReverse />
+          <AlertBell inverse />
+        </div>
+        <div className="flex min-w-0 items-center gap-3">
+          <BusinessMark name={agenda.businessName} url={null} />
+          <p className="min-w-0 font-semibold break-words text-inverse">{agenda.businessName}</p>
+        </div>
+      </div>
       <PageHeading title="Hoje" lead={long.format(new Date(`${date}T12:00:00Z`))} />
       <RecentAlerts />
       {next ? (

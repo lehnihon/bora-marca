@@ -70,10 +70,10 @@ export function PlanScreen() {
   useFocusEffect(reload);
   return (
     <Screen>
-      <Heading title="Planos" />
-      <Text style={text.body}>
-        O essencial é gratuito. Os planos pagos são opcionais e renovam todo mês até você cancelar.
-      </Text>
+      <Heading
+        title="Planos"
+        info="O essencial é gratuito. Os planos pagos são opcionais e renovam todo mês até você cancelar."
+      />
       <ResourceView resource={resource} loading="Carregando os planos…" onRetry={reload}>
         {(data) => <Plans data={data} reload={reload} />}
       </ResourceView>

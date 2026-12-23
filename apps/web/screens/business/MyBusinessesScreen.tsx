@@ -11,7 +11,7 @@ export function MyBusinessesScreen({
 }) {
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <PageHeading title="Seus negócios" />
+      <PageHeading title="Seus negócios" bell />
       <ul className="divide-y divide-border-subtle border-y border-border-subtle">
         {businesses.map((business) => (
           <li

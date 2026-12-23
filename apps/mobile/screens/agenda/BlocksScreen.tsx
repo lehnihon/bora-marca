@@ -58,7 +58,7 @@ export function BlocksScreen({ businessId }: { readonly businessId: string }) {
   });
   return (
     <Screen>
-      <Heading title="Bloqueios" lead="Bloquear não cancela o que já foi marcado." />
+      <Heading title="Bloqueios" info="Bloquear não cancela o que já foi marcado." />
       <ResourceView resource={resource} loading="Carregando os bloqueios…" onRetry={reload}>
         {(data) => <Body path={path} {...data} onChange={reload} />}
       </ResourceView>

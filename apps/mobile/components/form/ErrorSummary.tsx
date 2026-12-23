@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
     backgroundColor: theme.color.errorSurface,
   },
-  title: { ...text.heading, color: theme.color.error, fontSize: theme.fontSize.lg.size },
+  title: { ...text.heading, color: theme.color.error, fontSize: theme.fontSize.md.size },
   item: { minHeight: theme.target.minSize, justifyContent: 'center' },
   link: { fontFamily: fonts.bodySemibold, color: theme.color.ink, textDecorationLine: 'underline' },
 });

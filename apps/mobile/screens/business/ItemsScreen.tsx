@@ -16,7 +16,14 @@ const ACTIONS: Readonly<Record<ItemAction, string>> = {
   order: 'Pedido',
 };
 
-export function ItemsScreen({ businessId }: { readonly businessId: string }) {
+export function ItemsScreen({
+  businessId,
+  bell = false,
+}: {
+  readonly businessId: string;
+  /** Aberta como aba: o sino fica ao lado do título. */
+  readonly bell?: boolean;
+}) {
   const router = useRouter();
   const { resource, reload } = useResource(`items:${businessId}`, async () => {
     const path = `/businesses/${encodeURIComponent(businessId)}/items`;
@@ -32,7 +39,8 @@ export function ItemsScreen({ businessId }: { readonly businessId: string }) {
     <Screen>
       <Heading
         title="Catálogo"
-        lead="O catálogo é opcional. Sem itens, seu negócio atende sob consulta."
+        bell={bell}
+        info="O catálogo é opcional. Sem itens, seu negócio atende sob consulta."
       />
       <Button
         label="Adicionar item"

@@ -70,7 +70,7 @@ export function EditProfileScreen({ me }: { readonly me: MeResponse }) {
       <PageHeading
         id="profile-title"
         title="Editar dados"
-        lead="Esses dados aparecem para os negócios com quem você combina um atendimento."
+        info="Esses dados aparecem para os negócios com quem você combina um atendimento."
       />
       <PhotoForm profile={me.profile} />
       {saved ? <Notice tone="success" role="status" title="Dados salvos" /> : null}

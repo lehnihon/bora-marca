@@ -68,7 +68,7 @@ export function LocationScreen({ businessId }: { readonly businessId: string }) 
     <Screen>
       <Heading
         title="Onde você atende"
-        lead="O bairro aproxima você de quem procura por perto. Coordenadas nunca aparecem para os clientes."
+        info="O bairro aproxima você de quem procura por perto. Coordenadas nunca aparecem para os clientes."
       />
       <ResourceView resource={resource} loading="Carregando o endereço…" onRetry={reload}>
         {(data) => <LocationForm path={`${base}/location`} {...data} />}

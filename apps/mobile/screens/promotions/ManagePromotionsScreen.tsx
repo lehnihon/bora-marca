@@ -68,11 +68,10 @@ export function ManagePromotionsScreen({ businessId }: { readonly businessId: st
   const { resource, reload } = useResource(`promotions-${businessId}`, () => load(businessId));
   return (
     <Screen>
-      <Heading title="Promoções" />
-      <Text style={text.body}>
-        Aparecem na página inicial, sem aprovação prévia e sem aviso por push. Até{' '}
-        {String(PROMOTION_ACTIVE_LIMIT)} no ar por negócio.
-      </Text>
+      <Heading
+        title="Promoções"
+        info={`Aparecem na página inicial, sem aprovação prévia e sem aviso por push. Até ${String(PROMOTION_ACTIVE_LIMIT)} no ar por negócio.`}
+      />
       <ResourceView resource={resource} loading="Carregando as promoções…" onRetry={reload}>
         {(data) => <Manage businessId={businessId} data={data} reload={reload} />}
       </ResourceView>

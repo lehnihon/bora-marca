@@ -44,6 +44,7 @@ function Start() {
     <View style={{ gap: theme.space[3] }}>
       <Heading
         title="Coloque seu negócio no Bora Marca"
+        bell
         lead="Crie seu perfil ou assuma um que já está na lista. O essencial é gratuito."
       />
       <Button
@@ -67,7 +68,7 @@ function Choose({ items }: { readonly items: readonly { id: string; name: string
   const router = useRouter();
   return (
     <View style={{ gap: theme.space[3] }}>
-      <Heading title="Seus negócios" />
+      <Heading title="Seus negócios" bell />
       <ListGroup>
         {items.map((item) => (
           <ListRow

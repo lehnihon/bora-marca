@@ -21,7 +21,14 @@ import { text, theme } from '../../lib/theme';
 import { URGENCY } from './open-request-form';
 import { QuoteForm } from './QuoteForm';
 
-export function OpportunitiesScreen({ businessId }: { readonly businessId: string }) {
+export function OpportunitiesScreen({
+  businessId,
+  bell = false,
+}: {
+  readonly businessId: string;
+  /** Aberta como aba: o sino fica ao lado do título. */
+  readonly bell?: boolean;
+}) {
   const { resource, reload } = useResource(businessId, () =>
     api.request(
       `/businesses/${encodeURIComponent(businessId)}/opportunities`,
@@ -32,7 +39,8 @@ export function OpportunitiesScreen({ businessId }: { readonly businessId: strin
     <Screen>
       <Heading
         title="Oportunidades"
-        lead="Pedidos abertos na sua categoria. O cliente escolhe uma proposta; você não vê as dos outros. O plano Profissional Plus recebe o convite 6 horas antes, sem mudar a ordem das propostas."
+        bell={bell}
+        info="Pedidos abertos na sua categoria. O cliente escolhe uma proposta; você não vê as dos outros. O plano Profissional Plus recebe o convite 6 horas antes, sem mudar a ordem das propostas."
       />
       <ResourceView resource={resource} loading="Carregando oportunidades…" onRetry={reload}>
         {(items) => <Opportunities businessId={businessId} initial={items} />}

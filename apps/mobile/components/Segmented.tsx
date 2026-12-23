@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: theme.color.raised },
   label: {
     fontFamily: fonts.bodySemibold,
-    fontSize: theme.fontSize.md.size,
+    fontSize: theme.fontSize.sm.size,
     color: theme.color.inkSecondary,
     textAlign: 'center',
   },

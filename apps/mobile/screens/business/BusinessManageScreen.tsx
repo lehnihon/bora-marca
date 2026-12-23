@@ -56,10 +56,13 @@ const LINKS = [
 export function BusinessManageScreen({
   businessId,
   header,
+  tab = false,
   footer,
 }: {
   readonly businessId: string;
   readonly header?: (name: string) => ReactNode;
+  /** Aba Negócio do profissional: título próprio com o sino. */
+  readonly tab?: boolean;
   readonly footer?: ReactNode;
 }) {
   const { resource, reload } = useResource(`business:${businessId}`, async () => {
@@ -74,11 +77,19 @@ export function BusinessManageScreen({
   });
   return (
     <Screen>
+      {/* Na aba o título fica fora do carregamento, para o sino não sumir. */}
+      {tab ? (
+        <Heading
+          title="Negócio"
+          info={resource.status === 'ready' ? searchInfo(resource.data.business) : undefined}
+          bell
+        />
+      ) : null}
       <ResourceView resource={resource} loading="Carregando o negócio…" onRetry={reload}>
         {(data) => (
           <View style={{ gap: theme.space[5] }}>
             {header?.(data.business.name)}
-            <Manage {...data} />
+            <Manage {...data} tab={tab} />
             {footer}
           </View>
         )}
@@ -87,10 +98,15 @@ export function BusinessManageScreen({
   );
 }
 
+const searchInfo = (business: ManagedBusiness) =>
+  `Dados que aparecem na busca em ${business.cityName}.`;
+
 function Manage({
   business,
   categories,
+  tab,
 }: {
+  readonly tab: boolean;
   readonly business: ManagedBusiness;
   readonly categories: readonly ServiceCategory[];
 }) {
@@ -109,10 +125,7 @@ function Manage({
 
   return (
     <View style={{ gap: theme.space[5] }}>
-      <Heading
-        title={business.name}
-        lead={`Dados que aparecem na busca em ${business.cityName}.`}
-      />
+      {tab ? null : <Heading title={business.name} info={searchInfo(business)} />}
       {business.moderationStatus !== 'approved' ? (
         <Notice tone="info" title="Este negócio não aparece na busca">
           O cadastro ainda não está aprovado.

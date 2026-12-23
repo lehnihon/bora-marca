@@ -39,6 +39,11 @@ export const BellIcon = () => (
   </Icon>
 );
 
+export const InfoIcon = () => (
+  <Icon>
+    <path d="M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v5M12 8h.01" />
+  </Icon>
+);
 export const CalendarIcon = () => (
   <Icon>
     <path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5" />

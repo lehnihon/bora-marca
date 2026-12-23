@@ -1,6 +1,29 @@
 @import 'tailwindcss';
 @import '@bora-marca/brand/theme.css';
 
+/* No celular a escala é um degrau menor (DESIGN_SYSTEM §3.2); do tablet para cima valem os tokens. */
+@media (width < 48rem) {
+  :root {
+    --text-md: 0.875rem;
+    --text-md--line-height: 1.25rem;
+    --text-lg: 1rem;
+    --text-lg--line-height: 1.5rem;
+    --text-xl: 1rem;
+    --text-xl--line-height: 1.5rem;
+    --text-2xl: 1.25rem;
+    --text-2xl--line-height: 1.75rem;
+    --text-3xl: 1.5rem;
+    --text-3xl--line-height: 2rem;
+  }
+
+  /* Campo abaixo de 16px faz o iPhone ampliar a página ao focar. */
+  input,
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
 @layer base {
   html {
     background-color: var(--color-canvas);

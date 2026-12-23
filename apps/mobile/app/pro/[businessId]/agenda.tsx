@@ -3,5 +3,5 @@ import { AgendaScreen } from '../../../screens/agenda/AgendaScreen';
 
 export default function Route() {
   const businessId = useProBusiness();
-  return <AgendaScreen businessId={businessId} />;
+  return <AgendaScreen businessId={businessId} bell />;
 }

@@ -2,29 +2,14 @@
 
 import { usePathname } from 'next/navigation';
 
-import { AlertBell } from '../../components/AlertBell';
 import { BusinessMark } from '../../components/BusinessMark';
 import { businessMode } from '../../lib/business-mode';
 
-/** No celular, o sino no topo das abas do modo profissional. */
-export function ProBell() {
-  const pathname = usePathname();
-  if (!/^\/business\/[^/]+(\/(today|opportunities|agenda|items))?$/.test(pathname)) return null;
-  return (
-    <div className="-mb-4 flex justify-end md:hidden">
-      <AlertBell />
-    </div>
-  );
-}
-
-/** Deixa claro em qual negócio se está. */
+/** Em qual negócio se está, no Hoje do computador; no celular o nome vai no bloco azul. */
 export function ProBar({ name }: { readonly name: string }) {
-  const pathname = usePathname();
-  // Só em Hoje e Negócio; as demais telas ficam limpas, com as abas embaixo.
-  const area = businessMode(pathname)?.area;
-  if (area !== 'today' && !/^\/business\/[^/]+$/.test(pathname)) return null;
+  if (businessMode(usePathname())?.area !== 'today') return null;
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="hidden min-w-0 items-center gap-3 md:flex">
       <BusinessMark name={name} url={null} />
       <p className="min-w-0 font-semibold break-words text-ink">{name}</p>
     </div>

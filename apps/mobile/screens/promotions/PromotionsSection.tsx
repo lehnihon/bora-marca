@@ -146,7 +146,7 @@ const banner = StyleSheet.create({
   },
   body: { flex: 1, gap: theme.space[1] },
   kicker: { fontFamily: fonts.bodyBold, fontSize: 14, color: theme.color.accent },
-  title: { fontFamily: fonts.brandSemibold, fontSize: 20, color: theme.color.inverse },
+  title: { fontFamily: fonts.brandSemibold, fontSize: 16, color: theme.color.inverse },
   detail: { ...text.small, color: theme.color.inverse },
   action: {
     alignSelf: 'flex-start',
@@ -157,5 +157,5 @@ const banner = StyleSheet.create({
     borderRadius: theme.radius.md,
     backgroundColor: theme.color.accent,
   },
-  actionText: { fontFamily: fonts.bodySemibold, fontSize: 16, color: theme.color.ink },
+  actionText: { fontFamily: fonts.bodySemibold, fontSize: 14, color: theme.color.ink },
 });

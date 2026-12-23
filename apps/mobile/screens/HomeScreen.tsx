@@ -5,13 +5,12 @@ import {
   type ServiceCategory,
 } from '@bora-marca/contracts';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
 
-import logo from '../assets/logo-reverse.png';
 import { Avatar } from '../components/Avatar';
-import { AlertBell } from '../components/AlertBell';
 import { BrandHero } from '../components/BrandHero';
+import { BrandRow } from '../components/BrandRow';
 import { PushPrompt } from '../components/PushPrompt';
 import { RecentAlerts } from '../components/RecentAlerts';
 import { CategoryTiles } from '../components/CategoryTiles';
@@ -66,16 +65,7 @@ export function HomeScreen() {
 function Hero({ children }: { readonly children: React.ReactNode }) {
   return (
     <BrandHero>
-      <View style={styles.brand}>
-        <Image
-          source={logo}
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel="Bora Marca? — Agendamento de serviços"
-          style={styles.logo}
-        />
-        <AlertBell color={theme.color.inverse} />
-      </View>
+      <BrandRow />
       <Text style={styles.title} accessibilityRole="header">
         Ache quem faz, perto de você.
       </Text>
@@ -265,12 +255,10 @@ function Directory({
 }
 
 const styles = StyleSheet.create({
-  brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  logo: { width: 180, height: 38 },
   title: {
     fontFamily: fonts.brandBold,
-    fontSize: theme.fontSize['2xl'].size,
-    lineHeight: theme.fontSize['2xl'].lineHeight,
+    fontSize: theme.fontSize.xl.size,
+    lineHeight: theme.fontSize.xl.lineHeight,
     color: theme.color.inverse,
   },
   next: {

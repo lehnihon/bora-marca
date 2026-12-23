@@ -19,6 +19,7 @@ import {
   TimeField,
 } from '../../components/form';
 import { Notice } from '../../components/Notice';
+import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { mapSubmitError } from '../../lib/forms/server-errors';
@@ -131,12 +132,12 @@ export function Blocks({
 
   return (
     <section aria-labelledby="blocks-title" className="flex flex-col gap-4">
-      <h2 id="blocks-title" className="font-brand text-xl font-semibold text-ink">
-        Bloqueios
-      </h2>
-      <p className="text-ink-secondary">
-        Folgas, feriados e imprevistos. Bloquear não cancela o que já foi marcado.
-      </p>
+      <PageHeading
+        level={2}
+        id="blocks-title"
+        title="Bloqueios"
+        info="Folgas, feriados e imprevistos. Bloquear não cancela o que já foi marcado."
+      />
       {error ? <Notice tone="error" role="alert" title={error} /> : null}
       {blocks.length > 0 ? (
         <ul className="divide-y divide-border-subtle border-y border-border-subtle">

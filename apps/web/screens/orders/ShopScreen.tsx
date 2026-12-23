@@ -26,7 +26,7 @@ export function ShopScreen({ shop }: { readonly shop: Shop }) {
     <div className="flex max-w-xl flex-col gap-8">
       <PageHeading
         title={`Pedido em ${shop.businessName}`}
-        lead="O carrinho vale para um negócio por vez e some se você recarregar a página."
+        info="O carrinho vale para um negócio por vez e some se você recarregar a página."
       />
       {cart && !mine && !pending ? (
         <Notice tone="info" title={`Seu carrinho é de ${cart.businessName}`}>

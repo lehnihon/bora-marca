@@ -33,7 +33,7 @@ export function HoursScreen({
       <BackLink href={base}>Voltar ao negócio</BackLink>
       <PageHeading
         title="Horários"
-        lead="Quem não tem horário próprio segue o padrão do negócio."
+        info="Quem não tem horário próprio segue o padrão do negócio."
       />
       {staff.length > 0 ? (
         <nav aria-label="Horário de quem">

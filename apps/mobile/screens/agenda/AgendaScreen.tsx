@@ -43,7 +43,14 @@ function byDay(items: readonly Appointment[]) {
  * Agenda de quem atende: lista por dia, com visões dia/semana/mês, escopo e filtros autorizados pela API.
  * O mês navega por lista (sem grade), porque a lista é a alternativa acessível e cabe em qualquer largura.
  */
-export function AgendaScreen({ businessId }: { readonly businessId: string }) {
+export function AgendaScreen({
+  businessId,
+  bell = false,
+}: {
+  readonly businessId: string;
+  /** Aberta como aba: o sino fica ao lado do título. */
+  readonly bell?: boolean;
+}) {
   const [view, setView] = useState<AgendaView>('day');
   const [date, setDate] = useState<string | null>(null);
   const [filters, setFilters] = useState<AgendaFilterValues>(initialAgendaFilters);
@@ -58,7 +65,7 @@ export function AgendaScreen({ businessId }: { readonly businessId: string }) {
 
   return (
     <Screen>
-      <Heading title="Agenda" />
+      <Heading title="Agenda" bell={bell} />
       <View accessibilityRole="toolbar" style={{ gap: theme.space[2] }}>
         <Segmented
           label="Período"

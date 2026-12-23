@@ -52,7 +52,7 @@ export function PlanScreen({
     <div className="flex max-w-3xl flex-col gap-8">
       <PageHeading
         title="Planos"
-        lead="O essencial é gratuito. Os planos pagos são opcionais e renovam todo mês até você cancelar."
+        info="O essencial é gratuito. Os planos pagos são opcionais e renovam todo mês até você cancelar."
       />
       {justPaid && !hasPlan ? (
         <Notice tone="info" role="status" title="Estamos confirmando o pagamento">

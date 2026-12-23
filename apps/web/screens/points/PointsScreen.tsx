@@ -36,15 +36,15 @@ export function PointsScreen({
   const { points, level, nextLevel, entries } = summary;
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <PageHeading title="Pontos e nível" />
+      <PageHeading
+        title="Pontos e nível"
+        info="Pontos não valem dinheiro, não se transferem e não são trocados por serviços."
+      />
       <p className="text-ink">
         <strong>{level.name}</strong> · {String(points)} pontos.{' '}
         {nextLevel
           ? `Faltam ${String(nextLevel.minimumPoints - points)} para o ${nextLevel.name}.`
           : 'Você está no último nível.'}
-      </p>
-      <p className="text-ink-secondary">
-        Pontos não valem dinheiro, não se transferem e não são trocados por serviços.
       </p>
       {unlocks.map((unlock) => (
         <ProviderUnlock key={unlock.id} unlock={unlock} businesses={businesses} />
