@@ -25,6 +25,7 @@
       "expo-router",
       "expo-secure-store",
       "expo-font",
+      ["expo-notifications", { "color": "#1E2A5A" }],
       [
         "expo-image-picker",
         {

@@ -39,6 +39,7 @@ let t: TestApp;
 let sender: MemoryVerificationSender;
 let cityId: string;
 let moderator: Awaited<ReturnType<typeof signUpVerified>>;
+const signUpProfessional = () => signUpVerified(t, { accountType: 'professional' });
 
 beforeAll(async () => {
   t = await startTestApp();
@@ -87,14 +88,14 @@ const wrongCode = () => (lastCode() === '000000' ? '111111' : '000000');
 describe('reivindicação por código', () => {
   it('confirma o código, cria o responsável e não guarda o código em lugar nenhum', async () => {
     const business = await profile();
-    const claimant = await signUpVerified(t);
+    const claimant = await signUpProfessional();
     const started = await claimant.agent.post(`/api/v1/profiles/${business.slug}/claims`);
     expect(started.status).toBe(201);
     const { id, channels } = claimOf(started);
     expect(channels.map((item) => item.channel)).toEqual(['whatsapp', 'corporate_email']);
     expect(JSON.stringify(started.body)).not.toContain(business.phoneE164);
 
-    const other = await signUpVerified(t);
+    const other = await signUpProfessional();
     expect((await other.agent.post(`/api/v1/profiles/${business.slug}/claims`)).status).toBe(409);
     expect((await other.agent.get(`/api/v1/claims/${id}`)).status).toBe(404);
 
@@ -134,7 +135,7 @@ describe('reivindicação por código', () => {
 
   it('esgota em 5 tentativas, o código novo invalida o anterior e há limite por hora', async () => {
     const business = await profile();
-    const claimant = await signUpVerified(t);
+    const claimant = await signUpProfessional();
     const { id } = claimOf(await claimant.agent.post(`/api/v1/profiles/${business.slug}/claims`));
     const send = () =>
       claimant.agent.post(`/api/v1/claims/${id}/codes`).send({ channel: 'whatsapp' });
@@ -158,7 +159,7 @@ describe('reivindicação por código', () => {
     const device = `bm_device=${randomUUID()}`;
     const send = async () => {
       const business = await profile();
-      const account = await signUpVerified(t);
+      const account = await signUpProfessional();
       const { id } = claimOf(await account.agent.post(`/api/v1/profiles/${business.slug}/claims`));
       return account.agent
         .post(`/api/v1/claims/${id}/codes`)
@@ -188,7 +189,7 @@ describe('reivindicação por código', () => {
   }
 
   it('a mesma conta não passa de 5 por hora, mesmo trocando aparelho e rede', async () => {
-    const account = await signUpVerified(t);
+    const account = await signUpProfessional();
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 6; attempt += 1) {
       statuses.push(await requestCode(account, randomUUID(), uniqueIp()));
@@ -200,14 +201,14 @@ describe('reivindicação por código', () => {
     const ip = uniqueIp();
     const statuses: number[] = [];
     for (let attempt = 0; attempt < 11; attempt += 1) {
-      statuses.push(await requestCode(await signUpVerified(t), randomUUID(), ip));
+      statuses.push(await requestCode(await signUpProfessional(), randomUUID(), ip));
     }
     expect(statuses).toEqual([...Array.from({ length: 10 }, () => 200), 429]);
   });
 
   it('código vencido não vale e canal indisponível é recusado', async () => {
     const business = await profile({ email: 'negocio@gmail.com' });
-    const claimant = await signUpVerified(t);
+    const claimant = await signUpProfessional();
     const { id } = claimOf(await claimant.agent.post(`/api/v1/profiles/${business.slug}/claims`));
     const denied = await claimant.agent
       .post(`/api/v1/claims/${id}/codes`)
@@ -231,7 +232,7 @@ describe('revisão manual', () => {
 
   async function underReview() {
     const business = await profile({ phoneE164: null, email: null });
-    const claimant = await signUpVerified(t);
+    const claimant = await signUpProfessional();
     const { id } = claimOf(await claimant.agent.post(`/api/v1/profiles/${business.slug}/claims`));
     const upload = await claimant.agent.post('/api/v1/media/uploads').send({
       purpose: 'claim_evidence',
@@ -301,7 +302,7 @@ describe('revisão manual', () => {
 
   it('a revisão lê a evidência por URL curta e cada acesso fica na auditoria', async () => {
     const { claimant, mediaId } = await underReview();
-    const stranger = await signUpVerified(t);
+    const stranger = await signUpProfessional();
     expect((await stranger.agent.get(`/api/v1/media/${mediaId}`)).status).toBe(404);
     expect((await claimant.agent.get(`/api/v1/media/${mediaId}`)).status).toBe(200);
     const viewed = (
@@ -320,7 +321,7 @@ describe('revisão manual', () => {
 
   it('duas aprovações ao mesmo tempo criam um único responsável e um único evento', async () => {
     const { business, id } = await underReview();
-    const other = await signUpVerified(t);
+    const other = await signUpProfessional();
     await grantRoleDirect(t, other.userId, 'admin');
     const approve = (reviewer: typeof moderator) =>
       reviewer.agent
@@ -345,7 +346,7 @@ describe('revisão manual', () => {
 
   it('duas contas reivindicando juntas: só uma fica em andamento', async () => {
     const business = await profile();
-    const [first, second] = [await signUpVerified(t), await signUpVerified(t)];
+    const [first, second] = [await signUpProfessional(), await signUpProfessional()];
     const results = await Promise.all(
       [first, second].map((account) =>
         account.agent.post(`/api/v1/profiles/${business.slug}/claims`),
@@ -361,8 +362,11 @@ describe('revisão manual', () => {
 
   it('o revisor não decide a própria reivindicação', async () => {
     const business = await profile();
-    const { id } = claimOf(await moderator.agent.post(`/api/v1/profiles/${business.slug}/claims`));
-    const res = await moderator.agent
+    // Papel administrativo numa conta de profissional, para poder reivindicar.
+    const reviewer = await signUpProfessional();
+    await grantRoleDirect(t, reviewer.userId, 'moderator');
+    const { id } = claimOf(await reviewer.agent.post(`/api/v1/profiles/${business.slug}/claims`));
+    const res = await reviewer.agent
       .post(`/api/v1/admin/claims/${id}/decision`)
       .send({ decision: 'approve', reason: 'Tentativa indevida.' });
     expect(res.status).toBe(409);
@@ -392,7 +396,7 @@ describe('correção e remoção sem conta', () => {
       purpose: 'teste',
       lawfulBasis: 'teste',
     });
-    const claimant = await signUpVerified(t);
+    const claimant = await signUpProfessional();
     const { id } = claimOf(await claimant.agent.post(`/api/v1/profiles/${business.slug}/claims`));
     await t.db
       .update(businesses)

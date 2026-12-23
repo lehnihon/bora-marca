@@ -49,6 +49,7 @@ export class UsersService {
   async me(actor: Actor): Promise<MeResponse> {
     const profile = await this.profiles.ensureForUser(actor.userId, actor.name);
     return {
+      accountType: profile.accountType,
       user: {
         id: actor.userId,
         email: actor.email,

@@ -1,16 +1,17 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { text, theme } from '../lib/theme';
+import { AlertBell } from './AlertBell';
 
 export function Heading({
   title,
   lead,
-  city,
+  bell = false,
 }: {
   readonly title: string;
   readonly lead?: string;
-  /** Cidade à direita do título, nas telas das abas. */
-  readonly city?: string;
+  /** Sino de alertas à direita do título, nas telas das abas. */
+  readonly bell?: boolean;
 }) {
   return (
     <View style={{ gap: theme.space[2] }}>
@@ -18,7 +19,7 @@ export function Heading({
         <Text style={[text.title, styles.title]} accessibilityRole="header">
           {title}
         </Text>
-        {city ? <Text style={text.small}>{city}</Text> : null}
+        {bell ? <AlertBell /> : null}
       </View>
       {lead ? <Text style={text.lead}>{lead}</Text> : null}
     </View>
@@ -26,6 +27,6 @@ export function Heading({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'baseline', gap: theme.space[3] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: theme.space[3] },
   title: { flex: 1 },
 });

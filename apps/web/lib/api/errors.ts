@@ -53,6 +53,7 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   bad_request: 'Não foi possível processar o pedido. Revise os dados e tente novamente.',
   unauthenticated: 'Sua sessão terminou. Entre novamente para continuar.',
   forbidden: 'Você não tem permissão para fazer isso.',
+  account_type_not_allowed: 'Esta ação não está disponível para este tipo de conta.',
   origin_not_allowed: 'Pedido recusado por segurança. Recarregue a página e tente novamente.',
   not_found: 'Não encontramos o que você procurava.',
   booking_limit_reached:

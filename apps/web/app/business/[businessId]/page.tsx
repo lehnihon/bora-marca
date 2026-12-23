@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { loadBusinessEdit } from '../../../lib/api/business';
 import { getSession } from '../../../lib/api/server';
 import { routes } from '../../../lib/navigation';
+import { ProAccount } from '../../../screens/business/ProAccount';
 import { BusinessEditScreen } from '../../../screens/business/BusinessEditScreen';
 import { ServiceUnavailableScreen } from '../../../screens/ServiceUnavailableScreen';
 
@@ -21,11 +22,14 @@ export default async function BusinessEditPage({ params }: PageProps<'/business/
   if (data.status === 'not_found') notFound();
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;
   return (
-    <BusinessEditScreen
-      business={data.business}
-      categories={data.categories}
-      logo={data.logo}
-      gallery={data.gallery}
-    />
+    <>
+      <BusinessEditScreen
+        business={data.business}
+        categories={data.categories}
+        logo={data.logo}
+        gallery={data.gallery}
+      />
+      <ProAccount />
+    </>
   );
 }

@@ -1,81 +1,37 @@
-import { managedBusinessSummarySchema, PAGE_LIMIT_MAX } from '@bora-marca/contracts';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 
 import { Button } from '../components/Button';
 import { Heading } from '../components/Heading';
-import { ListGroup } from '../components/ListGroup';
-import { ListRow } from '../components/ListRow';
 import { Notice } from '../components/Notice';
-import { ResourceView } from '../components/ResourceView';
 import { Screen } from '../components/Screen';
-import { useResource } from '../hooks/useResource';
-import { api } from '../lib/api/client';
-import { authClient } from '../lib/auth/client';
+import { useAccountType } from '../hooks/useAccountType';
 import { routes } from '../lib/navigation';
 
+/** Apresentação para quem ainda não é profissional; a conta de profissional vai direto ao negócio. */
 export function BusinessScreen() {
   const router = useRouter();
-  const session = authClient.useSession();
+  const type = useAccountType();
+  if (type === 'professional') return <Redirect href="/pro" />;
   return (
     <Screen>
       <Heading
         title="Seu negócio no Bora Marca"
         lead="Organize serviços, agenda e pedidos de orçamento em um só lugar. O essencial é gratuito, e o pagamento do atendimento continua direto entre você e o cliente."
       />
-      {session.data ? (
-        <ManagedBusinesses />
-      ) : (
-        <>
-          <Notice tone="info" title="O cadastro de negócios ainda não está aberto">
-            Crie sua conta pessoal agora. Quando o cadastro abrir, você poderá cadastrar seu negócio
-            ou reivindicar um perfil existente usando essa mesma conta.
-          </Notice>
-          <Button
-            label="Criar conta"
-            onPress={() => {
-              router.push(routes.signUp);
-            }}
-          />
-        </>
-      )}
+      {type === 'customer' ? (
+        <Notice tone="info" title="Use uma conta de profissional">
+          Esta conta é para contratar. Para atender, saia e crie outra conta com um e-mail
+          diferente.
+        </Notice>
+      ) : null}
+      {type === 'guest' ? (
+        <Button
+          label="Criar conta de profissional"
+          onPress={() => {
+            router.push({ pathname: routes.signUp, params: { type: 'professional' } });
+          }}
+        />
+      ) : null}
     </Screen>
-  );
-}
-
-/** Negócios em que a conta tem vínculo; sem nenhum, a tela mantém o aviso de cadastro. */
-function ManagedBusinesses() {
-  const router = useRouter();
-  const { resource, reload } = useResource('managed-businesses', async () => {
-    const page = await api.requestPage(
-      `/me/businesses?limit=${String(PAGE_LIMIT_MAX)}`,
-      managedBusinessSummarySchema,
-    );
-    return page.items;
-  });
-  return (
-    <ResourceView resource={resource} loading="Carregando seus negócios…" onRetry={reload}>
-      {(items) =>
-        items.length === 0 ? (
-          <Notice tone="info" title="O cadastro de negócios ainda não está aberto">
-            Quando o cadastro abrir, você poderá cadastrar seu negócio ou reivindicar um perfil
-            existente usando esta conta.
-          </Notice>
-        ) : (
-          <ListGroup>
-            {items.map((item) => (
-              <ListRow
-                key={item.id}
-                title={item.name}
-                icon="storefront-outline"
-                accessibilityLabel={`Abrir ${item.name}`}
-                onPress={() => {
-                  router.push({ pathname: '/pro/[businessId]', params: { businessId: item.id } });
-                }}
-              />
-            ))}
-          </ListGroup>
-        )
-      }
-    </ResourceView>
   );
 }

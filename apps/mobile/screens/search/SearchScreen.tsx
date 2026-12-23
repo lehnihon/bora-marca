@@ -28,7 +28,6 @@ import { loadFavorites } from '../../lib/api/client-app';
 import { describeApiError } from '../../lib/api/errors';
 import { readTerm } from '../../lib/category-options';
 import { neighborhoodFilterEnabled } from '../../lib/features';
-import { LAUNCH_CITY } from '../../lib/navigation';
 import { text, theme } from '../../lib/theme';
 import { BusinessList } from './BusinessList';
 import { UseMyLocation } from './UseMyLocation';
@@ -57,7 +56,7 @@ export function SearchScreen() {
   const { resource, reload } = useResource('directory', loadDirectory);
   return (
     <Screen>
-      <Heading title="Buscar" city={LAUNCH_CITY} />
+      <Heading title="Buscar" bell />
       <ResourceView resource={resource} loading="Carregando a busca…" onRetry={reload}>
         {({ cities, categories }) =>
           cities[0] ? (

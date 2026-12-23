@@ -7,14 +7,16 @@ import type {
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import { AlertBell } from '../components/AlertBell';
 import { BusinessMark } from '../components/BusinessMark';
 import { ButtonLink } from '../components/ButtonLink';
 import { CategoryTiles } from '../components/CategoryTiles';
 import { LogoReverse } from '../components/LogoReverse';
 import { PlusIcon } from '../components/icons';
+import { RecentAlerts } from '../components/RecentAlerts';
 import type { loadHomePromotions } from '../lib/api/promotions';
 import { neighborhoodFilterEnabled } from '../lib/features';
-import { LAUNCH_CITY, routes } from '../lib/navigation';
+import { routes } from '../lib/navigation';
 import { formatDay, formatTime } from './appointments/labels';
 import { ProfessionalSearch } from './home/ProfessionalSearch';
 import { PromotionBanner } from './home/PromotionBanner';
@@ -120,7 +122,7 @@ export function HomeScreen({
       <div className="-mx-4 -mt-6 flex flex-col gap-4 rounded-b-2xl bg-brand-primary p-5 sm:-mx-6 md:mx-0 md:mt-0 md:rounded-lg md:p-8">
         <div className="flex items-center justify-between gap-3 md:hidden">
           <LogoReverse />
-          <p className="text-sm font-semibold text-inverse">{LAUNCH_CITY}</p>
+          <AlertBell inverse />
         </div>
         <h1 className="font-brand text-2xl font-semibold text-inverse sm:text-3xl">
           Ache quem faz, perto de você.
@@ -140,6 +142,7 @@ export function HomeScreen({
           </div>
         )}
       </div>
+      {member ? <RecentAlerts /> : null}
       {member?.next ? <NextAppointment item={member.next} /> : null}
       {member ? (
         <Block

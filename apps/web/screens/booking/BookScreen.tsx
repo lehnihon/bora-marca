@@ -8,7 +8,6 @@ import { Step } from '../../components/Step';
 import { stepBackClass } from '../../components/step-back-class';
 import { dayLabel } from '../../lib/calendar';
 import { cn } from '../../lib/cn';
-import { LAUNCH_CITY } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
 import { ProfessionalSearch } from '../home/ProfessionalSearch';
 import { type BookParams, bookHref } from './book-params';
@@ -235,7 +234,7 @@ export function BookScreen(props: {
   const { params } = props;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <PageHeading title="Marcar" city={LAUNCH_CITY} />
+      <PageHeading title="Marcar" bell />
       <nav aria-label="Como marcar">
         <ul className="grid grid-cols-2 gap-1 rounded-lg bg-subtle p-1">
           {(

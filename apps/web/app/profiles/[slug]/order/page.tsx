@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 
 import { loadShop } from '../../../../lib/api/orders';
-import { getSession } from '../../../../lib/api/server';
+import { getCustomerSession } from '../../../../lib/api/account';
 import { routes } from '../../../../lib/navigation';
 import { ShopScreen } from '../../../../screens/orders/ShopScreen';
 import { ServiceUnavailableScreen } from '../../../../screens/ServiceUnavailableScreen';
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'Fazer pedido' };
 
 export default async function Page({ params }: PageProps<'/profiles/[slug]/order'>) {
   const { slug } = await params;
-  const session = await getSession();
+  const session = await getCustomerSession();
   if (session.status === 'anonymous') {
     redirect(`${routes.signIn}?next=${encodeURIComponent(`/profiles/${slug}/order`)}`);
   }

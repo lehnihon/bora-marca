@@ -111,6 +111,7 @@ export class DeliveryProcessor {
         : undefined;
       if (!token || token.revokedAt) throw new DeliveryError('invalid_token', false);
       const result = await this.push.send({
+        notificationId: notification.id,
         token: this.crypto.decrypt(token.tokenCiphertext),
         title: notification.title,
         body: notification.body,

@@ -460,7 +460,7 @@ describe('agendamentos na fila real', () => {
     expect(after.filter((row) => !old.has(row.id)).length).toBeGreaterThan(0);
   });
 
-  it('aviso imediato sai uma vez; no silêncio que passa do início, não sai', async () => {
+  it('aviso imediato sai uma vez, também no horário silencioso', async () => {
     const immediate = await book(10);
     const silent = await book(11);
     const notices = first.app.get(AppointmentNotices);
@@ -499,7 +499,9 @@ describe('agendamentos na fila real', () => {
     }
     await schedule(immediate.id, new Date(at(dateIn(1), '12:00')));
     await schedule(silent.id, new Date(at(dateIn(1), '23:00')));
-    expect(await reminderRows(silent.customer.userId)).toEqual([]);
+    expect((await reminderRows(silent.customer.userId)).map((row) => row.channel)).toEqual([
+      'push',
+    ]);
 
     const rows = await reminderRows(immediate.customer.userId);
     expect(rows.map((row) => row.channel).sort()).toEqual(['push']);

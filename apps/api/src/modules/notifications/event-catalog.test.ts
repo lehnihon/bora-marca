@@ -15,6 +15,8 @@ function sample(type: (typeof NOTIFICATION_EVENT_TYPES)[number]): DomainEvent {
       type: type as Extract<DomainEvent, { appointmentId: string }>['type'],
       appointmentId: id,
       audience: 'customer',
+      itemName: 'Visita',
+      customerName: 'Maria',
       businessName: 'Negócio',
       cityId: id,
       when: '01/01 às 10:00',

@@ -10,7 +10,13 @@ const date = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
 });
 
-export function UnclaimedProfileScreen({ profile }: { readonly profile: UnclaimedProfile }) {
+export function UnclaimedProfileScreen({
+  profile,
+  canClaim = true,
+}: {
+  readonly profile: UnclaimedProfile;
+  readonly canClaim?: boolean;
+}) {
   return (
     <div className="flex max-w-xl flex-col gap-6">
       <PageHeading
@@ -46,7 +52,13 @@ export function UnclaimedProfileScreen({ profile }: { readonly profile: Unclaime
         </div>
       </dl>
       <div className="flex flex-col gap-2">
-        <ButtonLink href={`/profiles/${profile.slug}/claim`}>É o meu negócio</ButtonLink>
+        {canClaim ? (
+          <ButtonLink href={`/profiles/${profile.slug}/claim`}>É o meu negócio</ButtonLink>
+        ) : (
+          <p className="text-ink-secondary">
+            É o seu negócio? Entre com uma conta de profissional para assumir o perfil.
+          </p>
+        )}
         <Link
           href={`/profiles/${profile.slug}/request`}
           className="inline-flex min-h-11 items-center text-brand-primary font-semibold"

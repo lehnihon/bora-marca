@@ -11,6 +11,8 @@ x-api: &api
     QUEUE_DRIVER: bullmq
     TRUSTED_ORIGINS: ${WEB_PUBLIC_URL},${ADMIN_PUBLIC_URL}
     MAIL_FILE_DIR: /data/mailbox
+    PUSH_DRIVER: ${PUSH_DRIVER:-file}
+    EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
     STORAGE_LOCAL_DIR: /data/storage
   volumes:
     - media-data:/data/storage

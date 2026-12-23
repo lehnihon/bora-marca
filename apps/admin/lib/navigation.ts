@@ -5,6 +5,7 @@ export const routes = {
   overview: '/',
   access: '/access',
   claims: '/claims',
+  businesses: '/businesses',
   profileRequests: '/profile-requests',
   deliveries: '/deliveries',
   disputes: '/disputes',
@@ -31,6 +32,7 @@ export interface AdminModule {
 export const adminModules: readonly AdminModule[] = [
   { href: routes.overview, label: 'Visão geral', roles: ['support_agent', 'moderator', 'admin'] },
   { href: routes.claims, label: 'Reivindicações', roles: ['moderator', 'admin'] },
+  { href: routes.businesses, label: 'Perfis novos', roles: ['moderator', 'admin'] },
   { href: routes.profileRequests, label: 'Correções e remoções', roles: ['moderator', 'admin'] },
   { href: routes.reviewReports, label: 'Avaliações denunciadas', roles: ['moderator', 'admin'] },
   { href: routes.promotionReports, label: 'Promoções denunciadas', roles: ['moderator', 'admin'] },

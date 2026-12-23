@@ -2,10 +2,11 @@ import Link from 'next/link';
 
 import { routes } from '../lib/navigation';
 import { Logo } from './Logo';
+import { AlertBell } from './AlertBell';
 import { TopNav } from './AppNav';
 
 /** Cabeçalho do tablet para cima: marca e menu principal. */
-export function AppHeader() {
+export function AppHeader({ professional }: { readonly professional: boolean }) {
   return (
     <>
       <a
@@ -23,7 +24,12 @@ export function AppHeader() {
           >
             <Logo preload />
           </Link>
-          <TopNav />
+          <div className="ml-auto flex items-center gap-2">
+            <TopNav professional={professional} />
+            <div className="hidden md:block">
+              <AlertBell panel />
+            </div>
+          </div>
         </div>
       </header>
     </>

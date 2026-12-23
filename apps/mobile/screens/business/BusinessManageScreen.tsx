@@ -56,9 +56,11 @@ const LINKS = [
 export function BusinessManageScreen({
   businessId,
   header,
+  footer,
 }: {
   readonly businessId: string;
   readonly header?: (name: string) => ReactNode;
+  readonly footer?: ReactNode;
 }) {
   const { resource, reload } = useResource(`business:${businessId}`, async () => {
     const [business, { items: categories }] = await Promise.all([
@@ -77,6 +79,7 @@ export function BusinessManageScreen({
           <View style={{ gap: theme.space[5] }}>
             {header?.(data.business.name)}
             <Manage {...data} />
+            {footer}
           </View>
         )}
       </ResourceView>

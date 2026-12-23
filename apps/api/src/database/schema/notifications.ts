@@ -102,9 +102,14 @@ export const notifications = pgTable(
     deduplicationKey: text('deduplication_key').notNull(),
     status: notificationStatus('status').notNull().default('queued'),
     scheduledFor: timestamptz('scheduled_for').notNull(),
+    /** Quando a pessoa marcou como lido na caixa; não diz nada sobre o push. */
+    readAt: timestamptz('read_at'),
     ...timestamps(),
   },
   (t) => [
+    index('notifications_unread_idx')
+      .on(t.userId)
+      .where(sql`${t.readAt} is null`),
     uniqueIndex('notifications_dedup_key').on(t.userId, t.notificationType, t.deduplicationKey),
     index('notifications_inbox_idx').on(t.userId, t.createdAt),
   ],

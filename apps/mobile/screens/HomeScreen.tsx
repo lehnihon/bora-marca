@@ -10,7 +10,10 @@ import { z } from 'zod';
 
 import logo from '../assets/logo-reverse.png';
 import { Avatar } from '../components/Avatar';
+import { AlertBell } from '../components/AlertBell';
 import { BrandHero } from '../components/BrandHero';
+import { PushPrompt } from '../components/PushPrompt';
+import { RecentAlerts } from '../components/RecentAlerts';
 import { CategoryTiles } from '../components/CategoryTiles';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
@@ -22,7 +25,7 @@ import { api } from '../lib/api/client';
 import { loadBusinesses, loadDirectory, loadFavorites } from '../lib/api/client-app';
 import { formatWhen } from '../lib/appointments';
 import { authClient } from '../lib/auth/client';
-import { LAUNCH_CITY, routes } from '../lib/navigation';
+import { routes } from '../lib/navigation';
 import { fonts, text, theme } from '../lib/theme';
 import { ProfessionalSearch } from './home/ProfessionalSearch';
 import { PromotionsSection } from './promotions/PromotionsSection';
@@ -71,7 +74,7 @@ function Hero({ children }: { readonly children: React.ReactNode }) {
           accessibilityLabel="Bora Marca? — Agendamento de serviços"
           style={styles.logo}
         />
-        <Text style={styles.city}>{LAUNCH_CITY}</Text>
+        <AlertBell color={theme.color.inverse} />
       </View>
       <Text style={styles.title} accessibilityRole="header">
         Ache quem faz, perto de você.
@@ -129,6 +132,8 @@ function Member() {
           professionals={(data?.businesses ?? []).filter((item) => item.bookable)}
         />
       </Hero>
+      <RecentAlerts />
+      <PushPrompt reason="Avisamos quando um profissional responder ao seu pedido e antes dos seus horários." />
       {data?.next ? (
         <View style={styles.next}>
           <Text style={text.small}>Seu próximo horário</Text>
@@ -262,7 +267,6 @@ function Directory({
 const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   logo: { width: 180, height: 38 },
-  city: { fontFamily: fonts.bodySemibold, fontSize: 14, color: theme.color.inverse },
   title: {
     fontFamily: fonts.brandBold,
     fontSize: theme.fontSize['2xl'].size,

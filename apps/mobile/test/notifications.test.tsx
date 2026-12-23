@@ -21,6 +21,7 @@ const item = (patch: object) => ({
   body: 'Elétrica Exemplo: amanhã às 10:00.',
   route: `/appointments/${ID}`,
   createdAt: '2030-01-20T12:00:00.000Z',
+  readAt: null,
   ...patch,
 });
 const page = (items: unknown[]) =>
@@ -40,7 +41,11 @@ describe('caixa de avisos no app', () => {
     mockRequestPage.mockReturnValue(page([item({})]));
     await render(<NotificationsScreen />);
     expect(await screen.findByText('Lembrete de horário marcado')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir' }));
+    expect(screen.getByText(/Não lido/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: /Lembrete de horário marcado/ }));
+    expect(mockRequest).toHaveBeenCalledWith(`/me/notifications/${ID}/read`, expect.anything(), {
+      method: 'POST',
+    });
     expect(push).toHaveBeenCalledWith({
       pathname: '/appointments/[appointmentId]',
       params: { appointmentId: ID },
@@ -50,10 +55,17 @@ describe('caixa de avisos no app', () => {
   it('sem avisos, explica; caminho desconhecido não vira botão', async () => {
     mockRequestPage.mockReturnValue(page([]));
     await render(<NotificationsScreen />);
-    expect(await screen.findByText('Nenhum aviso por enquanto')).toBeOnTheScreen();
+    expect(await screen.findByText('Nenhum alerta por enquanto')).toBeOnTheScreen();
     expect(destinationOf('/admin/tudo')).toBeNull();
     expect(destinationOf('https://x.test/appointments/' + ID)).toBeNull();
     expect(destinationOf(null)).toBeNull();
+  });
+
+  it('a oportunidade do profissional abre a tela do negócio', () => {
+    expect(destinationOf(`/business/${ID}/opportunities`)).toEqual({
+      pathname: '/opportunities/[businessId]',
+      params: { businessId: ID },
+    });
   });
 
   it('mostra os lembretes salvos e grava a escolha', async () => {

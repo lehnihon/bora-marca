@@ -1,7 +1,7 @@
 import type { AdminRole } from '@bora-marca/contracts';
 
 /**
- * Quem está agindo, derivado da sessão Better Auth no servidor. Não existe `user_type`: todo usuário é
+ * Quem está agindo, derivado da sessão Better Auth no servidor. O tipo da conta (cliente ou profissional, ADR 0026) fica no perfil: quem é cliente é
  * `customer` dos próprios recursos; `provider`/`business_staff` vêm de memberships por negócio (TASK-005) e
  * `admin`/`moderator`/`support_agent` só de `admin_role_assignments` ativos.
  */

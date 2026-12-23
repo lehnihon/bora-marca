@@ -27,6 +27,8 @@ export default async function Page({ params }: PageProps<'/profiles/[slug]'>) {
   if (session.status === 'unavailable') return <ServiceUnavailableScreen />;
   const visitor = session.status === 'anonymous';
 
+  const professional =
+    session.status === 'authenticated' && session.me.accountType === 'professional';
   const data = await loadBusinessProfile(slug, visitor);
   if (data.status === 'ok') {
     const { indexable, publicUrl } = resolveServerEnv(process.env);
@@ -34,6 +36,7 @@ export default async function Page({ params }: PageProps<'/profiles/[slug]'>) {
       <BusinessProfileScreen
         profile={data.profile}
         visitor={visitor}
+        canHire={!professional}
         favorite={!visitor && (await loadFavorites()).some((item) => item.slug === slug)}
         canonicalUrl={indexable ? `${publicUrl}/profiles/${encodeURIComponent(slug)}` : undefined}
       />
@@ -42,7 +45,11 @@ export default async function Page({ params }: PageProps<'/profiles/[slug]'>) {
   if (data.status !== 'not_found') return <ServiceUnavailableScreen />;
 
   const unclaimed = await loadUnclaimedProfile(slug);
-  if (unclaimed.status === 'ok') return <UnclaimedProfileScreen profile={unclaimed.profile} />;
+  if (unclaimed.status === 'ok') {
+    return (
+      <UnclaimedProfileScreen profile={unclaimed.profile} canClaim={visitor || professional} />
+    );
+  }
   if (unclaimed.status !== 'not_found') return <ServiceUnavailableScreen />;
   // Para o visitante, um perfil gratuito é indistinguível de um inexistente até entrar.
   if (visitor) redirect(`${routes.signIn}?next=${encodeURIComponent(`/profiles/${slug}`)}`);

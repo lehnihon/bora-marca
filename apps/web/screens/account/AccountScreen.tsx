@@ -1,15 +1,11 @@
 'use client';
 
-import type {
-  CreditBalance,
-  ManagedBusinessSummary,
-  MeResponse,
-  MyPlan,
-} from '@bora-marca/contracts';
+import type { CreditBalance, MeResponse, MyPlan } from '@bora-marca/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { AlertBell } from '../../components/AlertBell';
 import { BusinessMark } from '../../components/BusinessMark';
 import { ButtonLink } from '../../components/ButtonLink';
 import { PlusIcon } from '../../components/icons';
@@ -54,14 +50,7 @@ const GROUPS = [
     links: [
       ['Pontos e nível', '/points'],
       ['Ver planos e assinatura', routes.plans],
-      ['Avisos e lembretes', routes.notifications],
-    ],
-  },
-  {
-    title: 'Profissional',
-    links: [
-      ['Meus negócios', routes.business],
-      ['Minhas reivindicações', routes.claims],
+      ['Alertas', routes.notifications],
     ],
   },
 ] as const;
@@ -72,10 +61,7 @@ export function AccountScreen({
   credits,
   level = null,
   favorites = null,
-  businesses = [],
 }: {
-  /** Negócios que a conta administra: abre a porta para o modo profissional. */
-  readonly businesses?: readonly ManagedBusinessSummary[];
   /** Nome do nível e total de favoritos; `null` quando não carregaram. */
   readonly level?: string | null;
   readonly favorites?: number | null;
@@ -100,6 +86,9 @@ export function AccountScreen({
   return (
     <div className="flex flex-col gap-6">
       <div className="-mx-4 -mt-6 flex flex-col items-center gap-2 rounded-b-2xl bg-brand-primary p-6 text-center text-inverse sm:-mx-6 md:mx-0 md:mt-0 md:rounded-lg">
+        <div className="self-end md:hidden">
+          <AlertBell inverse />
+        </div>
         <div className="relative">
           <BusinessMark
             name={me.profile.displayName}
@@ -143,24 +132,8 @@ export function AccountScreen({
           </li>
         ))}
       </ul>
-      {businesses[0] ? (
-        <div className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-raised p-4">
-          <p className="font-semibold break-words text-ink">
-            {businesses.length > 1 ? 'Seus negócios' : businesses[0].name}
-          </p>
-          <ButtonLink
-            href={
-              businesses.length > 1
-                ? routes.business
-                : `${routes.business}/${businesses[0].id}/today`
-            }
-          >
-            Abrir meu negócio
-          </ButtonLink>
-        </div>
-      ) : null}
       <Plans plan={plan} />
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3 md:items-start">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start">
         {GROUPS.map((group) => (
           <LinkGroup key={group.title} title={group.title} links={group.links} />
         ))}

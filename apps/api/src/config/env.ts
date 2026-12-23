@@ -78,6 +78,10 @@ const envSchema = z
     MAIL_TRANSPORT: z.enum(['file', 'memory', 'brevo']).default('file'),
     MAIL_FILE_DIR: z.string().default('.dev-mailbox'),
     BREVO_API_KEY: optionalText,
+    /** Ausente: `file` em ambiente local e `expo` fora dele (ADR 0025). */
+    PUSH_DRIVER: z.enum(['expo', 'file']).optional(),
+    /** Só quando a conta Expo exige envio autenticado. */
+    EXPO_ACCESS_TOKEN: optionalText,
     /** `memory` é o padrão local; `abacatepay` cobra de verdade (ADR 0018). */
     BILLING_PROVIDER: z.enum(['memory', 'abacatepay']).default('memory'),
     ABACATEPAY_API_KEY: optionalText,
@@ -218,6 +222,7 @@ export interface AppConfig {
   readonly mail:
     | { readonly transport: 'file' | 'memory'; readonly fileDir: string }
     | ({ readonly transport: 'brevo'; readonly fileDir: string } & BrevoSettings);
+  readonly push: { readonly driver: 'expo' | 'file'; readonly accessToken: string | null };
   /** `null` sem credenciais da Meta: fora do ambiente local o canal não é oferecido. */
   readonly whatsapp: WhatsAppSettings | null;
   readonly billing:
@@ -278,6 +283,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
             fromName: e.MAIL_FROM_NAME,
           }
         : { transport: e.MAIL_TRANSPORT, fileDir: e.MAIL_FILE_DIR },
+    push: {
+      driver: e.PUSH_DRIVER ?? (isLocal ? 'file' : 'expo'),
+      accessToken: e.EXPO_ACCESS_TOKEN ?? null,
+    },
     billing:
       e.BILLING_PROVIDER === 'abacatepay' && e.ABACATEPAY_API_KEY && e.ABACATEPAY_WEBHOOK_SECRET
         ? {

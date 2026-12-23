@@ -29,7 +29,7 @@ import { z } from 'zod';
 
 import { ApiErrors, ApiJsonBody, ApiJsonResponse } from '../../common/openapi.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
-import { CurrentActor, RequireAdminRoles } from '../auth/auth.decorators.js';
+import { CurrentActor, RequireAccountType, RequireAdminRoles } from '../auth/auth.decorators.js';
 import type { Actor } from '../authz/actor.js';
 import { ReviewService } from './review.service.js';
 
@@ -52,6 +52,7 @@ export class ReviewController {
     return this.service.mine(actor, sourceType, sourceId);
   }
 
+  @RequireAccountType('customer')
   @Post('reviews')
   @HttpCode(201)
   @ApiOperation({ summary: 'Avalia uma contratação concluída (até 30 dias).' })

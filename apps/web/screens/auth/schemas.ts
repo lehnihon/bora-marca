@@ -13,6 +13,9 @@ export const signInFormSchema = z.object({
 });
 
 export const signUpFormSchema = z.object({
+  accountType: z.enum(['customer', 'professional'], {
+    error: 'Escolha como você vai usar o Bora Marca.',
+  }),
   name: z.string().trim().min(1, 'Informe seu nome.').max(80, 'Use no máximo 80 caracteres.'),
   email,
   password: z

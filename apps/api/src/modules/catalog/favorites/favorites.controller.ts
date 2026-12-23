@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { ApiErrors, ApiJsonResponse } from '../../../common/openapi.js';
 import { ZodPipe } from '../../../common/zod.pipe.js';
-import { CurrentActor } from '../../auth/auth.decorators.js';
+import { CurrentActor, RequireAccountType } from '../../auth/auth.decorators.js';
 import type { Actor } from '../../authz/actor.js';
 import { FavoritesService } from './favorites.service.js';
 
@@ -24,6 +24,7 @@ export class FavoritesController {
     return this.service.list(actor);
   }
 
+  @RequireAccountType('customer')
   @Put(':businessId')
   @ApiOperation({ summary: 'Favorita um negócio; repetir é seguro.' })
   @ApiJsonResponse(200, z.array(favoriteBusinessSchema))

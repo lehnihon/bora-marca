@@ -11,6 +11,18 @@ import { type AppointmentRow, BookingRepository } from './booking.repository.js'
 
 const subjectOf = (appointmentId: string) => `appointment:${appointmentId}`;
 const DEFAULT_OFFSETS: readonly number[] = [1440, 60];
+/** Quem atende tem muitos horários: só o lembrete de 1 hora (FR-NOTIFICATION-009). */
+const AUDIENCE_OFFSETS = { customer: reminderOffsets, provider: [60] } as const;
+
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';
+
+function reminderTitle(audience: 'customer' | 'provider', offset: string, when: string) {
+  const subject = audience === 'customer' ? 'Seu horário' : 'Atendimento';
+  if (offset === '60') return `${subject} em 1 hora`;
+  if (offset === 'immediate') return `${subject} começa em breve`;
+  // Data por extenso: o silêncio pode adiar o aviso para o próprio dia, e "amanhã" mentiria.
+  return `${subject} em ${when}`;
+}
 
 export const whenLabel = (instant: Date, timezone: string) => {
   const local = toLocalDateTime(instant, timezone);
@@ -59,6 +71,8 @@ export class AppointmentNotices {
           audience: recipientUserId === row.customerUserId ? 'customer' : 'provider',
           businessName: row.businessNameSnapshot,
           cityId: row.cityId,
+          itemName: row.itemNameSnapshot,
+          customerName: firstName(row.customerNameSnapshot),
           when: whenLabel(row.startsAt, row.businessTimezone),
           version: row.version,
         },
@@ -90,24 +104,22 @@ export class AppointmentNotices {
       const users =
         audience === 'customer' ? [row.customerUserId] : await this.reminderRecipients(row, tx);
       for (const userId of users) {
+        const saved = (await this.notifications.preferences(userId, tx)).find(
+          (item) => item.notificationType === 'appointment_reminder' && item.channel === 'push',
+        );
+        const enabled = saved?.enabled ?? true;
         if (immediate) {
-          await this.remind(row, userId, audience, 'immediate', now, ['push'], tx, now);
+          const channels: 'push'[] = enabled ? ['push'] : [];
+          await this.remind(row, userId, audience, 'immediate', now, channels, tx, now);
           continue;
         }
-        const preferences = await this.notifications.preferences(userId, tx);
-        for (const offset of reminderOffsets) {
+        const chosen: readonly number[] = saved?.reminderOffsetsMinutes ?? DEFAULT_OFFSETS;
+        for (const offset of AUDIENCE_OFFSETS[audience]) {
           const when = new Date(startsAt - offset * 60_000);
           if (when <= now) continue;
-          const saved = preferences.find(
-            (item) => item.notificationType === 'appointment_reminder' && item.channel === 'push',
-          );
-          const offsets: readonly number[] = saved?.reminderOffsetsMinutes ?? DEFAULT_OFFSETS;
-          // O lembrete sempre vai à caixa interna; o push é a entrega extra, se houver aparelho.
-          const channels: 'push'[] =
-            (saved?.enabled ?? true) && offsets.includes(offset) ? ['push'] : [];
-          if (channels.length > 0) {
-            await this.remind(row, userId, audience, String(offset), when, channels, tx, now);
-          }
+          // O lembrete sempre vai à caixa interna; a preferência decide só o push.
+          const channels: 'push'[] = enabled && chosen.includes(offset) ? ['push'] : [];
+          await this.remind(row, userId, audience, String(offset), when, channels, tx, now);
         }
       }
     }
@@ -129,8 +141,11 @@ export class AppointmentNotices {
         userId,
         type: 'appointment_reminder',
         critical: false,
-        title: 'Lembrete de horário marcado',
-        body: `${row.businessNameSnapshot}: ${whenLabel(row.startsAt, row.businessTimezone)}.`,
+        title: reminderTitle(audience, offset, whenLabel(row.startsAt, row.businessTimezone)),
+        body:
+          audience === 'customer'
+            ? `${row.itemNameSnapshot} · ${row.businessNameSnapshot}: ${whenLabel(row.startsAt, row.businessTimezone)}.`
+            : `${firstName(row.customerNameSnapshot)} · ${row.itemNameSnapshot}: ${whenLabel(row.startsAt, row.businessTimezone)}.`,
         data: {
           route: `/appointments/${row.id}`,
           subject: subjectOf(row.id),
@@ -144,6 +159,7 @@ export class AppointmentNotices {
         // Se o silêncio empurrar para depois do início, o lembrete é pulado.
         expiresAt: row.startsAt,
         channels,
+        ignoreQuietHours: offset !== '1440',
       },
       now,
       tx,

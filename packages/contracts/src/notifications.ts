@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { cursorPageQuerySchema } from './pagination.js';
+
 import { uuidSchema } from './primitives.js';
 
 export const notificationChannelSchema = z.enum(['push', 'email']);
@@ -12,8 +14,18 @@ export const notificationItemSchema = z.object({
   /** Caminho relativo no app; a autorização é revalidada ao abrir. */
   route: z.string().nullable(),
   createdAt: z.iso.datetime(),
+  readAt: z.iso.datetime().nullable(),
 });
 export type NotificationItem = z.infer<typeof notificationItemSchema>;
+
+/** Caixa de avisos; `unread=true` traz só o que ainda não foi lido. */
+export const inboxQuerySchema = cursorPageQuerySchema.extend({
+  unread: z.enum(['true']).optional(),
+});
+export type InboxQuery = z.infer<typeof inboxQuerySchema>;
+
+export const unreadCountSchema = z.object({ count: z.number().int().min(0) });
+export type UnreadCount = z.infer<typeof unreadCountSchema>;
 
 export const reminderOffsets = [1440, 60] as const;
 

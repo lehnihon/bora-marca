@@ -6,6 +6,8 @@ import { z } from 'zod';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Heading } from '../../components/Heading';
+import { PushPrompt } from '../../components/PushPrompt';
+import { RecentAlerts } from '../../components/RecentAlerts';
 import { ListGroup } from '../../components/ListGroup';
 import { ListRow } from '../../components/ListRow';
 import { ResourceView } from '../../components/ResourceView';
@@ -55,6 +57,8 @@ export function TodayScreen({
                 title="Hoje"
                 lead={formatDay((now ?? new Date()).toISOString(), agenda.timezone)}
               />
+              <RecentAlerts />
+              <PushPrompt reason="Avisamos quando chegar um pedido de orçamento ou um novo horário." />
               {next ? (
                 <Card>
                   <Text style={text.small}>Próximo atendimento</Text>

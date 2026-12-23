@@ -10,13 +10,14 @@ export const SEED_USERS: readonly {
   adminRoles: readonly AdminRole[];
 }[] = [
   { email: 'cliente@bora-marca.test', name: 'Cliente Exemplo', adminRoles: [] },
+  { email: 'profissional@bora-marca.test', name: 'Profissional Exemplo', adminRoles: [] },
   { email: 'suporte@bora-marca.test', name: 'Suporte Exemplo', adminRoles: ['support_agent'] },
   { email: 'moderacao@bora-marca.test', name: 'Moderação Exemplo', adminRoles: ['moderator'] },
   { email: 'admin@bora-marca.test', name: 'Admin Exemplo', adminRoles: ['admin'] },
 ];
 
 /** Dono dos negócios sintéticos. */
-export const SEED_OWNER_EMAIL = 'cliente@bora-marca.test';
+export const SEED_OWNER_EMAIL = 'profissional@bora-marca.test';
 
 export const SEED_CITY = { name: 'Socorro', slug: 'socorro', stateCode: 'SP' } as const;
 

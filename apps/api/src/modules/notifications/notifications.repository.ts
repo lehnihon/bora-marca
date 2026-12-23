@@ -276,16 +276,50 @@ export class NotificationsRepository {
   }
 
   /** Caixa da própria conta, das mais recentes; devolve `limit + 1` linhas. */
-  inbox(userId: string, now: Date, limit: number, after: CursorKey | null) {
-    const at = sql`date_trunc('milliseconds', ${notifications.createdAt})`;
+  /** O que já pode aparecer na caixa desta pessoa. */
+  private visible(userId: string, now: Date) {
+    return and(
+      eq(notifications.userId, userId),
+      sql`${notifications.status} <> 'cancelled'`,
+      lte(notifications.scheduledFor, now),
+    );
+  }
+
+  async unreadCount(userId: string, now: Date): Promise<number> {
+    const [row] = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(notifications)
+      .where(and(this.visible(userId, now), isNull(notifications.readAt)));
+    return row?.count ?? 0;
+  }
+
+  /** Falso se o aviso não é desta pessoa; repetir mantém a primeira leitura. */
+  async markRead(id: string, userId: string, now: Date): Promise<boolean> {
+    const rows = await this.db
+      .update(notifications)
+      .set({ readAt: sql`coalesce(${notifications.readAt}, ${now.toISOString()}::timestamptz)` })
+      .where(and(eq(notifications.id, id), eq(notifications.userId, userId)))
+      .returning({ id: notifications.id });
+    return rows.length > 0;
+  }
+
+  async markAllRead(userId: string, now: Date): Promise<void> {
+    await this.db
+      .update(notifications)
+      .set({ readAt: now })
+      .where(and(this.visible(userId, now), isNull(notifications.readAt)));
+  }
+
+  inbox(userId: string, now: Date, limit: number, after: CursorKey | null, onlyUnread = false) {
+    // A data do aviso é quando ele passa a valer: um lembrete nasce bem antes disso.
+    const at = sql`date_trunc('milliseconds', ${notifications.scheduledFor})`;
     return this.db
       .select()
       .from(notifications)
       .where(
         and(
-          eq(notifications.userId, userId),
-          sql`${notifications.status} <> 'cancelled'`,
-          lte(notifications.scheduledFor, now),
+          this.visible(userId, now),
+          onlyUnread ? isNull(notifications.readAt) : undefined,
           after
             ? sql`(${at}, ${notifications.id}) < (${after.at.toISOString()}::timestamptz, ${after.id}::uuid)`
             : undefined,

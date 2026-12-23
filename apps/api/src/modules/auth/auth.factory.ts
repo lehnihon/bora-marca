@@ -140,9 +140,12 @@ export function createAuth({ config, db, mailer, profiles }: AuthDependencies) {
             assertNoImage(user.image);
             return Promise.resolve({ data: { ...user, name: user.name.trim(), image: null } });
           },
-          after: async (user) => {
+          after: async (user, context) => {
+            // Só o cadastro informa o tipo; qualquer outro valor vira conta de cliente.
+            const body = context?.body as { accountType?: unknown } | undefined;
+            const accountType = body?.accountType === 'professional' ? 'professional' : 'customer';
             // Extensão de perfil fica em tabela de aplicação (DATABASE_SCHEMA §2.3); idempotente.
-            await profiles.ensureForUser(user.id, user.name);
+            await profiles.ensureForUser(user.id, user.name, accountType);
           },
         },
         update: {

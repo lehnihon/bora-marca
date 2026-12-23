@@ -21,7 +21,6 @@ import {
 } from '../../lib/api/client-app';
 import { dayLabel } from '../../lib/calendar';
 import { nextDays } from '../../lib/dates';
-import { LAUNCH_CITY } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
 import { text, theme } from '../../lib/theme';
 import { ProfessionalSearch } from '../home/ProfessionalSearch';
@@ -47,7 +46,7 @@ export function BookScreen({
   const { resource, reload } = useResource('book-directory', loadDirectory);
   return (
     <Screen>
-      <Heading title="Marcar" city={LAUNCH_CITY} />
+      <Heading title="Marcar" bell />
       <Segmented label="Como marcar" options={MODES} value={mode} onChange={setMode} />
       <ResourceView resource={resource} loading="Carregando…" onRetry={reload}>
         {(data) =>

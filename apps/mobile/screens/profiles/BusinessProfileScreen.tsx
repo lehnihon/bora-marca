@@ -17,6 +17,7 @@ import { PhotoStrip } from '../../components/PhotoStrip';
 import { Section } from '../../components/Section';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
+import { useAccountType } from '../../hooks/useAccountType';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { loadFavorites } from '../../lib/api/client-app';
@@ -84,6 +85,8 @@ function Offers({
 
 function Profile({ profile }: { readonly profile: BusinessProfile }) {
   const router = useRouter();
+  // Quem atende vê a página, mas não contrata (ADR 0026).
+  const canHire = useAccountType() !== 'professional';
   const [failure, setFailure] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const { slug, reviews } = profile;
@@ -127,7 +130,7 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
               .join(' · ')}
           />
         </View>
-        {liked.status === 'ready' ? (
+        {canHire && liked.status === 'ready' ? (
           <FavoriteButton
             businessId={profile.id}
             name={profile.name}
@@ -136,7 +139,7 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
         ) : null}
       </View>
       <View style={{ gap: theme.space[3] }}>
-        {profile.acceptsBooking ? (
+        {canHire && profile.acceptsBooking ? (
           <Button
             label="Marcar"
             icon="calendar-outline"
@@ -145,7 +148,7 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
             }}
           />
         ) : null}
-        {profile.items.some((item) => item.action === 'order') ? (
+        {canHire && profile.items.some((item) => item.action === 'order') ? (
           <Button
             label="Fazer pedido"
             variant="secondary"

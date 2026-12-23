@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 import { PageHeading } from '../../components/PageHeading';
 import { cn } from '../../lib/cn';
-import { LAUNCH_CITY, routes } from '../../lib/navigation';
+import { routes } from '../../lib/navigation';
 import { OrdersScreen } from '../orders/OrdersScreen';
 import { AppointmentList } from './AppointmentList';
 
@@ -35,7 +35,7 @@ export function AppointmentsScreen({
   ];
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <PageHeading title="Agenda" city={LAUNCH_CITY} />
+      <PageHeading title="Agenda" bell />
       <nav aria-label="Período">
         <ul className="grid grid-cols-2 gap-1 rounded-lg bg-subtle p-1">
           {tabs.map((tab) => (

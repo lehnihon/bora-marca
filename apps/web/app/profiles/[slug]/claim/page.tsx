@@ -16,6 +16,7 @@ export default async function Page({ params }: PageProps<'/profiles/[slug]/claim
     redirect(`${routes.signIn}?next=${encodeURIComponent(`/profiles/${slug}/claim`)}`);
   }
   if (session.status === 'unavailable') return <ServiceUnavailableScreen />;
+  if (session.me.accountType !== 'professional') redirect(`/profiles/${slug}`);
   const data = await loadUnclaimedProfile(slug);
   if (data.status === 'not_found') notFound();
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
-import { getSession } from '../../lib/api/server';
+import { getCustomerSession } from '../../lib/api/account';
 import { routes } from '../../lib/navigation';
 import { ServiceUnavailableScreen } from '../../screens/ServiceUnavailableScreen';
 import { loadMyOrders } from '../../lib/api/orders';
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'Agenda' };
 
 export default async function Page({ searchParams }: PageProps<'/appointments'>) {
   const { when } = await searchParams;
-  const session = await getSession();
+  const session = await getCustomerSession();
   if (session.status === 'anonymous') {
     redirect(`${routes.signIn}?next=${encodeURIComponent(routes.appointments)}`);
   }

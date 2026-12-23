@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 
 import { loadManagedBusinesses } from '../../lib/api/business';
 import { getSession } from '../../lib/api/server';
+import { routes } from '../../lib/navigation';
+import { ProAccount } from '../../screens/business/ProAccount';
+import { ProStartScreen } from '../../screens/business/ProStartScreen';
 import { MyBusinessesScreen } from '../../screens/business/MyBusinessesScreen';
 import { BusinessScreen } from '../../screens/BusinessScreen';
 import { ServiceUnavailableScreen } from '../../screens/ServiceUnavailableScreen';
@@ -11,8 +15,16 @@ export const metadata: Metadata = { title: 'Negócios' };
 export default async function BusinessPage() {
   const session = await getSession();
   if (session.status !== 'authenticated') return <BusinessScreen />;
+  if (session.me.accountType === 'customer') return <BusinessScreen signedIn />;
   const businesses = await loadManagedBusinesses();
   if (!businesses) return <ServiceUnavailableScreen />;
-  if (businesses.length === 0) return <BusinessScreen signedIn />;
-  return <MyBusinessesScreen businesses={businesses} />;
+  const [first] = businesses;
+  if (!first) return <ProStartScreen />;
+  if (businesses.length === 1) redirect(`${routes.business}/${first.id}/today`);
+  return (
+    <div className="flex max-w-xl flex-col gap-8">
+      <MyBusinessesScreen businesses={businesses} />
+      <ProAccount />
+    </div>
+  );
 }

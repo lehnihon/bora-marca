@@ -110,8 +110,11 @@ export function BusinessProfileScreen({
   visitor,
   canonicalUrl,
   favorite = false,
+  canHire = true,
 }: {
   readonly favorite?: boolean;
+  /** Quem atende vê a página, mas não contrata (ADR 0026). */
+  readonly canHire?: boolean;
   readonly profile: BusinessProfile;
   readonly visitor: boolean;
   /** Endereço absoluto da página, para os dados estruturados. Ausente fora de produção. */
@@ -120,11 +123,11 @@ export function BusinessProfileScreen({
   const base = `/profiles/${profile.slug}`;
   const { average, count } = profile.reviews;
   const actions = [
-    { href: `${base}/book`, label: 'Marcar', show: profile.acceptsBooking },
+    { href: `${base}/book`, label: 'Marcar', show: canHire && profile.acceptsBooking },
     {
       href: `${base}/order`,
       label: 'Montar pedido',
-      show: profile.items.some((item) => item.action === 'order'),
+      show: canHire && profile.items.some((item) => item.action === 'order'),
     },
     { href: `${base}/contact`, label: 'WhatsApp', show: profile.hasWhatsapp },
   ];
@@ -168,7 +171,7 @@ export function BusinessProfileScreen({
             .filter(Boolean)
             .join(' · ')}
         />
-        {visitor ? null : (
+        {visitor || !canHire ? null : (
           <FavoriteButton businessId={profile.id} name={profile.name} initial={favorite} />
         )}
       </div>

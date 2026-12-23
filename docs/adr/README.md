@@ -118,3 +118,5 @@ A data usa ISO 8601 (`YYYY-MM-DD`) e representa a data da decisão, não a data 
 | [0022](0022-local-disk-media-storage-first.md) | Mídia em disco local no início; Spaces adiado, substitui essa parte do ADR 0008 | `Accepted` | 2026-12-22 |
 | [0023](0023-optional-customer-photo.md) | Foto de perfil opcional do usuário, privada e visível ao negócio só após a contratação | `Accepted` | 2026-12-22 |
 | [0024](0024-unified-catalog-items.md) | Serviços e produtos viram um único item de catálogo; substitui essa parte do ADR 0007 | `Accepted` | 2026-12-23 |
+| [0025](0025-expo-push.md) | Push no celular pela Expo, atrás do port existente | `Accepted` | 2026-12-23 |
+| [0026](0026-separate-customer-and-professional-accounts.md) | Contas separadas de cliente e de profissional | `Accepted` | 2026-12-23 |

@@ -35,8 +35,10 @@ export {
   recordConsentRequestSchema,
   updateUserProfileRequestSchema,
   userProfileSchema,
+  accountTypeSchema,
 } from './users.js';
 export type {
+  AccountType,
   ConsentEventResponse,
   ConsentStateResponse,
   ConsentType,
@@ -262,6 +264,10 @@ export {
   notificationEventEnvelopeSchema,
   notificationEventTypeSchema,
   notificationChannelSchema,
+  inboxQuerySchema,
+  type InboxQuery,
+  unreadCountSchema,
+  type UnreadCount,
   notificationItemSchema,
   notificationPreferencesSchema,
   reminderOffsets,
@@ -553,3 +559,15 @@ export type {
 } from './discovery.js';
 export { updateUserPhotoSchema } from './users.js';
 export type { UpdateUserPhoto } from './users.js';
+export {
+  adminBusinessSchema,
+  businessSuggestionQuerySchema,
+  businessSuggestionsSchema,
+  createBusinessRequestSchema,
+} from './business.js';
+export type {
+  AdminBusiness,
+  BusinessSuggestionQuery,
+  BusinessSuggestions,
+  CreateBusinessRequest,
+} from './business.js';

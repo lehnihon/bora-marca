@@ -66,7 +66,7 @@ export class OutboxDispatcher {
     if (!recipient) return;
     let when = draft.scheduledFor ?? now;
     // Aviso crítico não espera.
-    if (!draft.critical) {
+    if (!draft.critical && !draft.ignoreQuietHours) {
       when = outOfQuietHours(
         when,
         recipient.timezone ?? DEFAULT_ZONE,

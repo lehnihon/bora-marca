@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 
 import { Button } from '../../components/Button';
-import { Form, TextField } from '../../components/form';
+import { Form, RadioGroupField, TextField } from '../../components/form';
 import { Heading } from '../../components/Heading';
 import { Screen } from '../../components/Screen';
 import { authClient } from '../../lib/auth/client';
@@ -15,24 +15,36 @@ import { routes } from '../../lib/navigation';
 import { text } from '../../lib/theme';
 import { signUpFormSchema, type SignUpFormValues } from './schemas';
 
-export function SignUpScreen() {
+export function SignUpScreen({
+  initialType,
+}: {
+  readonly initialType?: 'professional' | undefined;
+}) {
   const router = useRouter();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [store] = useState(() =>
     createBitStore<SignUpFormValues>({
-      initialValues: { name: '', email: '', password: '' },
+      initialValues: {
+        accountType: initialType ?? ('' as SignUpFormValues['accountType']),
+        name: '',
+        email: '',
+        password: '',
+      },
       validation: { resolver: zodResolver(signUpFormSchema) },
     }),
   );
 
   async function submit(values: SignUpFormValues) {
     const email = values.email.trim();
-    const { error } = await authClient.signUp.email({
+    // `accountType` é campo nosso, lido pelo servidor no cadastro (ADR 0026).
+    const body = {
       name: values.name.trim(),
       email,
       password: values.password,
       callbackURL: verificationCallbackUrl(),
-    });
+      accountType: values.accountType,
+    };
+    const { error } = await authClient.signUp.email(body);
     if (error) return mapAuthError(error);
     setSentTo(email);
     return undefined;
@@ -65,6 +77,15 @@ export function SignUpScreen() {
         lead="Com uma conta você acompanha pedidos e agendamentos. O essencial é gratuito."
       />
       <Form store={store} onSubmit={submit} submitLabel="Criar conta" pendingLabel="Criando conta…">
+        <RadioGroupField
+          name="accountType"
+          label="Como você vai usar"
+          description="Não dá para trocar depois. Para os dois, crie duas contas com e-mails diferentes."
+          options={[
+            { value: 'customer', label: 'Quero contratar' },
+            { value: 'professional', label: 'Sou profissional' },
+          ]}
+        />
         <TextField
           name="name"
           label="Nome"

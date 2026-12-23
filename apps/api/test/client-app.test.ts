@@ -5,6 +5,7 @@ import type {
   BusinessProfile,
   DayAvailability,
   FavoriteBusiness,
+  Slot,
 } from '@bora-marca/contracts';
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
@@ -12,6 +13,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import {
+  availabilityExceptions,
   businesses,
   businessCapabilities,
   categories,
@@ -124,6 +126,57 @@ describe('GET /api/v1/cities/:citySlug/availability', () => {
     const days = `/api/v1/cities/${citySlug}/availability/days?category=${categorySlug}&from=${dateIn(2)}&to=${dateIn(4)}`;
     expect(dataOf<string[]>(await customer.agent.get(days))).toContain(dateIn(3));
     expect(dataOf<string[]>(await shop.owner.agent.get(days))).toEqual([]);
+  });
+
+  it('em lote, dá os mesmos dias e horários da reserva, com equipe, bloqueio e horário ocupado', async () => {
+    const team = await createShop(t, refs, { staff: 2 });
+    const [blocked, partial, date] = [dateIn(5), dateIn(6), dateIn(7)];
+    const [first] = team.staffIds;
+    await t.db.insert(availabilityExceptions).values([
+      // Negócio fechado num dia; no outro, só um profissional fora pela manhã.
+      {
+        businessId: team.businessId,
+        kind: 'closed',
+        startsAt: new Date(at(blocked, '00:00')),
+        endsAt: new Date(at(partial, '00:00')),
+      },
+      {
+        businessId: team.businessId,
+        staffMemberId: first,
+        kind: 'closed',
+        startsAt: new Date(at(partial, '08:00')),
+        endsAt: new Date(at(partial, '12:00')),
+      },
+    ]);
+    await customer.agent
+      .post('/api/v1/appointments')
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        businessSlug: team.slug,
+        itemId: team.itemId,
+        staffId: first,
+        startsAt: at(date, '10:00'),
+        paymentMethod: 'pix',
+        notes: null,
+      })
+      .expect(201);
+
+    const profile = `/api/v1/profiles/${team.slug}/booking`;
+    for (const day of [blocked, partial, date]) {
+      const city = dataOf<DayAvailability[]>(await customer.agent.get(path(day)));
+      const own = dataOf<Slot[]>(
+        await customer.agent.get(`${profile}/slots?itemId=${team.itemId}&date=${day}`),
+      );
+      expect(city.find((item) => item.businessSlug === team.slug)?.slots ?? []).toEqual(own);
+    }
+    const range = `from=${dateIn(5)}&to=${dateIn(7)}`;
+    expect(
+      dataOf<string[]>(await customer.agent.get(`${profile}/days?itemId=${team.itemId}&${range}`)),
+    ).toEqual([partial, date]);
+    // Sai da busca: os demais testes contam só com o primeiro negócio.
+    await t.db
+      .delete(businessCapabilities)
+      .where(eq(businessCapabilities.businessId, team.businessId));
   });
 
   it('não oferece a quem administra o próprio negócio', async () => {

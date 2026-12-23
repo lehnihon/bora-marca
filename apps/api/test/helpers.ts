@@ -1,3 +1,4 @@
+import type { AccountType } from '@bora-marca/contracts';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -142,13 +143,16 @@ export function tokenFromUrl(url: string | undefined): string {
 /** Cadastra, confirma o e-mail pelo link recebido e entra. Devolve o agente autenticado e o id do usuário. */
 export async function signUpVerified(
   t: TestApp,
-  options: { email?: string; name?: string; agent?: Agent } = {},
+  options: { email?: string; name?: string; agent?: Agent; accountType?: AccountType } = {},
 ): Promise<{ agent: Agent; email: string; userId: string }> {
   const email = options.email ?? uniqueEmail();
   const agent = options.agent ?? browser(t);
-  const signUp = await agent
-    .post('/api/auth/sign-up/email')
-    .send({ email, password: PASSWORD, name: options.name ?? 'Pessoa de Teste' });
+  const signUp = await agent.post('/api/auth/sign-up/email').send({
+    email,
+    password: PASSWORD,
+    name: options.name ?? 'Pessoa de Teste',
+    accountType: options.accountType ?? 'customer',
+  });
   if (signUp.status !== 200) throw new Error(`sign-up ${String(signUp.status)} ${signUp.text}`);
 
   const mail = t.mailer.lastTo(email, 'email_verification');

@@ -48,7 +48,11 @@ export const updateUserProfileRequestSchema = z
   );
 
 /** Conta autenticada: identidade (Better Auth) + perfil de aplicação + capacidades derivadas. */
+export const accountTypeSchema = z.enum(['customer', 'professional']);
+export type AccountType = z.infer<typeof accountTypeSchema>;
+
 export const meResponseSchema = z.object({
+  accountType: accountTypeSchema,
   user: z.object({
     id: z.string().min(1),
     email: z.email(),

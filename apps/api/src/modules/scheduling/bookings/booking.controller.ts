@@ -43,7 +43,7 @@ import {
   ApiJsonResponse,
 } from '../../../common/openapi.js';
 import { ZodPipe } from '../../../common/zod.pipe.js';
-import { CurrentActor, Public } from '../../auth/auth.decorators.js';
+import { CurrentActor, Public, RequireAccountType } from '../../auth/auth.decorators.js';
 import type { Actor } from '../../authz/actor.js';
 import { BookingService } from './booking.service.js';
 
@@ -88,6 +88,7 @@ export class BookingController {
     return this.service.days(value, query);
   }
 
+  @RequireAccountType('customer')
   @Post('appointments')
   @HttpCode(201)
   @ApiOperation({ summary: 'Reserva um horário livre; nasce confirmado.' })

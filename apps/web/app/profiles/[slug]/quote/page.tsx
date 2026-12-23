@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 
 import { loadMyCredits } from '../../../../lib/api/credits';
 import { loadRequestOptions } from '../../../../lib/api/requests';
-import { getSession } from '../../../../lib/api/server';
+import { getCustomerSession } from '../../../../lib/api/account';
 import { routes } from '../../../../lib/navigation';
 import { OwnBusinessScreen } from '../../../../screens/requests/OwnBusinessScreen';
 import { RequestFormScreen } from '../../../../screens/requests/RequestFormScreen';
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'Pedir orçamento' };
 
 export default async function Page({ params }: PageProps<'/profiles/[slug]/quote'>) {
   const { slug } = await params;
-  const session = await getSession();
+  const session = await getCustomerSession();
   if (session.status === 'anonymous') {
     redirect(`${routes.signIn}?next=${encodeURIComponent(`/profiles/${slug}/quote`)}`);
   }

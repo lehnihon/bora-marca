@@ -135,10 +135,6 @@ export class BookingRepository {
     return { items: offered, locations: units };
   }
 
-  rules(businessId: string, db: DbOrTx) {
-    return db.select().from(availabilityRules).where(eq(availabilityRules.businessId, businessId));
-  }
-
   exceptions(businessId: string, from: Date, to: Date, db: DbOrTx = this.db) {
     return db
       .select()
@@ -152,19 +148,104 @@ export class BookingRepository {
       );
   }
 
-  /** Reservas que ocupam o intervalo `[from, to)`. */
-  busy(businessId: string, from: Date, to: Date, db: DbOrTx) {
-    return db
+  /** Unidade principal, expediente, bloqueios e reservas em `[from, to)`: uma consulta por assunto. */
+  async schedules(businessIds: readonly string[], from: Date, to: Date, db: DbOrTx = this.db) {
+    const ids = [...businessIds];
+    const locations = await db
+      .select({ id: businessLocations.id, businessId: businessLocations.businessId })
+      .from(businessLocations)
+      .where(
+        and(
+          inArray(businessLocations.businessId, ids),
+          eq(businessLocations.isPrimary, true),
+          isNull(businessLocations.deletedAt),
+        ),
+      );
+    const rules = await db
+      .select()
+      .from(availabilityRules)
+      .where(inArray(availabilityRules.businessId, ids));
+    const exceptions = await db
+      .select()
+      .from(availabilityExceptions)
+      .where(
+        and(
+          inArray(availabilityExceptions.businessId, ids),
+          lt(availabilityExceptions.startsAt, to),
+          gt(availabilityExceptions.endsAt, from),
+        ),
+      );
+    const busy = await db
       .select()
       .from(appointments)
       .where(
         and(
-          eq(appointments.businessId, businessId),
+          inArray(appointments.businessId, ids),
           inArray(appointments.status, [...BUSY]),
           lt(appointments.startsAt, to),
           gt(appointments.endsAt, from),
         ),
       );
+    return { locations, rules, exceptions, busy };
+  }
+
+  /**
+   * O que a consulta por categoria precisa de vários negócios: quais o usuário administra, quais aceitam
+   * contratação (com o fuso), os itens agendáveis e quem faz cada um.
+   */
+  async offered(userId: string, businessIds: readonly string[], db: DbOrTx = this.db) {
+    const ids = [...businessIds];
+    const mine = await db
+      .select({ businessId: businessMembers.businessId })
+      .from(businessMembers)
+      .where(
+        and(
+          eq(businessMembers.userId, userId),
+          inArray(businessMembers.businessId, ids),
+          eq(businessMembers.status, 'active'),
+        ),
+      );
+    const open = await db
+      .select({ businessId: businesses.id, timezone: cities.timezone })
+      .from(businesses)
+      .innerJoin(cities, eq(cities.id, businesses.cityId))
+      .where(
+        and(
+          inArray(businesses.id, ids),
+          eq(businesses.claimState, 'claimed'),
+          eq(businesses.moderationStatus, 'approved'),
+          eq(cities.status, 'active'),
+          isNull(businesses.deletedAt),
+        ),
+      );
+    const services = await db
+      .select({ service: items })
+      .from(items)
+      .innerJoin(businesses, eq(businesses.id, items.businessId))
+      .where(
+        and(inArray(items.businessId, ids), eq(businesses.bookingEnabled, true), bookableService),
+      )
+      .orderBy(asc(items.name));
+    const staff = await db
+      .select({ itemId: itemStaff.itemId, id: staffMembers.id })
+      .from(itemStaff)
+      .innerJoin(staffMembers, eq(staffMembers.id, itemStaff.staffMemberId))
+      .where(
+        and(
+          inArray(
+            itemStaff.itemId,
+            services.map((row) => row.service.id),
+          ),
+          eq(staffMembers.isActive, true),
+          isNull(staffMembers.deletedAt),
+        ),
+      );
+    return {
+      mine: new Set(mine.map((row) => row.businessId)),
+      timezones: new Map(open.map((row) => [row.businessId, row.timezone])),
+      services: services.map((row) => row.service),
+      staff,
+    };
   }
 
   /** Serializa escritas na agenda do profissional ou, sem ele, do negócio. */

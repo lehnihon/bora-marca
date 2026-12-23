@@ -4,6 +4,18 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
+## Contas separadas e avisos (2026-12-23)
+
+- Conta de cliente ou de profissional, escolhida no cadastro ([ADR 0026](adr/0026-separate-customer-and-professional-accounts.md), `TASK-044`); migration `0048_task044_account_type`. Sai a alternância “Usar como cliente”.
+- Profissional cria o perfil do zero; o backoffice aprova em “Perfis novos”.
+- Lembretes corrigidos (data e texto certos, 1h fora do silêncio, profissional só 1h, alerta mantido sem push) (`TASK-043`).
+- Avisos novos: avaliar, dar baixa, agenda do dia, data combinada no orçamento, proposta não escolhida e plano acabando (`TASK-045`).
+
+## Área de alertas e push (2026-12-23)
+
+- Sino com contador no app e na web (no lugar do nome da cidade), últimos não lidos na home e no Hoje, lista com lido e não lido (`TASK-041`); migration `0047_task041_notification_read_at`.
+- Push pela Expo ([ADR 0025](adr/0025-expo-push.md), `TASK-042`): falta a conta Expo/EAS e um aparelho; o app precisa de novo build.
+
 ## Agendamento em etapas com calendário (2026-12-23)
 
 - App e web: escolher serviço, dia, horário e confirmar em etapas; o calendário risca e desabilita os dias sem horário (`TASK-040`, `FR-BOOKING-019`).

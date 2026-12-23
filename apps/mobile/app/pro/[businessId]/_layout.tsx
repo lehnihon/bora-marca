@@ -22,7 +22,7 @@ export default function ProfessionalLayout() {
   return (
     <RequireSession next={routes.business}>
       <ProBusinessContext value={businessId}>
-        <Tabs screenOptions={{ ...tabScreenOptions, header: () => <TopInset /> }}>
+        <Tabs screenOptions={{ ...tabScreenOptions, header: () => <TopInset bell /> }}>
           {TABS.map(([name, title, icon, activeIcon]) => (
             <Tabs.Screen
               key={name}
@@ -33,7 +33,7 @@ export default function ProfessionalLayout() {
                 tabBarLabel: ({ color }) => <TabLabel title={title} color={color} />,
                 tabBarIcon: ({ color, focused }) =>
                   name === 'agenda' ? (
-                    <MainTabIcon icon="calendar" />
+                    <MainTabIcon icon="calendar" focused={focused} />
                   ) : (
                     <Icon name={focused ? activeIcon : icon} size={24} color={String(color)} />
                   ),

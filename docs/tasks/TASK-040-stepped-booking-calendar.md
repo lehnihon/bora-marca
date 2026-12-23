@@ -53,6 +53,7 @@ Remarcação (data e hora digitadas) e sincronização com calendários externos
 
 - `2026-12-23` — Criada com plano aprovado pelo usuário.
 - `2026-12-23` — Implementada em contratos, API, app e web. O voltar de etapa ficou no topo, ao lado de "Etapa X de N", para não competir com o botão principal.
+- `2026-12-23` — A consulta por categoria passou a ler as agendas em lote: com 50 negócios sintéticos no banco de teste, de 566 para 24 consultas (cerca de 1,3 s para 0,2–0,3 s localmente). `make validate` (API 463) e `make test-queue` passaram.
 
 ## Evidências de conclusão
 

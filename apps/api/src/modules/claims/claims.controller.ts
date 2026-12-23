@@ -20,7 +20,7 @@ import { z } from 'zod';
 import { ApiErrors, ApiJsonBody, ApiJsonResponse } from '../../common/openapi.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
 import { APP_CONFIG, type AppConfig } from '../../config/env.js';
-import { CurrentActor } from '../auth/auth.decorators.js';
+import { CurrentActor, RequireAccountType } from '../auth/auth.decorators.js';
 import type { Actor } from '../authz/actor.js';
 import { ClaimsService } from './claims.service.js';
 import { deviceId } from './device-id.js';
@@ -36,6 +36,7 @@ export class ClaimsController {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
+  @RequireAccountType('professional')
   @Post('profiles/:slug/claims')
   @HttpCode(201)
   @ApiOperation({ summary: 'Abre (ou retoma) a reivindicação de um perfil.' })

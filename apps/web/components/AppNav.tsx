@@ -33,10 +33,21 @@ const PRO_TABS = [
   { area: '', label: 'Negócio', Icon: StoreIcon },
 ] as const;
 
-/** Abas do cliente ou, dentro de um negócio, as do modo profissional. */
-function useTabs() {
+/** Abas do cliente ou, para quem atende, as do negócio aberto. */
+function useTabs(professional: boolean) {
   const pathname = usePathname();
   const business = businessMode(pathname);
+  if (!business && professional) {
+    return [
+      {
+        href: routes.business,
+        label: 'Meu negócio',
+        Icon: StoreIcon,
+        current: pathname.startsWith(routes.business),
+        main: false,
+      },
+    ];
+  }
   if (!business) {
     return TABS.map((tab) => ({
       ...tab,
@@ -56,17 +67,17 @@ function useTabs() {
 const focus =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus no-underline';
 
-/** Menu do topo, do tablet para cima; "Negócios" fica só aqui (no celular está em Conta). */
-export function TopNav() {
-  const tabs = useTabs();
+/** Menu do topo, do tablet para cima; "Negócios" é a apresentação para quem não atende. */
+export function TopNav({ professional = false }: { readonly professional?: boolean }) {
+  const tabs = useTabs(professional);
   const inBusiness = businessMode(usePathname()) !== null;
-  // "Negócios" é a porta para o modo profissional; dentro dele a volta fica na faixa do negócio.
-  const items = inBusiness
-    ? tabs
-    : [
-        ...tabs,
-        { href: routes.business, label: 'Negócios', Icon: null, current: false, main: false },
-      ];
+  const items =
+    inBusiness || professional
+      ? tabs
+      : [
+          ...tabs,
+          { href: routes.business, label: 'Negócios', Icon: null, current: false, main: false },
+        ];
   return (
     <nav aria-label="Principal" className="hidden md:block">
       <ul className="flex items-center gap-1">
@@ -96,14 +107,14 @@ export function TopNav() {
 }
 
 /** Abas embaixo, só no celular, com "Marcar" em destaque no centro. */
-export function TabBar() {
-  const tabs = useTabs();
+export function TabBar({ professional = false }: { readonly professional?: boolean }) {
+  const tabs = useTabs(professional);
   return (
     <nav
       aria-label="Abas"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-raised pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className="grid grid-cols-5">
+      <ul className="grid auto-cols-fr grid-flow-col">
         {tabs.map(({ href, label, Icon, current, main }) => (
           <li key={href}>
             <Link
@@ -118,7 +129,12 @@ export function TabBar() {
               <span
                 className={cn(
                   main
-                    ? '-mt-7 flex size-14 items-center justify-center rounded-full border-4 border-canvas bg-action-accent text-ink'
+                    ? cn(
+                        '-mt-7 flex size-14 items-center justify-center rounded-full border-4 transition duration-base motion-reduce:transition-none',
+                        current
+                          ? 'scale-110 border-action-accent bg-brand-primary text-brand-accent'
+                          : 'border-canvas bg-action-accent text-ink',
+                      )
                     : cn(
                         'flex h-7 w-12 items-center justify-center rounded-md',
                         current && 'bg-subtle',

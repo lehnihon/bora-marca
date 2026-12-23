@@ -28,7 +28,10 @@ function appointmentDraft(
     type: 'appointment_update',
     critical: true,
     title: appointmentTitles[kind],
-    body: `${event.businessName} (${cityName}): ${event.when}.`,
+    body:
+      event.audience === 'provider'
+        ? `${event.customerName} · ${event.itemName}: ${event.when}.`
+        : `${event.businessName} (${cityName}): ${event.itemName}, ${event.when}.`,
     data: {
       route: `/appointments/${event.appointmentId}`,
       subject: `appointment:${event.appointmentId}`,
@@ -39,6 +42,7 @@ function appointmentDraft(
 }
 
 const requestTitles = {
+  not_selected: 'Outra proposta foi escolhida',
   invited: 'Novo pedido de orçamento na sua categoria',
   created: 'Novo pedido de orçamento',
   quoted: 'Você recebeu um orçamento',
@@ -64,6 +68,7 @@ function requestDraft(
     title: requestTitles[kind],
     body: `${event.businessName} (${cityName}): ${event.categoryName}.`,
     data: {
+      // Quem não foi escolhido já não vê o pedido: o aviso leva à caixa de oportunidades.
       route: event.inviteeBusinessId
         ? `/business/${event.inviteeBusinessId}/opportunities`
         : `/requests/${event.requestId}`,
@@ -188,6 +193,23 @@ export function draftsFor(
   if ('subscriptionId' in event) return [subscriptionDraft(event)];
   if ('reviewId' in event) return [reviewDraft(event, context.cityName)];
   if ('sourceId' in event) return [trackingDraft(event, context.cityName)];
+  if (!('claimId' in event)) {
+    const published = event.type === 'business.approved';
+    return [
+      {
+        userId: event.recipientUserId,
+        type: 'security',
+        critical: true,
+        title: published ? 'Seu perfil foi aprovado' : 'Seu perfil não foi aprovado',
+        body: published
+          ? `${event.businessName} já aparece para clientes em ${context.cityName}.`
+          : `${event.businessName} não foi publicado em ${context.cityName}.`,
+        data: { route: `/business/${event.businessId}`, subject: `business:${event.businessId}` },
+        cityId: event.cityId,
+        deduplicationKey: `${event.type}:${event.businessId}`,
+      },
+    ];
+  }
   const approved = event.type === 'claim.approved';
   return [
     {

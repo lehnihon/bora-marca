@@ -20,6 +20,61 @@ export interface Capacity {
 const appliesTo = (staffId: string | null) => (item: { staffMemberId: string | null }) =>
   item.staffMemberId === null || item.staffMemberId === staffId;
 
+export type Schedules = Awaited<ReturnType<BookingRepository['schedules']>>;
+
+/** Instantes que cobrem as datas, com folga para o que atravessa a meia-noite. */
+export const interval = (first: string, last: string, timezone: string) => ({
+  from: zonedToUtc(`${first}T00:00`, timezone),
+  to: zonedToUtc(`${addDays(last, 2)}T00:00`, timezone),
+});
+
+export function datesBetween(first: string, last: string): string[] {
+  const dates: string[] = [];
+  for (let date = first; date <= last; date = addDays(date, 1)) dates.push(date);
+  return dates;
+}
+
+const range = (item: { startsAt: Date; endsAt: Date }): Range => ({
+  start: item.startsAt,
+  end: item.endsAt,
+});
+
+/**
+ * Horários livres de uma data, a partir do que já foi lido. É o único cálculo: reserva, calendário e
+ * consulta por categoria passam por aqui.
+ */
+export function dayCalculator(
+  schedules: Schedules,
+  capacity: Capacity,
+  durationMinutes: number,
+  now = new Date(),
+): (date: string) => Date[] {
+  const { businessId, timezone, staffId, except } = capacity;
+  const mine = (item: { businessId: string }) => item.businessId === businessId;
+  // Os atendimentos saem da unidade principal: regra de outra unidade não abre horário.
+  const primary = schedules.locations.find(mine);
+  const rules = schedules.rules.filter(
+    (rule) => mine(rule) && (rule.locationId === null || rule.locationId === primary?.id),
+  );
+  const own = rules.filter((rule) => staffId !== null && rule.staffMemberId === staffId);
+  const exceptions = schedules.exceptions.filter(mine).filter(appliesTo(staffId));
+  const occupied = schedules.busy.filter(
+    (item) => mine(item) && item.staffMemberId === staffId && item.id !== except,
+  );
+  const day = {
+    timezone,
+    durationMinutes,
+    now,
+    rules: own.length > 0 ? own : rules.filter((rule) => rule.staffMemberId === null),
+    extra: exceptions.filter((item) => item.kind === 'custom_open').map(range),
+    blocked: [
+      ...exceptions.filter((item) => item.kind === 'closed').map(range),
+      ...occupied.map(range),
+    ],
+  };
+  return (date) => openSlots({ ...day, date });
+}
+
 /** Uma única regra de "está livre?" para consulta, criação, remarcação e reatribuição. */
 @Injectable()
 export class BookingAvailability {
@@ -45,38 +100,10 @@ export class BookingAvailability {
     db: DbOrTx,
     now = new Date(),
   ): Promise<Map<string, Date[]>> {
-    const { businessId, timezone, staffId } = capacity;
-    const from = zonedToUtc(`${first}T00:00`, timezone);
-    const to = zonedToUtc(`${addDays(last, 2)}T00:00`, timezone);
-    // Os atendimentos saem da unidade principal: regra de outra unidade não abre horário.
-    const primary = await this.repo.primaryLocation(businessId, db);
-    const rules = (await this.repo.rules(businessId, db)).filter(
-      (rule) => rule.locationId === null || rule.locationId === primary?.id,
-    );
-    const own = rules.filter((rule) => staffId !== null && rule.staffMemberId === staffId);
-    const exceptions = (await this.repo.exceptions(businessId, from, to, db)).filter(
-      appliesTo(staffId),
-    );
-    const range = (item: { startsAt: Date; endsAt: Date }): Range => ({
-      start: item.startsAt,
-      end: item.endsAt,
-    });
-    const day = {
-      timezone,
-      durationMinutes,
-      now,
-      rules: own.length > 0 ? own : rules.filter((rule) => rule.staffMemberId === null),
-      extra: exceptions.filter((item) => item.kind === 'custom_open').map(range),
-      blocked: [
-        ...exceptions.filter((item) => item.kind === 'closed').map(range),
-        ...(await this.occupied(capacity, from, to, db)).map(range),
-      ],
-    };
-    const found = new Map<string, Date[]>();
-    for (let date = first; date <= last; date = addDays(date, 1)) {
-      found.set(date, openSlots({ ...day, date }));
-    }
-    return found;
+    const { from, to } = interval(first, last, capacity.timezone);
+    const schedules = await this.repo.schedules([capacity.businessId], from, to, db);
+    const slotsOn = dayCalculator(schedules, capacity, durationMinutes, now);
+    return new Map(datesBetween(first, last).map((date) => [date, slotsOn(date)]));
   }
 
   /** Sem olhar o expediente: usado quando quem administra troca o profissional. */
@@ -84,12 +111,9 @@ export class BookingAvailability {
     const closed = (await this.repo.exceptions(capacity.businessId, start, end, db)).filter(
       (item) => item.kind === 'closed' && appliesTo(capacity.staffId)(item),
     );
-    return closed.length === 0 && (await this.occupied(capacity, start, end, db)).length === 0;
-  }
-
-  private async occupied(capacity: Capacity, from: Date, to: Date, db: DbOrTx) {
-    const busy = await this.repo.busy(capacity.businessId, from, to, db);
-    return busy.filter(
+    if (closed.length > 0) return false;
+    const { busy } = await this.repo.schedules([capacity.businessId], start, end, db);
+    return !busy.some(
       (item) => item.staffMemberId === capacity.staffId && item.id !== capacity.except,
     );
   }

@@ -5,6 +5,7 @@ import {
   businessGallerySchema,
   type BusinessLogo,
   businessLogoSchema,
+  citySchema,
   businessLocationSchema,
   neighborhoodSchema,
   type ManagedBusiness,
@@ -115,4 +116,24 @@ export function loadBusinessLocation(businessId: string) {
     );
     return { location, neighborhoods };
   });
+}
+
+/** Cidade em que o produto abre, com o que o cadastro precisa; `null`: indisponível. */
+export async function loadRegistrationDirectory() {
+  try {
+    const api = await serverClient();
+    const [{ items: cities }, { items: categories }] = await Promise.all([
+      api.requestPage(`/cities${all}`, citySchema),
+      api.requestPage(`/categories${all}`, serviceCategorySchema),
+    ]);
+    const city = cities[0];
+    if (!city) return null;
+    const { items: neighborhoods } = await api.requestPage(
+      `/cities/${city.slug}/neighborhoods${all}`,
+      neighborhoodSchema,
+    );
+    return { city, categories, neighborhoods };
+  } catch {
+    return null;
+  }
 }

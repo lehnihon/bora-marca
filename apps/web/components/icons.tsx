@@ -33,6 +33,12 @@ export const PlusIcon = () => (
     <path d="M12 5v14M5 12h14" />
   </Icon>
 );
+export const BellIcon = () => (
+  <Icon>
+    <path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />
+  </Icon>
+);
+
 export const CalendarIcon = () => (
   <Icon>
     <path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5" />

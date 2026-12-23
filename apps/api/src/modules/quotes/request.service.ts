@@ -203,6 +203,9 @@ export class RequestService {
       if (!chosen || chosen.status !== 'sent' || chosen.validUntil <= new Date()) {
         throw quoteUnavailable();
       }
+      const losers = (await this.repo.quotesOf([row.id], tx)).filter(
+        (item) => item.status === 'sent' && item.id !== quoteId,
+      );
       await this.repo.closeQuotes(row.id, 'accepted', actor.userId, tx, quoteId);
       await this.repo.closeQuotes(row.id, 'rejected', actor.userId, tx);
       const names = await this.repo.businessNames([chosen.businessId]);
@@ -227,6 +230,19 @@ export class RequestService {
         await this.repo.managerIds(chosen.businessId, tx),
         tx,
       );
+      const loserNames = await this.repo.businessNames(losers.map((item) => item.businessId));
+      for (const loser of losers) {
+        await this.notices.send(
+          'not_selected',
+          accepted,
+          await this.repo.managerIds(loser.businessId, tx),
+          tx,
+          {
+            businessName: loserNames.get(loser.businessId)?.name ?? 'Sua proposta',
+            inviteeBusinessId: loser.businessId,
+          },
+        );
+      }
       return accepted;
     });
   }

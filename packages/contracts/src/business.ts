@@ -89,3 +89,39 @@ export type AddBusinessGalleryItem = z.infer<typeof addBusinessGalleryItemSchema
 
 export const setBusinessLogoSchema = z.strictObject({ mediaId: uuidSchema });
 export type SetBusinessLogo = z.infer<typeof setBusinessLogoSchema>;
+
+/** Cadastro do zero por uma conta de profissional; nasce aguardando aprovação (FR-CLAIM). */
+export const createBusinessRequestSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  quoteCategorySlugs: z.array(slugSchema).min(1).max(10),
+  citySlug: slugSchema,
+  neighborhoodSlug: slugSchema,
+  phoneE164: phoneE164Schema,
+});
+export type CreateBusinessRequest = z.infer<typeof createBusinessRequestSchema>;
+
+export const businessSuggestionQuerySchema = z.object({
+  name: z.string().trim().min(3).max(120),
+  citySlug: slugSchema,
+});
+export type BusinessSuggestionQuery = z.infer<typeof businessSuggestionQuerySchema>;
+
+/** Perfis pré-cadastrados parecidos, para reivindicar em vez de duplicar. */
+export const businessSuggestionsSchema = z.object({
+  items: z.array(z.object({ slug: slugSchema, name: z.string() })),
+});
+export type BusinessSuggestions = z.infer<typeof businessSuggestionsSchema>;
+
+export const adminBusinessSchema = z.object({
+  id: uuidSchema,
+  name: z.string(),
+  cityName: z.string(),
+  neighborhoodName: z.string().nullable(),
+  phoneE164: z.string().nullable(),
+  ownerName: z.string(),
+  ownerEmail: z.string(),
+  categoryNames: z.array(z.string()),
+  moderationStatus: businessModerationStatusSchema,
+  createdAt: z.iso.datetime(),
+});
+export type AdminBusiness = z.infer<typeof adminBusinessSchema>;

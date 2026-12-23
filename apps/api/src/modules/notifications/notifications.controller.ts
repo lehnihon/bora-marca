@@ -12,8 +12,10 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
-  type CursorPageQuery,
-  cursorPageQuerySchema,
+  type InboxQuery,
+  inboxQuerySchema,
+  type UnreadCount,
+  unreadCountSchema,
   type DeviceTokenInput,
   deviceTokenInputSchema,
   deviceTokenSchema,
@@ -50,9 +52,36 @@ export class NotificationsController {
   @ApiErrors(422)
   inbox(
     @CurrentActor() actor: Actor,
-    @Query(new ZodPipe(cursorPageQuerySchema)) query: CursorPageQuery,
+    @Query(new ZodPipe(inboxQuerySchema)) query: InboxQuery,
   ): Promise<PageResult<NotificationItem>> {
-    return this.service.inbox(actor, query.limit, query.cursor);
+    return this.service.inbox(actor, query.limit, query.cursor, query.unread === 'true');
+  }
+
+  @Get('notifications/unread-count')
+  @ApiOperation({ summary: 'Quantos avisos ainda não foram lidos.' })
+  @ApiJsonResponse(200, unreadCountSchema)
+  unread(@CurrentActor() actor: Actor): Promise<UnreadCount> {
+    return this.service.unreadCount(actor);
+  }
+
+  @Post('notifications/read-all')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Marca todos os avisos da própria conta como lidos.' })
+  @ApiJsonResponse(200, unreadCountSchema)
+  readAll(@CurrentActor() actor: Actor): Promise<UnreadCount> {
+    return this.service.markAllRead(actor);
+  }
+
+  @Post('notifications/:notificationId/read')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Marca um aviso da própria conta como lido.' })
+  @ApiJsonResponse(200, deviceTokenSchema)
+  @ApiErrors(404, 422)
+  read(
+    @CurrentActor() actor: Actor,
+    @Param('notificationId', id) notificationId: string,
+  ): Promise<{ id: string }> {
+    return this.service.markRead(actor, notificationId);
   }
 
   @Get('notification-preferences')

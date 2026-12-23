@@ -20,6 +20,7 @@ const request = mockRequest;
 const replace = jest.fn();
 
 const me = {
+  accountType: 'customer',
   user: { id: 'u1', email: 'pessoa@example.com', emailVerified: true, name: 'Pessoa' },
   profile: {
     id: '7f1f2b0a-1111-4222-8333-944455556666',

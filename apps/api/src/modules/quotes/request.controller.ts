@@ -31,7 +31,7 @@ import {
   ApiJsonResponse,
 } from '../../common/openapi.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
-import { CurrentActor } from '../auth/auth.decorators.js';
+import { CurrentActor, RequireAccountType } from '../auth/auth.decorators.js';
 import type { Actor } from '../authz/actor.js';
 import { OpenRequestService } from './open-request.service.js';
 import { RequestService } from './request.service.js';
@@ -55,6 +55,7 @@ export class RequestController {
     return this.service.options(actor, slug);
   }
 
+  @RequireAccountType('customer')
   @Post('service-requests')
   @HttpCode(201)
   @ApiOperation({ summary: 'Pede um orçamento a um negócio.' })
@@ -185,6 +186,7 @@ export class RequestController {
 export class OpenRequestController {
   constructor(@Inject(OpenRequestService) private readonly service: OpenRequestService) {}
 
+  @RequireAccountType('customer')
   @Post('open-service-requests')
   @HttpCode(201)
   @ApiOperation({ summary: 'Pede orçamentos a todos os elegíveis de uma categoria.' })

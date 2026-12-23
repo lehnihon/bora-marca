@@ -14,10 +14,10 @@ export function RequestsScreen({
   askHref,
   lead,
   children,
-  city,
+  bell = false,
   listTitle,
 }: {
-  readonly city?: string;
+  readonly bell?: boolean;
   readonly listTitle?: string;
   readonly lead?: string;
   readonly children?: ReactNode;
@@ -28,7 +28,7 @@ export function RequestsScreen({
 }) {
   return (
     <div className="flex max-w-xl flex-col gap-4">
-      <PageHeading title={title} city={city} />
+      <PageHeading title={title} bell={bell} />
       {children}
       {lead ? <p className="text-ink-secondary">{lead}</p> : null}
       {askHref ? <ButtonLink href={askHref}>Pedir propostas</ButtonLink> : null}

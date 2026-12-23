@@ -8,7 +8,7 @@ Referências relacionadas: [PRD.md](PRD.md), [ARCHITECTURE.md](ARCHITECTURE.md) 
 
 ## 1. Objetivo, fases e limites
 
-O Bora Marca permite que o mesmo `user` seja cliente e profissional. Não há um campo excludente `user_type`: a atuação como profissional decorre de `business_members`; a atuação como cliente decorre da participação em `appointments`, `service_requests`, `orders` e demais recursos.
+Cada `user` é uma conta de cliente **ou** de profissional, escolhida no cadastro em `user_profiles.account_type` e sem troca ([ADR 0026](docs/adr/0026-separate-customer-and-professional-accounts.md)). O vínculo com um negócio continua em `business_members`.
 
 ### 1.1 Fases
 
@@ -145,6 +145,7 @@ Assim, este documento deliberadamente não congela uma lista supostamente final 
 | `id` | UUID PK. |
 | `user_id` | Mesmo tipo de `user.id`; FK e unique, um perfil por usuário. |
 | `display_name` | `text not null`; nome de exibição. |
+| `account_type` | `account_type` (`customer`, `professional`) `not null default 'customer'`; definido no cadastro (ADR 0026). |
 | `phone_e164` | `text null`, E.164; não é credencial por si só. |
 | `locale` | `text not null default 'pt-BR'`. |
 | `timezone` | Nome IANA, default `America/Sao_Paulo`; timezone do destinatário usado também para seus horários silenciosos. |
@@ -154,7 +155,7 @@ Assim, este documento deliberadamente não congela uma lista supostamente final 
 
 Os horários silenciosos usam `user_profiles.timezone`, sem duplicar timezone por finalidade. No MVP, início e fim devem ser diferentes; quando o início é posterior ao fim, o intervalo cruza a meia-noite, como no default `20:00`–`08:00`. A configuração vale para lembretes não críticos, nunca para avisos críticos de mudança de estado ou segurança.
 
-Não há `role` nem `user_type`. `customer` é a capacidade de agir nos próprios recursos. No contrato do PRD, membership `owner`/`manager` concede `provider_owner` no respectivo negócio (capacidade `provider` na arquitetura), e `staff` concede `provider_staff` (capacidade `business_staff`), sempre com ownership. Esses papéis não removem `customer`. `admin` vem apenas de `admin_role_assignments`.
+Não há `role`. `account_type` separa quem contrata de quem atende; `customer` é a capacidade de agir nos próprios recursos de cliente. No contrato do PRD, membership `owner`/`manager` concede `provider_owner` no respectivo negócio (capacidade `provider` na arquitetura), e `staff` concede `provider_staff` (capacidade `business_staff`), sempre com ownership. Esses papéis só existem em contas `professional`. `admin` vem apenas de `admin_role_assignments`.
 
 #### `user_consents`
 
@@ -699,6 +700,7 @@ Push Expo previsto na arquitetura é um adapter possível; o modelo permanece pr
 | `deduplication_key` | `unique (user_id, notification_type, deduplication_key)`. Em lembretes, é a forma canônica da identidade completa definida abaixo, incluindo canal. |
 | `status` | Enum `notification_status`: `queued`, `processing`, `sent`, `partially_sent`, `failed`, `cancelled`. |
 | `scheduled_for` | Não enviar antes desse instante; considera offset e eventual deferimento por horário silencioso, sem substituir a validação de obsolescência. |
+| `read_at` | Quando a pessoa marcou como lido na área de alertas; `null` é não lido. Não diz nada sobre o push. Índice parcial `(user_id) where read_at is null`. |
 
 #### `notification_deliveries`
 
@@ -1433,7 +1435,7 @@ A tabela usa os domínios funcionais principais do [PRD.md](PRD.md), sem presumi
 
 | Domínio de produto | Entidades/regras deste modelo | Fase |
 |---|---|---|
-| Contas, sessões e mesmo usuário cliente/profissional | Better Auth, `user_profiles`, `user_consents`, `business_members`, RBAC + ownership | MVP |
+| Contas, sessões e tipo de conta | Better Auth, `user_profiles`, `user_consents`, `business_members`, RBAC + ownership | MVP |
 | Descoberta local, Socorro-SP e isolamento por cidade | `cities`, `businesses.city_id`, engagements com `city_id`, locations, categories, service areas, mídia e índices de proximidade/texto | MVP; novas ativações R1+ |
 | Importação de fonte pública e direito do titular | `business_sources`, `public_source_opt_out_at`, `privacy_requests`, bloqueio de reimportação | MVP |
 | Reivindicação de negócio | `business_claims`, `claim_verifications`, OTP hash, WhatsApp/email corporativo, evidência manual e auditoria | MVP |

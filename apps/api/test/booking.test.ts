@@ -68,8 +68,8 @@ const post = (account: Account, path: string, body?: object, key: string = rando
 const payload = (res: { body: unknown }) => (res.body as { data: unknown }).data;
 const data = (res: { body: unknown }) => payload(res) as Appointment;
 
-async function book(s: Shop, startsAt: string) {
-  const customer = await signUpVerified(t);
+async function book(s: Shop, startsAt: string, as?: Account) {
+  const customer = as ?? (await signUpVerified(t));
   const res = await post(customer, 'appointments', order(s, startsAt));
   expect(res.status).toBe(201);
   return { customer, appointment: data(res) };
@@ -375,6 +375,24 @@ describe('confirmação, lembretes e cancelamento', () => {
     }
     // O horário volta a ficar livre.
     await book(s, at(dateIn(5), '11:00'));
+  });
+
+  it('quem atende recebe só o de 1 hora, que sai no silêncio; desligar o push mantém o alerta', async () => {
+    const s = await shop();
+    const off = await signUpVerified(t);
+    await off.agent
+      .put('/api/v1/me/notification-preferences')
+      .send({ reminders: { push: { enabled: false, offsetsMinutes: [60] } } })
+      .expect(200);
+    const { appointment } = await book(s, at(dateIn(5), '08:00'), off);
+    await pipeline.drain();
+    const toProvider = await noticesOf(s.owner.userId, 'appointment_reminder');
+    expect(toProvider.map((item) => [item.title, item.scheduledFor.toISOString()])).toEqual([
+      ['Atendimento em 1 hora', zonedToUtc(`${dateIn(5)}T07:00`, ZONE).toISOString()],
+    ]);
+    expect(toProvider[0]?.body).toContain('Pessoa · ');
+    expect(await noticesOf(off.userId, 'appointment_reminder')).toHaveLength(2);
+    await move(off, appointment.id, 'cancel', 'Imprevisto na família');
   });
 
   it('expira sem resposta e libera a agenda uma única vez', async () => {

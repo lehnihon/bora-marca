@@ -36,7 +36,7 @@ export async function createShopRefs(t: TestApp): Promise<ShopRefs> {
   const [city] = await t.db
     .insert(cities)
     .values({
-      name: 'Cidade da Agenda',
+      name: `Cidade da Agenda ${randomUUID().slice(0, 8)}`,
       slug: `claims-${randomUUID()}`,
       status: 'active',
       timezone: ZONE,

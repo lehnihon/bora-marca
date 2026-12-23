@@ -7,7 +7,7 @@ import { routes } from '../../lib/navigation';
 import { NotificationsScreen } from '../../screens/notifications/NotificationsScreen';
 import { ServiceUnavailableScreen } from '../../screens/ServiceUnavailableScreen';
 
-export const metadata: Metadata = { title: 'Avisos' };
+export const metadata: Metadata = { title: 'Alertas' };
 
 export default async function Page() {
   const session = await getSession();
@@ -17,5 +17,11 @@ export default async function Page() {
   if (session.status === 'unavailable') return <ServiceUnavailableScreen />;
   const data = await loadNotifications();
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;
-  return <NotificationsScreen items={data.items} preferences={data.preferences} />;
+  return (
+    <NotificationsScreen
+      items={data.items}
+      preferences={data.preferences}
+      professional={session.me.accountType === 'professional'}
+    />
+  );
 }

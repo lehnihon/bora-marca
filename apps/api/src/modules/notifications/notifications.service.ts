@@ -6,6 +6,7 @@ import {
   type NotificationItem,
   type NotificationPreferences,
   reminderOffsets,
+  type UnreadCount,
 } from '@bora-marca/contracts';
 
 import { decodeCursor } from '../../common/cursor.js';
@@ -52,17 +53,33 @@ export class NotificationsService {
     actor: Actor,
     limit: number,
     cursor: string | undefined,
+    onlyUnread = false,
   ): Promise<PageResult<NotificationItem>> {
     const after = cursor ? decodeCursor(cursor) : null;
     if (cursor && !after) throw invalidCursor();
-    const rows = await this.repo.inbox(actor.userId, new Date(), limit, after);
-    return toPage(rows, limit, (row) => ({ at: row.createdAt, id: row.id })).map((row) => ({
+    const rows = await this.repo.inbox(actor.userId, new Date(), limit, after, onlyUnread);
+    return toPage(rows, limit, (row) => ({ at: row.scheduledFor, id: row.id })).map((row) => ({
       id: row.id,
       title: row.title,
       body: row.body,
       route: row.data['route'] ?? null,
-      createdAt: row.createdAt.toISOString(),
+      createdAt: row.scheduledFor.toISOString(),
+      readAt: row.readAt?.toISOString() ?? null,
     }));
+  }
+
+  async unreadCount(actor: Actor): Promise<UnreadCount> {
+    return { count: await this.repo.unreadCount(actor.userId, new Date()) };
+  }
+
+  async markRead(actor: Actor, id: string): Promise<{ id: string }> {
+    if (!(await this.repo.markRead(id, actor.userId, new Date()))) throw notFound();
+    return { id };
+  }
+
+  async markAllRead(actor: Actor): Promise<UnreadCount> {
+    await this.repo.markAllRead(actor.userId, new Date());
+    return this.unreadCount(actor);
   }
 
   async preferences(actor: Actor): Promise<NotificationPreferences> {

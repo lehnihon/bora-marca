@@ -23,7 +23,7 @@ import {
   ApiJsonResponse,
 } from '../../common/openapi.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
-import { CurrentActor } from '../auth/auth.decorators.js';
+import { CurrentActor, RequireAccountType } from '../auth/auth.decorators.js';
 import type { Actor } from '../authz/actor.js';
 import { OrderService } from './order.service.js';
 
@@ -45,6 +45,7 @@ export class OrderController {
     return this.service.shop(actor, slug);
   }
 
+  @RequireAccountType('customer')
   @Post('orders')
   @HttpCode(201)
   @ApiOperation({ summary: 'Registra um pedido para retirada, com total recalculado.' })

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 
-import { getSession } from '../../../../lib/api/server';
+import { getCustomerSession } from '../../../../lib/api/account';
 import { routes } from '../../../../lib/navigation';
 import { ServiceUnavailableScreen } from '../../../../screens/ServiceUnavailableScreen';
 import { loadBookingOptions } from '../../../../lib/api/booking';
@@ -13,7 +13,7 @@ export default async function Page({ params, searchParams }: PageProps<'/profile
   const { slug } = await params;
   const { service, date, time } = await searchParams;
   const one = (value: unknown) => (typeof value === 'string' ? value : undefined);
-  const session = await getSession();
+  const session = await getCustomerSession();
   if (session.status === 'anonymous') {
     redirect(`${routes.signIn}?next=${encodeURIComponent(`/profiles/${slug}/book`)}`);
   }

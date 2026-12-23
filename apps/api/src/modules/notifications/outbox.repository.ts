@@ -16,7 +16,8 @@ function aggregateOf(event: DomainEvent): [type: string, id: string] {
   if ('claimId' in event) return ['business_claim', event.claimId];
   if ('requestId' in event) return ['service_request', event.requestId];
   if ('orderId' in event) return ['order', event.orderId];
-  return ['appointment', event.appointmentId];
+  if ('appointmentId' in event) return ['appointment', event.appointmentId];
+  return ['business', event.businessId];
 }
 
 @Injectable()
@@ -36,7 +37,7 @@ export class OutboxRepository {
         // Relógio da aplicação, o mesmo que decide o que já venceu; o do banco pode estar adiantado.
         availableAt: new Date(),
         payload: { version: 1, event },
-        idempotencyKey: `${event.type}:${aggregateId}:${String(event.version)}:${event.recipientUserId}`,
+        idempotencyKey: `${event.type}:${aggregateId}:${String('version' in event ? event.version : 1)}:${event.recipientUserId}`,
       })
       .onConflictDoNothing();
   }

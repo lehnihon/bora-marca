@@ -13,7 +13,7 @@ import { createAuth } from '../modules/auth/auth.factory.js';
 import { MemoryMailer } from '../modules/mail/memory-mailer.js';
 import { UserProfilesRepository } from '../modules/users/user-profiles.repository.js';
 import { createDatabase, createPool } from './client.js';
-import { user } from './schema/index.js';
+import { businessMembers, user, userProfiles } from './schema/index.js';
 import { SEED_OWNER_EMAIL, SEED_USERS } from './seed-data.js';
 import { seedDirectory } from './seed-directory.js';
 
@@ -57,6 +57,11 @@ try {
     const userId = row.id;
     await db.update(user).set({ emailVerified: true }).where(eq(user.id, userId));
     await profiles.ensureForUser(userId, seed.name);
+    // Uma base antiga pode ter estes usuários com outro tipo.
+    await db
+      .update(userProfiles)
+      .set({ accountType: seed.email === SEED_OWNER_EMAIL ? 'professional' : 'customer' })
+      .where(eq(userProfiles.userId, userId));
     for (const role of seed.adminRoles) {
       await db.transaction(async (tx) => {
         const current = await roles.findByUserRoleForUpdate(tx, userId, role);
@@ -81,6 +86,17 @@ try {
     .from(user)
     .where(eq(user.email, SEED_OWNER_EMAIL));
   if (!owner) throw new Error('seed owner not created');
+  // Base criada antes das contas separadas: os negócios do seed saem da conta de cliente.
+  const [former] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, 'cliente@bora-marca.test'));
+  if (former) {
+    await db
+      .update(businessMembers)
+      .set({ userId: owner.id })
+      .where(eq(businessMembers.userId, former.id));
+  }
   await seedDirectory(db, owner.id);
 
   console.log(

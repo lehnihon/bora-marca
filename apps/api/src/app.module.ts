@@ -101,8 +101,14 @@ import { SubscriptionService } from './modules/plans/subscription.service.js';
 import { OpenRequestService } from './modules/quotes/open-request.service.js';
 import { OpenRequestController, RequestController } from './modules/quotes/request.controller.js';
 import { RequestService } from './modules/quotes/request.service.js';
+import {
+  AdminBusinessesController,
+  RegistrationController,
+} from './modules/businesses/management/registration.controller.js';
 import { ManagementController } from './modules/businesses/management/management.controller.js';
 import { ManagementRepository } from './modules/businesses/management/management.repository.js';
+import { RegistrationRepository } from './modules/businesses/management/registration.repository.js';
+import { RegistrationService } from './modules/businesses/management/registration.service.js';
 import { ManagementService } from './modules/businesses/management/management.service.js';
 import { NeighborhoodsService } from './modules/businesses/location/neighborhoods.service.js';
 import { BusinessAccess } from './modules/businesses/management/business-access.js';
@@ -144,6 +150,8 @@ export class AppModule {
         ProfilesController,
         DiscoveryController,
         ManagementController,
+        RegistrationController,
+        AdminBusinessesController,
         BusinessLocationController,
         BusinessLogoController,
         BusinessGalleryController,
@@ -221,6 +229,8 @@ export class AppModule {
         DiscoveryService,
         ManagementRepository,
         ManagementService,
+        RegistrationRepository,
+        RegistrationService,
         ItemsRepository,
         ItemsService,
         BusinessAccess,

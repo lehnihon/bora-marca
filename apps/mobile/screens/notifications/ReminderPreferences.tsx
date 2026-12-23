@@ -8,6 +8,7 @@ import { CheckboxField, Form } from '../../components/form';
 import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Section } from '../../components/Section';
+import { useAccountType } from '../../hooks/useAccountType';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
@@ -40,6 +41,8 @@ export function ReminderPreferences() {
 }
 
 function PreferencesForm({ preferences }: { readonly preferences: NotificationPreferences }) {
+  // Quem atende só recebe o de 1 hora (FR-NOTIFICATION-009).
+  const professional = useAccountType() === 'professional';
   const [saved, setSaved] = useState(false);
   const [store] = useState(() =>
     createBitStore<PreferencesFormValues>({
@@ -68,7 +71,7 @@ function PreferencesForm({ preferences }: { readonly preferences: NotificationPr
         submitLabel="Salvar preferências"
         pendingLabel="Salvando…"
       >
-        <CheckboxField name="push1440" label="Lembrar 1 dia antes" />
+        {professional ? null : <CheckboxField name="push1440" label="Lembrar 1 dia antes" />}
         <CheckboxField name="push60" label="Lembrar 1 hora antes" />
       </Form>
     </>

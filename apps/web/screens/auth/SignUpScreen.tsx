@@ -5,31 +5,43 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
-import { Form, TextField } from '../../components/form';
+import { Form, RadioGroupField, TextField } from '../../components/form';
 import { authClient } from '../../lib/auth/client';
 import { mapAuthError } from '../../lib/auth/errors';
 import { routes } from '../../lib/navigation';
 import { AuthLayout } from './AuthLayout';
 import { signUpFormSchema, type SignUpFormValues } from './schemas';
 
-export function SignUpScreen() {
+export function SignUpScreen({
+  initialType,
+}: {
+  readonly initialType?: 'professional' | undefined;
+}) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [store] = useState(() =>
     createBitStore<SignUpFormValues>({
-      initialValues: { name: '', email: '', password: '' },
+      initialValues: {
+        accountType: initialType ?? ('' as SignUpFormValues['accountType']),
+        name: '',
+        email: '',
+        password: '',
+      },
       validation: { resolver: zodResolver(signUpFormSchema) },
     }),
   );
 
   async function submit(values: SignUpFormValues) {
     const email = values.email.trim();
-    const { error } = await authClient.signUp.email({
+    // `accountType` é campo nosso, lido pelo servidor no cadastro (ADR 0026).
+    const body = {
       name: values.name.trim(),
       email,
       password: values.password,
       // A API envia o link de confirmação; após confirmar, a pessoa volta para o login.
       callbackURL: `${window.location.origin}${routes.signIn}?verified=1`,
-    });
+      accountType: values.accountType,
+    };
+    const { error } = await authClient.signUp.email(body);
     if (error) return mapAuthError(error);
     setSentTo(email);
     return undefined;
@@ -49,6 +61,15 @@ export function SignUpScreen() {
         submitLabel="Criar conta"
         pendingLabel="Criando conta…"
       >
+        <RadioGroupField
+          name="accountType"
+          label="Como você vai usar"
+          description="Não dá para trocar depois. Para os dois, crie duas contas com e-mails diferentes."
+          options={[
+            { value: 'customer', label: 'Quero contratar' },
+            { value: 'professional', label: 'Sou profissional' },
+          ]}
+        />
         <TextField
           name="name"
           label="Nome"

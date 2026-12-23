@@ -12,6 +12,8 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BackBar } from '../components/BackBar';
+import { PushBridge } from '../components/PushBridge';
+import { TopInset } from '../components/TopInset';
 import { SCREEN_TITLES } from '../lib/screen-titles';
 import { theme } from '../lib/theme';
 
@@ -37,11 +39,13 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="pro/index" options={{ header: () => <TopInset bell /> }} />
         <Stack.Screen name="pro/[businessId]" options={{ headerShown: false }} />
         {SCREEN_TITLES.map(([name, title]) => (
           <Stack.Screen key={name} name={name} options={{ title }} />
         ))}
       </Stack>
+      <PushBridge />
     </SafeAreaProvider>
   );
 }

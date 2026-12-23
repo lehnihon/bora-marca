@@ -1,51 +1,34 @@
 import { notificationItemSchema, type NotificationItem } from '@bora-marca/contracts';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { EmptyState } from '../../components/EmptyState';
-import { Card } from '../../components/Card';
+import { AlertCard } from '../../components/AlertCard';
 import { Button } from '../../components/Button';
+import { EmptyState } from '../../components/EmptyState';
 import { Heading } from '../../components/Heading';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
+import { destinationOf, markAlertRead, markAllAlertsRead } from '../../lib/alerts';
 import { api } from '../../lib/api/client';
 import { text, theme } from '../../lib/theme';
 import { ReminderPreferences } from './ReminderPreferences';
 
-const date = new Intl.DateTimeFormat('pt-BR', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'America/Sao_Paulo',
-});
+export { destinationOf };
 
-const ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const APPOINTMENT = new RegExp(`^/appointments/(${ID})$`, 'i');
-const REQUEST = new RegExp(`^/requests/(${ID})$`, 'i');
-const ORDER = new RegExp(`^/orders/(${ID})$`, 'i');
-const REVIEWS = /^\/profiles\/([a-z0-9-]+)\/reviews$/;
+const dayOf = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' });
 
-/** Só destinos conhecidos do app abrem; qualquer outro caminho do aviso fica como texto. */
-export function destinationOf(route: string | null) {
-  if (!route) return null;
-  const appointment = APPOINTMENT.exec(route)?.[1];
-  if (appointment) {
-    return {
-      pathname: '/appointments/[appointmentId]',
-      params: { appointmentId: appointment },
-    } as const;
-  }
-  const request = REQUEST.exec(route)?.[1];
-  if (request)
-    return { pathname: '/requests/[requestId]', params: { requestId: request } } as const;
-  const order = ORDER.exec(route)?.[1];
-  if (order) return { pathname: '/orders/[orderId]', params: { orderId: order } } as const;
-  const reviewed = REVIEWS.exec(route)?.[1];
-  if (reviewed) return { pathname: '/reviews/[slug]', params: { slug: reviewed } } as const;
-  return null;
+/** Hoje primeiro, depois o resto, na ordem que veio. */
+function groups(items: readonly NotificationItem[]) {
+  const today = dayOf.format(new Date());
+  const isToday = (item: NotificationItem) => dayOf.format(new Date(item.createdAt)) === today;
+  return [
+    ['Hoje', items.filter(isToday)],
+    ['Antes', items.filter((item) => !isToday(item))],
+  ] as const;
 }
 
-/** Caixa de avisos: todo aviso chega aqui, com ou sem push no aparelho. */
+/** Caixa de alertas: todo aviso chega aqui, com ou sem push no aparelho. */
 export function NotificationsScreen() {
   const router = useRouter();
   const { resource, reload } = useResource('my-notifications', async () => {
@@ -55,38 +38,49 @@ export function NotificationsScreen() {
   useFocusEffect(reload);
   return (
     <Screen>
-      <Heading title="Avisos" />
-      <ResourceView resource={resource} loading="Carregando seus avisos…" onRetry={reload}>
+      <Heading title="Alertas" />
+      <ResourceView resource={resource} loading="Carregando seus alertas…" onRetry={reload}>
         {(items: NotificationItem[]) =>
           items.length === 0 ? (
-            <EmptyState icon="notifications-outline" title="Nenhum aviso por enquanto">
+            <EmptyState icon="notifications-outline" title="Nenhum alerta por enquanto">
               Lembretes e atualizações de pedidos e horários aparecem aqui.
             </EmptyState>
           ) : (
-            <View style={{ gap: theme.space[5] }}>
-              {items.map((item) => {
-                const destination = destinationOf(item.route);
-                return (
-                  <Card key={item.id}>
-                    <Text style={text.heading} accessibilityRole="header">
-                      {item.title}
+            <View style={styles.list}>
+              {items.some((item) => item.readAt === null) ? (
+                <Button
+                  label="Marcar tudo como lido"
+                  variant="text"
+                  compact
+                  onPress={() => void markAllAlertsRead().then(reload, reload)}
+                />
+              ) : null}
+              {groups(items).map(([title, group]) =>
+                group.length === 0 ? null : (
+                  <View key={title} style={styles.list}>
+                    <Text style={text.small} accessibilityRole="header">
+                      {title}
                     </Text>
-                    <Text style={text.body}>{item.body}</Text>
-                    <Text style={text.small}>{date.format(new Date(item.createdAt))}</Text>
-                    {destination ? (
-                      <Button
-                        label="Abrir"
-                        variant="text"
-                        compact
-                        hint={item.title}
-                        onPress={() => {
-                          router.push(destination);
-                        }}
-                      />
-                    ) : null}
-                  </Card>
-                );
-              })}
+                    {group.map((item) => {
+                      const destination = destinationOf(item.route);
+                      return (
+                        <AlertCard
+                          key={item.id}
+                          item={item}
+                          {...(destination || item.readAt === null
+                            ? {
+                                onPress: () => {
+                                  void markAlertRead(item).then(reload);
+                                  if (destination) router.push(destination);
+                                },
+                              }
+                            : {})}
+                        />
+                      );
+                    })}
+                  </View>
+                ),
+              )}
             </View>
           )
         }
@@ -95,3 +89,5 @@ export function NotificationsScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({ list: { gap: theme.space[3] } });

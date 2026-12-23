@@ -181,6 +181,7 @@ Pedido do usuário em `2026-12-22`: o que é de produção ou depende dele fica 
 - [ ] `AC-04` — Um pagamento de teste ativa o plano pelo webhook real, e o cancelamento encerra a renovação.
 - [ ] `AC-05` — Smoke test do app em aparelho Android e revisão iOS registrados (leitor de tela recomendado).
 - [ ] `AC-06` — Fotos de serviço e produto enviadas pelo app (compressão, progresso, repetição) e a página pública Pro revisadas em phone, tablet e desktop, com evidência registrada (`GOLIVE-11`, `GOLIVE-12`).
+- [ ] `AC-08` — Push real (`TASK-042`): criar o projeto EAS (`eas init` grava o `projectId`), projeto Firebase com `google-services.json` no app e chave FCM V1 no EAS, conta Apple para iOS, `PUSH_DRIVER=expo` e um aviso recebido em aparelho.
 - [ ] `AC-07` — Documentação e runbooks refletem o que foi realmente executado.
 
 ## Progress log

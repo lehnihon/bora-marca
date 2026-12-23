@@ -1,21 +1,24 @@
 import { randomUUID } from 'node:crypto';
 
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import {
-  businesses,
   businessMembers,
   businessQuoteCategories,
+  businesses,
   categories,
-  neighborhoods,
-  plans,
-  subscriptions,
-  serviceRequestInvitations,
   invitationStatusHistory,
+  neighborhoods,
+  notifications,
+  plans,
+  quotes,
+  serviceRequestInvitations,
   serviceRequests,
+  subscriptions,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
+import { FollowUpSweep } from '../src/modules/follow-ups/follow-up.sweep.js';
 import { RequestExpirySweep } from '../src/modules/quotes/request-expiry.sweep.js';
 import { NotificationPipeline } from '../src/modules/notifications/notification-pipeline.js';
 import { OpenRequestFanOutSweep } from '../src/modules/quotes/open-request-fanout.sweep.js';
@@ -243,6 +246,42 @@ describe('pedido aberto por categoria', () => {
       address: 'Rua Reservada, 42',
       customerName: 'Maria Teste Silva',
     });
+    // Quem orçou e não ganhou é avisado, uma vez.
+    await expect
+      .poll(async () => {
+        await t.app.get(NotificationPipeline).run();
+        const titles = await Promise.all(
+          [first, second].map(async (provider) => {
+            const res = await provider.agent.get('/api/v1/me/notifications?limit=100');
+            return (res.body as { data: { title: string }[] }).data.filter(
+              (item) => item.title === 'Outra proposta foi escolhida',
+            ).length;
+          }),
+        );
+        return titles.sort();
+      })
+      .toEqual([0, 1]);
+
+    // Com data combinada, o lembrete de 1 hora sai para os dois lados, uma vez.
+    const startsAt = new Date(Date.now() + 30 * 3_600_000);
+    await t.db
+      .update(quotes)
+      .set({ proposedStartsAt: startsAt })
+      .where(and(eq(quotes.serviceRequestId, id), eq(quotes.status, 'accepted')));
+    const near = new Date(startsAt.getTime() - 30 * 60_000);
+    await t.app.get(FollowUpSweep).run(near);
+    await t.app.get(FollowUpSweep).run(near);
+    const reminders = await t.db
+      .select({ title: notifications.title, userId: notifications.userId })
+      .from(notifications)
+      .where(sql`${notifications.data}->>'subject' = ${`quote:${id}`}`);
+    // Um por pessoa (o negócio pode ter mais de um responsável), sem repetir na segunda passada.
+    expect(new Set(reminders.map((item) => item.userId)).size).toBe(reminders.length);
+    expect([...new Set(reminders.map((item) => item.title))].sort()).toEqual([
+      'Serviço em 1 hora',
+      'Seu serviço em 1 hora',
+    ]);
+
     // Quem não foi escolhido perde a oportunidade; o escolhido segue com acesso.
     const after = await Promise.all(
       [first, second].map((provider) => provider.agent.get(`${provider.base}/${id}`)),

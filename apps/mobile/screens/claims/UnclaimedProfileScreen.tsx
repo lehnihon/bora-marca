@@ -9,6 +9,7 @@ import { Heading } from '../../components/Heading';
 import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
+import { useAccountType } from '../../hooks/useAccountType';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
@@ -35,6 +36,7 @@ export function UnclaimedProfileScreen({ slug }: { readonly slug: string }) {
 
 function Unclaimed({ profile }: { readonly profile: UnclaimedProfile }) {
   const router = useRouter();
+  const type = useAccountType();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [requesting, setRequesting] = useState(false);
@@ -76,7 +78,13 @@ function Unclaimed({ profile }: { readonly profile: UnclaimedProfile }) {
         </Text>
       </Card>
       {error ? <Notice tone="error" live="assertive" title={error} /> : null}
-      <Button label="É o meu negócio" onPress={() => void claim()} />
+      {type === 'customer' ? (
+        <Text style={text.small}>
+          É o seu negócio? Entre com uma conta de profissional para assumir o perfil.
+        </Text>
+      ) : (
+        <Button label="É o meu negócio" onPress={() => void claim()} />
+      )}
       <Button
         label="Corrigir ou remover este perfil"
         variant="secondary"

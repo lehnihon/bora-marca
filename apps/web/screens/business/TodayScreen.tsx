@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { ButtonLink } from '../../components/ButtonLink';
 import { PageHeading } from '../../components/PageHeading';
+import { RecentAlerts } from '../../components/RecentAlerts';
 import { routes } from '../../lib/navigation';
 import { STATUS_LABEL, todaySummary } from './today';
 
@@ -43,6 +44,7 @@ export function TodayScreen({
   return (
     <div className="flex max-w-xl flex-col gap-6">
       <PageHeading title="Hoje" lead={long.format(new Date(`${date}T12:00:00Z`))} />
+      <RecentAlerts />
       {next ? (
         <div className="flex flex-col gap-2 rounded-lg bg-brand-primary p-5 text-inverse">
           <p className="text-sm">Próximo atendimento</p>

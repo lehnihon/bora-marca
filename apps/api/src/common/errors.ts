@@ -5,6 +5,7 @@ export const DEFAULT_MESSAGE_BY_CODE: Readonly<Record<ApiErrorCode, string>> = {
   bad_request: 'Requisição inválida.',
   unauthenticated: 'Sessão ausente ou expirada.',
   forbidden: 'Acesso negado.',
+  account_type_not_allowed: 'Esta ação não está disponível para este tipo de conta.',
   origin_not_allowed: 'Origem não permitida.',
   not_found: 'Recurso não encontrado.',
   conflict: 'Conflito com o estado atual do recurso.',
@@ -37,6 +38,13 @@ export class DomainError extends Error {
 export const unauthenticated = () => new DomainError('unauthenticated');
 export const forbidden = (message?: string) => new DomainError('forbidden', message);
 /** Usado também para recursos alheios quando a política não deve revelar existência. */
+export const accountTypeNotAllowed = (required: 'customer' | 'professional') =>
+  new DomainError(
+    'account_type_not_allowed',
+    required === 'customer'
+      ? 'Para contratar, use uma conta de cliente.'
+      : 'Para atender, use uma conta de profissional.',
+  );
 export const notFound = (message?: string) => new DomainError('not_found', message);
 export const conflict = (message: string) => new DomainError('conflict', message);
 export const idempotencyKeyReused = () => new DomainError('idempotency_key_reused');

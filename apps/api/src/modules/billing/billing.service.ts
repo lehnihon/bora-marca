@@ -10,7 +10,7 @@ import type {
   SetPlanPrice,
 } from '@bora-marca/contracts';
 
-import { DomainError, notFound } from '../../common/errors.js';
+import { accountTypeNotAllowed, DomainError, notFound } from '../../common/errors.js';
 import { APP_CONFIG, type AppConfig } from '../../config/env.js';
 import { AuditLogRepository } from '../audit/audit-log.repository.js';
 import type { Actor } from '../authz/actor.js';
@@ -100,6 +100,10 @@ export class BillingService {
     const plan = await this.subscriptions.plan(input.planCode);
     if (!plan) throw notFound();
     let businessId: string | null = null;
+    // O plano de cliente não serve a quem atende; o profissional exige um negócio administrado.
+    if (plan.audience === 'customer' && (await this.repo.isProfessional(actor.userId))) {
+      throw accountTypeNotAllowed('customer');
+    }
     if (input.businessSlug) {
       const business = await this.subscriptions.managedBusiness(input.businessSlug, actor.userId);
       if (!business) throw notAManager();

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { AppHeader } from '../components/AppHeader';
 import { TabBar } from '../components/AppNav';
+import { getSession } from '../lib/api/server';
 import { resolveServerEnv } from '../lib/server-env';
 import '../styles/globals.css';
 
@@ -29,11 +30,15 @@ export const viewport: Viewport = {
   colorScheme: 'light',
 };
 
-export default function RootLayout({ children }: { readonly children: ReactNode }) {
+export default async function RootLayout({ children }: { readonly children: ReactNode }) {
+  const session = await getSession();
+  // A navegação segue o tipo da conta (ADR 0026); sem resposta, vale a de cliente.
+  const professional =
+    session.status === 'authenticated' && session.me.accountType === 'professional';
   return (
     <html lang="pt-BR" className={`${sora.variable} ${manrope.variable}`}>
       <body className="flex min-h-dvh flex-col">
-        <AppHeader />
+        <AppHeader professional={professional} />
         <main
           id="main"
           tabIndex={-1}
@@ -41,7 +46,7 @@ export default function RootLayout({ children }: { readonly children: ReactNode 
         >
           {children}
         </main>
-        <TabBar />
+        <TabBar professional={professional} />
       </body>
     </html>
   );

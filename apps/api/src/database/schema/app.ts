@@ -35,6 +35,9 @@ export const consentSource = pgEnum('consent_source', ['web', 'mobile', 'admin_i
 export const adminRole = pgEnum('admin_role', ['support_agent', 'moderator', 'admin']);
 export const auditActorType = pgEnum('audit_actor_type', ['user', 'admin', 'system']);
 
+/** Uma conta é de quem contrata ou de quem atende, nunca das duas coisas (ADR 0026). */
+export const accountType = pgEnum('account_type', ['customer', 'professional']);
+
 export const userProfiles = pgTable(
   'user_profiles',
   {
@@ -44,6 +47,8 @@ export const userProfiles = pgTable(
       .unique()
       .references(() => user.id, { onDelete: 'restrict' }),
     displayName: text('display_name').notNull(),
+    /** Escolhido no cadastro; não há caminho para trocar. */
+    accountType: accountType('account_type').notNull().default('customer'),
     phoneE164: text('phone_e164'),
     locale: text('locale').notNull().default('pt-BR'),
     timezone: text('timezone').notNull().default('America/Sao_Paulo'),

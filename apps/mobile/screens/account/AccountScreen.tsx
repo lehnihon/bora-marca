@@ -1,9 +1,4 @@
 import {
-  type ManagedBusinessSummary,
-  managedBusinessSummarySchema,
-  PAGE_LIMIT_MAX,
-} from '@bora-marca/contracts';
-import {
   creditBalanceSchema,
   meResponseSchema,
   type MeResponse,
@@ -12,11 +7,11 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AlertBell } from '../../components/AlertBell';
 import { Avatar } from '../../components/Avatar';
 import { BrandHero } from '../../components/BrandHero';
 import { Icon } from '../../components/Icon';
 import { Button } from '../../components/Button';
-import { Card } from '../../components/Card';
 import { ListGroup } from '../../components/ListGroup';
 import { ListRow } from '../../components/ListRow';
 import { ResourceView } from '../../components/ResourceView';
@@ -26,6 +21,7 @@ import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { loadFavorites } from '../../lib/api/client-app';
 import { endLocalSession } from '../../lib/auth/session';
+import { unregisterDevice } from '../../lib/push';
 import { routes } from '../../lib/navigation';
 import { fonts, text, theme } from '../../lib/theme';
 
@@ -44,14 +40,7 @@ const GROUPS = [
     [
       ['Pontos e nível', 'ribbon-outline', routes.points],
       ['Planos e assinatura', 'card-outline', routes.plans],
-      ['Avisos', 'notifications-outline', '/notifications'],
-    ],
-  ],
-  [
-    'Profissional',
-    [
-      ['Meus negócios', 'storefront-outline', routes.business],
-      ['Minhas reivindicações', 'shield-checkmark-outline', '/claims'],
+      ['Alertas', 'notifications-outline', '/notifications'],
     ],
   ],
 ] as const;
@@ -80,15 +69,12 @@ export function AccountScreen() {
   const router = useRouter();
   const me = useResource('me', () => api.request('/me', meResponseSchema));
   const stats = useResource('account-stats', loadStats);
-  const businesses = useResource('managed-businesses', async () => {
-    const path = `/me/businesses?limit=${String(PAGE_LIMIT_MAX)}`;
-    return (await api.requestPage(path, managedBusinessSummarySchema)).items;
-  });
   // Voltar da edição ou dos favoritos mostra o que mudou.
   useFocusEffect(me.reload);
   useFocusEffect(stats.reload);
 
   async function signOut() {
+    await unregisterDevice();
     await endLocalSession();
     router.replace({ pathname: routes.signIn, params: { signed_out: '1' } });
   }
@@ -96,6 +82,9 @@ export function AccountScreen() {
   return (
     <Screen>
       <BrandHero>
+        <View style={styles.bell}>
+          <AlertBell color={theme.color.inverse} />
+        </View>
         {me.resource.status === 'ready' ? (
           <ProfileHeader {...me.resource.data} />
         ) : (
@@ -119,9 +108,6 @@ export function AccountScreen() {
             </View>
           ))}
         </View>
-      ) : null}
-      {businesses.resource.status === 'ready' && businesses.resource.data[0] ? (
-        <ProfessionalDoor businesses={businesses.resource.data} />
       ) : null}
       {GROUPS.map(([title, links]) => (
         <Section key={title} title={title}>
@@ -176,31 +162,8 @@ function ProfileHeader({ user, profile }: MeResponse) {
   );
 }
 
-/** Porta para o modo profissional; só aparece a quem administra um negócio. */
-function ProfessionalDoor({
-  businesses,
-}: {
-  readonly businesses: readonly ManagedBusinessSummary[];
-}) {
-  const router = useRouter();
-  const [first] = businesses;
-  if (!first) return null;
-  const many = businesses.length > 1;
-  return (
-    <Card>
-      <Text style={text.heading}>{many ? 'Seus negócios' : first.name}</Text>
-      <Button
-        label="Abrir meu negócio"
-        onPress={() => {
-          if (many) router.push(routes.business);
-          else router.push({ pathname: '/pro/[businessId]', params: { businessId: first.id } });
-        }}
-      />
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
+  bell: { alignItems: 'flex-end' },
   header: { alignItems: 'center', gap: theme.space[2] },
   photoButton: {
     position: 'absolute',

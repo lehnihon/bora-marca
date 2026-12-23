@@ -25,7 +25,7 @@ export function SearchScreen({
   if (data.status === 'no_city') {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeading title="Buscar profissionais" />
+        <PageHeading title="Buscar profissionais" bell />
         <Notice tone="info" title="Ainda não há cidade ativa">
           A busca abre quando a primeira cidade for ativada.
         </Notice>
@@ -39,7 +39,7 @@ export function SearchScreen({
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <PageHeading id="search-title" title="Buscar" city={city.name} />
+        <PageHeading id="search-title" title="Buscar" bell />
         {cities.length > 1 ? (
           <nav aria-label="Cidade">
             <ul className="flex flex-wrap gap-x-4">

@@ -68,6 +68,7 @@ import {
   type ObjectStoragePort,
 } from './modules/media/storage/object-storage.port.js';
 import {
+  ExpoPushSender,
   FilePushSender,
   MemoryPushSender,
   PUSH_SENDER,
@@ -90,6 +91,8 @@ import { QueueConsumer } from './modules/notifications/queue/queue-consumer.js';
 import { type Sweep, SWEEPS } from './modules/notifications/sweep.js';
 import { AppointmentNotices } from './modules/scheduling/bookings/appointment-notices.js';
 import { BookingRepository } from './modules/scheduling/bookings/booking.repository.js';
+import { FollowUpRepository } from './modules/follow-ups/follow-up.repository.js';
+import { FollowUpSweep } from './modules/follow-ups/follow-up.sweep.js';
 import { ExpirySweep } from './modules/scheduling/bookings/expiry.sweep.js';
 import { RetentionRepository } from './modules/retention/retention.repository.js';
 import { RetentionService } from './modules/retention/retention.service.js';
@@ -203,15 +206,19 @@ export class CoreModule {
         NotificationsRepository,
         {
           provide: PUSH_SENDER,
-          useFactory: (): PushSender =>
-            overrides.pushSender ??
-            (config.mail.transport === 'memory'
-              ? new MemoryPushSender()
-              : new FilePushSender(config.mail.fileDir)),
+          useFactory: (): PushSender => {
+            if (overrides.pushSender) return overrides.pushSender;
+            if (config.mail.transport === 'memory') return new MemoryPushSender();
+            return config.push.driver === 'expo'
+              ? new ExpoPushSender(config.push.accessToken)
+              : new FilePushSender(config.mail.fileDir);
+          },
         },
         BookingRepository,
         AppointmentNotices,
         ReminderRevalidator,
+        FollowUpRepository,
+        FollowUpSweep,
         ExpirySweep,
         RequestRepository,
         InvitationRepository,
@@ -283,6 +290,7 @@ export class CoreModule {
             BillingReconcileSweep,
             EntitlementSweep,
             TrackingExpirySweep,
+            FollowUpSweep,
             OpenRequestFanOutSweep,
           ],
           useFactory: (
@@ -295,6 +303,7 @@ export class CoreModule {
             billing: BillingReconcileSweep,
             entitlement: EntitlementSweep,
             tracking: TrackingExpirySweep,
+            followUps: FollowUpSweep,
             fanOut: OpenRequestFanOutSweep,
           ) =>
             overrides.sweeps ?? [
@@ -308,6 +317,7 @@ export class CoreModule {
               billing,
               entitlement,
               tracking,
+              followUps,
             ],
         },
         OutboxDispatcher,

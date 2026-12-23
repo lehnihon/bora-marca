@@ -14,7 +14,6 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { formatShortDate, REQUEST_STATUS } from '../../lib/requests';
-import { LAUNCH_CITY } from '../../lib/navigation';
 import { requestTone } from '../../lib/status-tones';
 import { text } from '../../lib/theme';
 
@@ -27,7 +26,7 @@ export function RequestsScreen() {
   useFocusEffect(reload);
   return (
     <Screen>
-      <Heading title="Propostas" city={LAUNCH_CITY} />
+      <Heading title="Propostas" bell />
       <CreditStatus featured />
       <Text style={text.lead}>
         Um pedido seu vai para todos os profissionais da categoria que atendem a sua área. Eles

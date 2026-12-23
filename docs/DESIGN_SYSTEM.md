@@ -267,6 +267,9 @@ Mockups devem nascer dos mesmos tokens e componentes das telas, com conteúdo de
 
 ### 6.3 `apps/mobile` — fluxos nativos
 
+- O botão central das abas, na própria rota, cresce 10%, troca o âmbar pelo azul-marinho e ganha anel âmbar (app e web no celular). A web faz a transição, sem ela com movimento reduzido; no app a troca é direta.
+- Alertas: sino com número de não lidos nas telas das abas (cliente e profissional), no lugar do nome da cidade, e no topo do desktop, onde abre os últimos. Não lido tem ponto, borda e a palavra “Não lido”. A home e o Hoje mostram até três não lidos.
+
 **Planejado:** React Native com Expo, hierarquia e componentes nativos, sem renderizar a página de marketing dentro do app.
 
 - Bottom tabs fixos: **Início**, **Buscar**, **Agenda**, **Pedidos**, **Conta**, sempre com ícone outline e label. A gestão do negócio fica fora das abas, aberta por Início e Conta.

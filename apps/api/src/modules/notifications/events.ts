@@ -18,6 +18,7 @@ export type AppointmentNotice =
   | 'disputed';
 
 export type RequestNotice =
+  | 'not_selected'
   | 'created'
   | 'invited'
   | 'quoted'
@@ -52,6 +53,9 @@ export type DomainEvent =
       readonly audience: 'customer' | 'provider';
       readonly businessName: string;
       readonly cityId: string;
+      readonly itemName: string;
+      /** Só o primeiro nome: o texto aparece na tela bloqueada. */
+      readonly customerName: string;
       /** Horário local do negócio. */
       readonly when: string;
       readonly version: number;
@@ -115,6 +119,13 @@ export type DomainEvent =
       readonly cityId: string;
       /** Distingue decisões repetidas sobre o mesmo claim (recurso). */
       readonly version: number;
+    }
+  | {
+      readonly type: 'business.approved' | 'business.rejected';
+      readonly businessId: string;
+      readonly recipientUserId: string;
+      readonly businessName: string;
+      readonly cityId: string;
     };
 
 export type NotificationType = (typeof notificationType.enumValues)[number];
@@ -132,6 +143,8 @@ export interface NotificationDraft {
   readonly scheduledFor?: Date;
   /** Se o envio só puder ocorrer depois disto, o aviso não é criado. */
   readonly expiresAt?: Date;
+  /** A pessoa marcou o horário: o lembrete de última hora sai mesmo no silêncio. */
+  readonly ignoreQuietHours?: boolean;
   /** Restringe os canais; ausente usa as preferências. */
   readonly channels?: readonly 'push'[];
 }

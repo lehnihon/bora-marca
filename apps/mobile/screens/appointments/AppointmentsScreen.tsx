@@ -19,7 +19,7 @@ import { Segmented } from '../../components/Segmented';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { formatWhen, statusText } from '../../lib/appointments';
-import { LAUNCH_CITY, routes } from '../../lib/navigation';
+import { routes } from '../../lib/navigation';
 import { formatWhen as formatOrderWhen, ORDER_STATUS } from '../../lib/orders/labels';
 import { text, theme } from '../../lib/theme';
 
@@ -53,7 +53,7 @@ export function AppointmentsScreen({ now }: { readonly now?: Date }) {
 
   return (
     <Screen>
-      <Heading title="Agenda" city={LAUNCH_CITY} />
+      <Heading title="Agenda" bell />
       <Segmented label="Período" options={PERIODS} value={period} onChange={setPeriod} />
       <ResourceView resource={resource} loading="Carregando seus horários…" onRetry={reload}>
         {({ appointments, orders }) => {

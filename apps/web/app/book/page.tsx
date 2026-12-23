@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { loadBook } from '../../lib/api/book';
-import { getSession } from '../../lib/api/server';
+import { getCustomerSession } from '../../lib/api/account';
 import { routes } from '../../lib/navigation';
 import { bookHref, parseBookParams } from '../../screens/booking/book-params';
 import { BookScreen } from '../../screens/booking/BookScreen';
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'Marcar', robots: { index: false } };
 
 export default async function Page({ searchParams }: PageProps<'/book'>) {
   const params = parseBookParams(await searchParams);
-  const session = await getSession();
+  const session = await getCustomerSession();
   if (session.status === 'anonymous') {
     redirect(`${routes.signIn}?next=${encodeURIComponent(bookHref(params))}`);
   }

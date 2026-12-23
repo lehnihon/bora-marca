@@ -1,3 +1,4 @@
+import { accountTypeOf } from '../users/user-profiles.repository.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq } from 'drizzle-orm';
 
@@ -18,6 +19,10 @@ export class BillingRepository {
 
   transaction<T>(run: (tx: DbOrTx) => Promise<T>): Promise<T> {
     return this.db.transaction(run);
+  }
+
+  async isProfessional(userId: string): Promise<boolean> {
+    return (await accountTypeOf(this.db, userId)) === 'professional';
   }
 
   paidPlans() {

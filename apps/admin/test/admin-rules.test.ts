@@ -25,6 +25,7 @@ describe('papéis e navegação do backoffice', () => {
     const review = [
       routes.overview,
       routes.claims,
+      routes.businesses,
       routes.profileRequests,
       routes.reviewReports,
       routes.promotionReports,
