@@ -1,4 +1,4 @@
-import type { Shop, ShopProduct } from '@bora-marca/contracts';
+import type { Shop, ShopItem } from '@bora-marca/contracts';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +9,7 @@ vi.mock('../lib/api/client', () => ({ api: { request: vi.fn() } }));
 import { ShopScreen } from '../screens/orders/ShopScreen';
 import { clearCart, getCart } from '../screens/orders/cart-store';
 
-const product: ShopProduct = {
+const item: ShopItem = {
   id: '00000000-0000-4000-8000-000000000001',
   name: 'Bolo',
   description: null,
@@ -17,10 +17,6 @@ const product: ShopProduct = {
   priceMinMinor: 4000,
   priceMaxMinor: null,
   priceNote: null,
-  productKind: 'product',
-  fulfillmentMode: 'pickup',
-  minimumLeadTimeMinutes: 0,
-  optionGroups: [],
 };
 const shop = (slug: string, name: string): Shop => ({
   businessName: name,
@@ -28,7 +24,7 @@ const shop = (slug: string, name: string): Shop => ({
   timezone: 'America/Sao_Paulo',
   whatsappUrl: null,
   canOrder: true,
-  products: [product],
+  items: [item],
 });
 
 async function add() {

@@ -46,7 +46,7 @@ export function AppointmentScreen({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const send = sender(item.id);
-  const staff = options?.services.find((service) => service.id === item.serviceId)?.staff ?? [];
+  const staff = options?.items.find((service) => service.id === item.itemId)?.staff ?? [];
 
   function done(next: Appointment) {
     setItem(next);
@@ -71,7 +71,7 @@ export function AppointmentScreen({
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <PageHeading title={item.serviceName} lead={formatWhen(item.startsAt, item.timezone)} />
+      <PageHeading title={item.itemName} lead={formatWhen(item.startsAt, item.timezone)} />
       <p role="status" className="font-semibold text-ink">
         {statusText(item)}
       </p>

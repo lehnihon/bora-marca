@@ -23,8 +23,7 @@ const profile = {
   cityName: 'Socorro',
   neighborhood: 'Centro',
   categories: ['Elétrica'],
-  services: [],
-  products: [],
+  items: [],
   hasWhatsapp: false,
   verified: false,
   hours: [{ weekday: 1, start: '08:00', end: '18:00' }],
@@ -67,8 +66,9 @@ describe('perfil do negócio no app', () => {
       coverAlt: null,
       galleryUrls: ['https://media.test/galeria.webp'],
       galleryAlts: [],
-      services: [
+      items: [
         {
+          action: 'book',
           name: 'Troca de tomada',
           description: null,
           priceType: 'on_request',

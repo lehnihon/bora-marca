@@ -1,7 +1,7 @@
 import { fieldInvalid } from '../../common/errors.js';
 
 export const unknownService = () =>
-  fieldInvalid('serviceIds', 'unknown_service', 'Serviço desconhecido.');
+  fieldInvalid('itemIds', 'unknown_service', 'Item desconhecido.');
 export const unknownStaff = () =>
   fieldInvalid('staffId', 'unknown_staff', 'Profissional desconhecido.');
 export const alreadySelf = () =>

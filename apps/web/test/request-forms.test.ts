@@ -11,7 +11,7 @@ import {
 
 const values: RequestFormValues = {
   categorySlug: 'eletrica',
-  serviceId: NO_SERVICE,
+  itemId: NO_SERVICE,
   description: 'Preciso trocar a fiação da cozinha.',
   urgency: 'standard',
   context: 'home_service',
@@ -26,7 +26,7 @@ describe('formulários de orçamento', () => {
   it('envia o contrato canônico, sem máscara', () => {
     const body = toCreateRequest('negocio', values);
     expect(createServiceRequestSchema.parse(body)).toMatchObject({
-      serviceId: null,
+      itemId: null,
       preferredDate: '2030-01-20',
       address: { line: 'Rua das Flores, 10', district: 'Centro' },
       destination: null,

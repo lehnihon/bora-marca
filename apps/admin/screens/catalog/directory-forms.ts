@@ -6,7 +6,7 @@ export type CityFormValues = z.input<typeof cityFormSchema>;
 
 /** `parentId` vazio é categoria principal. */
 export const categoryFormSchema = z.object({
-  kind: z.enum(['business', 'service', 'product', '']).refine(Boolean, 'Escolha o tipo.'),
+  kind: z.enum(['business', 'item', '']).refine(Boolean, 'Escolha o tipo.'),
   name: createCategorySchema.shape.name,
   slug: createCategorySchema.shape.slug,
   parentId: z.string(),

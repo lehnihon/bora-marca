@@ -41,7 +41,7 @@ export async function seedDirectory(db: Database, ownerUserId: string): Promise<
   const categoryIds = new Map<string, string>();
   for (const { slug, name, parent } of SEED_CATEGORIES) {
     const where = and(
-      eq(categories.kind, 'service'),
+      eq(categories.kind, 'item'),
       eq(categories.slug, slug),
       isNull(categories.deletedAt),
     );
@@ -50,7 +50,7 @@ export async function seedDirectory(db: Database, ownerUserId: string): Promise<
       [row] = await db
         .insert(categories)
         .values({
-          kind: 'service',
+          kind: 'item',
           slug,
           name,
           parentId: parent ? (categoryIds.get(parent) ?? null) : null,
@@ -64,7 +64,7 @@ export async function seedDirectory(db: Database, ownerUserId: string): Promise<
   for (const category of SEED_PRODUCT_CATEGORIES) {
     await db
       .insert(categories)
-      .values({ ...category, kind: 'product' })
+      .values({ ...category, kind: 'item' })
       .onConflictDoNothing();
   }
 

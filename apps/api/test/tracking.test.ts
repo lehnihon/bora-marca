@@ -50,7 +50,7 @@ const data = (res: { body: unknown }) => (res.body as { data: Request }).data;
 const body = (patch: Record<string, unknown> = {}) => ({
   businessSlug: slug,
   categorySlug,
-  serviceId: null,
+  itemId: null,
   description: 'Preciso trocar a fiação da cozinha.',
   urgency: 'standard',
   context: 'home_service',
@@ -338,7 +338,7 @@ describe('rastreamento de agendamento', () => {
       .set('idempotency-key', randomUUID())
       .send({
         businessSlug: shop.slug,
-        serviceId: shop.serviceId,
+        itemId: shop.itemId,
         staffId: null,
         startsAt: at(dateIn(3), '10:00'),
         paymentMethod: 'pix',

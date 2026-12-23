@@ -21,12 +21,12 @@ export class CategoriesController {
 
   @Get()
   @Public()
-  @ApiOperation({ summary: 'Categorias ativas de serviço (padrão) ou produto (cursor).' })
+  @ApiOperation({ summary: 'Categorias ativas de item (cursor).' })
   @ApiPageResponse(serviceCategorySchema)
   @ApiErrors(422)
   list(
     @Query(new ZodPipe(categoryListQuerySchema)) query: CategoryListQuery,
   ): Promise<PageResult<ServiceCategory>> {
-    return this.service.listCategories(query.kind, query.limit, query.cursor);
+    return this.service.listCategories(query.limit, query.cursor);
   }
 }

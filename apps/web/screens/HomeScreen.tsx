@@ -69,7 +69,7 @@ function NextAppointment({ item }: { readonly item: Appointment }) {
           {formatDay(item.startsAt, item.timezone)}, {formatTime(item.startsAt, item.timezone)}
         </p>
         <p className="break-words">
-          {item.serviceName} · {item.businessName}
+          {item.itemName} · {item.businessName}
         </p>
       </div>
       <ButtonLink href={`${routes.appointments}/${item.id}`}>Detalhes</ButtonLink>

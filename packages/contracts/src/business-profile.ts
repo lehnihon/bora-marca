@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
+import { itemActionSchema } from './item.js';
+
 const offerSchema = z.object({
   name: z.string(),
+  action: itemActionSchema,
   description: z.string().nullable(),
   priceType: z.enum(['fixed', 'from', 'range', 'on_request']),
   priceMinMinor: z.number().int().nullable(),
@@ -28,8 +31,7 @@ export const businessProfileSchema = z.object({
   cityName: z.string(),
   neighborhood: z.string().nullable(),
   categories: z.array(z.string()),
-  services: z.array(offerSchema),
-  products: z.array(offerSchema),
+  items: z.array(offerSchema),
   hasWhatsapp: z.boolean(),
   /** Horários de atendimento do negócio (0 = domingo), sem endereço. Vazio quando não informados. */
   hours: z.array(
@@ -39,7 +41,7 @@ export const businessProfileSchema = z.object({
       end: z.string().regex(/^\d{2}:\d{2}$/),
     }),
   ),
-  /** Aceita reserva de horário agora (há serviço agendável publicado). */
+  /** Aceita reserva de horário agora (há item de horário marcado publicado). */
   acceptsBooking: z.boolean(),
   /** Plano profissional vigente: é destaque pago, não verificação. */
   professional: z.boolean(),

@@ -172,7 +172,7 @@ function Details({ item }: { readonly item: ServiceRequest }) {
         ? [item.customerName, item.customerPhone].filter(Boolean).join(' · ')
         : (item.businessName ?? 'Aguardando sua escolha'),
     ],
-    ['Serviço', item.serviceName],
+    ['Serviço', item.itemName],
     ['Pedido', item.description],
     ['Urgência', URGENCY[item.urgency]],
     ['Data de preferência', item.preferredDate?.split('-').reverse().join('/') ?? null],

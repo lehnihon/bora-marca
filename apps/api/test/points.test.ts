@@ -58,7 +58,7 @@ async function completed(): Promise<string> {
     .send({
       businessSlug: slug,
       categorySlug: 'eletrica',
-      serviceId: null,
+      itemId: null,
       description: 'Trocar o disjuntor do quadro.',
       urgency: 'standard',
       context: 'general',
@@ -108,7 +108,7 @@ beforeAll(async () => {
   const [category] = await t.db
     .select()
     .from(categories)
-    .where(and(eq(categories.slug, 'eletrica'), eq(categories.kind, 'service')));
+    .where(and(eq(categories.slug, 'eletrica'), eq(categories.kind, 'item')));
   if (!business || !category) throw new Error('seed missing');
   slug = business.slug;
   await t.db.delete(businessMembers).where(eq(businessMembers.businessId, business.id));
@@ -179,20 +179,18 @@ describe('pontos e níveis', () => {
       .values({ businessId: business.id, name: 'Sede' })
       .onConflictDoNothing();
     await provider
-      .post(`/api/v1/businesses/${business.id}/products`)
+      .post(`/api/v1/businesses/${business.id}/items`)
       .send({
         name: 'Item do perfil',
         description: null,
         categorySlug: 'materiais-eletricos',
-        productKind: 'product',
-        fulfillmentMode: 'pickup',
+        action: 'order',
+        fulfillmentMode: null,
+        durationMinutes: null,
         priceType: 'fixed',
         priceMinMinor: 100,
         priceMaxMinor: null,
         priceNote: null,
-        isAvailable: true,
-        preparationMinutes: 0,
-        minimumLeadTimeMinutes: 0,
         status: 'published',
       })
       .expect(201);

@@ -2,6 +2,7 @@ import type { ServiceCategory } from '@bora-marca/contracts';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { Calendar } from '../../components/Calendar';
 import { Heading } from '../../components/Heading';
 import { CategoryTiles } from '../../components/CategoryTiles';
 import { Chips } from '../../components/Chips';
@@ -9,13 +10,16 @@ import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { Segmented } from '../../components/Segmented';
+import { Step } from '../../components/Steps';
 import { useResource } from '../../hooks/useResource';
 import {
   loadBusinesses,
+  loadCategoryDays,
   loadDayAvailability,
   loadDirectory,
   loadFavorites,
 } from '../../lib/api/client-app';
+import { dayLabel } from '../../lib/calendar';
 import { nextDays } from '../../lib/dates';
 import { LAUNCH_CITY } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
@@ -30,7 +34,7 @@ const MODES = [
 
 type Mode = (typeof MODES)[number]['value'];
 
-const step = { gap: theme.space[3] };
+const block = { gap: theme.space[3] };
 
 export function BookScreen({
   mode: initialMode,
@@ -83,40 +87,55 @@ function ByTime({
   const [category, setCategory] = useState<string | null>(null);
   const [date, setDate] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
-  const [days] = useState(() => nextDays(7, timezone));
+  const [today] = useState(() => nextDays(1, timezone)[0]?.value ?? '');
+  const step = !category ? 1 : !date ? 2 : !time ? 3 : 4;
+  const name = categories.find((item) => item.slug === category)?.name;
+  const summary = [name, date ? dayLabel(date) : null, time].filter((item): item is string =>
+    Boolean(item),
+  );
   return (
-    <View style={{ gap: theme.space[6] }}>
-      <View style={step}>
-        <Text style={text.heading} accessibilityRole="header">
-          O que você quer marcar?
-        </Text>
+    <Step
+      current={step}
+      total={4}
+      title={
+        step === 1
+          ? 'O que você quer marcar?'
+          : step === 2
+            ? 'Que dia?'
+            : step === 3
+              ? 'Que horário?'
+              : `Quem está livre às ${time ?? ''}`
+      }
+      summary={summary}
+      onBack={
+        step === 1
+          ? undefined
+          : () => {
+              if (step === 4) setTime(null);
+              else if (step === 3) setDate(null);
+              else setCategory(null);
+            }
+      }
+    >
+      {!category ? (
         <CategoryTiles
           label="Categoria"
           options={leaves(categories)}
-          value={category}
           onChange={(value) => {
             setCategory(value);
+            setDate(null);
             setTime(null);
           }}
         />
-      </View>
-      {category ? (
-        <View style={step}>
-          <Text style={text.heading} accessibilityRole="header">
-            Que dia e horário?
-          </Text>
-          <Chips
-            label="Dia"
-            options={days.map((day) => ({ ...day, label: day.label.replace(' ', '\n') }))}
-            value={date}
-            onChange={(value) => {
-              setDate(value);
-              setTime(null);
-            }}
-          />
-        </View>
-      ) : null}
-      {category && date ? (
+      ) : !date ? (
+        <Calendar
+          today={today}
+          value={null}
+          loadKey={category}
+          loadDays={(from, to) => loadCategoryDays(citySlug, category, from, to)}
+          onSelect={setDate}
+        />
+      ) : (
         <Free
           key={`${category}:${date}`}
           citySlug={citySlug}
@@ -125,8 +144,8 @@ function ByTime({
           time={time}
           onTime={setTime}
         />
-      ) : null}
-    </View>
+      )}
+    </Step>
   );
 }
 
@@ -158,34 +177,30 @@ function Free({
             <Notice tone="info" title="Ninguém com horário livre nesse dia. Escolha outra data." />
           );
         }
-        const free = items.filter((item) =>
-          item.slots.some((slot) => hour(slot.localStart) === time),
-        );
-        return (
-          <View style={{ gap: theme.space[5] }}>
+        if (!time) {
+          return (
             <Chips
               label="Horário"
               options={hours.map((value) => ({ value, label: value }))}
               value={time}
               onChange={onTime}
             />
-            {time && free.length > 0 ? (
-              <View>
-                <Text style={text.heading} accessibilityRole="header">
-                  Quem está livre às {time}
-                </Text>
-                {free.map((item) => (
-                  <BusinessRow
-                    key={item.serviceId}
-                    name={item.businessName}
-                    logoUrl={item.logoUrl}
-                    detail={`${item.serviceName} · ${String(item.durationMinutes)} min · ${formatPrice(item)}`}
-                    slug={item.businessSlug}
-                    preset={{ service: item.serviceId, date, time }}
-                  />
-                ))}
-              </View>
-            ) : null}
+          );
+        }
+        return (
+          <View>
+            {items
+              .filter((item) => item.slots.some((slot) => hour(slot.localStart) === time))
+              .map((item) => (
+                <BusinessRow
+                  key={item.itemId}
+                  name={item.businessName}
+                  logoUrl={item.logoUrl}
+                  detail={`${item.itemName} · ${String(item.durationMinutes)} min · ${formatPrice(item)}`}
+                  slug={item.businessSlug}
+                  preset={{ service: item.itemId, date, time }}
+                />
+              ))}
           </View>
         );
       }}
@@ -216,7 +231,7 @@ function ByProfessional({
           .filter((item) => item.name.toLocaleLowerCase('pt-BR').includes(term))
           .sort((a, b) => Number(liked(b.id)) - Number(liked(a.id)));
         return (
-          <View style={step}>
+          <View style={block}>
             <Text style={text.heading} accessibilityRole="header">
               Com quem?
             </Text>
@@ -233,7 +248,7 @@ function ByProfessional({
                   detail={
                     liked(item.id)
                       ? 'Favorito'
-                      : item.services.map((service) => service.name).join(', ') || 'Agenda aberta'
+                      : item.items.map((service) => service.name).join(', ') || 'Agenda aberta'
                   }
                   slug={item.slug}
                 />

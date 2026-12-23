@@ -48,5 +48,5 @@ export const statusText = (item: Appointment) =>
 /** Só compartilha o que já está marcado; abrir o WhatsApp não muda nada na Bora Marca. */
 export const shareUrl = (item: Appointment) =>
   `https://wa.me/?text=${encodeURIComponent(
-    `Marquei ${item.serviceName} com ${item.businessName}: ${formatWhen(item.startsAt, item.timezone)}.`,
+    `Marquei ${item.itemName} com ${item.businessName}: ${formatWhen(item.startsAt, item.timezone)}.`,
   )}`;

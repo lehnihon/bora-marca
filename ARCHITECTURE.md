@@ -357,7 +357,7 @@ O fluxo público de `scheduling` cria appointment `confirmed` na mesma transaç�
 
 ### 5.8 Promoções profissionais e home pública
 
-`promotions` é dono de `promotion_posts`/`promotion_reports`. Profissional `claimed`/aprovado e cidade ativa publica promoção de serviço ativo, produto ativo ou oferta customizada com categoria, título, descrição e termos opcionais; imagem é opcional e reaproveita mídia aprovada do negócio/item.
+`promotions` é dono de `promotion_posts`/`promotion_reports`. Profissional `claimed`/aprovado e cidade ativa publica promoção de item ativo ou oferta customizada com categoria, título, descrição e termos opcionais; imagem é opcional e reaproveita mídia aprovada do negócio/item.
 
 - Publicação é imediata após validação, sem aprovação prévia e sem push; consome 1 crédito unificado, dura 7 dias por padrão/máximo 30 e respeita 5 promoções ativas por perfil. Pausar/encerrar/expirar/remover não devolve crédito. Denúncia e administração podem pausar/remover com auditoria.
 - A home pública de clientes (`apps/web`/app) exibe seção própria “Promoção” filtrada por cidade/área, com pagos e gratuitos no mesmo tratamento/posição e ordenação orgânica/rotativa sem boost, leilão ou “patrocinado”. `unclaimed`, suspensos, inativos e expirados não entram; `apps/site` institucional permanece sem promoções.

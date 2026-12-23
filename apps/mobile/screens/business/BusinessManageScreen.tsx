@@ -50,7 +50,7 @@ const LINKS = [
   ['Onde você atende', '/location/[businessId]', 'location-outline'],
   ['Promoções', '/manage-promotions/[businessId]', 'megaphone-outline'],
   ['Pedidos de orçamento', '/business-requests/[businessId]', 'chatbubbles-outline'],
-  ['Pedidos de produto', '/business-orders/[businessId]', 'bag-outline'],
+  ['Pedidos', '/business-orders/[businessId]', 'bag-outline'],
 ] as const;
 
 export function BusinessManageScreen({

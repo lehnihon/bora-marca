@@ -15,7 +15,7 @@ const URL_ONE = 'https://media.example.test/a.webp';
 const request = vi.mocked(api.request);
 
 function renderPhotos() {
-  return render(<CatalogPhotos businessId="b1" itemId="s1" itemName="Corte" kind="service" />);
+  return render(<CatalogPhotos businessId="b1" itemId="s1" itemName="Corte" />);
 }
 
 beforeEach(() => {
@@ -36,7 +36,7 @@ describe('fotos de serviço e produto', () => {
       expect(screen.getByText(/Sem fotos/)).toBeTruthy();
     });
     expect(request).toHaveBeenLastCalledWith(
-      `/businesses/b1/services/s1/photos/${ID}`,
+      `/businesses/b1/items/s1/photos/${ID}`,
       expect.anything(),
       { method: 'DELETE' },
     );

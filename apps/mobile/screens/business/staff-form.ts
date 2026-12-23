@@ -17,7 +17,7 @@ export const staffFormFields = ['displayName', 'bio', 'isSelf', 'isActive'] as c
 
 export function toStaffFormValues(
   member: ManagedStaff | null,
-  serviceIds: readonly string[],
+  itemIds: readonly string[],
 ): StaffFormValues {
   return {
     displayName: member?.displayName ?? '',
@@ -25,17 +25,17 @@ export function toStaffFormValues(
     isSelf: member?.isSelf ?? false,
     isActive: member?.isActive ?? true,
     ...Object.fromEntries(
-      serviceIds.map((id) => [serviceField(id), member?.serviceIds.includes(id) ?? false]),
+      itemIds.map((id) => [serviceField(id), member?.itemIds.includes(id) ?? false]),
     ),
   };
 }
 
-export function toStaffInput(values: StaffFormValues, serviceIds: readonly string[]): StaffInput {
+export function toStaffInput(values: StaffFormValues, itemIds: readonly string[]): StaffInput {
   return {
     displayName: values.displayName.trim(),
     bio: values.bio.trim() || null,
     isSelf: values.isSelf,
     isActive: values.isActive,
-    serviceIds: serviceIds.filter((id) => values[serviceField(id)] === true),
+    itemIds: itemIds.filter((id) => values[serviceField(id)] === true),
   };
 }

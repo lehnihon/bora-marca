@@ -7,6 +7,7 @@ import { BookingScreen } from '../screens/appointments/BookingScreen';
 import { SearchScreen } from '../screens/search/SearchScreen';
 import { initialSearch, searchQuery } from '../screens/search/search-form';
 
+import { dayLabel } from '../lib/calendar';
 import { nextDays } from '../lib/dates';
 jest.mock('expo-router', () => ({ useRouter: jest.fn(), useFocusEffect: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'chave-fixa-123' }));
@@ -42,7 +43,7 @@ const appointment = {
   id: 'b0e4c7a2-1111-4a11-8a11-0000000000a1',
   businessName: 'Elétrica Exemplo',
   businessSlug: 'eletrica-exemplo',
-  serviceName: 'Instalação',
+  itemName: 'Instalação',
   staffName: null,
   status: 'confirmed',
   startsAt: '2030-01-10T13:00:00.000Z',
@@ -74,10 +75,11 @@ beforeEach(() => {
   replace.mockReset();
 });
 
-/** O dia é escolhido nos botões; os horários carregam sozinhos. */
+const today = nextDays(1, 'America/Sao_Paulo')[0]?.value ?? '';
+
+/** O dia é escolhido no calendário; a escolha leva aos horários. */
 async function pickDay() {
-  const day = nextDays(1, 'America/Sao_Paulo')[0]?.label ?? '';
-  await fireEvent.press(await screen.findByRole('radio', { name: day }));
+  await fireEvent.press(await screen.findByRole('button', { name: dayLabel(today) }));
 }
 
 describe('busca no app', () => {
@@ -113,8 +115,7 @@ describe('busca no app', () => {
           hasWhatsapp: false,
           distanceBucket: null,
           bookable: false,
-          services: [],
-          products: [],
+          items: [],
         },
       ]);
     });
@@ -152,8 +153,7 @@ describe('busca no app', () => {
           hasWhatsapp: true,
           distanceBucket: null,
           bookable: false,
-          services: [],
-          products: [],
+          items: [],
         },
       ]);
     });
@@ -168,6 +168,28 @@ describe('busca no app', () => {
 });
 
 describe('marcação no app', () => {
+  it('o calendário trava o dia sem horário e dá para voltar uma etapa', async () => {
+    mockRequest.mockImplementation((path: string) => {
+      if (path.endsWith('/booking')) {
+        return Promise.resolve({
+          businessSlug: 'eletrica-exemplo',
+          businessName: 'Elétrica Exemplo',
+          timezone: 'America/Sao_Paulo',
+          items: [service, { ...service, id: `${service.id.slice(0, -1)}2`, name: 'Revisão' }],
+        });
+      }
+      return Promise.resolve([]);
+    });
+    await render(<BookingScreen slug="eletrica-exemplo" />);
+    expect(await screen.findByText('Etapa 1 de 4')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(await screen.findByText('Sem horários neste mês')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: `${dayLabel(today)}, sem horários` })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Etapa anterior' }));
+    expect(screen.getByText('Etapa 1 de 4')).toBeOnTheScreen();
+  });
+
   it('pede o horário escolhido com chave de idempotência e abre o detalhe', async () => {
     mockRequest.mockImplementation((path: string) => {
       if (path.endsWith('/booking')) {
@@ -175,9 +197,10 @@ describe('marcação no app', () => {
           businessSlug: 'eletrica-exemplo',
           businessName: 'Elétrica Exemplo',
           timezone: 'America/Sao_Paulo',
-          services: [service],
+          items: [service],
         });
       }
+      if (path.includes('/days?')) return Promise.resolve([today]);
       if (path.includes('/slots?')) {
         return Promise.resolve([
           { startsAt: '2030-01-10T13:00:00.000Z', localStart: '2030-01-10T10:00' },
@@ -202,7 +225,7 @@ describe('marcação no app', () => {
       idempotencyKey: 'chave-fixa-123',
       body: {
         businessSlug: 'eletrica-exemplo',
-        serviceId: service.id,
+        itemId: service.id,
         staffId: null,
         startsAt: '2030-01-10T13:00:00.000Z',
         paymentMethod: 'pix',
@@ -218,9 +241,10 @@ describe('marcação no app', () => {
           businessSlug: 'eletrica-exemplo',
           businessName: 'Elétrica Exemplo',
           timezone: 'America/Sao_Paulo',
-          services: [service],
+          items: [service],
         });
       }
+      if (path.includes('/days?')) return Promise.resolve([today]);
       if (path.includes('/slots?')) {
         return Promise.resolve([
           { startsAt: '2030-01-10T13:00:00.000Z', localStart: '2030-01-10T10:00' },

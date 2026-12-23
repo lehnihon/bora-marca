@@ -114,7 +114,7 @@ export function ReassignForm({
   send,
   onDone,
   staff,
-}: Props & { readonly staff: BookingOptions['services'][number]['staff'] }) {
+}: Props & { readonly staff: BookingOptions['items'][number]['staff'] }) {
   const store = useStore(reassignFormSchema, { staffId: '' });
   return (
     <Form

@@ -106,7 +106,7 @@ function Details({ initial }: { readonly initial: Appointment }) {
 
   return (
     <View style={{ gap: theme.space[5] }}>
-      <Heading title={item.serviceName} lead={formatWhen(item.startsAt, item.timezone)} />
+      <Heading title={item.itemName} lead={formatWhen(item.startsAt, item.timezone)} />
       <View accessibilityLiveRegion="polite">
         <StatusBadge tone={appointmentTone(item.status)} label={statusText(item)} />
       </View>
@@ -213,5 +213,5 @@ function useStaff(item: Appointment) {
       : null,
   );
   if (resource.status !== 'ready' || !resource.data) return [];
-  return resource.data.services.find((service) => service.id === item.serviceId)?.staff ?? [];
+  return resource.data.items.find((service) => service.id === item.itemId)?.staff ?? [];
 }

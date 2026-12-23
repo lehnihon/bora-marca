@@ -10,7 +10,7 @@ describe('modo profissional', () => {
     expect(businessMode('/business')).toBeNull();
     expect(businessMode('/appointments')).toBeNull();
     expect(businessMode(`/business/${id}`)).toEqual({ businessId: id, area: '' });
-    expect(businessMode(`/business/${id}/products/new`)?.area).toBe('services');
+    expect(businessMode(`/business/${id}/items/new`)?.area).toBe('items');
     expect(businessMode(`/business/${id}/requests`)?.area).toBe('opportunities');
     expect(businessMode(`/business/${id}/hours`)?.area).toBe('');
   });

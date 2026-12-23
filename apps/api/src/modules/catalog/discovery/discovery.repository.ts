@@ -15,8 +15,7 @@ import {
   businessSources,
   categories,
   cities,
-  products,
-  services,
+  items,
 } from '../../../database/schema/index.js';
 
 export type BusinessRow = typeof businesses.$inferSelect;
@@ -31,7 +30,7 @@ const hasFreshSource = sql`exists (
 export class DiscoveryRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  /** De serviço e de produto; os `id`s não colidem entre os tipos. */
+  /** De todos os tipos de categoria. */
   activeCategories() {
     return this.db
       .select({
@@ -46,7 +45,7 @@ export class DiscoveryRepository {
   }
 
   /** Devolve `limit + 1` linhas, na ordem de cadastro. */
-  async pageCategories(kind: 'service' | 'product', limit: number, after: CursorKey | null) {
+  async pageCategories(limit: number, after: CursorKey | null) {
     const parent = alias(categories, 'parent');
     const at = sql`date_trunc('milliseconds', ${categories.createdAt})`;
     return this.db
@@ -68,7 +67,7 @@ export class DiscoveryRepository {
       )
       .where(
         and(
-          eq(categories.kind, kind),
+          eq(categories.kind, 'item'),
           eq(categories.isActive, true),
           isNull(categories.deletedAt),
           after
@@ -153,29 +152,29 @@ export class DiscoveryRepository {
     return new Set(rows.map((row) => row.businessId));
   }
 
-  /** Agenda ligada e pelo menos um serviço marcável publicado. */
+  /** Agenda ligada e pelo menos um item de horário marcado publicado. */
   async bookableAmong(businessIds: readonly string[]): Promise<Set<string>> {
     if (businessIds.length === 0) return new Set();
     const rows = await this.db
-      .selectDistinct({ businessId: services.businessId })
-      .from(services)
+      .selectDistinct({ businessId: items.businessId })
+      .from(items)
       .innerJoin(
         businessCapabilities,
         and(
-          eq(businessCapabilities.businessId, services.businessId),
+          eq(businessCapabilities.businessId, items.businessId),
           eq(businessCapabilities.capability, 'scheduled_services'),
         ),
       )
       .innerJoin(
         businesses,
-        and(eq(businesses.id, services.businessId), eq(businesses.bookingEnabled, true)),
+        and(eq(businesses.id, items.businessId), eq(businesses.bookingEnabled, true)),
       )
       .where(
         and(
-          inArray(services.businessId, [...businessIds]),
-          eq(services.bookingMode, 'scheduled'),
-          eq(services.status, 'published'),
-          isNull(services.deletedAt),
+          inArray(items.businessId, [...businessIds]),
+          eq(items.action, 'book'),
+          eq(items.status, 'published'),
+          isNull(items.deletedAt),
         ),
       );
     return new Set(rows.map((row) => row.businessId));
@@ -272,9 +271,9 @@ export class DiscoveryRepository {
 
   async details(businessIds: string[]) {
     if (businessIds.length === 0) {
-      return { locations: [], areas: [], quoteCategories: [], services: [], products: [] };
+      return { locations: [], areas: [], quoteCategories: [], items: [] };
     }
-    const [locations, areas, quoteCategories, published, goods] = await Promise.all([
+    const [locations, areas, quoteCategories, published] = await Promise.all([
       this.db
         .select()
         .from(businessLocations)
@@ -304,28 +303,16 @@ export class DiscoveryRepository {
         ),
       this.db
         .select()
-        .from(services)
+        .from(items)
         .where(
           and(
-            inArray(services.businessId, businessIds),
-            eq(services.status, 'published'),
-            isNull(services.deletedAt),
+            inArray(items.businessId, businessIds),
+            eq(items.status, 'published'),
+            isNull(items.deletedAt),
           ),
         )
-        .orderBy(asc(services.createdAt), asc(services.id)),
-      this.db
-        .select()
-        .from(products)
-        .where(
-          and(
-            inArray(products.businessId, businessIds),
-            eq(products.status, 'published'),
-            eq(products.isAvailable, true),
-            isNull(products.deletedAt),
-          ),
-        )
-        .orderBy(asc(products.createdAt), asc(products.id)),
+        .orderBy(asc(items.createdAt), asc(items.id)),
     ]);
-    return { locations, areas, quoteCategories, services: published, products: goods };
+    return { locations, areas, quoteCategories, items: published };
   }
 }

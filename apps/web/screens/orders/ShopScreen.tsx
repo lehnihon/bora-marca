@@ -7,8 +7,8 @@ import { useState } from 'react';
 import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { formatPrice } from '../../lib/price';
-import { AddProductForm } from './AddProductForm';
-import { type CartLine, formatAmount, lineTotal, optionNames, orderTotal } from './cart';
+import { AddItemForm } from './AddItemForm';
+import { type CartLine, formatAmount, lineTotal, orderTotal } from './cart';
 import { addToCart, removeFromCart, replaceCart, type StoredCart, useCart } from './cart-store';
 import { CheckoutForm, WhatsappForm } from './CartForms';
 
@@ -25,7 +25,7 @@ export function ShopScreen({ shop }: { readonly shop: Shop }) {
   return (
     <div className="flex max-w-xl flex-col gap-8">
       <PageHeading
-        title={`Produtos de ${shop.businessName}`}
+        title={`Pedido em ${shop.businessName}`}
         lead="O carrinho vale para um negócio por vez e some se você recarregar a página."
       />
       {cart && !mine && !pending ? (
@@ -73,25 +73,18 @@ export function ShopScreen({ shop }: { readonly shop: Shop }) {
           </div>
         </section>
       ) : null}
-      {shop.products.length === 0 ? <p>Este negócio não tem produtos publicados.</p> : null}
+      {shop.items.length === 0 ? <p>Este negócio não tem itens para pedir.</p> : null}
       <ul className="flex flex-col divide-y divide-border-subtle">
-        {shop.products.map((product) => (
-          <li key={product.id} className="flex flex-col gap-2 py-5">
-            <h2 className={`${heading} break-words`}>{product.name}</h2>
-            {product.description ? (
-              <p className="break-words text-ink-secondary">{product.description}</p>
+        {shop.items.map((item) => (
+          <li key={item.id} className="flex flex-col gap-2 py-5">
+            <h2 className={`${heading} break-words`}>{item.name}</h2>
+            {item.description ? (
+              <p className="break-words text-ink-secondary">{item.description}</p>
             ) : null}
-            <p className="text-ink">{formatPrice(product)}</p>
-            {product.productKind === 'preorder' ? (
-              <p className="text-sm text-ink-secondary">
-                Sob encomenda: peça com pelo menos{' '}
-                {String(Math.ceil(product.minimumLeadTimeMinutes / 60))} h de antecedência.
-              </p>
-            ) : null}
-            <AddProductForm
-              product={product}
-              onAdd={(quantity, optionIds) => {
-                const line = { product, quantity, optionIds };
+            <p className="text-ink">{formatPrice(item)}</p>
+            <AddItemForm
+              onAdd={(quantity) => {
+                const line = { item, quantity };
                 const result = addToCart(shop, line);
                 if (result.status === 'needs_decision')
                   setPending({ line, current: result.current });
@@ -112,17 +105,15 @@ export function ShopScreen({ shop }: { readonly shop: Shop }) {
         <ul className="flex flex-col gap-3">
           {lines.map((line) => {
             const value = lineTotal(line);
-            const options = optionNames(line);
             return (
               <li key={line.key} className="flex flex-wrap items-center justify-between gap-2">
                 <span className="break-words">
-                  {String(line.quantity)}x {line.product.name}
-                  {options.length ? ` (${options.join(', ')})` : ''}:{' '}
+                  {String(line.quantity)}x {line.item.name}:{' '}
                   {value === null ? 'a confirmar' : formatAmount(value)}
                 </span>
                 <button
                   type="button"
-                  aria-label={`Remover ${line.product.name}`}
+                  aria-label={`Remover ${line.item.name}`}
                   className="min-h-11 text-brand-primary font-semibold"
                   onClick={() => {
                     removeFromCart(line.key);

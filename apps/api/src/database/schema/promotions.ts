@@ -14,12 +14,12 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth.generated.js';
-import { businesses, categories, products, services } from './businesses.js';
+import { businesses, categories, items } from './businesses.js';
 import { cities } from './geography.js';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
-export const promotionKind = pgEnum('promotion_kind', ['service', 'product', 'custom']);
+export const promotionKind = pgEnum('promotion_kind', ['item', 'custom']);
 export const promotionPostStatus = pgEnum('promotion_post_status', [
   'draft',
   'active',
@@ -56,8 +56,7 @@ export const promotionPosts = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: 'restrict' }),
     kind: promotionKind('promotion_kind').notNull(),
-    serviceId: uuid('service_id').references(() => services.id, { onDelete: 'restrict' }),
-    productId: uuid('product_id').references(() => products.id, { onDelete: 'restrict' }),
+    itemId: uuid('item_id').references(() => items.id, { onDelete: 'restrict' }),
     categoryId: uuid('category_id')
       .notNull()
       .references(() => categories.id, { onDelete: 'restrict' }),
@@ -90,9 +89,8 @@ export const promotionPosts = pgTable(
     ),
     check(
       'promotion_posts_link_check',
-      sql`(${t.kind} = 'service' AND ${t.serviceId} IS NOT NULL AND ${t.productId} IS NULL)
-        OR (${t.kind} = 'product' AND ${t.productId} IS NOT NULL AND ${t.serviceId} IS NULL)
-        OR (${t.kind} = 'custom' AND ${t.serviceId} IS NULL AND ${t.productId} IS NULL)`,
+      sql`(${t.kind} = 'item' AND ${t.itemId} IS NOT NULL)
+        OR (${t.kind} = 'custom' AND ${t.itemId} IS NULL)`,
     ),
     check(
       'promotion_posts_removal_check',

@@ -20,10 +20,6 @@ const product = (id: string, name: string, patch: object = {}) => ({
   priceMinMinor: 1500,
   priceMaxMinor: null,
   priceNote: null,
-  productKind: 'product',
-  fulfillmentMode: 'pickup',
-  minimumLeadTimeMinutes: 0,
-  optionGroups: [],
   ...patch,
 });
 const shop = (slug: string, products: object[]) => ({
@@ -32,7 +28,7 @@ const shop = (slug: string, products: object[]) => ({
   timezone: 'America/Sao_Paulo',
   whatsappUrl: 'https://wa.me/5519990000000',
   canOrder: true,
-  products,
+  items: products,
 });
 
 beforeEach(() => {

@@ -9,6 +9,9 @@ import {
   appointmentSchema,
   type AppointmentTransition,
   appointmentTransitionSchema,
+  availableDaysSchema,
+  type BookingDaysQuery,
+  bookingDaysQuerySchema,
   type BookingOptions,
   bookingOptionsSchema,
   type CreateAppointment,
@@ -71,6 +74,18 @@ export class BookingController {
     @Query(new ZodPipe(slotQuerySchema)) query: SlotQuery,
   ): Promise<Slot[]> {
     return this.service.slots(value, query);
+  }
+
+  @Public()
+  @Get('profiles/:slug/booking/days')
+  @ApiOperation({ summary: 'Datas com horário livre, num intervalo de até 42 dias.' })
+  @ApiJsonResponse(200, availableDaysSchema)
+  @ApiErrors(409, 422)
+  days(
+    @Param('slug', slug) value: string,
+    @Query(new ZodPipe(bookingDaysQuerySchema)) query: BookingDaysQuery,
+  ): Promise<string[]> {
+    return this.service.days(value, query);
   }
 
   @Post('appointments')

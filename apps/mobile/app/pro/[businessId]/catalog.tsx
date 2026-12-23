@@ -1,7 +1,7 @@
 import { useProBusiness } from '../../../lib/pro-business';
-import { CatalogScreen } from '../../../screens/pro/CatalogScreen';
+import { ItemsScreen } from '../../../screens/business/ItemsScreen';
 
 export default function Route() {
   const businessId = useProBusiness();
-  return <CatalogScreen businessId={businessId} />;
+  return <ItemsScreen businessId={businessId} />;
 }

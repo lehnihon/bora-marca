@@ -13,8 +13,8 @@ import {
   businessLocations,
   businessMembers,
   cities,
-  services,
-  serviceStaff,
+  items,
+  itemStaff,
   staffMembers,
   user,
   userProfiles,
@@ -23,12 +23,12 @@ import { BUSY } from './lifecycle.js';
 
 export type AppointmentRow = typeof appointments.$inferSelect;
 export type ProposalRow = typeof appointmentRescheduleProposals.$inferSelect;
-export type ServiceRow = typeof services.$inferSelect;
+export type ServiceRow = typeof items.$inferSelect;
 
 const bookableService = and(
-  eq(services.bookingMode, 'scheduled'),
-  eq(services.status, 'published'),
-  isNull(services.deletedAt),
+  eq(items.action, 'book'),
+  eq(items.status, 'published'),
+  isNull(items.deletedAt),
 );
 
 @Injectable()
@@ -67,19 +67,15 @@ export class BookingRepository {
   }
 
   /** Vazio quando o responsável desligou a marcação (FR-CATALOG-015). */
-  async services(businessId: string, db: DbOrTx = this.db): Promise<ServiceRow[]> {
+  async items(businessId: string, db: DbOrTx = this.db): Promise<ServiceRow[]> {
     const rows = await db
-      .select({ service: services })
-      .from(services)
-      .innerJoin(businesses, eq(businesses.id, services.businessId))
+      .select({ service: items })
+      .from(items)
+      .innerJoin(businesses, eq(businesses.id, items.businessId))
       .where(
-        and(
-          eq(services.businessId, businessId),
-          eq(businesses.bookingEnabled, true),
-          bookableService,
-        ),
+        and(eq(items.businessId, businessId), eq(businesses.bookingEnabled, true), bookableService),
       )
-      .orderBy(asc(services.name));
+      .orderBy(asc(items.name));
     return rows.map((row) => row.service);
   }
 
@@ -97,14 +93,14 @@ export class BookingRepository {
   }
 
   /** Quem faz o serviço, ativo na agenda. */
-  serviceStaff(serviceId: string, db: DbOrTx = this.db) {
+  itemStaff(itemId: string, db: DbOrTx = this.db) {
     return db
       .select({ id: staffMembers.id, name: staffMembers.displayName })
-      .from(serviceStaff)
-      .innerJoin(staffMembers, eq(staffMembers.id, serviceStaff.staffMemberId))
+      .from(itemStaff)
+      .innerJoin(staffMembers, eq(staffMembers.id, itemStaff.staffMemberId))
       .where(
         and(
-          eq(serviceStaff.serviceId, serviceId),
+          eq(itemStaff.itemId, itemId),
           eq(staffMembers.isActive, true),
           isNull(staffMembers.deletedAt),
         ),
@@ -124,10 +120,10 @@ export class BookingRepository {
   async agendaOptions(businessId: string) {
     const [offered, units] = await Promise.all([
       this.db
-        .select({ id: services.id, name: services.name })
-        .from(services)
-        .where(and(eq(services.businessId, businessId), eq(services.bookingMode, 'scheduled')))
-        .orderBy(asc(services.name)),
+        .select({ id: items.id, name: items.name })
+        .from(items)
+        .where(and(eq(items.businessId, businessId), eq(items.action, 'book')))
+        .orderBy(asc(items.name)),
       this.db
         .select({ id: businessLocations.id, name: businessLocations.name })
         .from(businessLocations)
@@ -136,7 +132,7 @@ export class BookingRepository {
         )
         .orderBy(asc(businessLocations.name)),
     ]);
-    return { services: offered, locations: units };
+    return { items: offered, locations: units };
   }
 
   rules(businessId: string, db: DbOrTx) {
@@ -316,7 +312,7 @@ export class BookingRepository {
     filter: {
       staffIds?: string[] | undefined;
       status?: AppointmentRow['status'] | undefined;
-      serviceId?: string | undefined;
+      itemId?: string | undefined;
       locationId?: string | undefined;
     },
   ) {
@@ -329,7 +325,7 @@ export class BookingRepository {
           lt(appointments.startsAt, to),
           gt(appointments.endsAt, from),
           filter.status ? eq(appointments.status, filter.status) : undefined,
-          filter.serviceId ? eq(appointments.serviceId, filter.serviceId) : undefined,
+          filter.itemId ? eq(appointments.itemId, filter.itemId) : undefined,
           filter.locationId ? eq(appointments.locationId, filter.locationId) : undefined,
           filter.staffIds ? inArray(appointments.staffMemberId, filter.staffIds) : undefined,
         ),

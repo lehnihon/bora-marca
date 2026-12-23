@@ -7,8 +7,8 @@ import {
   businessMembers,
   categories,
   cities,
-  services,
-  serviceStaff,
+  items,
+  itemStaff,
   staffMembers,
 } from '../src/database/schema/index.js';
 import { toLocalDateTime, zonedToUtc } from '../src/modules/scheduling/zoned-time.js';
@@ -44,7 +44,7 @@ export async function createShopRefs(t: TestApp): Promise<ShopRefs> {
     .returning({ id: cities.id });
   const [category] = await t.db
     .insert(categories)
-    .values({ name: 'Agenda', slug: `agenda-${randomUUID()}`, kind: 'service', isActive: false })
+    .values({ name: 'Agenda', slug: `agenda-${randomUUID()}`, kind: 'item', isActive: false })
     .returning({ id: categories.id });
   if (!city || !category) throw new Error('fixtures not created');
   return { cityId: city.id, categoryId: category.id };
@@ -74,21 +74,21 @@ export async function createShop(
   await t.db.insert(businessCapabilities).values({ businessId, capability: 'scheduled_services' });
   const onRequest = options.price === 'on_request';
   const [service] = await t.db
-    .insert(services)
+    .insert(items)
     .values({
       businessId,
       categoryId,
       name: 'Visita técnica',
       slug: 'visita',
-      bookingMode: 'scheduled',
+      action: 'book',
       fulfillmentMode: 'at_business',
       priceType: onRequest ? 'on_request' : 'fixed',
       priceMinMinor: onRequest ? null : 9000,
       durationMinutes: 60,
       status: 'published',
     })
-    .returning({ id: services.id });
-  const serviceId = must(service).id;
+    .returning({ id: items.id });
+  const itemId = must(service).id;
   const staffIds: string[] = [];
   for (let index = 0; index < (options.staff ?? 0); index += 1) {
     const [member] = await t.db
@@ -96,7 +96,7 @@ export async function createShop(
       .values({ businessId, displayName: `Profissional ${String(index + 1)}` })
       .returning({ id: staffMembers.id });
     staffIds.push(must(member).id);
-    await t.db.insert(serviceStaff).values({ serviceId, staffMemberId: must(member).id });
+    await t.db.insert(itemStaff).values({ itemId, staffMemberId: must(member).id });
   }
   await t.db.insert(availabilityRules).values(
     [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
@@ -107,6 +107,6 @@ export async function createShop(
       timezone: ZONE,
     })),
   );
-  return { owner, slug, businessId, serviceId, staffIds };
+  return { owner, slug, businessId, itemId, staffIds };
 }
 export type Shop = Awaited<ReturnType<typeof createShop>>;

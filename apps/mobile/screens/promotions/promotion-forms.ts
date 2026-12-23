@@ -9,9 +9,8 @@ import { z } from 'zod';
 
 export const promotionFormSchema = z
   .object({
-    kind: z.enum(['service', 'product', 'custom']),
-    serviceId: z.string(),
-    productId: z.string(),
+    kind: z.enum(['item', 'custom']),
+    itemId: z.string(),
     categorySlug: z.string(),
     title: promotionTitleSchema,
     description: promotionDescriptionSchema,
@@ -20,8 +19,7 @@ export const promotionFormSchema = z
   })
   .superRefine((values, ctx) => {
     const need = {
-      service: ['serviceId', 'Escolha o serviço.'],
-      product: ['productId', 'Escolha o produto.'],
+      item: ['itemId', 'Escolha o item.'],
       custom: ['categorySlug', 'Escolha a categoria.'],
     } as const;
     const [field, message] = need[values.kind];
@@ -31,8 +29,7 @@ export type PromotionFormValues = z.infer<typeof promotionFormSchema>;
 
 export const EMPTY_PROMOTION: PromotionFormValues = {
   kind: 'custom',
-  serviceId: '',
-  productId: '',
+  itemId: '',
   categorySlug: '',
   title: '',
   description: '',
@@ -47,8 +44,7 @@ export function toCreatePromotion(values: PromotionFormValues): CreatePromotion 
     offerTerms: values.offerTerms || null,
     durationDays: Number(values.durationDays),
   };
-  if (values.kind === 'service') return { kind: 'service', serviceId: values.serviceId, ...common };
-  if (values.kind === 'product') return { kind: 'product', productId: values.productId, ...common };
+  if (values.kind === 'item') return { kind: 'item', itemId: values.itemId, ...common };
   return { kind: 'custom', categorySlug: values.categorySlug, ...common };
 }
 

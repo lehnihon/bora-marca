@@ -21,6 +21,6 @@ export default async function Page({ params, searchParams }: PageProps<'/profile
   const data = await loadBookingOptions(slug);
   if (data.status === 'not_found') notFound();
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;
-  const preset = { serviceId: one(service), date: one(date), time: one(time) };
+  const preset = { itemId: one(service), date: one(date), time: one(time) };
   return <BookingScreen options={data.options} preset={preset} />;
 }

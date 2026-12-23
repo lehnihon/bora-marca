@@ -10,13 +10,7 @@ import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
-import {
-  type CartLine,
-  formatAmount,
-  lineTotal,
-  optionNames,
-  orderTotal,
-} from '../../lib/orders/cart';
+import { type CartLine, formatAmount, lineTotal, orderTotal } from '../../lib/orders/cart';
 import {
   addToCart,
   removeFromCart,
@@ -26,7 +20,7 @@ import {
 } from '../../lib/orders/cart-store';
 import { formatPrice } from '../../lib/price';
 import { text, theme } from '../../lib/theme';
-import { AddProductForm } from './AddProductForm';
+import { AddItemForm } from './AddItemForm';
 import { CheckoutForm, WhatsappForm } from './CartForms';
 
 export function ShopScreen({ slug }: { readonly slug: string }) {
@@ -35,7 +29,7 @@ export function ShopScreen({ slug }: { readonly slug: string }) {
   );
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando os produtos…" onRetry={reload}>
+      <ResourceView resource={resource} loading="Carregando os itens…" onRetry={reload}>
         {(shop) => <Body shop={shop} />}
       </ResourceView>
     </Screen>
@@ -53,7 +47,7 @@ function Body({ shop }: { readonly shop: Shop }) {
   return (
     <View style={{ gap: theme.space[5] }}>
       <Heading
-        title={`Produtos de ${shop.businessName}`}
+        title={`Pedido em ${shop.businessName}`}
         lead="O carrinho vale para um negócio por vez e some se você fechar o app."
       />
       {pending ? (
@@ -78,26 +72,20 @@ function Body({ shop }: { readonly shop: Shop }) {
           />
         </View>
       ) : null}
-      {shop.products.length === 0 ? (
-        <Notice tone="info" title="Este negócio não tem produtos publicados" />
+      {shop.items.length === 0 ? (
+        <Notice tone="info" title="Este negócio não tem itens para pedir" />
       ) : null}
-      {shop.products.map((product) => (
-        <Card key={product.id}>
+      {shop.items.map((item) => (
+        <Card key={item.id}>
           <Text style={text.heading} accessibilityRole="header">
-            {product.name}
+            {item.name}
           </Text>
-          {product.description ? <Text style={text.small}>{product.description}</Text> : null}
-          <Text style={text.body}>{formatPrice(product)}</Text>
-          {product.productKind === 'preorder' ? (
-            <Text style={text.small}>
-              Sob encomenda: peça com pelo menos{' '}
-              {String(Math.ceil(product.minimumLeadTimeMinutes / 60))} h de antecedência.
-            </Text>
-          ) : null}
-          <AddProductForm
-            product={product}
-            onAdd={(quantity, optionIds) => {
-              const line = { product, quantity, optionIds };
+          {item.description ? <Text style={text.small}>{item.description}</Text> : null}
+          <Text style={text.body}>{formatPrice(item)}</Text>
+          <AddItemForm
+            name={item.name}
+            onAdd={(quantity) => {
+              const line = { item, quantity };
               const result = addToCart(shop, line);
               if (result.status === 'needs_decision') setPending({ line, current: result.current });
             }}
@@ -115,16 +103,14 @@ function Body({ shop }: { readonly shop: Shop }) {
         </Text>
         {lines.map((line) => {
           const value = lineTotal(line);
-          const options = optionNames(line);
           return (
             <View key={line.key} style={{ gap: theme.space[1] }}>
               <Text style={text.body}>
-                {String(line.quantity)}x {line.product.name}
-                {options.length ? ` (${options.join(', ')})` : ''}:{' '}
+                {String(line.quantity)}x {line.item.name}:{' '}
                 {value === null ? 'a confirmar' : formatAmount(value)}
               </Text>
               <Button
-                label={`Remover ${line.product.name}`}
+                label={`Remover ${line.item.name}`}
                 variant="text"
                 compact
                 onPress={() => {

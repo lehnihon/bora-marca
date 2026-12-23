@@ -57,7 +57,7 @@ function BusinessRow({
 }) {
   const router = useRouter();
   const [failure, setFailure] = useState<string | null>(null);
-  const items = [...business.services, ...business.products];
+  const { items } = business;
 
   async function openWhatsapp() {
     setFailure(null);

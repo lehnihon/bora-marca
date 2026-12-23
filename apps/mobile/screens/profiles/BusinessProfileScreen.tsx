@@ -46,7 +46,7 @@ function Offers({
   onConsult,
 }: {
   readonly title: string;
-  readonly items: BusinessProfile['services'];
+  readonly items: BusinessProfile['items'];
   /** Ausente quando o negócio não tem WhatsApp. */
   readonly onConsult?: ((item: string) => void) | undefined;
 }) {
@@ -145,9 +145,9 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
             }}
           />
         ) : null}
-        {profile.products.length > 0 ? (
+        {profile.items.some((item) => item.action === 'order') ? (
           <Button
-            label="Ver produtos"
+            label="Fazer pedido"
             variant="secondary"
             onPress={() => {
               open('/shop/[slug]');
@@ -191,8 +191,7 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
           ? 'Ainda sem avaliações.'
           : `Média ${reviews.average.toLocaleString('pt-BR')} de 5 · ${String(reviews.count)} ${reviews.count === 1 ? 'avaliação' : 'avaliações'}`}
       </Text>
-      <Offers title="Serviços" items={profile.services} onConsult={consult} />
-      <Offers title="Produtos" items={profile.products} onConsult={consult} />
+      <Offers title="Catálogo" items={profile.items} onConsult={consult} />
       {profile.galleryUrls.length > 0 ? (
         <Section title="Fotos">
           <PhotoStrip

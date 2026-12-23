@@ -9,7 +9,7 @@ export const activeLimit = () =>
 export const transitionNotAllowed = () => conflict('Essa promoção não permite essa ação.');
 export const alreadyReported = () => conflict('Você já denunciou essa promoção.');
 export const reportClosed = () => conflict('Essa denúncia já foi decidida.');
-export const unknownItem = (path: 'serviceId' | 'productId') =>
+export const unknownItem = (path: 'itemId') =>
   fieldInvalid(path, 'unknown_item', 'Escolha um item publicado do seu negócio.');
 export const unknownCategory = () =>
   fieldInvalid('categorySlug', 'unknown_category', 'Escolha uma categoria da lista.');

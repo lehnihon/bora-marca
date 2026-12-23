@@ -29,8 +29,7 @@ export function AppointmentList({
                   : formatWhen(item.startsAt, item.timezone)}
               </span>
               <span>
-                {item.serviceName} ·{' '}
-                {item.role === 'provider' ? item.customerName : item.businessName}
+                {item.itemName} · {item.role === 'provider' ? item.customerName : item.businessName}
                 {item.staffName ? ` · ${item.staffName}` : ''}
               </span>
               <span className="text-sm text-ink-secondary">{statusText(item)}</span>

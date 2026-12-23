@@ -1,15 +1,18 @@
 import type { BusinessSummary, DayAvailability } from '@bora-marca/contracts';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 
 import { BusinessMark } from '../../components/BusinessMark';
 import { CategoryTiles } from '../../components/CategoryTiles';
 import { PageHeading } from '../../components/PageHeading';
+import { Step } from '../../components/Step';
+import { stepBackClass } from '../../components/step-back-class';
+import { dayLabel } from '../../lib/calendar';
 import { cn } from '../../lib/cn';
 import { LAUNCH_CITY } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
 import { ProfessionalSearch } from '../home/ProfessionalSearch';
 import { type BookParams, bookHref } from './book-params';
+import { CategoryCalendar } from './CategoryCalendar';
 
 /** Só as categorias sem filhas, pelo último nome do caminho ("Reformas > Elétrica"). */
 function leaves(options: readonly { value: string; label: string }[]) {
@@ -51,15 +54,6 @@ function Chips({
   );
 }
 
-function Step({ title, children }: { readonly title: string; readonly children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="font-brand text-xl font-semibold text-ink">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 function Row({
   name,
   url,
@@ -91,104 +85,103 @@ function Row({
   );
 }
 
-/** Horários do dia, sem repetir, e quem está livre no escolhido. */
+/** Categoria, dia, horário e quem está livre nele, uma etapa por vez. */
 function ByTime({
   params,
   categories,
-  days,
+  citySlug,
+  today,
   availability,
 }: {
   readonly params: BookParams;
   readonly categories: readonly { value: string; label: string }[];
-  readonly days: readonly { value: string; label: string }[];
+  readonly citySlug: string;
+  readonly today: string;
   readonly availability: readonly DayAvailability[] | null;
 }) {
+  const { category, date, time } = params;
+  const step = !category ? 1 : !date ? 2 : !time ? 3 : 4;
   const hour = (local: string) => local.slice(11, 16);
   const hours = [
     ...new Set((availability ?? []).flatMap((item) => item.slots.map((s) => hour(s.localStart)))),
   ].sort();
   const free = (availability ?? []).filter((item) =>
-    item.slots.some((slot) => hour(slot.localStart) === params.time),
+    item.slots.some((slot) => hour(slot.localStart) === time),
   );
+  const tiles = leaves(categories);
+  const summary = [
+    tiles.find((item) => item.value === category)?.name,
+    date ? dayLabel(date) : null,
+    time,
+  ].filter((item): item is string => Boolean(item));
+  const previous =
+    step === 4 ? bookHref({ category, date }) : step === 3 ? bookHref({ category }) : bookHref({});
   return (
-    <div className="flex flex-col gap-8">
-      <Step title="O que você quer marcar?">
-        {categories.length === 0 ? (
+    <Step
+      current={step}
+      total={4}
+      title={
+        step === 1
+          ? 'O que você quer marcar?'
+          : step === 2
+            ? 'Que dia?'
+            : step === 3
+              ? 'Que horário?'
+              : `Quem está livre às ${time ?? ''}`
+      }
+      summary={summary}
+      back={
+        step === 1 ? null : (
+          <Link href={previous} scroll={false} className={stepBackClass}>
+            Etapa anterior
+          </Link>
+        )
+      }
+    >
+      {!category ? (
+        categories.length === 0 ? (
           <p className="text-ink-secondary">Ainda não há categorias cadastradas.</p>
         ) : (
           <CategoryTiles
             label="Categoria"
-            items={leaves(categories).map((item) => ({
+            items={tiles.map((item) => ({
               key: item.value,
               label: item.name,
-              href: bookHref({ category: item.value, date: params.date }),
-              current: params.category === item.value,
+              href: bookHref({ category: item.value }),
             }))}
           />
-        )}
-      </Step>
-      {params.category ? (
-        <Step title="Que dia e horário?">
-          <ul
-            aria-label="Dia"
-            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
-          >
-            {days.map((day) => {
-              const [weekday, number] = day.label.split(' ');
-              return (
-                <li key={day.value}>
-                  <Link
-                    href={bookHref({ category: params.category, date: day.value })}
-                    scroll={false}
-                    aria-current={params.date === day.value ? 'true' : undefined}
-                    className={cn(
-                      chip,
-                      'min-w-14 flex-col py-1',
-                      params.date === day.value
-                        ? 'border-brand-primary bg-brand-primary text-inverse'
-                        : 'border-border-subtle bg-raised text-ink hover:bg-subtle',
-                    )}
-                  >
-                    <span className="text-sm font-normal">{weekday}</span> {number}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          {!params.date ? null : availability === null ? (
-            <p role="alert">Não foi possível consultar os horários agora.</p>
-          ) : hours.length === 0 ? (
-            <p role="status">Ninguém com horário livre nesse dia. Escolha outra data.</p>
-          ) : (
-            <Chips
-              label="Horário"
-              items={hours.map((time) => ({
-                key: time,
-                label: time,
-                href: bookHref({ category: params.category, date: params.date, time }),
-                current: params.time === time,
-              }))}
+        )
+      ) : !date ? (
+        <CategoryCalendar citySlug={citySlug} category={category} today={today} />
+      ) : availability === null ? (
+        <p role="alert">Não foi possível consultar os horários agora.</p>
+      ) : hours.length === 0 ? (
+        <p role="status">Ninguém com horário livre nesse dia. Escolha outra data.</p>
+      ) : !time ? (
+        <Chips
+          label="Horário"
+          items={hours.map((value) => ({
+            key: value,
+            label: value,
+            href: bookHref({ category, date, time: value }),
+            current: false,
+          }))}
+        />
+      ) : (
+        <ul className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
+          {free.map((item) => (
+            <Row
+              key={item.itemId}
+              name={item.businessName}
+              url={item.logoUrl}
+              detail={`${item.itemName} · ${String(item.durationMinutes)} min · ${formatPrice(item)}`}
+              href={`/profiles/${item.businessSlug}/book?service=${item.itemId}&date=${date}&time=${time}`}
+              action="Escolher"
             />
-          )}
-        </Step>
-      ) : null}
-      {params.date && params.time && free.length > 0 ? (
-        <Step title={`Quem está livre às ${params.time}`}>
-          <ul className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
-            {free.map((item) => (
-              <Row
-                key={item.serviceId}
-                name={item.businessName}
-                url={item.logoUrl}
-                detail={`${item.serviceName} · ${String(item.durationMinutes)} min · ${formatPrice(item)}`}
-                href={`/profiles/${item.businessSlug}/book?service=${item.serviceId}&date=${params.date ?? ''}&time=${params.time ?? ''}`}
-                action="Escolher"
-              />
-            ))}
-          </ul>
-        </Step>
-      ) : null}
-    </div>
+          ))}
+        </ul>
+      )}
+    </Step>
   );
 }
 
@@ -203,7 +196,8 @@ function ByProfessional({
   const liked = (id: string) => favorites.includes(id);
   const sorted = [...professionals].sort((a, b) => Number(liked(b.id)) - Number(liked(a.id)));
   return (
-    <Step title="Com quem?">
+    <section className="flex flex-col gap-3">
+      <h2 className="font-brand text-xl font-semibold text-ink">Com quem?</h2>
       <ProfessionalSearch professionals={professionals} />
       {sorted.length === 0 ? (
         <p role="status">Nenhum profissional com agenda aberta encontrado.</p>
@@ -217,7 +211,7 @@ function ByProfessional({
               detail={
                 liked(item.id)
                   ? 'Favorito'
-                  : item.services.map((s) => s.name).join(', ') || 'Agenda aberta'
+                  : item.items.map((s) => s.name).join(', ') || 'Agenda aberta'
               }
               href={`/profiles/${item.slug}/book`}
               action="Escolher"
@@ -225,14 +219,15 @@ function ByProfessional({
           ))}
         </ul>
       )}
-    </Step>
+    </section>
   );
 }
 
 export function BookScreen(props: {
   readonly params: BookParams;
   readonly categories: readonly { value: string; label: string }[];
-  readonly days: readonly { value: string; label: string }[];
+  readonly citySlug: string;
+  readonly today: string;
   readonly availability: readonly DayAvailability[] | null;
   readonly professionals: readonly BusinessSummary[] | null;
   readonly favorites: readonly string[];

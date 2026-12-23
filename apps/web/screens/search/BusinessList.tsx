@@ -1,4 +1,4 @@
-import type { BusinessSummary, DistanceBucket, ServiceHighlight } from '@bora-marca/contracts';
+import type { BusinessSummary, DistanceBucket, ItemHighlight } from '@bora-marca/contracts';
 
 import Link from 'next/link';
 
@@ -21,7 +21,7 @@ function Highlights({
   items,
 }: {
   readonly label: string;
-  readonly items: readonly ServiceHighlight[];
+  readonly items: readonly ItemHighlight[];
 }) {
   if (items.length === 0) return null;
   return (
@@ -89,8 +89,7 @@ export function BusinessList({
           {business.description ? (
             <p className="max-w-prose break-words text-ink-secondary">{business.description}</p>
           ) : null}
-          <Highlights label={`Serviços de ${business.name}`} items={business.services} />
-          <Highlights label={`Produtos de ${business.name}`} items={business.products} />
+          <Highlights label={`Itens de ${business.name}`} items={business.items} />
           {business.unclaimed ? (
             <p className="text-ink-secondary">
               Perfil não verificado ·{' '}
@@ -113,7 +112,7 @@ export function BusinessList({
                   Marcar
                 </Link>
               ) : null}
-              {business.services.length + business.products.length > 0 ? (
+              {business.items.length > 0 ? (
                 <Link
                   href={`/profiles/${business.slug}`}
                   aria-label={`Ver catálogo de ${business.name}`}

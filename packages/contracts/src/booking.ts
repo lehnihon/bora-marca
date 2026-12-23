@@ -40,7 +40,7 @@ export const bookingOptionsSchema = z.object({
   businessSlug: slugSchema,
   businessName: z.string(),
   timezone: z.string(),
-  services: z.array(
+  items: z.array(
     z.object({
       id: uuidSchema,
       name: z.string(),
@@ -56,11 +56,34 @@ export const bookingOptionsSchema = z.object({
 export type BookingOptions = z.infer<typeof bookingOptionsSchema>;
 
 export const slotQuerySchema = z.object({
-  serviceId: uuidSchema,
+  itemId: uuidSchema,
   staffId: uuidSchema.optional(),
   date: z.iso.date(),
 });
 export type SlotQuery = z.infer<typeof slotQuerySchema>;
+
+/** Até quantos dias à frente se pode agendar. */
+export const BOOKING_HORIZON_DAYS = 90;
+
+/** Intervalo de um mês de calendário, com as bordas das semanas. */
+export const CALENDAR_MAX_DAYS = 42;
+
+export const dateRangeShape = { from: z.iso.date(), to: z.iso.date() };
+
+export function refineDateRange(value: { from: string; to: string }, ctx: z.RefinementCtx) {
+  const days = (Date.parse(value.to) - Date.parse(value.from)) / 86_400_000;
+  if (days < 0 || days >= CALENDAR_MAX_DAYS) {
+    ctx.addIssue({ code: 'custom', path: ['to'], message: 'Intervalo de datas inválido.' });
+  }
+}
+
+export const bookingDaysQuerySchema = z
+  .object({ itemId: uuidSchema, staffId: uuidSchema.optional(), ...dateRangeShape })
+  .superRefine(refineDateRange);
+export type BookingDaysQuery = z.infer<typeof bookingDaysQuerySchema>;
+
+/** Datas (no fuso do negócio) com ao menos um horário livre. */
+export const availableDaysSchema = z.array(z.iso.date());
 
 export const slotSchema = z.object({
   startsAt: z.iso.datetime(),
@@ -70,7 +93,7 @@ export type Slot = z.infer<typeof slotSchema>;
 
 export const createAppointmentSchema = z.object({
   businessSlug: slugSchema,
-  serviceId: uuidSchema,
+  itemId: uuidSchema,
   staffId: uuidSchema.nullable(),
   startsAt: z.iso.datetime(),
   paymentMethod: directPaymentMethodSchema,
@@ -99,8 +122,8 @@ export const appointmentSchema = z.object({
   businessId: uuidSchema,
   businessSlug: slugSchema,
   businessName: z.string(),
-  serviceId: uuidSchema,
-  serviceName: z.string(),
+  itemId: uuidSchema,
+  itemName: z.string(),
   staffId: uuidSchema.nullable(),
   staffName: z.string().nullable(),
   status: appointmentStatusSchema,
@@ -168,7 +191,7 @@ export const agendaQuerySchema = z.object({
   from: z.iso.date(),
   days: z.coerce.number().int().min(1).max(42),
   staffId: uuidSchema.optional(),
-  serviceId: uuidSchema.optional(),
+  itemId: uuidSchema.optional(),
   locationId: uuidSchema.optional(),
   status: appointmentStatusSchema.optional(),
   /** Só o que está atribuído a quem consulta. */
@@ -184,7 +207,7 @@ export const agendaSchema = z.object({
   timezone: z.string(),
   canSeeAll: z.boolean(),
   staff: z.array(z.object({ id: uuidSchema, name: z.string() })),
-  services: z.array(z.object({ id: uuidSchema, name: z.string() })),
+  items: z.array(z.object({ id: uuidSchema, name: z.string() })),
   locations: z.array(z.object({ id: uuidSchema, name: z.string() })),
   /** `null` para quem não administra o negócio. */
   operationalAlerts: z.boolean().nullable(),

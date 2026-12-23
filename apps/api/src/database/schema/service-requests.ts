@@ -19,7 +19,7 @@ import {
 
 import { directPaymentMethod, directPaymentStatus } from './appointments.js';
 import { user } from './auth.generated.js';
-import { businesses, categories, services } from './businesses.js';
+import { businesses, categories, items } from './businesses.js';
 import { cities, neighborhoods } from './geography.js';
 import { mediaAssets } from './media.js';
 import { disputeResolutionColumns } from './dispute-resolution.js';
@@ -93,7 +93,7 @@ export const serviceRequests = pgTable(
     categoryId: uuid('category_id')
       .notNull()
       .references(() => categories.id, { onDelete: 'restrict' }),
-    serviceId: uuid('service_id').references(() => services.id, { onDelete: 'restrict' }),
+    itemId: uuid('item_id').references(() => items.id, { onDelete: 'restrict' }),
     description: text('description').notNull(),
     urgency: requestUrgency('urgency').notNull(),
     contextType: serviceRequestContext('context_type').notNull(),
@@ -123,7 +123,7 @@ export const serviceRequests = pgTable(
     ...disputeResolutionColumns(),
     businessNameSnapshot: text('business_name_snapshot'),
     categoryNameSnapshot: text('category_name_snapshot').notNull(),
-    serviceNameSnapshot: text('service_name_snapshot'),
+    itemNameSnapshot: text('item_name_snapshot'),
     customerNameSnapshot: text('customer_name_snapshot').notNull(),
     customerPhoneSnapshot: text('customer_phone_e164_snapshot'),
     idempotencyKey: text('idempotency_key').notNull(),

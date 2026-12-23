@@ -4,12 +4,14 @@ import type {
   AgendaQuery,
   Appointment,
   AppointmentAction,
+  BookingDaysQuery,
   BookingOptions,
   CreateAppointment,
   Slot,
   SlotQuery,
   AppointmentStatus,
 } from '@bora-marca/contracts';
+import { BOOKING_HORIZON_DAYS } from '@bora-marca/contracts';
 
 import { fieldInvalid, idempotencyKeyReused, notFound } from '../../../common/errors.js';
 import type { DbOrTx } from '../../../database/client.js';
@@ -32,7 +34,6 @@ import { type AppointmentRow, BookingRepository, type ServiceRow } from './booki
 import { BookingRestrictions } from './booking-restrictions.js';
 import { allowedActions, type Role, TRANSITIONS, type TransitionAction } from './lifecycle.js';
 
-const HORIZON_DAYS = 90;
 const DAY = 86_400_000;
 const earliest = (...dates: Date[]) => new Date(Math.min(...dates.map((date) => date.getTime())));
 
@@ -67,13 +68,13 @@ export class BookingService {
   async options(slug: string): Promise<BookingOptions> {
     const { business, timezone } = await this.open(slug);
     const services = (await this.repo.acceptsScheduling(business.id))
-      ? await this.repo.services(business.id)
+      ? await this.repo.items(business.id)
       : [];
     return {
       businessSlug: business.slug,
       businessName: business.name,
       timezone,
-      services: await Promise.all(
+      items: await Promise.all(
         services.map(async (service) => ({
           id: service.id,
           name: service.name,
@@ -84,8 +85,8 @@ export class BookingService {
           priceNote: service.priceNote,
           currency: service.currency,
           cancellationPolicy: service.cancellationPolicyText,
-          fulfillment: service.fulfillmentMode,
-          staff: await this.repo.serviceStaff(service.id),
+          fulfillment: service.fulfillmentMode ?? 'at_business',
+          staff: await this.repo.itemStaff(service.id),
         })),
       ),
     };
@@ -93,9 +94,9 @@ export class BookingService {
 
   async slots(slug: string, query: SlotQuery): Promise<Slot[]> {
     const { business, timezone } = await this.open(slug);
-    const service = await this.bookable(business.id, query.serviceId);
+    const service = await this.bookable(business.id, query.itemId);
     const today = toLocalDateTime(new Date(), timezone).slice(0, 10);
-    if (query.date < today || query.date > addDays(today, HORIZON_DAYS)) return [];
+    if (query.date < today || query.date > addDays(today, BOOKING_HORIZON_DAYS)) return [];
     return this.repo.transaction(async (tx) => {
       const found = new Set<number>();
       for (const staffId of await this.candidates(service.id, query.staffId ?? null, tx)) {
@@ -113,6 +114,31 @@ export class BookingService {
           startsAt: new Date(value).toISOString(),
           localStart: toLocalDateTime(new Date(value), timezone),
         }));
+    });
+  }
+
+  /** Datas com horário livre, pela mesma regra de `slots`, para o calendário. */
+  async days(slug: string, query: BookingDaysQuery): Promise<string[]> {
+    const { business, timezone } = await this.open(slug);
+    const service = await this.bookable(business.id, query.itemId);
+    const today = toLocalDateTime(new Date(), timezone).slice(0, 10);
+    const horizon = addDays(today, BOOKING_HORIZON_DAYS);
+    const first = query.from > today ? query.from : today;
+    const last = query.to < horizon ? query.to : horizon;
+    if (first > last) return [];
+    return this.repo.transaction(async (tx) => {
+      const found = new Set<string>();
+      for (const staffId of await this.candidates(service.id, query.staffId ?? null, tx)) {
+        const range = await this.availability.range(
+          { businessId: business.id, timezone, staffId },
+          first,
+          last,
+          this.length(service),
+          tx,
+        );
+        for (const [date, slots] of range) if (slots.length > 0) found.add(date);
+      }
+      return [...found].sort();
     });
   }
 
@@ -285,9 +311,7 @@ export class BookingService {
       if (member?.role !== 'owner' && member?.role !== 'manager') throw actionNotAllowed();
       this.assertAllowed(row, role, 'reassign');
       if (row.staffMemberId === staffId) return row;
-      const staff = (await this.repo.serviceStaff(row.serviceId, tx)).find(
-        (item) => item.id === staffId,
-      );
+      const staff = (await this.repo.itemStaff(row.itemId, tx)).find((item) => item.id === staffId);
       if (!staff) throw staffUnavailable();
       await this.repo.lockCapacity(row.businessId, staffId, tx);
       const capacity = {
@@ -376,7 +400,7 @@ export class BookingService {
       {
         staffIds,
         status: query.status,
-        serviceId: query.serviceId,
+        itemId: query.itemId,
         locationId: query.locationId,
       },
     );
@@ -433,8 +457,7 @@ export class BookingService {
       const previous = await this.repo.byKey(actor.userId, key, tx);
       if (previous) {
         const same =
-          previous.serviceId === input.serviceId &&
-          previous.startsAt.getTime() === startsAt.getTime();
+          previous.itemId === input.itemId && previous.startsAt.getTime() === startsAt.getTime();
         if (!same) throw idempotencyKeyReused();
         return previous;
       }
@@ -443,9 +466,11 @@ export class BookingService {
         throw unbookable();
       }
       if (!(await this.repo.acceptsScheduling(business.id, tx))) throw unbookable();
-      const service = await this.bookable(business.id, input.serviceId, tx);
+      const service = await this.bookable(business.id, input.itemId, tx);
       const date = toLocalDateTime(startsAt, timezone).slice(0, 10);
-      if (date > addDays(toLocalDateTime(new Date(), timezone).slice(0, 10), HORIZON_DAYS)) {
+      if (
+        date > addDays(toLocalDateTime(new Date(), timezone).slice(0, 10), BOOKING_HORIZON_DAYS)
+      ) {
         throw slotTaken();
       }
 
@@ -486,13 +511,13 @@ export class BookingService {
           ? await this.repo.primaryLocation(business.id, tx)
           : undefined;
       const staffName = chosen
-        ? (await this.repo.serviceStaff(service.id, tx)).find((item) => item.id === chosen)?.name
+        ? (await this.repo.itemStaff(service.id, tx)).find((item) => item.id === chosen)?.name
         : undefined;
       const row = await this.repo.insert(
         {
           cityId: business.cityId,
           businessId: business.id,
-          serviceId: service.id,
+          itemId: service.id,
           customerUserId: actor.userId,
           staffMemberId: chosen,
           status: 'confirmed',
@@ -501,7 +526,7 @@ export class BookingService {
           startsAt,
           endsAt: new Date(startsAt.getTime() + this.length(service) * 60_000),
           businessTimezone: timezone,
-          serviceNameSnapshot: service.name,
+          itemNameSnapshot: service.name,
           durationMinutesSnapshot: service.durationMinutes ?? 0,
           bufferMinutesSnapshot: service.bufferMinutes,
           priceTypeSnapshot: service.priceType,
@@ -543,21 +568,19 @@ export class BookingService {
     return found;
   }
 
-  private async bookable(businessId: string, serviceId: string, db?: DbOrTx) {
-    const service = (await this.repo.services(businessId, db)).find(
-      (item) => item.id === serviceId,
-    );
+  private async bookable(businessId: string, itemId: string, db?: DbOrTx) {
+    const service = (await this.repo.items(businessId, db)).find((item) => item.id === itemId);
     if (!service) throw unbookable();
     return service;
   }
 
   /** Profissionais a tentar, em ordem fixa para os locks não se cruzarem. */
   private async candidates(
-    serviceId: string,
+    itemId: string,
     requested: string | null,
     db: DbOrTx,
   ): Promise<(string | null)[]> {
-    const ids = (await this.repo.serviceStaff(serviceId, db)).map((item) => item.id).sort();
+    const ids = (await this.repo.itemStaff(itemId, db)).map((item) => item.id).sort();
     if (!requested) return ids.length > 0 ? ids : [null];
     if (!ids.includes(requested)) throw staffUnavailable();
     return [requested];

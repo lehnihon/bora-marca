@@ -47,7 +47,7 @@ export const createServiceRequestSchema = z
   .strictObject({
     businessSlug: slugSchema,
     categorySlug: slugSchema,
-    serviceId: uuidSchema.nullable(),
+    itemId: uuidSchema.nullable(),
     description: z.string().trim().min(10).max(1000),
     urgency: requestUrgencySchema,
     context: requestContextSchema,
@@ -171,7 +171,7 @@ export const serviceRequestSchema = z.object({
   businessSlug: slugSchema.nullable(),
   categorySlug: slugSchema,
   categoryName: z.string(),
-  serviceName: z.string().nullable(),
+  itemName: z.string().nullable(),
   customerName: z.string(),
   /** Só depois do aceite, para quem vai atender. */
   customerPhone: z.string().nullable(),
@@ -214,6 +214,6 @@ export const requestOptionsSchema = z.object({
   businessName: z.string(),
   businessSlug: slugSchema,
   categories: z.array(z.object({ slug: slugSchema, name: z.string() })),
-  services: z.array(z.object({ id: uuidSchema, name: z.string(), categorySlug: slugSchema })),
+  items: z.array(z.object({ id: uuidSchema, name: z.string(), categorySlug: slugSchema })),
 });
 export type RequestOptions = z.infer<typeof requestOptionsSchema>;

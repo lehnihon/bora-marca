@@ -7,11 +7,9 @@ import {
   businesses,
   businessMembers,
   categories,
+  items,
   orders,
   outboxEvents,
-  productOptionGroups,
-  productOptions,
-  products,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
 import {
@@ -30,7 +28,7 @@ interface Order {
   totalMinor: number;
   customerPhone: string | null;
   actions: string[];
-  items: { lineTotalMinor: number; options: string[] }[];
+  items: { lineTotalMinor: number; name: string }[];
 }
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -38,8 +36,7 @@ let t: TestApp;
 let provider: Agent;
 let customer: Agent;
 let slug: string;
-let productId: string;
-let optionId: string;
+let itemId: string;
 
 const data = (res: { body: unknown }) => (res.body as { data: Order }).data;
 const at = (days: number) =>
@@ -47,11 +44,11 @@ const at = (days: number) =>
 
 const body = (patch: Record<string, unknown> = {}) => ({
   businessSlug: slug,
-  items: [{ productId, quantity: 2, optionIds: [optionId] }],
+  items: [{ itemId, quantity: 2 }],
   requestedAt: at(3),
   paymentMethod: 'pix',
   notes: null,
-  expectedTotalMinor: 9000,
+  expectedTotalMinor: 8000,
   ...patch,
 });
 const create = (
@@ -75,7 +72,7 @@ beforeAll(async () => {
     .where(eq(businesses.slug, 'eletrica-exemplo-central'));
   const [category] = await t.db
     .insert(categories)
-    .values({ name: 'Materiais', slug: 'materiais-teste', kind: 'product' })
+    .values({ name: 'Materiais', slug: 'materiais-teste', kind: 'item' })
     .returning();
   if (!business || !category) throw new Error('seed missing');
   slug = business.slug;
@@ -83,40 +80,21 @@ beforeAll(async () => {
     .insert(businessMembers)
     .values({ businessId: business.id, userId: owner.userId, role: 'owner', status: 'active' })
     .onConflictDoNothing();
-  const [product] = await t.db
-    .insert(products)
+  const [item] = await t.db
+    .insert(items)
     .values({
       businessId: business.id,
       categoryId: category.id,
       name: 'Kit de tomadas',
       slug: 'kit-de-tomadas',
-      productKind: 'preorder',
-      fulfillmentMode: 'pickup',
+      action: 'order',
       priceType: 'fixed',
       priceMinMinor: 4000,
-      minimumLeadTimeMinutes: 60 * 24,
-      dailyCapacity: 3,
       status: 'published',
     })
     .returning();
-  if (!product) throw new Error('product missing');
-  productId = product.id;
-  const [group] = await t.db
-    .insert(productOptionGroups)
-    .values({
-      productId,
-      name: 'Cor',
-      minSelections: 1,
-      maxSelections: 1,
-      isRequired: true,
-      sortOrder: 0,
-    })
-    .returning();
-  const [option] = await t.db
-    .insert(productOptions)
-    .values({ groupId: group?.id ?? '', name: 'Branca', additionalPriceMinor: 500, sortOrder: 0 })
-    .returning();
-  optionId = option?.id ?? '';
+  if (!item) throw new Error('item missing');
+  itemId = item.id;
 });
 
 afterAll(async () => {
@@ -124,35 +102,33 @@ afterAll(async () => {
   await database.drop();
 });
 
-describe('pedido de produtos', () => {
+describe('pedido de itens', () => {
   it('mostra o catálogo e recalcula o total no servidor', async () => {
     const response = await customer.get(`/api/v1/profiles/${slug}/shop`);
-    const shop = (response.body as { data: { canOrder: boolean; products: unknown[] } }).data;
+    const shop = (response.body as { data: { canOrder: boolean; items: unknown[] } }).data;
     expect(shop.canOrder).toBe(true);
-    expect(shop.products).toHaveLength(1);
+    expect(shop.items).toHaveLength(1);
 
     expect((await create({ expectedTotalMinor: 100 })).status).toBe(409);
-    expect((await create({ requestedAt: at(0) })).status).toBe(422);
-    expect((await create({ items: [{ productId, quantity: 1, optionIds: [] }] })).status).toBe(422);
+    expect((await create({ requestedAt: at(-1) })).status).toBe(422);
+    const unknown = [{ itemId: randomUUID(), quantity: 1 }];
+    expect((await create({ items: unknown })).status).toBe(422);
     expect((await create({}, randomUUID(), provider)).status).toBe(409);
   });
 
-  it('a capacidade do dia vale mesmo com pedidos simultâneos, e a chave não duplica', async () => {
-    const results = await Promise.all([
-      create({ requestedAt: at(10) }),
-      create({ requestedAt: at(10) }),
-    ]);
-    expect(results.map((res) => res.status).sort()).toEqual([201, 409]);
-
+  it('a chave não duplica o pedido, mesmo com envios simultâneos', async () => {
     const key = randomUUID();
-    const first = data(await create({ requestedAt: at(11) }, key));
-    expect(data(await create({ requestedAt: at(11) }, key)).id).toBe(first.id);
-    expect(first.items[0]).toMatchObject({ lineTotalMinor: 9000, options: ['Branca'] });
+    const [first, second] = await Promise.all([
+      create({ requestedAt: at(11) }, key),
+      create({ requestedAt: at(11) }, key),
+    ]);
+    expect(data(first).id).toBe(data(second).id);
+    expect(data(first).items[0]).toMatchObject({ lineTotalMinor: 8000, name: 'Kit de tomadas' });
   });
 
   it('segue da confirmação à retirada e guarda o que foi combinado', async () => {
     const { id } = data(await create({ requestedAt: at(5) }));
-    await t.db.update(products).set({ priceMinMinor: 9999 }).where(eq(products.id, productId));
+    await t.db.update(items).set({ priceMinMinor: 9999 }).where(eq(items.id, itemId));
     const stranger = (await signUpVerified(t)).agent;
     expect((await stranger.get(`/api/v1/orders/${id}`)).status).toBe(404);
     expect((await act(customer, id, 'confirm')).status).toBe(409);
@@ -161,8 +137,8 @@ describe('pedido de produtos', () => {
     }
     expect((await act(customer, id, 'cancel', 'Desisti.')).status).toBe(409);
     const done = data(await act(provider, id, 'complete'));
-    expect(done).toMatchObject({ status: 'completed', totalMinor: 9000 });
-    await t.db.update(products).set({ priceMinMinor: 4000 }).where(eq(products.id, productId));
+    expect(done).toMatchObject({ status: 'completed', totalMinor: 8000 });
+    await t.db.update(items).set({ priceMinMinor: 4000 }).where(eq(items.id, itemId));
   });
 
   it('recusa pede motivo; sem resposta o pedido expira', async () => {
@@ -190,75 +166,37 @@ describe('pedido de produtos', () => {
   });
 });
 
-describe('antecedência, corte e prazo de resposta', () => {
-  async function extraProduct(patch: Record<string, unknown>, name: string) {
-    const [source] = await t.db.select().from(products).where(eq(products.id, productId));
-    if (!source) throw new Error('product missing');
+describe('data pedida e prazo de resposta', () => {
+  async function extraItem(name: string) {
+    const [source] = await t.db.select().from(items).where(eq(items.id, itemId));
+    if (!source) throw new Error('item missing');
     const [created] = await t.db
-      .insert(products)
+      .insert(items)
       .values({
         businessId: source.businessId,
         categoryId: source.categoryId,
         name,
         slug: `${name.toLowerCase().replace(/\W+/g, '-')}-${randomUUID().slice(0, 6)}`,
-        productKind: 'product',
-        fulfillmentMode: 'pickup',
+        action: 'order',
         priceType: 'fixed',
         priceMinMinor: 1000,
         status: 'published',
-        ...patch,
       })
       .returning();
-    if (!created) throw new Error('product missing');
+    if (!created) throw new Error('item missing');
     return created.id;
   }
   const order = (id: string, patch: Record<string, unknown> = {}) =>
-    create({
-      items: [{ productId: id, quantity: 1, optionIds: [] }],
-      expectedTotalMinor: 1000,
-      ...patch,
-    });
-  const errorOf = (res: { body: unknown }) => (res.body as { error: { code: string } }).error.code;
+    create({ items: [{ itemId: id, quantity: 1 }], expectedTotalMinor: 1000, ...patch });
 
-  it('recusa data que não respeita a antecedência do item, e aceita a que respeita', async () => {
-    const id = await extraProduct(
-      { productKind: 'preorder', minimumLeadTimeMinutes: 5 * 24 * 60 },
-      'Bolo grande',
-    );
-    const early = await order(id, { requestedAt: at(2) });
-    expect(early.status).toBe(422);
-    expect(errorOf(early)).toBe('validation_failed');
-    expect((await order(id, { requestedAt: at(8) })).status).toBe(201);
-  });
-
-  it('vale o maior entre antecedência e preparo, de todos os itens do pedido', async () => {
-    const quick = await extraProduct({ minimumLeadTimeMinutes: 0 }, 'Doce rápido');
-    const slow = await extraProduct({ preparationMinutes: 4 * 24 * 60 }, 'Doce lento');
-    const both = (when: string) =>
-      create({
-        items: [
-          { productId: quick, quantity: 1, optionIds: [] },
-          { productId: slow, quantity: 1, optionIds: [] },
-        ],
-        expectedTotalMinor: 2000,
-        requestedAt: when,
-      });
-    expect((await both(at(2))).status).toBe(422);
-    expect((await both(at(9))).status).toBe(201);
-  });
-
-  it('horário de corte fecha o próprio dia, mas não os dias seguintes', async () => {
-    const closed = await extraProduct({ orderCutoffLocalTime: '00:00' }, 'Pão do dia');
-    const local = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
-      new Date(),
-    );
-    const sameDay = await order(closed, { requestedAt: `${local}T23:59` });
-    expect(sameDay.status).toBe(422);
-    expect((await order(closed, { requestedAt: at(9) })).status).toBe(201);
+  it('recusa data que já passou e aceita uma futura', async () => {
+    const id = await extraItem('Bolo grande');
+    expect((await order(id, { requestedAt: at(-1) })).status).toBe(422);
+    expect((await order(id, { requestedAt: at(2) })).status).toBe(201);
   });
 
   it('depois do prazo de resposta ninguém confirma nem recusa, mesmo antes da varredura', async () => {
-    const id = await extraProduct({}, 'Encomenda expirando');
+    const id = await extraItem('Encomenda expirando');
     const placed = data(await order(id, { requestedAt: at(12) }));
     expect(placed.actions).toEqual(expect.arrayContaining(['cancel']));
     await t.db
@@ -277,7 +215,7 @@ describe('antecedência, corte e prazo de resposta', () => {
   });
 
   it('confirmação e varredura ao mesmo tempo terminam em um só estado', async () => {
-    const id = await extraProduct({}, 'Encomenda concorrente');
+    const id = await extraItem('Encomenda concorrente');
     const placed = data(await order(id, { requestedAt: at(13) }));
     await t.db
       .update(orders)
@@ -322,9 +260,9 @@ describe('avisos e itens sem preço calculável', () => {
 
   it('item sem preço fixo não vira pedido nem publica evento', async () => {
     await t.db
-      .update(products)
+      .update(items)
       .set({ priceType: 'on_request', priceMinMinor: null })
-      .where(eq(products.id, productId));
+      .where(eq(items.id, itemId));
     const before = {
       orders: (await t.db.select().from(orders)).length,
       events: (await t.db.select().from(outboxEvents)).length,
@@ -337,8 +275,8 @@ describe('avisos e itens sem preço calculável', () => {
       events: (await t.db.select().from(outboxEvents)).length,
     }).toEqual(before);
     await t.db
-      .update(products)
+      .update(items)
       .set({ priceType: 'fixed', priceMinMinor: 4000 })
-      .where(eq(products.id, productId));
+      .where(eq(items.id, itemId));
   });
 });

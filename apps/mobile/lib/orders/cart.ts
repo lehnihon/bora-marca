@@ -1,37 +1,28 @@
-import type { CreateOrder, Shop, ShopProduct } from '@bora-marca/contracts';
+import type { CreateOrder, Shop, ShopItem } from '@bora-marca/contracts';
 
 import { formatPrice } from '../price';
 
 export interface CartLine {
-  readonly product: ShopProduct;
+  readonly item: ShopItem;
   readonly quantity: number;
-  readonly optionIds: readonly string[];
 }
 
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 export const formatAmount = (minor: number) => money.format(minor / 100);
 
-const chosen = (line: CartLine) =>
-  line.product.optionGroups
-    .flatMap((group) => group.options)
-    .filter((option) => line.optionIds.includes(option.id));
-
 /** Nulo quando o preço não é fixo: esse item fica “a confirmar”. */
 export function lineTotal(line: CartLine): number | null {
-  const { priceType, priceMinMinor } = line.product;
+  const { priceType, priceMinMinor } = line.item;
   if (priceType !== 'fixed' || priceMinMinor === null) return null;
-  const extras = chosen(line).reduce((sum, option) => sum + option.additionalPriceMinor, 0);
-  return line.quantity * (priceMinMinor + extras);
+  return line.quantity * priceMinMinor;
 }
 
-export const optionNames = (line: CartLine) => chosen(line).map((option) => option.name);
-
-/** Total do pedido interno; nulo se algum item não puder ser pedido para retirada pela plataforma. */
+/** Total do pedido interno; nulo se algum item não tiver preço fixo. */
 export function orderTotal(lines: readonly CartLine[]): number | null {
   let total = 0;
   for (const line of lines) {
     const value = lineTotal(line);
-    if (value === null || line.product.fulfillmentMode === 'delivery') return null;
+    if (value === null) return null;
     total += value;
   }
   return lines.length > 0 ? total : null;
@@ -50,11 +41,10 @@ export function whatsappMessage(
   details: MessageDetails,
 ): string {
   const items = lines.map((line) => {
-    const options = optionNames(line);
     const total = lineTotal(line);
     const price =
-      total === null ? `valor a confirmar (${formatPrice(line.product)})` : formatAmount(total);
-    return `- ${String(line.quantity)}x ${line.product.name}${options.length ? ` (${options.join(', ')})` : ''}: ${price}`;
+      total === null ? `valor a confirmar (${formatPrice(line.item)})` : formatAmount(total);
+    return `- ${String(line.quantity)}x ${line.item.name}: ${price}`;
   });
   return [
     `Olá! Montei este pedido no perfil de ${shop.businessName} na Bora Marca:`,
@@ -73,11 +63,7 @@ export const toCreateOrder = (
   details: Pick<CreateOrder, 'requestedAt' | 'paymentMethod' | 'notes'>,
 ): CreateOrder => ({
   businessSlug,
-  items: lines.map((line) => ({
-    productId: line.product.id,
-    quantity: line.quantity,
-    optionIds: [...line.optionIds],
-  })),
+  items: lines.map((line) => ({ itemId: line.item.id, quantity: line.quantity })),
   expectedTotalMinor: orderTotal(lines) ?? 0,
   ...details,
 });

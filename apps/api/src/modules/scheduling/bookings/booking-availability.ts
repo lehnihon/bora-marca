@@ -32,9 +32,22 @@ export class BookingAvailability {
     db: DbOrTx,
     now = new Date(),
   ): Promise<Date[]> {
+    const found = await this.range(capacity, date, date, durationMinutes, db, now);
+    return found.get(date) ?? [];
+  }
+
+  /** Horários livres de cada data do intervalo, lendo expediente e reservas uma vez só. */
+  async range(
+    capacity: Capacity,
+    first: string,
+    last: string,
+    durationMinutes: number,
+    db: DbOrTx,
+    now = new Date(),
+  ): Promise<Map<string, Date[]>> {
     const { businessId, timezone, staffId } = capacity;
-    const from = zonedToUtc(`${date}T00:00`, timezone);
-    const to = zonedToUtc(`${addDays(date, 2)}T00:00`, timezone);
+    const from = zonedToUtc(`${first}T00:00`, timezone);
+    const to = zonedToUtc(`${addDays(last, 2)}T00:00`, timezone);
     // Os atendimentos saem da unidade principal: regra de outra unidade não abre horário.
     const primary = await this.repo.primaryLocation(businessId, db);
     const rules = (await this.repo.rules(businessId, db)).filter(
@@ -48,8 +61,7 @@ export class BookingAvailability {
       start: item.startsAt,
       end: item.endsAt,
     });
-    return openSlots({
-      date,
+    const day = {
       timezone,
       durationMinutes,
       now,
@@ -59,7 +71,12 @@ export class BookingAvailability {
         ...exceptions.filter((item) => item.kind === 'closed').map(range),
         ...(await this.occupied(capacity, from, to, db)).map(range),
       ],
-    });
+    };
+    const found = new Map<string, Date[]>();
+    for (let date = first; date <= last; date = addDays(date, 1)) {
+      found.set(date, openSlots({ ...day, date }));
+    }
+    return found;
   }
 
   /** Sem olhar o expediente: usado quando quem administra troca o profissional. */

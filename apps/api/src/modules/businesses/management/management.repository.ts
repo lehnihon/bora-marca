@@ -88,7 +88,7 @@ export class ManagementRepository {
       .from(categories)
       .where(
         and(
-          eq(categories.kind, 'service'),
+          eq(categories.kind, 'item'),
           eq(categories.isActive, true),
           isNull(categories.deletedAt),
           inArray(categories.slug, slugs),

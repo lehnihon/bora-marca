@@ -18,7 +18,7 @@ const optionalDate = z
 export const requestFormSchema = z
   .object({
     categorySlug: z.string().min(1, 'Escolha o tipo de serviço.'),
-    serviceId: z.string(),
+    itemId: z.string(),
     description: z
       .string()
       .trim()
@@ -55,7 +55,7 @@ export const toCreateRequest = (
 ): CreateServiceRequest => ({
   businessSlug,
   categorySlug: values.categorySlug,
-  serviceId: values.serviceId === NO_SERVICE ? null : values.serviceId,
+  itemId: values.itemId === NO_SERVICE ? null : values.itemId,
   description: values.description.trim(),
   urgency: values.urgency,
   context: values.context,

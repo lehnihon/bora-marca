@@ -165,10 +165,10 @@ function AgendaBody({
           />
         ) : null}
         <SelectField
-          name="serviceId"
+          name="itemId"
           label="Serviço"
           optional
-          options={withAll('Todos os serviços', agenda.services)}
+          options={withAll('Todos os serviços', agenda.items)}
         />
         {agenda.locations.length > 1 ? (
           <SelectField
@@ -193,7 +193,7 @@ function AgendaBody({
               <Card key={item.id}>
                 <Text style={text.label}>
                   {formatTime(item.startsAt, item.timezone)} às{' '}
-                  {formatTime(item.endsAt, item.timezone)} · {item.serviceName}
+                  {formatTime(item.endsAt, item.timezone)} · {item.itemName}
                 </Text>
                 <Text style={text.body}>
                   {item.customerName ?? 'Cliente'}
@@ -204,7 +204,7 @@ function AgendaBody({
                 <Button
                   label="Ver detalhes"
                   variant="secondary"
-                  hint={`${item.serviceName}, ${formatTime(item.startsAt, item.timezone)}`}
+                  hint={`${item.itemName}, ${formatTime(item.startsAt, item.timezone)}`}
                   onPress={() => {
                     router.push({
                       pathname: '/appointments/[appointmentId]',

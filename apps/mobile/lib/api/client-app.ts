@@ -1,6 +1,7 @@
 import {
   businessSummarySchema,
   citySchema,
+  availableDaysSchema,
   dayAvailabilityListSchema,
   favoriteListSchema,
   PAGE_LIMIT_MAX,
@@ -26,6 +27,11 @@ export async function loadDirectory() {
 export async function loadBusinesses(citySlug: string) {
   const page = await api.requestPage(`/cities/${citySlug}/businesses${all}`, businessSummarySchema);
   return page.items;
+}
+
+export function loadCategoryDays(citySlug: string, category: string, from: string, to: string) {
+  const query = `category=${encodeURIComponent(category)}&from=${from}&to=${to}`;
+  return api.request(`/cities/${citySlug}/availability/days?${query}`, availableDaysSchema);
 }
 
 export function loadDayAvailability(citySlug: string, category: string, date: string) {

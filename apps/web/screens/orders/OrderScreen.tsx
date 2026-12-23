@@ -131,9 +131,7 @@ function Details({ order }: { readonly order: Order }) {
       <ul className="flex flex-col gap-2">
         {order.items.map((item, index) => (
           <li key={String(index)} className="break-words">
-            {String(item.quantity)}x {item.name}
-            {item.options.length ? ` (${item.options.join(', ')})` : ''}:{' '}
-            {formatAmount(item.lineTotalMinor)}
+            {String(item.quantity)}x {item.name}: {formatAmount(item.lineTotalMinor)}
           </li>
         ))}
       </ul>

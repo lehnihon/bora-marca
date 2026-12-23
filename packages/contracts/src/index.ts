@@ -175,43 +175,24 @@ export type {
 } from './business.js';
 
 export {
-  managedServiceSchema,
+  itemActionSchema,
+  itemFulfillmentModeSchema,
+  itemHighlightSchema,
+  itemInputSchema,
+  managedItemSchema,
   priceTypeSchema,
   referencePriceSchema,
-  serviceBookingModeSchema,
-  serviceFulfillmentModeSchema,
-  serviceHighlightSchema,
-  serviceInputSchema,
   refineReferencePrice,
-} from './service.js';
+} from './item.js';
 export type {
-  ManagedService,
+  ItemAction,
+  ItemFulfillmentMode,
+  ItemHighlight,
+  ItemInput,
+  ManagedItem,
   PriceType,
   ReferencePrice,
-  ServiceBookingMode,
-  ServiceFulfillmentMode,
-  ServiceHighlight,
-  ServiceInput,
-} from './service.js';
-
-export {
-  managedProductSchema,
-  productFulfillmentModeSchema,
-  productHighlightSchema,
-  productInputSchema,
-  productKindSchema,
-  productOptionGroupSchema,
-  productOptionSchema,
-} from './product.js';
-export type {
-  ManagedProduct,
-  ProductFulfillmentMode,
-  ProductHighlight,
-  ProductInput,
-  ProductKind,
-  ProductOption,
-  ProductOptionGroup,
-} from './product.js';
+} from './item.js';
 
 export {
   availabilityExceptionInputSchema,
@@ -305,7 +286,11 @@ export {
   appointmentSchema,
   appointmentStatusSchema,
   appointmentTransitionSchema,
+  availableDaysSchema,
+  bookingDaysQuerySchema,
+  BOOKING_HORIZON_DAYS,
   bookingOptionsSchema,
+  CALENDAR_MAX_DAYS,
   createAppointmentSchema,
   directPaymentMethodSchema,
   disputeSchema,
@@ -323,6 +308,7 @@ export type {
   AppointmentAction,
   AppointmentStatus,
   AppointmentTransition,
+  BookingDaysQuery,
   BookingOptions,
   CreateAppointment,
   DirectPaymentMethod,
@@ -383,7 +369,7 @@ export type {
   OrderTransition,
   Order,
   Shop,
-  ShopProduct,
+  ShopItem,
 } from './orders.js';
 
 export {
@@ -550,6 +536,7 @@ export type {
 } from './admin-catalog.js';
 
 export {
+  categoryDaysQuerySchema,
   dayAvailabilityListSchema,
   dayAvailabilityQuerySchema,
   dayAvailabilitySchema,
@@ -559,6 +546,7 @@ export {
 } from './discovery.js';
 export type {
   DayAvailability,
+  CategoryDaysQuery,
   DayAvailabilityQuery,
   FavoriteBusiness,
   WhatsappLinkQuery,

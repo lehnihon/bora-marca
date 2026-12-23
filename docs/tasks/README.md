@@ -48,6 +48,8 @@ Em `2026-12-22`, todas as tasks estão `done`, exceto [TASK-014](TASK-014-produc
 | [TASK-036](TASK-036-brand-identity-chosen-day.md) | Brand identity chosen day | `done` | `TASK-004`, `TASK-030` | `completed` |
 | [TASK-037](TASK-037-site-homepage-redesign.md) | Site homepage redesign | `done` | `TASK-004`, `TASK-036` | `completed` |
 | [TASK-038](TASK-038-mobile-first-app-layout.md) | Mobile-first app layout | `in_progress` | `TASK-004`, `TASK-037` | `in_progress` |
+| [TASK-039](TASK-039-unified-catalog-items.md) | Unified catalog items | `in_progress` | `TASK-005`, `TASK-010` | `in_progress` |
+| [TASK-040](TASK-040-stepped-booking-calendar.md) | Stepped booking with availability calendar | `done` | `TASK-008`, `TASK-023` | `done` |
 
 `TASK-007` depende também de `TASK-006` para integrar os eventos de claim sem duplicar OTP. `TASK-012` inclui `TASK-008` porque o tracking do modelo aceita appointment, service request ou order como origem. As justificativas completas estão no [ROADMAP](../ROADMAP.md#32-dependências-e-paralelismo).
 

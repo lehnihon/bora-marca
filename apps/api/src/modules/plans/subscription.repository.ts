@@ -8,8 +8,7 @@ import {
   entitlementGrants,
   planFeatures,
   plans,
-  products,
-  services,
+  items,
   subscriptions,
   user,
 } from '../../database/schema/index.js';
@@ -75,22 +74,18 @@ export class SubscriptionRepository {
       .from(businesses)
       .where(eq(businesses.id, businessId))
       .for('update');
-    let total = 0;
-    for (const table of [products, services]) {
-      const [row] = await tx
-        .select({ total: sql<number>`count(*)::int` })
-        .from(table)
-        .where(
-          and(
-            eq(table.businessId, businessId),
-            eq(table.status, 'published'),
-            isNull(table.deletedAt),
-            except ? ne(table.id, except) : undefined,
-          ),
-        );
-      total += row?.total ?? 0;
-    }
-    return total;
+    const [row] = await tx
+      .select({ total: sql<number>`count(*)::int` })
+      .from(items)
+      .where(
+        and(
+          eq(items.businessId, businessId),
+          eq(items.status, 'published'),
+          isNull(items.deletedAt),
+          except ? ne(items.id, except) : undefined,
+        ),
+      );
+    return row?.total ?? 0;
   }
 
   async userByEmail(email: string, db: DbOrTx) {

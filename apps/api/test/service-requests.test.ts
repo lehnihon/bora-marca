@@ -49,7 +49,7 @@ const data = (res: { body: unknown }) => (res.body as { data: Request }).data;
 const body = (patch: Record<string, unknown> = {}) => ({
   businessSlug: slug,
   categorySlug,
-  serviceId: null,
+  itemId: null,
   description: 'Preciso trocar a fiação da cozinha.',
   urgency: 'standard',
   context: 'home_service',

@@ -116,9 +116,7 @@ function Body({ initial }: { readonly initial: Order }) {
       <Card>
         {order.items.map((item, index) => (
           <Text key={String(index)} style={text.body}>
-            {String(item.quantity)}x {item.name}
-            {item.options.length ? ` (${item.options.join(', ')})` : ''}:{' '}
-            {formatAmount(item.lineTotalMinor)}
+            {String(item.quantity)}x {item.name}: {formatAmount(item.lineTotalMinor)}
           </Text>
         ))}
         <Text style={text.label}>Total: {formatAmount(order.totalMinor)}</Text>

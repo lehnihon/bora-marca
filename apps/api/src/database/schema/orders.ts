@@ -1,4 +1,4 @@
-/** Pedidos internos de produtos (DATABASE_SCHEMA §4.7, TASK-010). O carrinho não é persistido. */
+/** Pedidos internos de itens (DATABASE_SCHEMA §4.7, TASK-010). O carrinho não é persistido. */
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -15,7 +15,7 @@ import {
 
 import { directPaymentMethod, directPaymentStatus } from './appointments.js';
 import { user } from './auth.generated.js';
-import { businesses, productOptions, products } from './businesses.js';
+import { businesses, items } from './businesses.js';
 import { cities } from './geography.js';
 import { disputeResolutionColumns } from './dispute-resolution.js';
 
@@ -106,40 +106,22 @@ export const orderItems = pgTable(
     orderId: uuid('order_id')
       .notNull()
       .references(() => orders.id, { onDelete: 'restrict' }),
-    productId: uuid('product_id')
+    itemId: uuid('item_id')
       .notNull()
-      .references(() => products.id, { onDelete: 'restrict' }),
-    productNameSnapshot: text('product_name_snapshot').notNull(),
+      .references(() => items.id, { onDelete: 'restrict' }),
+    itemNameSnapshot: text('item_name_snapshot').notNull(),
     unitPriceMinorSnapshot: integer('unit_price_minor_snapshot').notNull(),
     quantity: integer('quantity').notNull(),
     lineTotalMinor: integer('line_total_minor').notNull(),
-    preparationMinutesSnapshot: integer('preparation_minutes_snapshot').notNull(),
   },
   (t) => [
     index('order_items_order_idx').on(t.orderId),
-    index('order_items_product_idx').on(t.productId),
+    index('order_items_item_idx').on(t.itemId),
     check(
       'order_items_amount_check',
       sql`${t.quantity} > 0 AND ${t.unitPriceMinorSnapshot} >= 0 AND ${t.lineTotalMinor} >= 0`,
     ),
   ],
-);
-
-export const orderItemOptions = pgTable(
-  'order_item_options',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    orderItemId: uuid('order_item_id')
-      .notNull()
-      .references(() => orderItems.id, { onDelete: 'restrict' }),
-    productOptionId: uuid('product_option_id')
-      .notNull()
-      .references(() => productOptions.id, { onDelete: 'restrict' }),
-    optionNameSnapshot: text('option_name_snapshot').notNull(),
-    unitAdditionalPriceMinorSnapshot: integer('unit_additional_price_minor_snapshot').notNull(),
-    createdAt: timestamptz('created_at').notNull().defaultNow(),
-  },
-  (t) => [uniqueIndex('order_item_options_key').on(t.orderItemId, t.productOptionId)],
 );
 
 export const orderStatusHistory = pgTable('order_status_history', {

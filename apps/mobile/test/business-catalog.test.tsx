@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { useRouter } from 'expo-router';
 
 import { LocationScreen } from '../screens/business/LocationScreen';
-import { ProductFormScreen } from '../screens/business/ProductFormScreen';
+import { ItemFormScreen } from '../screens/business/ItemFormScreen';
 import { StaffFormScreen } from '../screens/business/StaffFormScreen';
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn(), useFocusEffect: jest.fn() }));
@@ -27,47 +27,41 @@ beforeEach(() => {
 });
 
 describe('catálogo e equipe no app', () => {
-  it('cadastra um produto com uma variação', async () => {
+  it('cadastra um item de pedido sem perguntar local nem duração', async () => {
     mockRequestPage.mockResolvedValue({
       items: [{ id: ID, name: 'Alimentos', slug: 'alimentos', parentSlug: null }],
     });
     mockRequest.mockResolvedValue({ id: ID });
-    await render(<ProductFormScreen businessId={BUSINESS} productId="new" />);
-    await fireEvent.changeText(await screen.findByLabelText('Nome do produto'), 'Bolo de milho');
+    await render(<ItemFormScreen businessId={BUSINESS} itemId="new" />);
+    await fireEvent.changeText(await screen.findByLabelText('Nome'), 'Bolo de milho');
     await fireEvent.press(screen.getByTestId('field-categorySlug'));
     await fireEvent.press(await screen.findByRole('radio', { name: 'Alimentos' }));
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Adicionar variação (tamanho, sabor…)' }),
-    );
-    await fireEvent.changeText(screen.getByLabelText('O que o cliente escolhe'), 'Tamanho');
-    await fireEvent.changeText(screen.getByLabelText('Opção 1: nome'), 'Grande');
-    await fireEvent.press(screen.getByRole('button', { name: 'Salvar produto' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Faz um pedido' }));
+    expect(screen.queryByLabelText('Duração em minutos')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar item' }));
     await waitFor(() => {
       expect(back).toHaveBeenCalled();
     });
     expect(mockRequest).toHaveBeenCalledWith(
-      `/businesses/${BUSINESS}/products`,
+      `/businesses/${BUSINESS}/items`,
       expect.anything(),
       expect.objectContaining({
         method: 'POST',
         body: expect.objectContaining({
           name: 'Bolo de milho',
+          action: 'order',
+          fulfillmentMode: null,
+          durationMinutes: null,
           priceType: 'on_request',
-          optionGroups: [
-            {
-              name: 'Tamanho',
-              minSelections: 0,
-              maxSelections: 1,
-              options: [{ name: 'Grande', additionalPriceMinor: 0, isAvailable: true }],
-            },
-          ],
         }) as unknown,
       }),
     );
   });
 
   it('cadastra um profissional ligado aos serviços escolhidos', async () => {
-    mockRequestPage.mockResolvedValue({ items: [{ id: ID, name: 'Visita técnica' }] });
+    mockRequestPage.mockResolvedValue({
+      items: [{ id: ID, name: 'Visita técnica', action: 'book' }],
+    });
     mockRequest.mockResolvedValue({ id: ID });
     await render(<StaffFormScreen businessId={BUSINESS} staffId="new" />);
     await fireEvent.changeText(await screen.findByLabelText('Nome'), 'Ana Souza');
@@ -83,7 +77,7 @@ describe('catálogo e equipe no app', () => {
         bio: null,
         isSelf: false,
         isActive: true,
-        serviceIds: [ID],
+        itemIds: [ID],
       },
     });
   });

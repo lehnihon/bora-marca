@@ -19,7 +19,8 @@ export async function loadBook(params: BookParams) {
   ]);
   return {
     categories: categoryOptions(categories),
-    days: nextDays(7, city.timezone),
+    citySlug: city.slug,
+    today: nextDays(1, city.timezone)[0]?.value ?? '',
     professionals,
     favorites: favorites.map((item) => item.businessId),
     availability,

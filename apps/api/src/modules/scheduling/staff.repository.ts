@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 
 import type { CursorKey } from '../../common/cursor.js';
 import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
-import { services, serviceStaff, staffMembers } from '../../database/schema/index.js';
+import { items, itemStaff, staffMembers } from '../../database/schema/index.js';
 
 export interface StaffValues {
   readonly displayName: string;
@@ -66,25 +66,21 @@ export class StaffRepository {
   serviceLinks(staffIds: string[], db: DbOrTx = this.db) {
     if (staffIds.length === 0) return Promise.resolve([]);
     return db
-      .select({ staffId: serviceStaff.staffMemberId, serviceId: serviceStaff.serviceId })
-      .from(serviceStaff)
-      .innerJoin(services, eq(services.id, serviceStaff.serviceId))
-      .where(and(inArray(serviceStaff.staffMemberId, staffIds), isNull(services.deletedAt)))
-      .orderBy(asc(serviceStaff.serviceId));
+      .select({ staffId: itemStaff.staffMemberId, itemId: itemStaff.itemId })
+      .from(itemStaff)
+      .innerJoin(items, eq(items.id, itemStaff.itemId))
+      .where(and(inArray(itemStaff.staffMemberId, staffIds), isNull(items.deletedAt)))
+      .orderBy(asc(itemStaff.itemId));
   }
 
-  /** Quantos dos `ids` são serviços vivos do negócio. */
+  /** Quantos dos `ids` são itens vivos do negócio. */
   async countServices(businessId: string, ids: string[], db: DbOrTx): Promise<number> {
     if (ids.length === 0) return 0;
     const rows = await db
-      .select({ id: services.id })
-      .from(services)
+      .select({ id: items.id })
+      .from(items)
       .where(
-        and(
-          eq(services.businessId, businessId),
-          isNull(services.deletedAt),
-          inArray(services.id, ids),
-        ),
+        and(eq(items.businessId, businessId), isNull(items.deletedAt), inArray(items.id, ids)),
       );
     return rows.length;
   }
@@ -105,12 +101,12 @@ export class StaffRepository {
       .where(eq(staffMembers.id, staffId));
   }
 
-  async replaceServices(staffId: string, serviceIds: string[], db: DbOrTx): Promise<void> {
-    await db.delete(serviceStaff).where(eq(serviceStaff.staffMemberId, staffId));
-    if (serviceIds.length === 0) return;
+  async replaceServices(staffId: string, itemIds: string[], db: DbOrTx): Promise<void> {
+    await db.delete(itemStaff).where(eq(itemStaff.staffMemberId, staffId));
+    if (itemIds.length === 0) return;
     await db
-      .insert(serviceStaff)
-      .values(serviceIds.map((serviceId) => ({ serviceId, staffMemberId: staffId })));
+      .insert(itemStaff)
+      .values(itemIds.map((itemId) => ({ itemId, staffMemberId: staffId })));
   }
 
   async remove(staffId: string, db: DbOrTx): Promise<void> {

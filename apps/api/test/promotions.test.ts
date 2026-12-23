@@ -11,9 +11,8 @@ import {
   businessMembers,
   categories,
   creditConsumptions,
-  products,
   promotionPosts,
-  services,
+  items,
   subscriptions,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
@@ -306,7 +305,7 @@ describe('promoções profissionais', () => {
     expect((await home()).map((item) => item.id)).not.toContain(other.id);
   });
 
-  it('promoção de serviço ou produto só aceita item publicado do próprio negócio', async () => {
+  it('promoção de item só aceita item publicado do próprio negócio', async () => {
     await t.db
       .update(promotionPosts)
       .set({ status: 'ended' })
@@ -314,14 +313,9 @@ describe('promoções profissionais', () => {
     const [category] = await t.db
       .select()
       .from(categories)
-      .where(eq(categories.kind, 'service'))
+      .where(eq(categories.kind, 'item'))
       .limit(1);
-    const [productCategory] = await t.db
-      .select()
-      .from(categories)
-      .where(eq(categories.kind, 'product'))
-      .limit(1);
-    if (!category || !productCategory) throw new Error('category missing');
+    if (!category) throw new Error('category missing');
     const common = {
       businessId,
       categoryId: category.id,
@@ -329,36 +323,34 @@ describe('promoções profissionais', () => {
       priceType: 'on_request' as const,
     };
     const [service] = await t.db
-      .insert(services)
+      .insert(items)
       .values({
         ...common,
         name: 'Revisão elétrica',
         slug: 'revisao-eletrica',
-        bookingMode: 'on_demand',
+        action: 'quote',
         fulfillmentMode: 'at_customer',
         status: 'published',
       })
       .returning();
     const [draft] = await t.db
-      .insert(services)
+      .insert(items)
       .values({
         ...common,
         name: 'Serviço em rascunho',
         slug: 'servico-rascunho',
-        bookingMode: 'on_demand',
+        action: 'quote',
         fulfillmentMode: 'at_customer',
         status: 'draft',
       })
       .returning();
     const [product] = await t.db
-      .insert(products)
+      .insert(items)
       .values({
         ...common,
-        categoryId: productCategory.id,
         name: 'Kit de tomadas',
         slug: 'kit-de-tomadas',
-        productKind: 'product',
-        fulfillmentMode: 'pickup',
+        action: 'order',
         status: 'published',
       })
       .returning();
@@ -366,17 +358,17 @@ describe('promoções profissionais', () => {
 
     const onService = await publish({
       ...offer('Revisão com desconto'),
-      kind: 'service',
-      serviceId: service.id,
+      kind: 'item',
+      itemId: service.id,
     });
     expect(onService.status).toBe(201);
     const onProduct = await publish({
       ...offer('Kit com desconto'),
-      kind: 'product',
-      productId: product.id,
+      kind: 'item',
+      itemId: product.id,
     });
     expect(onProduct.status).toBe(201);
-    const onDraft = await publish({ ...offer('Rascunho'), kind: 'service', serviceId: draft.id });
+    const onDraft = await publish({ ...offer('Rascunho'), kind: 'item', itemId: draft.id });
     expect(onDraft.status).toBeGreaterThanOrEqual(400);
     expect((await home()).map((item) => item.title)).toEqual(
       expect.arrayContaining(['Revisão com desconto', 'Kit com desconto']),

@@ -7,7 +7,7 @@ import { routes } from '../../lib/navigation';
 import { OrdersScreen } from '../../screens/orders/OrdersScreen';
 import { ServiceUnavailableScreen } from '../../screens/ServiceUnavailableScreen';
 
-export const metadata: Metadata = { title: 'Meus pedidos de produtos' };
+export const metadata: Metadata = { title: 'Meus pedidos' };
 
 export default async function Page() {
   const session = await getSession();
@@ -20,7 +20,7 @@ export default async function Page() {
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;
   return (
     <OrdersScreen
-      title="Meus pedidos de produtos"
+      title="Meus pedidos"
       items={data.orders}
       empty="Você ainda não registrou nenhum pedido."
     />

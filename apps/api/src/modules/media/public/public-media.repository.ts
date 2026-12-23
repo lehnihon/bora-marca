@@ -16,7 +16,7 @@ export type VariantRow = typeof mediaVariants.$inferSelect;
 export class PublicMediaRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  /** Derivados privados prontos das mídias do perfil: logo, capa, galeria e fotos de serviço e produto. */
+  /** Derivados privados prontos das mídias do perfil: logo, capa, galeria e fotos de item. */
   async privateVariants(businessId: string): Promise<VariantRow[]> {
     const profile = await this.db
       .select({ variant: mediaVariants })

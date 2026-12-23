@@ -95,7 +95,7 @@ export function SearchFilters({
           <div className="min-w-0 flex-1">
             <AutocompleteField
               name="term"
-              label="Buscar serviço, produto ou nome"
+              label="Buscar item ou nome"
               labelHidden
               placeholder="Buscar ou escolher serviço"
               options={categoryOptions}
@@ -133,8 +133,9 @@ export function SearchFilters({
             options={[
               { value: ANY, label: 'Qualquer tipo' },
               { value: 'scheduled_service', label: 'Serviço com horário marcado' },
-              { value: 'quote_service', label: 'Serviço sob orçamento' },
-              { value: 'product', label: 'Produto a pronta entrega' },
+              { value: 'book', label: 'Marca horário' },
+              { value: 'quote', label: 'Pede orçamento' },
+              { value: 'order', label: 'Faz pedido' },
               { value: 'preorder', label: 'Encomenda' },
             ]}
           />

@@ -13,7 +13,7 @@ const slug = z
   .max(80, 'Use até 80 caracteres.')
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Use letras minúsculas sem acento, números e hífens.');
 
-export const categoryKindSchema = z.enum(['business', 'service', 'product']);
+export const categoryKindSchema = z.enum(['business', 'item']);
 export type CategoryKind = z.infer<typeof categoryKindSchema>;
 
 export const adminCitySchema = z.object({

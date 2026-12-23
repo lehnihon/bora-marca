@@ -8,10 +8,8 @@ import {
   businessLocationSchema,
   neighborhoodSchema,
   type ManagedBusiness,
-  type ManagedProduct,
-  managedProductSchema,
-  type ManagedService,
-  managedServiceSchema,
+  type ManagedItem,
+  managedItemSchema,
   managedBusinessSchema,
   type ManagedBusinessSummary,
   managedBusinessSummarySchema,
@@ -80,65 +78,27 @@ export async function guarded<T>(load: () => Promise<T>): Promise<ServiceData<T>
   }
 }
 
-const servicesPath = (businessId: string) =>
-  `/businesses/${encodeURIComponent(businessId)}/services`;
+const itemsPath = (businessId: string) => `/businesses/${encodeURIComponent(businessId)}/items`;
 
-export function loadServices(businessId: string) {
+export function loadItems(businessId: string) {
   return guarded(async () => {
     const api = await serverClient();
-    const { items } = await api.requestPage(
-      `${servicesPath(businessId)}${all}`,
-      managedServiceSchema,
-    );
-    return { services: items satisfies ManagedService[] };
+    const { items } = await api.requestPage(`${itemsPath(businessId)}${all}`, managedItemSchema);
+    return { items: items satisfies ManagedItem[] };
   });
 }
 
-/** `serviceId` nulo: formulário de cadastro; ainda assim confere o acesso ao negócio. */
-export function loadServiceForm(businessId: string, serviceId: string | null) {
+/** `itemId` nulo: formulário de cadastro; ainda assim confere o acesso ao negócio. */
+export function loadItemForm(businessId: string, itemId: string | null) {
   return guarded(async () => {
     const api = await serverClient();
-    const [service, { items: categories }] = await Promise.all([
-      serviceId
-        ? api.request(
-            `${servicesPath(businessId)}/${encodeURIComponent(serviceId)}`,
-            managedServiceSchema,
-          )
-        : api.requestPage(`${servicesPath(businessId)}?limit=1`, managedServiceSchema),
+    const [item, { items: categories }] = await Promise.all([
+      itemId
+        ? api.request(`${itemsPath(businessId)}/${encodeURIComponent(itemId)}`, managedItemSchema)
+        : api.requestPage(`${itemsPath(businessId)}?limit=1`, managedItemSchema),
       api.requestPage(`/categories${all}`, serviceCategorySchema),
     ]);
-    return { service: 'items' in service ? null : service, categories };
-  });
-}
-
-const productsPath = (businessId: string) =>
-  `/businesses/${encodeURIComponent(businessId)}/products`;
-
-export function loadProducts(businessId: string) {
-  return guarded(async () => {
-    const api = await serverClient();
-    const { items } = await api.requestPage(
-      `${productsPath(businessId)}${all}`,
-      managedProductSchema,
-    );
-    return { products: items satisfies ManagedProduct[] };
-  });
-}
-
-/** `productId` nulo: formulário de cadastro; ainda assim confere o acesso ao negócio. */
-export function loadProductForm(businessId: string, productId: string | null) {
-  return guarded(async () => {
-    const api = await serverClient();
-    const [product, { items: categories }] = await Promise.all([
-      productId
-        ? api.request(
-            `${productsPath(businessId)}/${encodeURIComponent(productId)}`,
-            managedProductSchema,
-          )
-        : api.requestPage(`${productsPath(businessId)}?limit=1`, managedProductSchema),
-      api.requestPage(`/categories${all}&kind=product`, serviceCategorySchema),
-    ]);
-    return { product: 'items' in product ? null : product, categories };
+    return { item: 'items' in item ? null : item, categories };
   });
 }
 

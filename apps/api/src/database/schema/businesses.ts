@@ -34,7 +34,7 @@ const timestamps = () => ({
   updatedAt: timestamptz('updated_at').notNull().defaultNow(),
 });
 
-export const categoryKind = pgEnum('category_kind', ['business', 'service', 'product']);
+export const categoryKind = pgEnum('category_kind', ['business', 'item']);
 export const claimState = pgEnum('business_claim_state', ['unclaimed', 'pending', 'claimed']);
 export const moderationStatus = pgEnum('business_moderation_status', [
   'pending',
@@ -282,8 +282,9 @@ export const businessServiceAreas = pgTable(
   ],
 );
 
-export const serviceBookingMode = pgEnum('service_booking_mode', ['scheduled', 'on_demand']);
-export const serviceFulfillmentMode = pgEnum('service_fulfillment_mode', [
+/** Como o cliente contrata o item (ADR 0024). */
+export const itemAction = pgEnum('item_action', ['book', 'quote', 'order']);
+export const itemFulfillmentMode = pgEnum('item_fulfillment_mode', [
   'at_business',
   'at_customer',
   'online',
@@ -292,15 +293,8 @@ export const serviceFulfillmentMode = pgEnum('service_fulfillment_mode', [
 export const priceType = pgEnum('price_type', ['fixed', 'from', 'range', 'on_request']);
 export const catalogStatus = pgEnum('catalog_status', ['draft', 'published', 'archived']);
 
-export const productKind = pgEnum('product_kind', ['product', 'preorder']);
-export const productFulfillmentMode = pgEnum('product_fulfillment_mode', [
-  'pickup',
-  'delivery',
-  'both',
-]);
-
-export const products = pgTable(
-  'products',
+export const items = pgTable(
+  'items',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     businessId: uuid('business_id')
@@ -312,103 +306,9 @@ export const products = pgTable(
     name: text('name').notNull(),
     slug: text('slug').notNull(),
     description: text('description'),
-    productKind: productKind('product_kind').notNull(),
-    fulfillmentMode: productFulfillmentMode('fulfillment_mode').notNull(),
-    priceType: priceType('price_type').notNull(),
-    priceMinMinor: integer('price_min_minor'),
-    priceMaxMinor: integer('price_max_minor'),
-    currency: text('currency').notNull().default('BRL'),
-    priceNote: text('price_note'),
-    isAvailable: boolean('is_available').notNull().default(true),
-    preparationMinutes: integer('preparation_minutes').notNull().default(0),
-    minimumLeadTimeMinutes: integer('minimum_lead_time_minutes').notNull().default(0),
-    orderCutoffLocalTime: time('order_cutoff_local_time'),
-    dailyCapacity: integer('daily_capacity'),
-    status: catalogStatus('status').notNull().default('draft'),
-    deletedAt: timestamptz('deleted_at'),
-    ...timestamps(),
-  },
-  (t) => [
-    uniqueIndex('products_business_slug_key')
-      .on(t.businessId, t.slug)
-      .where(sql`${t.deletedAt} IS NULL`),
-    index('products_category_idx').on(t.categoryId),
-    check('products_name_check', sql`length(btrim(${t.name})) > 0`),
-    check('products_currency_check', sql`${t.currency} = 'BRL'`),
-    check(
-      'products_price_shape_check',
-      sql`(${t.priceType} IN ('fixed', 'from') AND ${t.priceMinMinor} IS NOT NULL AND ${t.priceMinMinor} > 0 AND ${t.priceMaxMinor} IS NULL) OR (${t.priceType} = 'range' AND ${t.priceMinMinor} IS NOT NULL AND ${t.priceMaxMinor} IS NOT NULL AND ${t.priceMinMinor} > 0 AND ${t.priceMaxMinor} >= ${t.priceMinMinor}) OR (${t.priceType} = 'on_request' AND ${t.priceMinMinor} IS NULL AND ${t.priceMaxMinor} IS NULL)`,
-    ),
-    check(
-      'products_lead_time_check',
-      sql`${t.preparationMinutes} >= 0 AND ${t.minimumLeadTimeMinutes} >= 0 AND (${t.productKind} <> 'preorder' OR ${t.minimumLeadTimeMinutes} > 0)`,
-    ),
-    check('products_capacity_check', sql`${t.dailyCapacity} IS NULL OR ${t.dailyCapacity} > 0`),
-  ],
-);
-
-/** Variação simples do produto. Substituir os grupos encerra os antigos (`deleted_at`). */
-export const productOptionGroups = pgTable(
-  'product_option_groups',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    productId: uuid('product_id')
-      .notNull()
-      .references(() => products.id, { onDelete: 'restrict' }),
-    name: text('name').notNull(),
-    minSelections: integer('min_selections').notNull(),
-    maxSelections: integer('max_selections').notNull(),
-    isRequired: boolean('is_required').notNull(),
-    sortOrder: integer('sort_order').notNull(),
-    deletedAt: timestamptz('deleted_at'),
-    ...timestamps(),
-  },
-  (t) => [
-    index('product_option_groups_product_idx')
-      .on(t.productId)
-      .where(sql`${t.deletedAt} IS NULL`),
-    check(
-      'product_option_groups_selection_check',
-      sql`${t.minSelections} >= 0 AND ${t.maxSelections} >= 1 AND ${t.minSelections} <= ${t.maxSelections}`,
-    ),
-  ],
-);
-
-export const productOptions = pgTable(
-  'product_options',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    groupId: uuid('group_id')
-      .notNull()
-      .references(() => productOptionGroups.id, { onDelete: 'restrict' }),
-    name: text('name').notNull(),
-    additionalPriceMinor: integer('additional_price_minor').notNull().default(0),
-    isAvailable: boolean('is_available').notNull().default(true),
-    sortOrder: integer('sort_order').notNull(),
-    deletedAt: timestamptz('deleted_at'),
-    ...timestamps(),
-  },
-  (t) => [
-    index('product_options_group_idx').on(t.groupId),
-    check('product_options_price_check', sql`${t.additionalPriceMinor} >= 0`),
-  ],
-);
-
-export const services = pgTable(
-  'services',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    businessId: uuid('business_id')
-      .notNull()
-      .references(() => businesses.id, { onDelete: 'restrict' }),
-    categoryId: uuid('category_id')
-      .notNull()
-      .references(() => categories.id, { onDelete: 'restrict' }),
-    name: text('name').notNull(),
-    slug: text('slug').notNull(),
-    description: text('description'),
-    bookingMode: serviceBookingMode('booking_mode').notNull(),
-    fulfillmentMode: serviceFulfillmentMode('fulfillment_mode').notNull(),
+    action: itemAction('action').notNull(),
+    /** Nulo em item de pedido, que é sempre retirado. */
+    fulfillmentMode: itemFulfillmentMode('fulfillment_mode'),
     priceType: priceType('price_type').notNull(),
     priceMinMinor: integer('price_min_minor'),
     priceMaxMinor: integer('price_max_minor'),
@@ -422,22 +322,26 @@ export const services = pgTable(
     ...timestamps(),
   },
   (t) => [
-    uniqueIndex('services_business_slug_key')
+    uniqueIndex('items_business_slug_key')
       .on(t.businessId, t.slug)
       .where(sql`${t.deletedAt} IS NULL`),
-    index('services_category_idx').on(t.categoryId),
-    check('services_name_check', sql`length(btrim(${t.name})) > 0`),
-    check('services_currency_check', sql`${t.currency} = 'BRL'`),
+    index('items_category_idx').on(t.categoryId),
+    check('items_name_check', sql`length(btrim(${t.name})) > 0`),
+    check('items_currency_check', sql`${t.currency} = 'BRL'`),
     // Preço ausente fica nulo, nunca zero (BR-PRICE-001).
     check(
-      'services_price_shape_check',
+      'items_price_shape_check',
       sql`(${t.priceType} IN ('fixed', 'from') AND ${t.priceMinMinor} IS NOT NULL AND ${t.priceMinMinor} > 0 AND ${t.priceMaxMinor} IS NULL) OR (${t.priceType} = 'range' AND ${t.priceMinMinor} IS NOT NULL AND ${t.priceMaxMinor} IS NOT NULL AND ${t.priceMinMinor} > 0 AND ${t.priceMaxMinor} >= ${t.priceMinMinor}) OR (${t.priceType} = 'on_request' AND ${t.priceMinMinor} IS NULL AND ${t.priceMaxMinor} IS NULL)`,
     ),
     check(
-      'services_duration_check',
-      sql`(${t.durationMinutes} IS NULL OR ${t.durationMinutes} > 0) AND (${t.bookingMode} <> 'scheduled' OR ${t.durationMinutes} IS NOT NULL)`,
+      'items_duration_check',
+      sql`(${t.durationMinutes} IS NULL OR ${t.durationMinutes} > 0) AND (${t.action} <> 'book' OR ${t.durationMinutes} IS NOT NULL)`,
     ),
-    check('services_buffer_check', sql`${t.bufferMinutes} >= 0`),
+    check('items_buffer_check', sql`${t.bufferMinutes} >= 0`),
+    check(
+      'items_fulfillment_check',
+      sql`${t.action} = 'order' OR ${t.fulfillmentMode} IS NOT NULL`,
+    ),
   ],
 );
 
@@ -471,21 +375,21 @@ export const staffMembers = pgTable(
 );
 
 /** O mesmo negócio nos dois lados é garantido por trigger. */
-export const serviceStaff = pgTable(
-  'service_staff',
+export const itemStaff = pgTable(
+  'item_staff',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    serviceId: uuid('service_id')
+    itemId: uuid('item_id')
       .notNull()
-      .references(() => services.id, { onDelete: 'restrict' }),
+      .references(() => items.id, { onDelete: 'restrict' }),
     staffMemberId: uuid('staff_member_id')
       .notNull()
       .references(() => staffMembers.id, { onDelete: 'restrict' }),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex('service_staff_key').on(t.serviceId, t.staffMemberId),
-    index('service_staff_member_idx').on(t.staffMemberId),
+    uniqueIndex('item_staff_key').on(t.itemId, t.staffMemberId),
+    index('item_staff_member_idx').on(t.staffMemberId),
   ],
 );
 

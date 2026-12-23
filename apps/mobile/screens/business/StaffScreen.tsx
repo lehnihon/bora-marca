@@ -43,9 +43,9 @@ export function StaffScreen({ businessId }: { readonly businessId: string }) {
               id: member.id,
               name: member.displayName,
               detail: [
-                member.serviceIds.length === 1
+                member.itemIds.length === 1
                   ? '1 serviço'
-                  : `${String(member.serviceIds.length)} serviços`,
+                  : `${String(member.itemIds.length)} serviços`,
                 member.isSelf ? 'Você' : null,
                 member.isActive ? null : 'Fora da agenda',
               ]

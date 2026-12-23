@@ -1,6 +1,5 @@
 import {
-  managedProductSchema,
-  managedServiceSchema,
+  managedItemSchema,
   PAGE_LIMIT_MAX,
   PROMOTION_ACTIVE_LIMIT,
   type Promotion,
@@ -51,16 +50,14 @@ const all = `?limit=${String(PAGE_LIMIT_MAX)}`;
 
 async function load(businessId: string) {
   const base = `/businesses/${encodeURIComponent(businessId)}`;
-  const [promotions, services, products, categories] = await Promise.all([
+  const [promotions, items, categories] = await Promise.all([
     api.request(`${base}/promotions`, z.array(promotionSchema)),
-    api.requestPage(`${base}/services${all}`, managedServiceSchema),
-    api.requestPage(`${base}/products${all}`, managedProductSchema),
+    api.requestPage(`${base}/items${all}`, managedItemSchema),
     api.requestPage(`/categories${all}`, serviceCategorySchema),
   ]);
   return {
     promotions,
-    services: services.items.filter((item) => item.status === 'published'),
-    products: products.items.filter((item) => item.status === 'published'),
+    items: items.items.filter((item) => item.status === 'published'),
     categories: categories.items,
   };
 }
@@ -189,14 +186,7 @@ function Manage({
               return undefined;
             } catch (error) {
               return mapSubmitError(error, {
-                fields: [
-                  'title',
-                  'description',
-                  'offerTerms',
-                  'serviceId',
-                  'productId',
-                  'categorySlug',
-                ],
+                fields: ['title', 'description', 'offerTerms', 'itemId', 'categorySlug'],
               });
             }
           }}
@@ -206,8 +196,7 @@ function Manage({
             label="Sobre o quê"
             options={[
               { value: 'custom', label: 'Uma oferta livre' },
-              { value: 'service', label: 'Um serviço meu' },
-              { value: 'product', label: 'Um produto meu' },
+              { value: 'item', label: 'Um item meu' },
             ]}
           />
           <Target data={data} />
@@ -236,25 +225,14 @@ function Manage({
 
 function Target({ data }: { readonly data: Data }) {
   const kind: unknown = useBitField('kind').value;
-  if (kind === 'service') {
-    return data.services.length === 0 ? (
-      <Text style={text.body}>Você ainda não tem serviço publicado.</Text>
+  if (kind === 'item') {
+    return data.items.length === 0 ? (
+      <Text style={text.body}>Você ainda não tem item publicado.</Text>
     ) : (
       <SelectField
-        name="serviceId"
-        label="Serviço"
-        options={data.services.map((item) => ({ value: item.id, label: item.name }))}
-      />
-    );
-  }
-  if (kind === 'product') {
-    return data.products.length === 0 ? (
-      <Text style={text.body}>Você ainda não tem produto publicado.</Text>
-    ) : (
-      <SelectField
-        name="productId"
-        label="Produto"
-        options={data.products.map((item) => ({ value: item.id, label: item.name }))}
+        name="itemId"
+        label="Item"
+        options={data.items.map((item) => ({ value: item.id, label: item.name }))}
       />
     );
   }

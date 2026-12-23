@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { directPaymentMethodSchema } from './booking.js';
-import { priceTypeSchema } from './service.js';
+import { priceTypeSchema } from './item.js';
 import { uuidSchema } from './primitives.js';
 
 export const orderStatusSchema = z.enum([
@@ -26,9 +26,8 @@ export const createOrderSchema = z.object({
   items: z
     .array(
       z.object({
-        productId: uuidSchema,
+        itemId: uuidSchema,
         quantity: z.number().int().min(1).max(99),
-        optionIds: z.array(uuidSchema).max(25),
       }),
     )
     .min(1)
@@ -73,7 +72,6 @@ export const orderSchema = z.object({
     z.object({
       name: z.string(),
       quantity: z.number().int(),
-      options: z.array(z.string()),
       lineTotalMinor: z.number().int(),
     }),
   ),
@@ -100,7 +98,7 @@ export const shopSchema = z.object({
   whatsappUrl: z.string().nullable(),
   /** Quem administra o negócio vê o catálogo, mas não faz pedido. */
   canOrder: z.boolean(),
-  products: z.array(
+  items: z.array(
     z.object({
       id: uuidSchema,
       name: z.string(),
@@ -109,22 +107,8 @@ export const shopSchema = z.object({
       priceMinMinor: z.number().int().nullable(),
       priceMaxMinor: z.number().int().nullable(),
       priceNote: z.string().nullable(),
-      productKind: z.enum(['product', 'preorder']),
-      fulfillmentMode: z.enum(['pickup', 'delivery', 'both']),
-      minimumLeadTimeMinutes: z.number().int(),
-      optionGroups: z.array(
-        z.object({
-          id: uuidSchema,
-          name: z.string(),
-          minSelections: z.number().int(),
-          maxSelections: z.number().int(),
-          options: z.array(
-            z.object({ id: uuidSchema, name: z.string(), additionalPriceMinor: z.number().int() }),
-          ),
-        }),
-      ),
     }),
   ),
 });
 export type Shop = z.infer<typeof shopSchema>;
-export type ShopProduct = Shop['products'][number];
+export type ShopItem = Shop['items'][number];

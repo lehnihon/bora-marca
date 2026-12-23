@@ -230,7 +230,7 @@ describe('purga por prazo', () => {
   it('apaga fotos de pedido encerrado há 90 dias, menos com contestação em aberto', async () => {
     const [category] = await t.db
       .insert(categories)
-      .values({ kind: 'service', name: 'Purga', slug: `purga-${randomUUID()}` })
+      .values({ kind: 'item', name: 'Purga', slug: `purga-${randomUUID()}` })
       .returning({ id: categories.id });
     const storage = t.app.get<ObjectStoragePort>(OBJECT_STORAGE);
     const photo = async (closedDays: number, disputed = false) => {

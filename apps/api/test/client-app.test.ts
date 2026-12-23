@@ -100,7 +100,7 @@ describe('GET /api/v1/cities/:citySlug/availability', () => {
     const date = dateIn(2);
     const before = dataOf<DayAvailability[]>(await customer.agent.get(path(date)));
     expect(before).toHaveLength(1);
-    expect(before[0]).toMatchObject({ businessSlug: shop.slug, serviceName: 'Visita técnica' });
+    expect(before[0]).toMatchObject({ businessSlug: shop.slug, itemName: 'Visita técnica' });
     const startsAt = at(date, '10:00');
     expect(before[0]?.slots.map((slot) => slot.startsAt)).toContain(startsAt);
 
@@ -109,7 +109,7 @@ describe('GET /api/v1/cities/:citySlug/availability', () => {
       .set('Idempotency-Key', randomUUID())
       .send({
         businessSlug: shop.slug,
-        serviceId: shop.serviceId,
+        itemId: shop.itemId,
         staffId: null,
         startsAt,
         paymentMethod: 'pix',
@@ -118,6 +118,12 @@ describe('GET /api/v1/cities/:citySlug/availability', () => {
       .expect(201);
     const after = dataOf<DayAvailability[]>(await customer.agent.get(path(date)));
     expect(after[0]?.slots.map((slot) => slot.startsAt)).not.toContain(startsAt);
+  });
+
+  it('o calendário traz os dias com alguém livre, menos para quem administra', async () => {
+    const days = `/api/v1/cities/${citySlug}/availability/days?category=${categorySlug}&from=${dateIn(2)}&to=${dateIn(4)}`;
+    expect(dataOf<string[]>(await customer.agent.get(days))).toContain(dateIn(3));
+    expect(dataOf<string[]>(await shop.owner.agent.get(days))).toEqual([]);
   });
 
   it('não oferece a quem administra o próprio negócio', async () => {
@@ -237,7 +243,7 @@ describe('foto do usuário', () => {
         .set('Idempotency-Key', randomUUID())
         .send({
           businessSlug: shop.slug,
-          serviceId: shop.serviceId,
+          itemId: shop.itemId,
           staffId: null,
           startsAt: at(dateIn(3), '09:00'),
           paymentMethod: 'pix',
@@ -285,8 +291,7 @@ describe('ferramentas do negócio', () => {
     expect(await profile()).toMatchObject({
       acceptsBooking: false,
       hasWhatsapp: false,
-      services: [],
-      products: [],
+      items: [],
     });
     await customer.agent.get(`/api/v1/profiles/${shop.slug}/whatsapp`).expect(404);
     const booking = await customer.agent
@@ -294,7 +299,7 @@ describe('ferramentas do negócio', () => {
       .set('Idempotency-Key', randomUUID())
       .send({
         businessSlug: shop.slug,
-        serviceId: shop.serviceId,
+        itemId: shop.itemId,
         staffId: null,
         startsAt: at(dateIn(3), '11:00'),
         paymentMethod: 'pix',

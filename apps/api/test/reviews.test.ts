@@ -37,7 +37,7 @@ async function completed(): Promise<string> {
     .send({
       businessSlug: slug,
       categorySlug: 'eletrica',
-      serviceId: null,
+      itemId: null,
       description: 'Trocar o disjuntor do quadro.',
       urgency: 'standard',
       context: 'general',
@@ -98,7 +98,7 @@ beforeAll(async () => {
   const [category] = await t.db
     .select()
     .from(categories)
-    .where(and(eq(categories.slug, 'eletrica'), eq(categories.kind, 'service')));
+    .where(and(eq(categories.slug, 'eletrica'), eq(categories.kind, 'item')));
   if (!business || !category) throw new Error('seed missing');
   slug = business.slug;
   await t.db

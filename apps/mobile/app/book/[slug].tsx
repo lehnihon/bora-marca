@@ -13,7 +13,7 @@ export default function BookRoute() {
   }>();
   return (
     <RequireSession next={routes.search}>
-      <BookingScreen slug={slug} preset={{ serviceId: service, date, time }} />
+      <BookingScreen slug={slug} preset={{ itemId: service, date, time }} />
     </RequireSession>
   );
 }

@@ -22,7 +22,7 @@ const opportunity = {
   businessSlug: null,
   categorySlug: 'eletrica',
   categoryName: 'Elétrica',
-  serviceName: null,
+  itemName: null,
   customerName: 'P. T.',
   customerPhone: null,
   description: 'Trocar o disjuntor do quadro.',

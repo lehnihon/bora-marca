@@ -1,18 +1,13 @@
+import { dateRangeShape, refineDateRange } from './booking.js';
 import { z } from 'zod';
 
+import { itemHighlightSchema } from './item.js';
 import { distanceBucketSchema, slugSchema } from './location.js';
 import { cursorPageQuerySchema } from './pagination.js';
 import { uuidSchema } from './primitives.js';
-import { productHighlightSchema } from './product.js';
-import { serviceHighlightSchema } from './service.js';
 
-/** Tipos de FR-CATALOG-002: horário marcado, orçamento, pronta entrega e encomenda. */
-export const offerKindSchema = z.enum([
-  'scheduled_service',
-  'quote_service',
-  'product',
-  'preorder',
-]);
+/** Filtro por como o cliente contrata (FR-CATALOG-002). */
+export const offerKindSchema = z.enum(['book', 'quote', 'order']);
 export type OfferKind = z.infer<typeof offerKindSchema>;
 
 /** `informed`: há valor de referência; `on_request`: sob consulta. */
@@ -33,12 +28,10 @@ export const businessSearchQuerySchema = cursorPageQuerySchema.extend({
 });
 export type BusinessSearchQuery = z.infer<typeof businessSearchQuerySchema>;
 
-export const categoryListQuerySchema = cursorPageQuerySchema.extend({
-  kind: z.enum(['service', 'product']).default('service'),
-});
+export const categoryListQuerySchema = cursorPageQuerySchema;
 export type CategoryListQuery = z.infer<typeof categoryListQuerySchema>;
 
-/** Categoria ativa de serviço ou de produto; `parentSlug` monta a hierarquia no cliente. */
+/** Categoria ativa de item; `parentSlug` monta a hierarquia no cliente. */
 export const serviceCategorySchema = z.object({
   id: uuidSchema,
   name: z.string(),
@@ -57,7 +50,7 @@ export const businessSummarySchema = z.object({
   /** Perfil de fonte pública ainda sem responsável: informativo e não verificado. */
   unclaimed: z.boolean(),
   hasWhatsapp: z.boolean(),
-  /** Tem agenda ativa com serviço marcável: só então a tela oferece “Marcar”. */
+  /** Tem agenda ativa com item de horário marcado: só então a tela oferece “Marcar”. */
   bookable: z.boolean(),
   /** Plano profissional vigente: destaque pago, com peso na busca. Não é verificação. */
   professional: z.boolean(),
@@ -65,10 +58,8 @@ export const businessSummarySchema = z.object({
   verified: z.boolean(),
   /** `null` sem bairro escolhido ou sem localização suficiente; nunca há coordenada. */
   distanceBucket: distanceBucketSchema.nullable(),
-  /** Até três serviços publicados; vazio significa atendimento sob consulta. */
-  services: z.array(serviceHighlightSchema),
-  /** Até três produtos publicados e disponíveis. */
-  products: z.array(productHighlightSchema),
+  /** Até três itens publicados; vazio significa atendimento sob consulta. */
+  items: z.array(itemHighlightSchema),
 });
 export type BusinessSummary = z.infer<typeof businessSummarySchema>;
 
@@ -91,14 +82,19 @@ export const dayAvailabilityQuerySchema = z.object({
 });
 export type DayAvailabilityQuery = z.infer<typeof dayAvailabilityQuerySchema>;
 
-/** Um serviço de um negócio com horários livres no dia pedido (FR-BOOKING-018). */
+export const categoryDaysQuerySchema = z
+  .object({ category: slugSchema, ...dateRangeShape })
+  .superRefine(refineDateRange);
+export type CategoryDaysQuery = z.infer<typeof categoryDaysQuerySchema>;
+
+/** Um item de um negócio com horários livres no dia pedido (FR-BOOKING-018). */
 export const dayAvailabilitySchema = z.object({
   businessId: uuidSchema,
   businessSlug: slugSchema,
   businessName: z.string(),
   logoUrl: z.url().nullable(),
-  serviceId: uuidSchema,
-  serviceName: z.string(),
+  itemId: uuidSchema,
+  itemName: z.string(),
   durationMinutes: z.int().nonnegative(),
   priceType: z.enum(['fixed', 'from', 'range', 'on_request']),
   priceMinMinor: z.int().nullable(),

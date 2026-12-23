@@ -21,7 +21,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth.generated.js';
-import { businesses, products, services } from './businesses.js';
+import { businesses, items } from './businesses.js';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
@@ -29,8 +29,7 @@ export const mediaPurpose = pgEnum('media_purpose', [
   'business_logo',
   'business_cover',
   'business_gallery',
-  'service_photo',
-  'product_photo',
+  'item_photo',
   'request_attachment',
   'claim_evidence',
   'customer_photo',
@@ -103,19 +102,19 @@ export const mediaAssets = pgTable(
     check('media_assets_storage_provider_check', sql`${t.storageProvider} IN ('local', 'spaces')`),
     check(
       'media_assets_kind_by_purpose_check',
-      sql`(${t.purpose} IN ('business_logo', 'business_cover', 'business_gallery', 'service_photo', 'product_photo') AND ${t.mediaKind} = 'image')
+      sql`(${t.purpose} IN ('business_logo', 'business_cover', 'business_gallery', 'item_photo') AND ${t.mediaKind} = 'image')
         OR (${t.purpose} = 'request_attachment' AND ${t.mediaKind} IN ('image', 'audio'))
         OR (${t.purpose} = 'claim_evidence' AND ${t.mediaKind} IN ('image', 'document'))
         OR (${t.purpose}::text = 'customer_photo' AND ${t.mediaKind} = 'image')`,
     ),
     check(
       'media_assets_business_required_check',
-      sql`${t.purpose} NOT IN ('business_logo', 'business_cover', 'business_gallery', 'service_photo', 'product_photo') OR ${t.businessId} IS NOT NULL`,
+      sql`${t.purpose} NOT IN ('business_logo', 'business_cover', 'business_gallery', 'item_photo') OR ${t.businessId} IS NOT NULL`,
     ),
     // Só mídia de perfil de negócio pode ser publicável; anexo, evidência e catálogo de outro contexto não.
     check(
       'media_assets_public_profile_check',
-      sql`${t.visibility} = 'private' OR ${t.purpose} IN ('business_logo', 'business_cover', 'business_gallery', 'service_photo', 'product_photo')`,
+      sql`${t.visibility} = 'private' OR ${t.purpose} IN ('business_logo', 'business_cover', 'business_gallery', 'item_photo')`,
     ),
     check(
       'media_assets_ready_metadata_check',
@@ -205,7 +204,7 @@ export const businessMedia = pgTable(
 );
 
 /**
- * Fotos de serviço e produto (até 5 por item, FR-MEDIA-005). O vínculo composto com `media_assets` impede usar
+ * Fotos de item (até 5 por item, FR-MEDIA-005). O vínculo composto com `media_assets` impede usar
  * mídia de outro negócio; `media_id` único impede reaproveitar a mesma imagem em dois itens.
  */
 export const catalogMedia = pgTable(
@@ -215,8 +214,9 @@ export const catalogMedia = pgTable(
     businessId: uuid('business_id')
       .notNull()
       .references(() => businesses.id, { onDelete: 'restrict' }),
-    serviceId: uuid('service_id').references(() => services.id, { onDelete: 'cascade' }),
-    productId: uuid('product_id').references(() => products.id, { onDelete: 'cascade' }),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => items.id, { onDelete: 'cascade' }),
     mediaId: uuid('media_id').notNull(),
     sortOrder: integer('sort_order').notNull().default(0),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
@@ -228,11 +228,6 @@ export const catalogMedia = pgTable(
       foreignColumns: [mediaAssets.id, mediaAssets.businessId],
     }).onDelete('restrict'),
     unique('catalog_media_media_key').on(t.mediaId),
-    index('catalog_media_service_idx').on(t.serviceId),
-    index('catalog_media_product_idx').on(t.productId),
-    check(
-      'catalog_media_target_check',
-      sql`(${t.serviceId} IS NOT NULL) <> (${t.productId} IS NOT NULL)`,
-    ),
+    index('catalog_media_item_idx').on(t.itemId),
   ],
 );

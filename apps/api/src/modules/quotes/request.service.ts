@@ -57,7 +57,7 @@ export class RequestService {
       businessName: business.name,
       businessSlug: business.slug,
       categories: offered.categories.map(({ slug: value, name }) => ({ slug: value, name })),
-      services: offered.services.flatMap((service) => {
+      items: offered.items.flatMap((service) => {
         const categorySlug = slugs.get(service.categoryId);
         return categorySlug ? [{ id: service.id, name: service.name, categorySlug }] : [];
       }),
@@ -79,12 +79,10 @@ export class RequestService {
       const offered = await this.repo.offered(business.id, tx);
       const category = offered.categories.find((item) => item.slug === input.categorySlug);
       if (!category) throw unknownRequestCategory();
-      const service = input.serviceId
-        ? offered.services.find(
-            (item) => item.id === input.serviceId && item.categoryId === category.id,
-          )
+      const service = input.itemId
+        ? offered.items.find((item) => item.id === input.itemId && item.categoryId === category.id)
         : undefined;
-      if (input.serviceId && !service) throw unknownRequestService();
+      if (input.itemId && !service) throw unknownRequestService();
       this.assertNotPast(input.preferredDate, 'preferredDate', timezone);
 
       const customer = await this.repo.customer(actor.userId, tx);
@@ -94,7 +92,7 @@ export class RequestService {
           customerUserId: actor.userId,
           businessId: business.id,
           categoryId: category.id,
-          serviceId: service?.id ?? null,
+          itemId: service?.id ?? null,
           description: input.description,
           urgency: input.urgency,
           contextType: input.context,
@@ -105,7 +103,7 @@ export class RequestService {
           expiresAt: new Date(Date.now() + OPEN_DAYS * DAY),
           businessNameSnapshot: business.name,
           categoryNameSnapshot: category.name,
-          serviceNameSnapshot: service?.name ?? null,
+          itemNameSnapshot: service?.name ?? null,
           customerNameSnapshot: customer?.displayName ?? customer?.name ?? 'Cliente',
           customerPhoneSnapshot: customer?.phone ?? null,
           idempotencyKey: key,
@@ -470,7 +468,7 @@ export class RequestService {
         businessSlug: business?.slug ?? null,
         categorySlug: slugs.get(row.categoryId) ?? '',
         categoryName: row.categoryNameSnapshot,
-        serviceName: row.serviceNameSnapshot,
+        itemName: row.itemNameSnapshot,
         customerName: invited ? initials(row.customerNameSnapshot) : row.customerNameSnapshot,
         customerPhone: reveal ? row.customerPhoneSnapshot : null,
         customerPhotoUrl: mayShowPhoto(row) ? (photos.get(row.customerUserId) ?? null) : null,

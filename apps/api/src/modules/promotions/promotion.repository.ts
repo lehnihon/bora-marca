@@ -6,10 +6,9 @@ import {
   businesses,
   categories,
   cities,
-  products,
+  items,
   promotionPosts,
   promotionReports,
-  services,
 } from '../../database/schema/index.js';
 
 export type PromotionRow = typeof promotionPosts.$inferSelect;
@@ -25,12 +24,9 @@ const visible = (now: Date) =>
     isNull(businesses.deletedAt),
     eq(cities.status, 'active'),
     eq(categories.isActive, true),
-    sql`(${promotionPosts.serviceId} is null or exists (select 1 from ${services}
-      where ${services.id} = ${promotionPosts.serviceId}
-        and ${services.status} = 'published' and ${services.deletedAt} is null))`,
-    sql`(${promotionPosts.productId} is null or exists (select 1 from ${products}
-      where ${products.id} = ${promotionPosts.productId}
-        and ${products.status} = 'published' and ${products.deletedAt} is null))`,
+    sql`(${promotionPosts.itemId} is null or exists (select 1 from ${items}
+      where ${items.id} = ${promotionPosts.itemId}
+        and ${items.status} = 'published' and ${items.deletedAt} is null))`,
   );
 
 const publicColumns = {
@@ -107,18 +103,17 @@ export class PromotionRepository {
   }
 
   /** Item publicado do próprio negócio, de onde vem a categoria. */
-  async item(kind: 'service' | 'product', id: string, businessId: string, tx: DbOrTx) {
-    const table = kind === 'service' ? services : products;
+  async item(id: string, businessId: string, tx: DbOrTx) {
     const [row] = await tx
-      .select({ categoryId: table.categoryId })
-      .from(table)
-      .innerJoin(categories, eq(categories.id, table.categoryId))
+      .select({ categoryId: items.categoryId })
+      .from(items)
+      .innerJoin(categories, eq(categories.id, items.categoryId))
       .where(
         and(
-          eq(table.id, id),
-          eq(table.businessId, businessId),
-          eq(table.status, 'published'),
-          isNull(table.deletedAt),
+          eq(items.id, id),
+          eq(items.businessId, businessId),
+          eq(items.status, 'published'),
+          isNull(items.deletedAt),
           eq(categories.isActive, true),
         ),
       );
@@ -132,7 +127,7 @@ export class PromotionRepository {
       .where(
         and(
           eq(categories.slug, slug),
-          eq(categories.kind, 'service'),
+          eq(categories.kind, 'item'),
           eq(categories.isActive, true),
           isNull(categories.deletedAt),
         ),

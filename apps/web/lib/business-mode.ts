@@ -6,9 +6,8 @@ const AREAS: Readonly<Record<string, string>> = {
   opportunities: 'opportunities',
   requests: 'opportunities',
   agenda: 'agenda',
-  services: 'services',
-  products: 'services',
-  orders: 'services',
+  items: 'items',
+  orders: 'items',
 };
 
 /** `null` fora das telas de um negócio: ali valem as abas de cliente. */

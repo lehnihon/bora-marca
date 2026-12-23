@@ -24,9 +24,7 @@ export class FavoritesService {
       this.discovery.bookableAmong(ids),
       this.discovery.details(ids),
     ]);
-    const withCatalog = new Set(
-      [...details.services, ...details.products].map((item) => item.businessId),
-    );
+    const withCatalog = new Set(details.items.map((item) => item.businessId));
     return rows.map(({ phoneE164, catalogVisible, whatsappEnabled, ...row }) => ({
       ...row,
       logoUrl: logos.get(row.businessId) ?? null,

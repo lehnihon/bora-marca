@@ -18,12 +18,11 @@ import {
   orders,
   pointTransactions,
   providerUnlocks,
-  products,
   quotes,
   reviews,
   serviceRequests,
   serviceRequestStatusHistory,
-  services,
+  items,
   user,
 } from '../../database/schema/index.js';
 import { countedReview } from '../reviews/review.repository.js';
@@ -189,12 +188,9 @@ export class GamificationRepository {
             where ${businessMedia.businessId} = ${businesses.id}
               and ${businessMedia.role} = 'logo' and ${mediaAssets.status} = 'ready')`,
           or(
-            sql`exists (select 1 from ${services}
-              where ${services.businessId} = ${businesses.id}
-                and ${services.status} = 'published' and ${services.deletedAt} is null)`,
-            sql`exists (select 1 from ${products}
-              where ${products.businessId} = ${businesses.id}
-                and ${products.status} = 'published' and ${products.deletedAt} is null)`,
+            sql`exists (select 1 from ${items}
+              where ${items.businessId} = ${businesses.id}
+                and ${items.status} = 'published' and ${items.deletedAt} is null)`,
           ),
         ),
       );

@@ -12,7 +12,7 @@ import {
   quoteStatusHistory,
   serviceRequests,
   serviceRequestStatusHistory,
-  services,
+  items,
   user,
   userProfiles,
 } from '../../database/schema/index.js';
@@ -54,20 +54,20 @@ export class RequestRepository {
     return row;
   }
 
-  /** Categorias declaradas para orçamento e as dos serviços sob demanda publicados. */
+  /** Categorias declaradas para orçamento e as dos itens de orçamento ou horário publicados. */
   async offered(businessId: string, db: DbOrTx = this.db) {
     const onDemand = await db
       .select()
-      .from(services)
+      .from(items)
       .where(
         and(
-          eq(services.businessId, businessId),
-          eq(services.bookingMode, 'on_demand'),
-          eq(services.status, 'published'),
-          isNull(services.deletedAt),
+          eq(items.businessId, businessId),
+          inArray(items.action, ['quote', 'book']),
+          eq(items.status, 'published'),
+          isNull(items.deletedAt),
         ),
       )
-      .orderBy(asc(services.name));
+      .orderBy(asc(items.name));
     const declared = await db
       .select({ id: businessQuoteCategories.categoryId })
       .from(businessQuoteCategories)
@@ -82,10 +82,10 @@ export class RequestRepository {
       ? await db
           .select()
           .from(categories)
-          .where(and(inArray(categories.id, ids), eq(categories.kind, 'service')))
+          .where(and(inArray(categories.id, ids), eq(categories.kind, 'item')))
           .orderBy(asc(categories.name))
       : [];
-    return { categories: found, services: onDemand };
+    return { categories: found, items: onDemand };
   }
 
   async customer(userId: string, db: DbOrTx) {

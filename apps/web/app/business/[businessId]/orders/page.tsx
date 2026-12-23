@@ -7,7 +7,7 @@ import { routes } from '../../../../lib/navigation';
 import { OrdersScreen } from '../../../../screens/orders/OrdersScreen';
 import { ServiceUnavailableScreen } from '../../../../screens/ServiceUnavailableScreen';
 
-export const metadata: Metadata = { title: 'Pedidos de produtos' };
+export const metadata: Metadata = { title: 'Pedidos' };
 
 export default async function Page({ params }: PageProps<'/business/[businessId]/orders'>) {
   const { businessId } = await params;
@@ -23,7 +23,7 @@ export default async function Page({ params }: PageProps<'/business/[businessId]
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;
   return (
     <OrdersScreen
-      title="Pedidos de produtos"
+      title="Pedidos"
       items={data.orders}
       empty="Nenhum pedido registrado por enquanto."
     />

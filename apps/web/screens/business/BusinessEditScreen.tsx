@@ -56,7 +56,7 @@ const LINKS = [
     links: [
       ['Promoções', 'promotions'],
       ['Pedidos de orçamento', 'requests'],
-      ['Pedidos de produtos', 'orders'],
+      ['Pedidos', 'orders'],
     ],
   },
 ] as const;

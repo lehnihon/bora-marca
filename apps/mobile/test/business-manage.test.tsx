@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { useRouter } from 'expo-router';
 
 import { HoursScreen } from '../screens/business/HoursScreen';
-import { ServiceFormScreen } from '../screens/business/ServiceFormScreen';
+import { ItemFormScreen } from '../screens/business/ItemFormScreen';
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
 const mockRequest = jest.fn();
@@ -32,36 +32,32 @@ beforeEach(() => {
 });
 
 describe('gestão do negócio no app', () => {
-  it('cadastra um serviço sob consulta com o DTO canônico', async () => {
+  it('cadastra um item sob consulta com o DTO canônico', async () => {
     mockRequest.mockResolvedValue({ id: ID });
-    await render(<ServiceFormScreen businessId={BUSINESS} serviceId="new" />);
-    await fireEvent.changeText(await screen.findByLabelText('Nome do serviço'), 'Troca de tomada');
+    await render(<ItemFormScreen businessId={BUSINESS} itemId="new" />);
+    await fireEvent.changeText(await screen.findByLabelText('Nome'), 'Troca de tomada');
     await fireEvent.press(screen.getByTestId('field-categorySlug'));
     await fireEvent.press(await screen.findByRole('radio', { name: 'Elétrica' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Salvar serviço' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar item' }));
     await waitFor(() => {
       expect(back).toHaveBeenCalled();
     });
-    expect(mockRequest).toHaveBeenCalledWith(
-      `/businesses/${BUSINESS}/services`,
-      expect.anything(),
-      {
-        method: 'POST',
-        body: {
-          name: 'Troca de tomada',
-          description: null,
-          categorySlug: 'eletrica',
-          bookingMode: 'on_demand',
-          fulfillmentMode: 'at_customer',
-          priceType: 'on_request',
-          priceMinMinor: null,
-          priceMaxMinor: null,
-          priceNote: null,
-          durationMinutes: null,
-          status: 'published',
-        },
+    expect(mockRequest).toHaveBeenCalledWith(`/businesses/${BUSINESS}/items`, expect.anything(), {
+      method: 'POST',
+      body: {
+        name: 'Troca de tomada',
+        description: null,
+        categorySlug: 'eletrica',
+        action: 'quote',
+        fulfillmentMode: 'at_customer',
+        priceType: 'on_request',
+        priceMinMinor: null,
+        priceMaxMinor: null,
+        priceNote: null,
+        durationMinutes: null,
+        status: 'published',
       },
-    );
+    });
   });
 
   it('salva os horários da semana', async () => {

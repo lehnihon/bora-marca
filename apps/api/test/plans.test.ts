@@ -35,19 +35,17 @@ const grant = (patch: Record<string, unknown> = {}) =>
     ...patch,
   });
 const product = (name: string, status = 'published') =>
-  owner.post(`/api/v1/businesses/${businessId}/products`).send({
+  owner.post(`/api/v1/businesses/${businessId}/items`).send({
     name,
     description: null,
     categorySlug: 'materiais-eletricos',
-    productKind: 'product',
-    fulfillmentMode: 'pickup',
+    action: 'order',
+    fulfillmentMode: null,
+    durationMinutes: null,
     priceType: 'fixed',
     priceMinMinor: 100,
     priceMaxMinor: null,
     priceNote: null,
-    isAvailable: true,
-    preparationMinutes: 0,
-    minimumLeadTimeMinutes: 0,
     status,
   });
 const order = async () =>

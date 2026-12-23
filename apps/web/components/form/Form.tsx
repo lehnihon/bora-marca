@@ -21,6 +21,8 @@ export interface FormProps<T extends object> {
   readonly footer?: ReactNode;
   /** Busca de um campo só: Enter envia; o botão existe para teclado e leitor de tela. */
   readonly hideSubmit?: boolean;
+  /** Etapa intermediária de um fluxo: ainda não há o que enviar. */
+  readonly noSubmit?: boolean;
 }
 
 /**
@@ -44,6 +46,7 @@ function FormBody<T extends object>({
   children,
   footer,
   hideSubmit = false,
+  noSubmit = false,
   ...rest
 }: FormProps<T>) {
   const form = useBitForm<T>();
@@ -65,6 +68,7 @@ function FormBody<T extends object>({
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (noSubmit) return;
     setSubmitted(true);
     setServerSummary([]);
     const result = await store.write.submit(async (values) => {
@@ -95,13 +99,15 @@ function FormBody<T extends object>({
       >
         <ErrorSummary items={items} focusKey={summaryKey} />
         {children}
-        <div className={hideSubmit ? 'sr-only focus-within:not-sr-only' : 'contents'}>
-          <SubmitButton
-            pending={form.meta.isSubmitting}
-            label={submitLabel}
-            pendingLabel={pendingLabel}
-          />
-        </div>
+        {noSubmit ? null : (
+          <div className={hideSubmit ? 'sr-only focus-within:not-sr-only' : 'contents'}>
+            <SubmitButton
+              pending={form.meta.isSubmitting}
+              label={submitLabel}
+              pendingLabel={pendingLabel}
+            />
+          </div>
+        )}
         {footer}
       </form>
     </FormUiContext.Provider>

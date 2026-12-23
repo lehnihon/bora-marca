@@ -51,7 +51,7 @@ export function TodayScreen({
           </p>
           <p className="break-words">
             {next.customerName ? `${next.customerName} · ` : ''}
-            {next.serviceName} · {STATUS_LABEL[next.status]}
+            {next.itemName} · {STATUS_LABEL[next.status]}
           </p>
           <div>
             <ButtonLink href={`${routes.appointments}/${next.id}`} variant="secondary">
@@ -93,7 +93,7 @@ export function TodayScreen({
                   <strong className="font-brand">{time(item.startsAt, agenda.timezone)}</strong>
                   <span className="min-w-0 break-words">
                     {item.customerName ? `${item.customerName} · ` : ''}
-                    {item.serviceName} · {STATUS_LABEL[item.status]}
+                    {item.itemName} · {STATUS_LABEL[item.status]}
                   </span>
                 </Link>
               </li>

@@ -12,14 +12,14 @@ const shop = {
   timezone: 'America/Sao_Paulo',
   whatsappUrl: null,
   canOrder: true,
-  products: [],
+  items: [],
 } satisfies Shop;
 
 const lines = [
   {
     quantity: 1,
-    optionIds: [],
-    product: {
+
+    item: {
       id: 'p1',
       name: 'Bolo',
       description: null,
@@ -27,10 +27,6 @@ const lines = [
       priceMinMinor: null,
       priceMaxMinor: null,
       priceNote: null,
-      productKind: 'product' as const,
-      fulfillmentMode: 'pickup' as const,
-      minimumLeadTimeMinutes: 0,
-      optionGroups: [],
     },
   },
 ];

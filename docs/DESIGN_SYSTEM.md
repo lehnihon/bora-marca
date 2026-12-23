@@ -415,6 +415,12 @@ Mockups devem nascer dos mesmos tokens e componentes das telas, com conteúdo de
 - Fallback para bairro/cidade quando geocoding/CEP falhar ou área for rural; mensagem explica limitação e não inventa coordenada. Erros de permissão de GPS oferecem entrada manual sem loop de prompts.
 - Metadados de precisão/origem e estado de localização são textuais para leitor de tela e não dependem apenas da cor do pin. Localização de pedido permanece protegida até o aceite.
 
+#### Etapas e calendário
+
+- O agendamento mostra uma etapa por vez, com “Etapa X de N”, o que já foi escolhido e “Etapa anterior” no topo; no Android, o voltar do aparelho volta uma etapa. Escolher dia ou horário avança sozinho.
+- O dia é escolhido num calendário mensal, dentro dos 90 dias. Dia sem horário fica desabilitado e riscado (nunca só pela cor), com legenda e rótulo “sem horários” para leitor de tela.
+- Mês sem nenhum horário diz isso e oferece o próximo.
+
 ### 6.10 Créditos unificados e Cliente Pro
 
 **Planejado:** saldo único de créditos de ação para cotações e promoções, selo “Cliente Pro” no perfil do cliente e barra única `X/5`.

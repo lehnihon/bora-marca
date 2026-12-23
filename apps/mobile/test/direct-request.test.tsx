@@ -17,7 +17,7 @@ const options = {
   businessName: 'Jardineiro Exemplo',
   businessSlug: 'jardineiro-exemplo',
   categories: [{ slug: 'jardinagem', name: 'Jardinagem' }],
-  services: [],
+  items: [],
 };
 const respond = (load: () => Promise<unknown>) => {
   mockRequest.mockImplementation((path: string) => {
@@ -57,7 +57,7 @@ describe('pedir orçamento a um negócio no app', () => {
       body: {
         businessSlug: 'jardineiro-exemplo',
         categorySlug: 'jardinagem',
-        serviceId: null,
+        itemId: null,
         description: 'Podar a cerca viva do quintal.',
         urgency: 'standard',
         context: 'home_service',

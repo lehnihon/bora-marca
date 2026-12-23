@@ -28,8 +28,7 @@ import {
 
 const KINDS: Record<CategoryKind, string> = {
   business: 'Negócio',
-  service: 'Serviço',
-  product: 'Produto',
+  item: 'Item do catálogo',
 };
 
 export function DirectoryScreen({ initial }: { readonly initial: AdminDirectory }) {

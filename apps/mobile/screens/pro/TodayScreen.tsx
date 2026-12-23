@@ -60,7 +60,7 @@ export function TodayScreen({
                   <Text style={text.small}>Próximo atendimento</Text>
                   <Text style={text.title}>{formatTime(next.startsAt, next.timezone)}</Text>
                   <Text style={text.body}>
-                    {[next.customerName, next.serviceName, statusText(next)]
+                    {[next.customerName, next.itemName, statusText(next)]
                       .filter(Boolean)
                       .join(' · ')}
                   </Text>
@@ -102,7 +102,7 @@ export function TodayScreen({
                   {later.map((item) => (
                     <ListRow
                       key={item.id}
-                      title={`${formatTime(item.startsAt, item.timezone)} · ${item.customerName ?? item.serviceName}`}
+                      title={`${formatTime(item.startsAt, item.timezone)} · ${item.customerName ?? item.itemName}`}
                       icon="time-outline"
                       onPress={() => {
                         router.push({

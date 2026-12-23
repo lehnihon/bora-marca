@@ -81,20 +81,18 @@ describe('GET /api/v1/cities/:citySlug/businesses', () => {
 
     const page = await request(t.app.getHttpServer()).get(`/api/v1/profiles/${UNCLAIMED}`);
     expect(page.status).toBe(200);
-    expect(JSON.stringify(page.body)).not.toMatch(/phone|latitude|services/);
+    expect(JSON.stringify(page.body)).not.toMatch(/phone|latitude|items/);
     // Sem responsável não há contato nem o que contratar: a busca não traz item e o atalho não existe.
     const found = (await search('?category=reformas')).body.data as unknown as {
       slug: string;
       unclaimed: boolean;
       hasWhatsapp: boolean;
-      services: unknown[];
-      products: unknown[];
+      items: unknown[];
     }[];
     expect(found.find((item) => item.slug === UNCLAIMED)).toMatchObject({
       unclaimed: true,
       hasWhatsapp: false,
-      services: [],
-      products: [],
+      items: [],
     });
     expect((await agent.get(`/api/v1/profiles/${UNCLAIMED}/whatsapp`)).status).toBe(404);
     const claimed = await request(t.app.getHttpServer()).get(`/api/v1/profiles/${CENTRAL}`);
@@ -195,7 +193,7 @@ describe('constraints de negócios no PostgreSQL', () => {
     const businessId = await idOf(NORTH);
     const [wrong] = await t.db
       .insert(categories)
-      .values({ kind: 'product', name: 'Produtos', slug: 'produtos' })
+      .values({ kind: 'business', name: 'Ramo', slug: 'ramo' })
       .returning({ id: categories.id });
     await expect(
       t.db.insert(businessQuoteCategories).values({ businessId, categoryId: wrong?.id ?? '' }),
@@ -261,10 +259,10 @@ describe('referências da busca', () => {
     };
     const everyone = await slugs('');
     // Os exemplos não publicam itens: todos valem como orçamento sob consulta.
-    expect(await slugs('offer=quote_service')).toEqual(everyone);
+    expect(await slugs('offer=quote')).toEqual(everyone);
     expect(await slugs('price=on_request')).toEqual(everyone);
     expect(await slugs('price=informed')).toEqual([]);
-    expect(await slugs('offer=product')).toEqual([]);
+    expect(await slugs('offer=order')).toEqual([]);
     const bad = await agent.get('/api/v1/cities/socorro/businesses?price=zero');
     expect(bad.status).toBe(422);
   });

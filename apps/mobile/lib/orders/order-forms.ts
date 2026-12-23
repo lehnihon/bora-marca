@@ -1,68 +1,15 @@
-import { directPaymentMethodSchema, type ShopProduct } from '@bora-marca/contracts';
+import { directPaymentMethodSchema } from '@bora-marca/contracts';
 import { z } from 'zod';
 
 import { isPastDate, toIsoDate } from '../../lib/forms/canonical';
 
-export const NONE = 'none';
-export const groupField = (groupId: string) => `group_${groupId}`;
-export const optionField = (optionId: string) => `option_${optionId}`;
-
-export type AddValues = Record<string, number | string | boolean>;
-
-export function addInitialValues(product: ShopProduct): AddValues {
-  const values: AddValues = { quantity: 1 };
-  for (const group of product.optionGroups) {
-    if (group.maxSelections === 1) {
-      values[groupField(group.id)] = group.minSelections === 0 ? NONE : '';
-    } else {
-      for (const option of group.options) values[optionField(option.id)] = false;
-    }
-  }
-  return values;
-}
-
-export function selectedOptions(product: ShopProduct, values: AddValues): string[] {
-  return product.optionGroups.flatMap((group) => {
-    if (group.maxSelections === 1) {
-      const value = values[groupField(group.id)];
-      return typeof value === 'string' && value && value !== NONE ? [value] : [];
-    }
-    return group.options
-      .filter((option) => values[optionField(option.id)] === true)
-      .map((option) => option.id);
-  });
-}
-
-export function addSchema(product: ShopProduct): z.ZodType<AddValues, AddValues> {
-  return z
-    .record(z.string(), z.union([z.number(), z.string(), z.boolean()]))
-    .superRefine((values, ctx) => {
-      const quantity = values.quantity;
-      if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1) {
-        ctx.addIssue({ code: 'custom', path: ['quantity'], message: 'Informe a quantidade.' });
-      } else if (quantity > 99) {
-        ctx.addIssue({ code: 'custom', path: ['quantity'], message: 'Use até 99 unidades.' });
-      }
-      const picked = selectedOptions(product, values);
-      for (const group of product.optionGroups) {
-        const count = group.options.filter((option) => picked.includes(option.id)).length;
-        const first =
-          group.maxSelections === 1
-            ? groupField(group.id)
-            : optionField(group.options[0]?.id ?? '');
-        if (count < group.minSelections || count > group.maxSelections) {
-          ctx.addIssue({
-            code: 'custom',
-            path: [first],
-            message:
-              group.minSelections === group.maxSelections
-                ? `Escolha ${String(group.minSelections)} em ${group.name}.`
-                : `Em ${group.name}, escolha de ${String(group.minSelections)} a ${String(group.maxSelections)}.`,
-          });
-        }
-      }
-    });
-}
+export const addSchema = z.object({
+  quantity: z
+    .union([z.number(), z.literal('')])
+    .refine((value) => Number.isInteger(value) && Number(value) >= 1, 'Informe a quantidade.')
+    .refine((value) => Number(value) <= 99, 'Use até 99 unidades.'),
+});
+export type AddValues = z.infer<typeof addSchema>;
 
 export const messageFormSchema = z
   .object({

@@ -62,16 +62,16 @@ describe('cidades e categorias no backoffice', () => {
     const create = (body: object) =>
       admin.post('/api/v1/admin/categories').send({ parentId: null, ...body });
     const root = data<Entry>(
-      await create({ kind: 'service', name: 'Jardim', slug: 'jardim' }).expect(201),
+      await create({ kind: 'item', name: 'Jardim', slug: 'jardim' }).expect(201),
     );
     const child = data<Entry>(
-      await create({ kind: 'service', name: 'Poda', slug: 'poda', parentId: root.id }).expect(201),
+      await create({ kind: 'item', name: 'Poda', slug: 'poda', parentId: root.id }).expect(201),
     );
     for (const body of [
-      { kind: 'service', name: 'Neta', slug: 'neta', parentId: child.id },
-      { kind: 'product', name: 'Outra', slug: 'outra', parentId: root.id },
-      { kind: 'service', name: 'Repetida', slug: 'poda' },
-      { kind: 'service', name: 'Ruim', slug: 'Com Espaço' },
+      { kind: 'item', name: 'Neta', slug: 'neta', parentId: child.id },
+      { kind: 'business', name: 'Outra', slug: 'outra', parentId: root.id },
+      { kind: 'item', name: 'Repetida', slug: 'poda' },
+      { kind: 'item', name: 'Ruim', slug: 'Com Espaço' },
     ]) {
       expect((await create(body)).status).toBe(422);
     }

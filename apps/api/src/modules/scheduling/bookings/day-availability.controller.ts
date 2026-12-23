@@ -1,6 +1,9 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  availableDaysSchema,
+  type CategoryDaysQuery,
+  categoryDaysQuerySchema,
   type DayAvailability,
   type DayAvailabilityQuery,
   dayAvailabilityQuerySchema,
@@ -20,6 +23,18 @@ import { DayAvailabilityService } from './day-availability.service.js';
 @Controller('cities/:citySlug/availability')
 export class DayAvailabilityController {
   constructor(@Inject(DayAvailabilityService) private readonly service: DayAvailabilityService) {}
+
+  @Get('days')
+  @ApiOperation({ summary: 'Datas em que alguém da categoria tem horário livre.' })
+  @ApiJsonResponse(200, availableDaysSchema)
+  @ApiErrors(401, 404, 422)
+  days(
+    @CurrentActor() actor: Actor,
+    @Param('citySlug', new ZodPipe(slugSchema)) citySlug: string,
+    @Query(new ZodPipe(categoryDaysQuerySchema)) query: CategoryDaysQuery,
+  ): Promise<string[]> {
+    return this.service.days(actor.userId, citySlug, query);
+  }
 
   @Get()
   @ApiOperation({ summary: 'Negócios com horário livre numa categoria e dia.' })

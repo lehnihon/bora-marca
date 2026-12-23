@@ -47,10 +47,9 @@ export function searchQuery(values: SearchFormValues, cursor?: string): string {
 
 export const OFFER_OPTIONS: FieldOption[] = [
   { value: ANY, label: 'Qualquer tipo' },
-  { value: 'scheduled_service', label: 'Serviço com horário marcado' },
-  { value: 'quote_service', label: 'Serviço sob orçamento' },
-  { value: 'product', label: 'Produto a pronta entrega' },
-  { value: 'preorder', label: 'Encomenda' },
+  { value: 'book', label: 'Marca horário' },
+  { value: 'quote', label: 'Pede orçamento' },
+  { value: 'order', label: 'Faz pedido' },
 ];
 
 export const PRICE_OPTIONS: FieldOption[] = [

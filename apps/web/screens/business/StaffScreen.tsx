@@ -31,9 +31,9 @@ export function StaffScreen({
               <div className="min-w-0">
                 <p className="font-semibold break-words text-ink">{member.displayName}</p>
                 <p className="text-ink-secondary">
-                  {member.serviceIds.length === 1
+                  {member.itemIds.length === 1
                     ? '1 serviço'
-                    : `${String(member.serviceIds.length)} serviços`}
+                    : `${String(member.itemIds.length)} serviços`}
                   {member.isSelf ? ' · Você' : null}
                   {member.isActive ? null : ' · Fora da agenda'}
                 </p>

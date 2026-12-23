@@ -25,7 +25,7 @@ const base = {
   businessSlug: null,
   categorySlug: 'eletrica',
   categoryName: 'Elétrica',
-  serviceName: null,
+  itemName: null,
   customerName: 'Pessoa',
   customerPhone: null,
   description: 'Trocar o disjuntor do quadro.',

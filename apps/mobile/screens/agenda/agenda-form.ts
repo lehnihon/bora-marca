@@ -8,7 +8,7 @@ export const ALL = 'all';
 
 export const agendaFilterSchema = z.object({
   staffId: z.string(),
-  serviceId: z.string(),
+  itemId: z.string(),
   locationId: z.string(),
   status: z.string(),
   mine: z.boolean(),
@@ -17,7 +17,7 @@ export type AgendaFilterValues = z.infer<typeof agendaFilterSchema>;
 
 export const initialAgendaFilters: AgendaFilterValues = {
   staffId: ALL,
-  serviceId: ALL,
+  itemId: ALL,
   locationId: ALL,
   status: ALL,
   mine: false,
@@ -32,7 +32,7 @@ export function agendaQuery(
     ['from', range.from],
     ['days', String(range.days)],
     ['staffId', filters.staffId === ALL ? undefined : filters.staffId],
-    ['serviceId', filters.serviceId === ALL ? undefined : filters.serviceId],
+    ['itemId', filters.itemId === ALL ? undefined : filters.itemId],
     ['locationId', filters.locationId === ALL ? undefined : filters.locationId],
     ['status', appointmentStatusSchema.safeParse(filters.status).data],
     ['mine', filters.mine ? 'true' : undefined],

@@ -20,7 +20,7 @@ Todas as tabelas listadas são **planejadas**, inclusive as de MVP.
 
 ### 1.2 Simplificações deliberadas
 
-1. Um `appointments` possui exatamente um `services`; não existe `appointment_items` no MVP.
+1. Um `appointments` possui exatamente um `items`; não existe `appointment_items` no MVP.
 2. Um `service_requests` direto é dirigido a um único negócio; no modo aberto, não possui negócio inicial e recebe convites de todos os elegíveis. Cada convite aceita quotes/revisões do próprio negócio, sem leilão público ou visão de concorrentes.
 3. Um `orders` pertence a um cliente e a um negócio; itens não misturam negócios ou moedas.
 4. O pagamento de `orders` é apenas um acordo direto entre as partes, sem processamento financeiro interno.
@@ -97,11 +97,9 @@ Assim, este documento deliberadamente não congela uma lista supostamente final 
 | Descoberta | `business_service_areas` | MVP | Raios e municípios atendidos. |
 | Mídia | `media_assets`, `media_variants` | MVP | Objetos lógicos, estado, retenção, variantes WebP e escopo privado/público. |
 | Mídia | `business_media`, `service_media`, `product_media` | MVP | Vínculos tipados por negócio, logo única e catálogo. |
-| Serviços | `services` | MVP | Serviço agendado ou sob demanda. |
+| Catálogo | `items` | MVP | Serviço ou produto, com ação de horário, orçamento ou pedido. |
 | Serviços | `staff_members` | MVP | Profissionais agendáveis. |
-| Serviços | `service_staff` | MVP | Serviços que cada profissional executa. |
-| Produtos | `products` | MVP | Produto, preço, preparo e fulfillment. |
-| Produtos | `product_option_groups`, `product_options` | MVP | Opções e regras de escolha. |
+| Catálogo | `item_staff` | MVP | Itens de horário marcado que cada profissional executa. |
 | Agenda | `availability_rules`, `availability_exceptions` | MVP | Disponibilidade semanal e exceções. |
 | Agenda | `appointments` | MVP | Reserva de um serviço. |
 | Agenda | `appointment_reschedule_proposals` | MVP | Proposta sem invalidar o horário original antes do aceite. |
@@ -114,7 +112,7 @@ Assim, este documento deliberadamente não congela uma lista supostamente final 
 | Créditos | `credit_grants`, `credit_consumptions` | MVP | Saldo único de créditos de ação, recarga mensal e consumo atômico por cotação ou promoção. |
 | Promoções | `promotion_posts`, `promotion_reports` | MVP | Promoções profissionais na home pública, moderação posterior e denúncias. |
 | Pedidos | `orders` | MVP | Pedido, totais e acordo direto de pagamento. |
-| Pedidos | `order_items`, `order_item_options` | MVP | Itens e opções com snapshots. |
+| Pedidos | `order_items` | MVP | Itens com snapshots. |
 | Pedidos | `order_status_history` | MVP | Histórico append-only. |
 | Notificações | `device_tokens`, `notification_preferences` | MVP | Destinos e opt-ins/opt-outs. |
 | Notificações | `notifications`, `notification_deliveries` | MVP | Comunicação e tentativas por adapter. |
@@ -253,13 +251,13 @@ Toda operação deve preservar pelo menos um `owner` ativo. `owner`/`manager` ad
 
 Possui `id`, `business_id`, `capability`, `created_at` e `unique (business_id, capability)`.
 
-Enum `business_capability`: `scheduled_services`, `on_demand_services`, `products`. Qualquer combinação é válida, inclusive negócio misto. Criar/publicar recursos exige a capability correspondente; a capability, sozinha, não publica conteúdo incompleto. `on_demand_services` sem itens é válido quando o negócio declara `business_quote_categories`; perfis sem itens não recebem booking/produto sem o recurso correspondente.
+Enum `business_capability`: `scheduled_services`, `on_demand_services`, `products`. Qualquer combinação é válida, inclusive negócio misto. Criar/publicar recursos exige a capability correspondente; a capability, sozinha, não publica conteúdo incompleto. `on_demand_services` sem itens é válido quando o negócio declara `business_quote_categories`; perfis sem itens não recebem booking nem pedido.
 
 #### `business_quote_categories`
 
 Possui `id`, `business_id`, `category_id`, `is_active`, `created_at`, `updated_at` e `unique (business_id, category_id)`.
 
-- `category_id` deve ser categoria `service`; permite que perfil sem itens declare “atendo orçamentos nesta categoria”.
+- `category_id` deve ser categoria `item`; permite que perfil sem itens declare “atendo orçamentos nesta categoria”.
 - É público, gerenciado apenas por `owner`/`manager` e não cria serviço, preço, duração, agenda ou promessa de execução.
 - Um perfil sem catálogo precisa de ao menos uma categoria ativa para receber pedido aberto/direto; o WhatsApp comercial permanece disponível mesmo sem categoria.
 - Negócios com catálogo também podem declarar categorias adicionais; o matching usa a união com categorias de serviços ativos, sem duplicar leads.
@@ -268,7 +266,7 @@ Possui `id`, `business_id`, `category_id`, `is_active`, `created_at`, `updated_a
 
 Possui `id`, `business_id`, `category_id`, `enabled`, `created_at`, `updated_at` e `unique (business_id, category_id)`.
 
-- `category_id` deve ser categoria `service` oferecida por serviço ativo ou `business_quote_categories`.
+- `category_id` deve ser categoria `item` oferecida por item ativo de ação `quote` ou `book` ou `business_quote_categories`.
 - Ausência de linha significa habilitado por padrão para categorias efetivamente ofertadas pelo catálogo; em perfil sem catálogo, é necessária uma categoria ativa em `business_quote_categories` e a preferência ausente/verdadeira permite a oportunidade.
 - `enabled = false` é opt-out explícito daquelas oportunidades.
 - Somente `owner`/`manager` altera a preferência. Isso não altera preferências de canal do usuário.
@@ -278,12 +276,12 @@ Possui `id`, `business_id`, `category_id`, `enabled`, `created_at`, `updated_at`
 
 `categories` possui `id`, `parent_id` auto-FK nullable, `kind`, `name`, `slug`, `sort_order`, `is_active` e `deleted_at`.
 
-- Enum `category_kind`: `business`, `service`, `product`.
+- Enum `category_kind`: `business`, `item`.
 - Pai e filho devem ter o mesmo `kind`; ciclos são impedidos na escrita.
 - `unique (kind, slug)` entre registros ativos.
 - `business_categories` possui `id`, `business_id`, `category_id`, `created_at` e `unique (business_id, category_id)`; a categoria deve ser `business`.
 
-`services.category_id` e `products.category_id` exigem categorias `service` e `product`, respectivamente.
+`items.category_id` exige categoria `item`.
 
 #### `business_service_areas`
 
@@ -357,7 +355,7 @@ A constraint `claim_verification_shape_check` exige, para `otp`, canal, destino,
 |---|---|
 | `id`, `owner_user_id` | UUID PK e FK de quem fez upload; deve ter membership ativo para mídia de negócio/catálogo. |
 | `business_id` | FK nullable; obrigatória para mídia de negócio/catálogo e nula para anexo/evidência sem negócio; consistente com o vínculo. |
-| `purpose` | Enum `media_purpose`: `business_logo`, `business_cover`, `business_gallery`, `service_photo`, `product_photo`, `request_attachment`, `claim_evidence`. |
+| `purpose` | Enum `media_purpose`: `business_logo`, `business_cover`, `business_gallery`, `item_photo`, `request_attachment`, `claim_evidence`. |
 | `media_kind` | Enum `media_kind`: `image`, `audio`, `document`. Imagem/PDF conforme purpose (`audio` não é usado, ADR 0021); SVG e GIF animado de usuário são rejeitados. |
 | `storage_provider`, `storage_key` | Provider lógico e chave única do master privado normalizado; nunca aponta para bucket público diretamente. |
 | `mime_type`, `byte_size`, `width`, `height`, `duration_ms`, `checksum_sha256` | Metadados validados após processamento; dimensões/duração positivas conforme tipo. |
@@ -383,7 +381,7 @@ A constraint `claim_verification_shape_check` exige, para `otp`, canal, destino,
 #### Vínculos e limites
 
 - `business_media`: `id`, `business_id`, `media_id`, `role` (`logo`, `cover`, `gallery`), `sort_order`, `is_primary`, `created_at`, `unique (business_id, media_id)`; no máximo uma logo ativa e um primary por papel aplicável.
-- `service_media`/`product_media`: `id`, `business_id`, `service_id`/`product_id`, `media_id`, `sort_order`, `created_at`; FKs compostas com o negócio impedem usar mídia de outro tenant. Até 5 imagens ativas por serviço/produto no MVP.
+- `catalog_media`: `id`, `business_id`, `item_id`, `media_id`, `sort_order`, `created_at`; FKs compostas com o negócio impedem usar mídia de outro tenant. Até 5 imagens ativas por item.
 - `service_request_attachments`: até 3 imagens privadas; `retention_until` conforme encerramento. Implementado em `2026-12-16` (migration `0032`), ainda sem `retention_until`. Não há anexo de áudio (ADR 0021).
 - `claim_verifications.manual_evidence_media_id`: FK para mídia `claim_evidence` privada, `image` ou `document` PDF; ownership pelo claimant/negócio e retenção de até 180 dias.
 - Perfil: cota inicial 5 mídias de apresentação no `free` e 30 no `professional_plus`, incluindo única logo, capa e galeria, com extensão temporária conforme gamificação.
@@ -403,41 +401,33 @@ A constraint `claim_verification_shape_check` exige, para `otp`, canal, destino,
 
 Toda imagem, pública ou privada, tem EXIF/GPS removido. Validação inclui magic bytes, tamanho, dimensões/pixels contra decompression bombs, MIME, malware conforme política e checksum. Prefixos privado/público, CORS, lifecycle de upload pendente e retenção são controlados pelo adapter. O banco nunca guarda binário nem URL permanente de mídia privada.
 
-### 4.4 Serviços, equipe e produtos — MVP
+### 4.4 Itens do catálogo e equipe — MVP
 
-#### `services`
+#### `items`
+
+Serviços e produtos são um só cadastro desde a migration `0046` ([ADR 0024](docs/adr/0024-unified-catalog-items.md), `TASK-039`).
 
 | Coluna | Tipo lógico e regras |
 |---|---|
-| `id`, `business_id`, `category_id` | PK e FKs; categoria do tipo `service`. |
+| `id`, `business_id`, `category_id` | PK e FKs; categoria do tipo `item`. |
 | `name`, `slug`, `description` | Slug único por negócio entre registros não excluídos. |
-| `booking_mode` | Enum `service_booking_mode`: `scheduled`, `on_demand`. |
-| `fulfillment_mode` | Enum `service_fulfillment_mode`: `at_business`, `at_customer`, `online`. |
+| `action` | Enum `item_action`: `book` (marca horário), `quote` (pede orçamento), `order` (faz um pedido). |
+| `fulfillment_mode` | Enum `item_fulfillment_mode`: `at_business`, `at_customer`, `online`. Obrigatório em `book` e `quote`, nulo em `order`. |
 | `price_type` | Enum `price_type`: `fixed`, `from`, `range`, `on_request`; preço é referência e não cobrança. |
 | `price_min_minor`, `price_max_minor`, `currency`, `price_note` | `currency` `BRL` no MVP. `fixed`: mínimo exato e máximo nulo; `from`: mínimo positivo e máximo nulo; `range`: ambos, mínimo <= máximo; `on_request`: ambos nulos. `price_note` é texto público curto e não contém contato. |
-| `duration_minutes` | Positivo e obrigatório para `scheduled`; estimativa opcional para `on_demand`. |
-| `buffer_minutes` | Inteiro não negativo, default 0; intervalo operacional após o serviço agendado. |
+| `duration_minutes` | Obrigatório e positivo em `book`. |
+| `buffer_minutes` | Inteiro não negativo, default 0; intervalo operacional após o horário marcado. |
 | `cancellation_policy_text` | Política informada antes da reserva; appointment guarda snapshot. |
 | `status` | Enum `catalog_status`: `draft`, `published`, `archived`. |
 | `deleted_at` | Soft delete. |
 
-Serviço `scheduled` pode usar qualquer `price_type`, inclusive `on_request`; preço não bloqueia disponibilidade/confirmação. Serviço `on_demand` continua elegível a quote. Publicação exige categoria, duração coerente para `scheduled` e capability correspondente; ausência de preço nunca é persistida como zero. Categoria de orçamento declarada sem item vive em `business_quote_categories`.
+Item `book` entra na agenda e na equipe e também em pedidos de orçamento; `quote` só em orçamento; `order` só no carrinho. Item `book` pode usar qualquer `price_type`, inclusive `on_request`; preço não bloqueia disponibilidade/confirmação. O pedido interno exige preço `fixed`; carrinho com outro tipo usa somente `cart_handoff` por WhatsApp, que não cria `orders`, reserva, review ou pontos. Publicação exige categoria e a capability correspondente à ação; ausência de preço nunca é persistida como zero. Categoria de orçamento declarada sem item vive em `business_quote_categories`.
 
-#### `staff_members` e `service_staff`
+#### `staff_members` e `item_staff`
 
 `staff_members` possui `id`, `business_id`, `user_id` nullable, `display_name`, `bio`, `is_active` e `deleted_at`. O vínculo com `user` permite acesso operacional, mas não é obrigatório para todo profissional.
 
-`service_staff` possui `id`, `service_id`, `staff_member_id`, `created_at` e `unique (service_id, staff_member_id)`. Serviço e profissional devem pertencer ao mesmo negócio. Appointment com staff só usa combinação ativa presente nessa tabela.
-
-#### `products`, `product_option_groups`, `product_options`
-
-| Tabela | Colunas importantes e regras |
-|---|---|
-| `products` | `id`, `business_id`, `category_id` do tipo `product`, `name`, `slug`, `description`, `product_kind`, `price_type` em `fixed`/`from`/`range`/`on_request`, `price_min_minor`, `price_max_minor`, `currency`, `price_note`, `is_available`, `preparation_minutes >= 0`, `minimum_lead_time_minutes >= 0`, `order_cutoff_local_time` nullable, `daily_capacity` nullable positivo, `fulfillment_mode`, `status` (`catalog_status`), `deleted_at`. |
-| `product_option_groups` | `id`, `product_id`, `name`, `min_selections`, `max_selections`, `is_required`, `sort_order`, `deleted_at`; `0 <= min_selections <= max_selections`. |
-| `product_options` | `id`, `group_id`, `name`, `additional_price_minor >= 0`, `is_available`, `sort_order`, `deleted_at`; herda `currency` do produto. |
-
-Enum `product_kind`: `product`, `preorder`. Enum `product_fulfillment_mode`: `pickup`, `delivery`, `both`. `preorder` exige antecedência e validação de data/capacidade/corte no envio; não implica gestão completa de estoque. Produto `fixed` possui preço unitário exato e pode seguir pedido interno. Produtos `from`, `range` e `on_request` aparecem no catálogo e no carrinho com valores de referência/“a confirmar”; o pedido interno só é oferecido quando todos os itens e opções têm preço efetivo calculável — no MVP, itens `fixed` com opções numéricas —, então o total é recalculado e preservado em snapshot. Carrinho com qualquer item não calculável usa somente `cart_handoff` por WhatsApp, que não cria `orders`, reserva, review ou pontos.
+`item_staff` possui `id`, `item_id`, `staff_member_id`, `created_at` e `unique (item_id, staff_member_id)`. Item e profissional devem pertencer ao mesmo negócio. Appointment com staff só usa combinação ativa presente nessa tabela.
 
 ### 4.5 Disponibilidade e agendamento — MVP
 
@@ -474,7 +464,7 @@ Criar, editar ou remover regras e exceções `closed` exige `owner`/`manager`, o
 
 | Coluna | Tipo lógico e regras |
 |---|---|
-| `id`, `city_id`, `business_id`, `service_id`, `customer_user_id` | PK e FKs obrigatórias; cidade igual à do negócio e preservada para isolamento/métricas. |
+| `id`, `city_id`, `business_id`, `item_id`, `customer_user_id` | PK e FKs obrigatórias; cidade igual à do negócio e preservada para isolamento/métricas. |
 | `location_id` | FK nullable; obrigatória quando o atendimento físico exigir unidade. |
 | `staff_member_id` | FK nullable; se presente, staff apto para o serviço. |
 | `status` | Enum `appointment_status`: `pending_provider`, `confirmed`, `on_the_way`, `in_progress`, `completed`, `rejected`, `cancelled`, `expired`, `no_show`. No booking online padrão nasce `confirmed`; `pending_provider` é somente fluxo manual opcional/legado. |
@@ -530,7 +520,7 @@ Implementado em `2026-12-16` somente o modo direto (migration `0022`): `business
 | `id`, `city_id`, `customer_user_id` | PK e FKs obrigatórias; cidade é o escopo de descoberta e operação. |
 | `business_id` | FK nullable; obrigatória somente em `request_mode = direct` e igual à cidade do negócio; nula em `open_category`. |
 | `request_mode` | Enum `service_request_mode`: `direct`, `open_category`; default `direct`. |
-| `service_id`, `category_id` | Categoria `service` obrigatória. No modo direto o serviço é opcional para descrição livre e, quando presente, deve ser `on_demand` do mesmo negócio; no aberto, `service_id` é nulo e a categoria, junto de descendentes, orienta o matching. |
+| `item_id`, `category_id` | Categoria `item` obrigatória. No modo direto o item é opcional para descrição livre e, quando presente, deve ser de ação `quote` ou `book` do mesmo negócio; no aberto, `item_id` é nulo e a categoria, junto de descendentes, orienta o matching. |
 | `location_id` | FK nullable; unidade do negócio somente no modo direto; nula no aberto antes da escolha. |
 | `description` | Texto obrigatório mesmo com fotos, limitado e sanitizado; não deve conter contato/endereço completo por orientação de produto. |
 | `urgency` | Enum `request_urgency`: `flexible`, `standard`, `urgent`; orienta expectativa, sem prometer atendimento. |
@@ -549,7 +539,7 @@ Implementado em `2026-12-16` somente o modo direto (migration `0022`): `business
 | `idempotency_key` | Unique por cliente quando presente. |
 | `version` | Concorrência otimista. |
 
-A constraint lógica `service_request_mode_shape_check` exige `business_id` no direto e a combinação `business_id is null`, `service_id is null`, `public_area_label not null` e `expires_at = created_at + interval '48 hours'` no aberto. A criação de qualquer request `direct`/`open_category` exige o consumo de 1 crédito de ação na mesma transação, via `credit_consumptions` com `action_type = quote_request` e unique por `service_request_id` (seção 8.6); sem crédito elegível não há request. `home_service` exige `service_address_snapshot`; `ride_like` exige origem/destino. A FK composta lógica `(accepted_quote_id, id)` referencia `(quotes.id, quotes.service_request_id)`, impedindo aceite de quote de outro request; `quotes` expõe unique auxiliar `(id, service_request_id)` (migration `0042`).
+A constraint lógica `service_request_mode_shape_check` exige `business_id` no direto e a combinação `business_id is null`, `item_id is null`, `public_area_label not null` e `expires_at = created_at + interval '48 hours'` no aberto. A criação de qualquer request `direct`/`open_category` exige o consumo de 1 crédito de ação na mesma transação, via `credit_consumptions` com `action_type = quote_request` e unique por `service_request_id` (seção 8.6); sem crédito elegível não há request. `home_service` exige `service_address_snapshot`; `ride_like` exige origem/destino. A FK composta lógica `(accepted_quote_id, id)` referencia `(quotes.id, quotes.service_request_id)`, impedindo aceite de quote de outro request; `quotes` expõe unique auxiliar `(id, service_request_id)` (migration `0042`).
 
 No pedido aberto ou direto de orçamento, o fornecedor pode ser um perfil com serviço `on_demand` ativo ou com categoria correspondente em `business_quote_categories`; essa segunda via não autoriza appointment/produto internos sem item. A projeção inicial de `open_category` não inclui `service_address_snapshot`, coordenadas ou nome completo; a foto do cliente não entra. As iniciais do cliente são derivadas de `user_profiles.display_name` na resposta (primeira letra do primeiro e do último nome; uma inicial se houver nome único), sem criar cópia pública do nome. O endereço completo e a mídia só são retornados para cliente e negócio escolhido após `accepted`, sob autorização revalidada. Antes do aceite não há foto do cliente (ADR 0023); as iniciais são derivadas e a imagem pública do negócio é a única logo/identidade definida em `business_media`.
 
@@ -655,14 +645,13 @@ Implementado em `2026-12-16` para retirada (migration `0023`). `delivery` existe
 
 Nos três engajamentos, enum `engagement_dispute_status`: `none`, `open`, `resolved`, `execution_invalidated`. Disputa não sobrescreve o histórico operacional nem prova pagamento. `execution_invalidated` exige `completion_reversed_at`, ator/motivo e dispara revisão de elegibilidade, review e estorno idempotente de pontos; `resolved` preserva elegibilidade somente se a execução continuar válida.
 
-#### `order_items` e `order_item_options`
+#### `order_items`
 
 | Tabela | Colunas importantes e regras |
 |---|---|
-| `order_items` | `id`, `order_id`, `product_id`, `product_name_snapshot`, `unit_price_minor_snapshot`, `quantity`, `line_total_minor`, `preparation_minutes_snapshot`; quantidade positiva e preços não negativos. |
-| `order_item_options` | `id`, `order_item_id`, `product_option_id`, `option_name_snapshot`, `unit_additional_price_minor_snapshot`, `created_at`; `unique (order_item_id, product_option_id)`. |
+| `order_items` | `id`, `order_id`, `item_id`, `item_name_snapshot`, `unit_price_minor_snapshot`, `quantity`, `line_total_minor`; quantidade positiva e preços não negativos. |
 
-Cada adicional é unitário: `line_total_minor = quantity * (unit_price_minor_snapshot + soma(unit_additional_price_minor_snapshot))`. As opções devem satisfazer grupos, mínimos, máximos e disponibilidade na confirmação.
+`line_total_minor = quantity * unit_price_minor_snapshot`. Não há opções de item; a migration `0046` anexou ao snapshot do nome as opções de pedidos antigos, cujo `line_total_minor` continua incluindo os adicionais.
 
 #### `order_status_history`
 
@@ -979,8 +968,8 @@ Exige `user_id` ou contato verificável protegido. Opt-out concluído atualiza `
 | Coluna | Tipo lógico e regras |
 |---|---|
 | `id`, `business_id`, `city_id`, `created_by_user_id` | PK e FKs; negócio `claimed`/aprovado e da cidade ativa; autor com membership `owner`/`manager` ativo. `unclaimed`, suspenso ou inativo não cria promoção. |
-| `promotion_kind` | Enum `promotion_kind`: `service`, `product`, `custom`. |
-| `service_id`, `product_id`, `category_id` | `category_id` obrigatória e ativa. Em `service`, `service_id` obrigatório, ativo/publicado do mesmo negócio e da categoria; `product_id` nulo. Em `product`, `product_id` obrigatório, ativo/publicado do mesmo negócio e da categoria; `service_id` nulo. Em `custom`, ambos nulos e a categoria é escolhida pelo autor. |
+| `promotion_kind` | Enum `promotion_kind`: `item`, `custom`. |
+| `item_id`, `category_id` | `category_id` obrigatória e ativa. Em `item`, `item_id` obrigatório, ativo/publicado do mesmo negócio e da categoria. Em `custom`, ambos nulos e a categoria é escolhida pelo autor. |
 | `title`, `description`, `offer_terms` | Título e descrição obrigatórios, limitados/sanitizados; termos opcionais. Não são permitidos contato, link externo, código de cupom, dados de pagamento ou promessa de garantia pela plataforma. |
 | `media_id` | FK nullable para `media_assets` `ready`; deve pertencer ao negócio ou ao serviço/produto vinculado e ter `alt_text` quando informativo. Um único destaque opcional; não cria avatar nem mídia privada pública. |
 | `status` | Enum `promotion_post_status`: `draft`, `active`, `paused`, `ended`, `expired`, `removed`. Não existe `pending_approval`; `draft` não consome crédito nem aparece na home. |
@@ -1136,17 +1125,14 @@ erDiagram
     businesses ||--o{ business_categories : classified_by
     categories ||--o{ business_categories : classifies
     businesses ||--o{ business_service_areas : serves
-    businesses ||--o{ services : publishes
+    businesses ||--o{ items : publishes
     businesses ||--o{ staff_members : employs
-    services ||--o{ service_staff : offers
-    staff_members ||--o{ service_staff : performs
-    businesses ||--o{ products : sells
-    products ||--o{ product_option_groups : groups
-    product_option_groups ||--o{ product_options : contains
+    items ||--o{ item_staff : offers
+    staff_members ||--o{ item_staff : performs
     businesses ||--o{ availability_rules : defines
     staff_members |o--o{ availability_rules : follows
     businesses ||--o{ appointments : receives
-    services ||--o{ appointments : reserves
+    items ||--o{ appointments : reserves
     user ||--o{ appointments : books
     staff_members |o--o{ appointments : assigned_to
     appointments ||--o{ appointment_reschedule_proposals : proposes
@@ -1163,8 +1149,7 @@ erDiagram
     businesses ||--o{ orders : fulfills
     user ||--o{ orders : places
     orders ||--o{ order_items : contains
-    products ||--o{ order_items : snapshots
-    order_items ||--o{ order_item_options : selects
+    items ||--o{ order_items : snapshots
     appointments |o--o{ tracking_sessions : sources
     service_requests |o--o{ tracking_sessions : sources
     orders |o--o{ tracking_sessions : sources
@@ -1207,9 +1192,9 @@ As três relações de `tracking_sessions` são alternativas, não três origens
 | Busca por texto | Índices GIN sobre expressões `tsvector` de nome/descrição em negócios, serviços e produtos, com configuração `portuguese`; ranking depois de filtros de publicação/tenant. |
 | Proximidade no MVP | `business_locations (latitude, longitude)` e `business_service_areas (center_latitude, center_longitude)` para bounding box; centroides em `neighborhoods(city_id, slug)`; a aplicação calcula Haversine/raio e valida precisão/área. Não se promete busca geográfica apenas com B-tree; PostGIS é otimização futura. |
 | Município | `business_service_areas (city_id, business_id)` e join de locations/businesses por `city_id`; nomes de exibição não são chaves de filtro. |
-| Catálogo público | `services (business_id, status, category_id)` e `products (business_id, status, category_id)`, parciais para `deleted_at is null`; unique parcial `(business_id, slug)`. |
-| Matching de pedido aberto | União de `services (category_id, business_id)` para serviço `on_demand` ativo/não excluído com `business_quote_categories (category_id, business_id)` ativo; combina `businesses (city_id, moderation_status, claim_state)`, capability `on_demand_services`, `business_service_areas` e `business_lead_preferences (business_id, category_id, enabled)`. Categoria inclui descendentes por consulta hierárquica; distância é validada pela aplicação sobre bounding box de locations/áreas. |
-| Staff e opções | `service_staff (staff_member_id, service_id)` além da unique; `product_options (group_id, is_available, sort_order)`; joins de mídia por recurso e `sort_order`. |
+| Catálogo público | `items (business_id, status, category_id)`, parcial para `deleted_at is null`; unique parcial `(business_id, slug)`. |
+| Matching de pedido aberto | União de `items (category_id, business_id)` para item `quote`/`book` ativo/não excluído com `business_quote_categories (category_id, business_id)` ativo; combina `businesses (city_id, moderation_status, claim_state)`, capability `on_demand_services`, `business_service_areas` e `business_lead_preferences (business_id, category_id, enabled)`. Categoria inclui descendentes por consulta hierárquica; distância é validada pela aplicação sobre bounding box de locations/áreas. |
+| Staff e mídia | `item_staff (staff_member_id, item_id)` além da unique; joins de mídia por recurso e `sort_order`. |
 
 PostGIS/GiST geográfico é otimização futura caso bounding box e volume não bastem; não é dependência do modelo MVP. Não se armazenam polígonos prematuramente.
 
@@ -1264,7 +1249,7 @@ As constraints de banco sustentam forma e unicidade; regras que envolvem várias
 
 ### 8.2 Double booking e agenda
 
-- A transação usa o lock de staff ou negócio descrito em 4.5 e valida cidade `active`, negócio `claimed`/`approved`, capability, serviço publicado, duração+buffer, staff apto, regras/exceções e sobreposição. Perfil `unclaimed` é informativo e não recebe contratação; a mesma regra de elegibilidade vale para requests/orders.
+- A transação usa o lock de staff ou negócio descrito em 4.5 e valida cidade `active`, negócio `claimed`/`approved`, capability, item `book` publicado, duração+buffer, staff apto, regras/exceções e sobreposição. Perfil `unclaimed` é informativo e não recebe contratação; a mesma regra de elegibilidade vale para requests/orders.
 - Com `btree_gist` planejado, a exclusion constraint é a última barreira contra writers concorrentes. Sem ela, todos os caminhos de escrita precisam obrigatoriamente usar o mesmo protocolo de lock; testes de concorrência são quality gate.
 - O intervalo é `[start, end)`: uma reserva que termina às 10h não conflita com outra que começa às 10h.
 - No booking online padrão (`booking_mode = instant`), a mesma transação que valida disponibilidade/limites insere o appointment já em `confirmed`; `pending_provider` não é usado e profissional não precisa aprovar. O limite do cliente verifica `confirmed`/`on_the_way`/`in_progress` com `ends_at > now()`, 1 por staff ou business sem staff e 3 global; `ends_at <= now()` não conta mesmo sem baixa. Concorrência usa o mesmo lock/exclusion e nunca cria double booking ou duas cotas acima do limite.
@@ -1419,11 +1404,11 @@ Reviews podem ser ocultas/removidas por denúncia; negócios podem ser suspensos
 | Estados | Todas as transições permitidas/proibidas de claims, appointments, requests/quotes, orders, tracking, notifications, subscriptions, `credit_grants` e `promotion_posts`; lembrete cancelado antes do envio nunca chega a `sent`; promoção `expired`/`removed` não aparece na home e crédito não expira individualmente. |
 | Tempo | UTC, timezone IANA, virada de data, DST quando aplicável, validade de quote/OTP e intervalo `[start, end)`. |
 | Agenda profissional | Overlap de range com todos os estados, filtros e ownership de `my_agenda`/`business_agenda`, bloqueio sobre appointment existente sem ocultação/cancelamento, resolução explícita e reatribuição com conflito/notificações. |
-| Pedido aberto | Matching por categoria/descendente, cidade, área, claim/moderação, serviço ativo e opt-out; fan-out para todos os elegíveis sem limite arbitrário e retry idempotente; waves `priority`/`standard`, fallback imediato sem prioritário, snapshot de plano na criação, 48h e descarte de job obsoleto; projeção inicial sem nome/contato/endereço/coordenadas/mídia; múltiplos quotes por negócio, um único aceite, encerramento dos concorrentes, liberação/revogação de mídia e contato após escolha. |
+| Pedido aberto | Matching por categoria/descendente, cidade, área, claim/moderação, item ativo e opt-out; fan-out para todos os elegíveis sem limite arbitrário e retry idempotente; waves `priority`/`standard`, fallback imediato sem prioritário, snapshot de plano na criação, 48h e descarte de job obsoleto; projeção inicial sem nome/contato/endereço/coordenadas/mídia; múltiplos quotes por negócio, um único aceite, encerramento dos concorrentes, liberação/revogação de mídia e contato após escolha. |
 | Lembretes | Defaults e preferências por canal, staff sem conta com fallback e sem duplicar usuário, offsets futuros dentro de 24h, `immediate` único dentro de 1h, identidade estável em retry/replay, cancelamento/substituição/reatribuição, quiet hours por destinatário, DST e stale validation antes do envio. |
 | Orders | Snapshot após mudança de catálogo, opções/min/max, quantidade, arredondamento inteiro, subtotal/total e moeda única. |
 | Créditos de ação | `free_initial` único por usuário; `level_up` único por usuário/nível e preservado em queda; `paid_monthly` único por usuário/mês-calendário UTC, +3 limitado ao teto 5, sem somar `customer_pro`+`professional_plus` e com quantidade 0 quando já no teto; consumo de 1 crédito por `service_request` direto/aberto ou promoção publicada na mesma transação, FIFO entre lotes, retry idempotente, bloqueio em saldo 0, sem expiração individual e sem efeito no ranking. Testar erro técnico sem consumo, cancelamento/expiração/pausa sem reembolso, ajuste auditado e recarga não duplicada. |
-| Promoções profissionais | Publicação sem aprovação prévia de serviço ativo, produto ativo ou custom com categoria; `unclaimed`/suspenso/cidade inativa/item inativo/mídia inválida rejeitados; duração 7/30; 5 ativas por perfil sob concorrência; publicação consome 1 crédito e falha reverte; pausa/encerramento/expiração/remoção não devolvem; home pública filtra cidade/área/validade, inclui pagos e gratuitos com igual ordenação sem boost, exclui `unclaimed`/expirados; promoção de perfil gratuito tem card público com login para perfil/catálogo/contato; denúncia e moderação auditadas, sem push. |
+| Promoções profissionais | Publicação sem aprovação prévia de item ativo ou custom com categoria; `unclaimed`/suspenso/cidade inativa/item inativo/mídia inválida rejeitados; duração 7/30; 5 ativas por perfil sob concorrência; publicação consome 1 crédito e falha reverte; pausa/encerramento/expiração/remoção não devolvem; home pública filtra cidade/área/validade, inclui pagos e gratuitos com igual ordenação sem boost, exclui `unclaimed`/expirados; promoção de perfil gratuito tem card público com login para perfil/catálogo/contato; denúncia e moderação auditadas, sem push. |
 | Segurança | Ownership cruzado, último owner, OTP expirado/tentativas, token revogado, mídia privada e tracking fora da janela. |
 | Assíncrono | Retry, backoff, lease expirado, crash/replay, consumidores duplicados e dead letter com Redis/BullMQ real em CI; adapter `inline` só para smoke local. |
 | Retenção/LGPD | Expiração/purge, opt-out sem reimportação, exportação autorizada e anonimização sem quebrar snapshots obrigatórios. |
@@ -1453,8 +1438,7 @@ A tabela usa os domínios funcionais principais do [PRD.md](PRD.md), sem presumi
 | Importação de fonte pública e direito do titular | `business_sources`, `public_source_opt_out_at`, `privacy_requests`, bloqueio de reimportação | MVP |
 | Reivindicação de negócio | `business_claims`, `claim_verifications`, OTP hash, WhatsApp/email corporativo, evidência manual e auditoria | MVP |
 | Negócio agendado, sob demanda, produtos ou misto | `business_capabilities` e constraints de compatibilidade | MVP |
-| Catálogo de serviços/profissionais | `services`, `staff_members`, `service_staff`, preço `fixed`/`from`/`quote`, duração e mídia | MVP |
-| Catálogo de produtos | `products`, option groups/options, preparo, pickup/delivery e mídia | MVP |
+| Catálogo e profissionais | `items`, `staff_members`, `item_staff`, preço `fixed`/`from`/`range`/`on_request`, duração e mídia | MVP |
 | Agenda e prevenção de conflito (`FR-BOOKING-001`–`013`) | Rules/exceptions, `appointments`, ranges para `my_agenda`/`business_agenda`, bloqueios sem ocultar reservas, timezone/DST, snapshots, lock transacional, `btree_gist` planejado e histórico | MVP |
 | Pedidos sob demanda e orçamentos diretos (`FR-REQUEST-001`–`006`/`014`/`015`) | `service_requests` direct, anexos, `quotes`, endereço/janela, contexto opcional, aceite único, históricos, `credit_grants`/`credit_consumptions` e contador transacional | MVP |
 | Pedido aberto por categoria (`FR-REQUEST-007`–`013`, `FR-CONTACT-005`) | `service_requests` open, `service_request_invitations`/history, `business_quote_categories`, `business_lead_preferences`, quotes por negócio, projeções inicial/protegida, waves `quote_lead_early_access_minutes` e contato pós-aceite | MVP |
@@ -1486,6 +1470,6 @@ Este modelo é considerado coerente quando o schema Drizzle gerado preservar: ow
 | `app_events` | Registro mínimo de eventos de produto ([ADR 0019](docs/adr/0019-minimal-product-events.md)). | Só `event`, `user_id`, `subject_type`, `subject_id`, `occurred_at`; `event` limitado a `whatsapp_shortcut_opened` e `subject_type` a `appointment`/`service_request`/`order` por `CHECK`; único por `(event, user_id, subject_type, subject_id)`; sem texto de mensagem nem contato. |
 | `booking_restriction_rules` | Regra única de pausa de novas reservas por cancelamentos e ausências do cliente. | Uma linha (`id = 1`); limiares e janelas em dias e `pause_days` (1 a 90) com `CHECK`; editável só pelo `admin`, auditada. Sem linha valem 3 cancelamentos em 7 dias ou 2 ausências em 30 dias, pausa de 7 dias. A pausa é derivada de `appointment_status_history` e de `appointments.no_show_party`, sem estado próprio. |
 | `entitlement_grants` | Capacidade temporária da plataforma por negócio. | `feature_key = 'profile_photo_bonus'`, `amount` de 1 a 2, `ends_at <= starts_at + 7 dias`; soma vigente limitada a 2 no serviço, sob trava por negócio. |
-| `catalog_media` | Fotos de serviço e produto (até 5 por item). | Exatamente um entre `service_id` e `product_id`; FK composta `(media_id, business_id)` com `media_assets` impede mídia de outro negócio; `media_id` único impede usar a mesma imagem em dois lugares. |
+| `catalog_media` | Fotos de item (até 5 por item). | `item_id` obrigatório; FK composta `(media_id, business_id)` com `media_assets` impede mídia de outro negócio; `media_id` único e ordem por `sort_order`. |
 
 `media_variants` com `storage_scope = 'public'` só existe enquanto o negócio tem plano profissional vigente: o `PublicMediaPublisher` cria e remove esses derivados e pede o purge do CDN. `notification_type` ganhou `plan_update`.

@@ -98,7 +98,7 @@ beforeAll(async () => {
   const [category] = await t.db
     .select()
     .from(categories)
-    .where(and(eq(categories.slug, 'eletrica'), eq(categories.kind, 'service')));
+    .where(and(eq(categories.slug, 'eletrica'), eq(categories.kind, 'item')));
   const [seeded] = await t.db
     .select()
     .from(businesses)

@@ -71,15 +71,16 @@ function categoryNames(
   return [...names];
 }
 
-type Item = Details['services'][number] | Details['products'][number];
+type Item = Details['items'][number];
 
 /** Até três itens, os procurados antes. */
 function highlights<T extends Item>(items: readonly T[], sought: (item: T) => boolean) {
   return [...items]
     .sort((a, b) => Number(sought(b)) - Number(sought(a)))
     .slice(0, 3)
-    .map(({ name, priceType, priceMinMinor, priceMaxMinor, priceNote }) => ({
+    .map(({ name, action, priceType, priceMinMinor, priceMaxMinor, priceNote }) => ({
       name,
+      action,
       priceType,
       priceMinMinor,
       priceMaxMinor,
@@ -106,13 +107,12 @@ export class DiscoveryService {
   ) {}
 
   async listCategories(
-    kind: 'service' | 'product',
     limit: number,
     cursor: string | undefined,
   ): Promise<PageResult<ServiceCategory>> {
     const after = cursor ? decodeCursor(cursor) : null;
     if (cursor && !after) throw invalidCursor();
-    const rows = await this.repo.pageCategories(kind, limit, after);
+    const rows = await this.repo.pageCategories(limit, after);
     return toPage(rows, limit, (row) => ({ at: row.createdAt, id: row.id })).map(
       ({ id, name, slug, parentSlug }) => ({ id, name, slug, parentSlug }),
     );
@@ -166,8 +166,9 @@ export class DiscoveryService {
         this.gallery.forProfile(business.id, cdn),
         this.itemPhotos.forProfile(business.id, cdn),
       ]);
-    const offer = (item: Details['services'][number] | Details['products'][number]) => ({
+    const offer = (item: Item) => ({
       name: item.name,
+      action: item.action,
       description: item.description,
       priceType: item.priceType,
       priceMinMinor: item.priceMinMinor,
@@ -177,9 +178,7 @@ export class DiscoveryService {
       photoAlts: itemPhotos.get(item.id)?.alts ?? [],
     });
     const used = new Set(
-      [...details.quoteCategories, ...details.services, ...details.products].map(
-        (item) => item.categoryId,
-      ),
+      [...details.quoteCategories, ...details.items].map((item) => item.categoryId),
     );
     return {
       id: business.id,
@@ -194,15 +193,14 @@ export class DiscoveryService {
       cityName,
       neighborhood: details.locations.find((item) => item.district)?.district ?? null,
       categories: categories.filter((item) => used.has(item.id)).map((item) => item.name),
-      services: business.catalogVisible ? details.services.map(offer) : [],
-      products: business.catalogVisible ? details.products.map(offer) : [],
+      items: business.catalogVisible ? details.items.map(offer) : [],
       hasWhatsapp: business.whatsappEnabled && business.phoneE164 !== null,
       hours: hours.map((row) => ({
         weekday: row.weekday,
         start: row.start.slice(0, 5),
         end: row.end.slice(0, 5),
       })),
-      acceptsBooking: scheduling && details.services.length > 0,
+      acceptsBooking: scheduling && details.items.some((item) => item.action === 'book'),
       professional,
       verified: (await this.repo.verifiedAmong([business.id])).has(business.id),
       reviews,
@@ -232,8 +230,8 @@ export class DiscoveryService {
     if (!business?.phoneE164 || !business.whatsappEnabled) throw notFound();
     if (item !== undefined) {
       if (!business.catalogVisible) throw notFound();
-      const { services, products } = await this.repo.details([business.id]);
-      if (![...services, ...products].some((offer) => offer.name === item)) throw notFound();
+      const { items } = await this.repo.details([business.id]);
+      if (!items.some((offer) => offer.name === item)) throw notFound();
     }
     return {
       businessName: business.name,
@@ -348,7 +346,7 @@ export class DiscoveryService {
   }
 
   private categoryTree(all: readonly Category[], slug: string): ReadonlySet<string> {
-    const root = all.find((category) => category.kind === 'service' && category.slug === slug);
+    const root = all.find((category) => category.kind === 'item' && category.slug === slug);
     if (!root) throw unknownCategory();
     const ids = new Set([root.id]);
     for (let size = 0; size !== ids.size;) {
@@ -370,26 +368,22 @@ export class DiscoveryService {
     // Os filtros de tipo e preço dependem de catálogo, que o perfil sem responsável não mostra.
     if (unclaimed && ((!wanted && !terms) || offer || price)) return null;
     const offered = details.quoteCategories.filter((item) => item.businessId === row.id);
-    const published = unclaimed
-      ? []
-      : details.services.filter((item) => item.businessId === row.id);
-    const goods = unclaimed ? [] : details.products.filter((item) => item.businessId === row.id);
+    const published = unclaimed ? [] : details.items.filter((item) => item.businessId === row.id);
     if (wanted && ![...offered, ...published].some((item) => wanted.has(item.categoryId))) {
       return null;
     }
 
     const takesQuotes = offered.length > 0;
-    if (!matchesOffer({ services: published, products: goods, takesQuotes }, offer, price)) {
+    if (!matchesOffer({ items: published, takesQuotes }, offer, price)) {
       return null;
     }
 
-    const items = [...published, ...goods];
     const match = terms
       ? textMatch(terms, {
           name: row.name,
           offer: [
-            ...items.flatMap((item) => [item.name, item.description ?? '']),
-            ...categoryNames(categories, [...offered, ...items]),
+            ...published.flatMap((item) => [item.name, item.description ?? '']),
+            ...categoryNames(categories, [...offered, ...published]),
           ],
           description: unclaimed ? null : row.description,
         })
@@ -436,7 +430,7 @@ export class DiscoveryService {
       unclaimed ? null : row.description,
       unclaimed ? null : row.phoneE164,
       points.length > 0,
-      offered.length + published.length + goods.length > 0,
+      offered.length + published.length > 0,
     ];
     const proximity = proximityScore(origin, points);
     const score = organicScore({
@@ -468,12 +462,9 @@ export class DiscoveryService {
         distanceBucket: distanceBucket(origin, nearest),
         // A amostra mostra primeiro o que foi procurado.
         // A busca ainda encontra pelo que ele faz; só a lista deixa de aparecer.
-        services: highlights(
+        items: highlights(
           row.catalogVisible ? published : [],
           (item) => (wanted?.has(item.categoryId) ?? false) || mentions(terms ?? [], item.name),
-        ),
-        products: highlights(row.catalogVisible ? goods : [], (item) =>
-          mentions(terms ?? [], item.name),
         ),
       },
     };

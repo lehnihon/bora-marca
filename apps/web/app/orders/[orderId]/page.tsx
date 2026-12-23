@@ -7,7 +7,7 @@ import { routes } from '../../../lib/navigation';
 import { OrderScreen } from '../../../screens/orders/OrderScreen';
 import { ServiceUnavailableScreen } from '../../../screens/ServiceUnavailableScreen';
 
-export const metadata: Metadata = { title: 'Pedido de produtos' };
+export const metadata: Metadata = { title: 'Pedido' };
 
 export default async function Page({ params }: PageProps<'/orders/[orderId]'>) {
   const { orderId } = await params;

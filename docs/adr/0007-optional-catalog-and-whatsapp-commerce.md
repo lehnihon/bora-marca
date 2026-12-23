@@ -1,6 +1,6 @@
 # ADR 0007: Catálogo opcional, preço de referência e carrinho WhatsApp-first
 
-- **Status:** Accepted
+- **Status:** Accepted; separação serviço/produto e opções substituídas pelo [ADR 0024](0024-unified-catalog-items.md)
 - **Data:** 2026-12-14
 
 ## Contexto

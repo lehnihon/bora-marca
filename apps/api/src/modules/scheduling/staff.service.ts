@@ -21,7 +21,7 @@ const toDto = (actor: Actor, row: Row, links: readonly Link[]): ManagedStaff => 
   bio: row.bio,
   isActive: row.isActive,
   isSelf: row.userId === actor.userId,
-  serviceIds: links.filter((link) => link.staffId === row.id).map((link) => link.serviceId),
+  itemIds: links.filter((link) => link.staffId === row.id).map((link) => link.itemId),
 });
 
 /** Equipe do próprio negócio (CATALOG-03); remover preserva a linha para o histórico de reservas. */
@@ -95,8 +95,8 @@ export class StaffService {
       const before =
         current && toDto(actor, current, await this.repo.serviceLinks([current.id], tx));
 
-      const serviceIds = [...new Set(input.serviceIds)];
-      if ((await this.repo.countServices(businessId, serviceIds, tx)) !== serviceIds.length) {
+      const itemIds = [...new Set(input.itemIds)];
+      if ((await this.repo.countServices(businessId, itemIds, tx)) !== itemIds.length) {
         throw unknownService();
       }
       // Sem marcar “sou eu”, o vínculo de outra conta é mantido e só o próprio é desfeito.
@@ -115,7 +115,7 @@ export class StaffService {
       let id = staffId;
       if (id) await this.repo.update(id, values, tx);
       else id = await this.repo.insert(businessId, values, tx);
-      await this.repo.replaceServices(id, serviceIds, tx);
+      await this.repo.replaceServices(id, itemIds, tx);
 
       const row = await this.repo.find(businessId, id, tx);
       if (!row) throw new Error('staff not found after save');

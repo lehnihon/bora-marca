@@ -1,6 +1,6 @@
 import {
-  type ManagedService,
-  managedServiceSchema,
+  type ManagedItem,
+  managedItemSchema,
   type ManagedStaff,
   managedStaffSchema,
   PAGE_LIMIT_MAX,
@@ -44,9 +44,10 @@ export function StaffFormScreen({
       staffId === 'new'
         ? Promise.resolve(null)
         : api.request(`${base}/staff/${encodeURIComponent(staffId)}`, managedStaffSchema),
-      api.requestPage(`${base}/services?limit=${String(PAGE_LIMIT_MAX)}`, managedServiceSchema),
+      api.requestPage(`${base}/items?limit=${String(PAGE_LIMIT_MAX)}`, managedItemSchema),
     ]);
-    return { member, services };
+    // Só item de horário marcado entra na agenda de alguém.
+    return { member, services: services.filter((item) => item.action === 'book') };
   });
   return (
     <Screen>
@@ -64,13 +65,13 @@ function StaffForm({
 }: {
   readonly path: string;
   readonly member: ManagedStaff | null;
-  readonly services: readonly ManagedService[];
+  readonly services: readonly ManagedItem[];
 }) {
   const router = useRouter();
-  const serviceIds = services.map((service) => service.id);
+  const itemIds = services.map((service) => service.id);
   const [store] = useState(() =>
     createBitStore<StaffFormValues>({
-      initialValues: toStaffFormValues(member, serviceIds),
+      initialValues: toStaffFormValues(member, itemIds),
       // `looseObject` mantém os campos por serviço.
       validation: { resolver: zodResolver(staffFormSchema.loose()) },
     }),
@@ -81,7 +82,7 @@ function StaffForm({
       <Form
         store={store}
         onSubmit={async (values) => {
-          const body = staffInputSchema.safeParse(toStaffInput(values, serviceIds));
+          const body = staffInputSchema.safeParse(toStaffInput(values, itemIds));
           if (!body.success) {
             return { fieldErrors: {}, summary: body.error.issues.map((issue) => issue.message) };
           }
@@ -117,7 +118,9 @@ function StaffForm({
             ))}
           </>
         ) : (
-          <Text style={text.small}>Cadastre um serviço para ligar a este profissional.</Text>
+          <Text style={text.small}>
+            Cadastre um item com horário marcado para ligar a este profissional.
+          </Text>
         )}
       </Form>
       {member ? (

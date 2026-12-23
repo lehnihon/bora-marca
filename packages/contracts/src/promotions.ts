@@ -31,8 +31,7 @@ const base = {
 };
 
 export const createPromotionSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('service'), serviceId: uuidSchema, ...base }),
-  z.object({ kind: z.literal('product'), productId: uuidSchema, ...base }),
+  z.object({ kind: z.literal('item'), itemId: uuidSchema, ...base }),
   z.object({ kind: z.literal('custom'), categorySlug: slugSchema, ...base }),
 ]);
 export type CreatePromotion = z.infer<typeof createPromotionSchema>;

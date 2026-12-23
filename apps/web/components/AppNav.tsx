@@ -29,7 +29,7 @@ const PRO_TABS = [
   { area: 'today', label: 'Hoje', Icon: SunIcon },
   { area: 'opportunities', label: 'Propostas', Icon: ChatIcon },
   { area: 'agenda', label: 'Agenda', Icon: CalendarIcon },
-  { area: 'services', label: 'Catálogo', Icon: TagIcon },
+  { area: 'items', label: 'Catálogo', Icon: TagIcon },
   { area: '', label: 'Negócio', Icon: StoreIcon },
 ] as const;
 

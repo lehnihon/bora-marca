@@ -1,30 +1,24 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, isNull, lte, notInArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
 
 import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
 import {
   businesses,
   businessMembers,
   cities,
-  orderItemOptions,
+  items,
   orderItems,
   orders,
   orderStatusHistory,
-  productOptionGroups,
-  productOptions,
-  products,
   user,
   userProfiles,
 } from '../../database/schema/index.js';
 
 export type OrderRow = typeof orders.$inferSelect;
-export type ProductRow = typeof products.$inferSelect;
+export type CatalogRow = typeof items.$inferSelect;
 export type ItemRow = typeof orderItems.$inferSelect;
 
-export interface NewItem {
-  readonly item: Omit<typeof orderItems.$inferInsert, 'orderId'>;
-  readonly options: Omit<typeof orderItemOptions.$inferInsert, 'orderItemId'>[];
-}
+export type NewItem = Omit<typeof orderItems.$inferInsert, 'orderId'>;
 
 @Injectable()
 export class OrderRepository {
@@ -51,86 +45,38 @@ export class OrderRepository {
     return row;
   }
 
-  published(businessId: string): Promise<ProductRow[]> {
+  published(businessId: string): Promise<CatalogRow[]> {
     return this.db
       .select()
-      .from(products)
+      .from(items)
       .where(
         and(
-          eq(products.businessId, businessId),
-          eq(products.status, 'published'),
-          eq(products.isAvailable, true),
-          isNull(products.deletedAt),
+          eq(items.businessId, businessId),
+          eq(items.action, 'order'),
+          eq(items.status, 'published'),
+          isNull(items.deletedAt),
         ),
       )
-      .orderBy(asc(products.name), asc(products.id))
+      .orderBy(asc(items.name), asc(items.id))
       .limit(100);
   }
 
-  /** Trava os produtos pedidos: a capacidade do dia é contada sem corrida. */
-  lockProducts(businessId: string, ids: readonly string[], tx: DbOrTx): Promise<ProductRow[]> {
+  /** Trava os itens pedidos, para o preço não mudar no meio do pedido. */
+  lockItems(businessId: string, ids: readonly string[], tx: DbOrTx): Promise<CatalogRow[]> {
     return tx
       .select()
-      .from(products)
+      .from(items)
       .where(
         and(
-          eq(products.businessId, businessId),
-          inArray(products.id, [...ids]),
-          eq(products.status, 'published'),
-          eq(products.isAvailable, true),
-          isNull(products.deletedAt),
+          eq(items.businessId, businessId),
+          inArray(items.id, [...ids]),
+          eq(items.action, 'order'),
+          eq(items.status, 'published'),
+          isNull(items.deletedAt),
         ),
       )
-      .orderBy(asc(products.id))
+      .orderBy(asc(items.id))
       .for('update');
-  }
-
-  /** Grupos e opções vigentes dos produtos. */
-  async choices(productIds: readonly string[], db: DbOrTx = this.db) {
-    if (productIds.length === 0) return { groups: [], options: [] };
-    const groups = await db
-      .select()
-      .from(productOptionGroups)
-      .where(
-        and(
-          inArray(productOptionGroups.productId, [...productIds]),
-          isNull(productOptionGroups.deletedAt),
-        ),
-      )
-      .orderBy(asc(productOptionGroups.sortOrder));
-    const options = groups.length
-      ? await db
-          .select()
-          .from(productOptions)
-          .where(
-            and(
-              inArray(
-                productOptions.groupId,
-                groups.map((group) => group.id),
-              ),
-              eq(productOptions.isAvailable, true),
-              isNull(productOptions.deletedAt),
-            ),
-          )
-          .orderBy(asc(productOptions.sortOrder))
-      : [];
-    return { groups, options };
-  }
-
-  /** Unidades já pedidas do produto para o mesmo dia local, sem contar o que foi desfeito. */
-  async booked(productId: string, localDay: string, timeZone: string, tx: DbOrTx) {
-    const [row] = await tx
-      .select({ total: sql<number>`coalesce(sum(${orderItems.quantity}), 0)::int` })
-      .from(orderItems)
-      .innerJoin(orders, eq(orders.id, orderItems.orderId))
-      .where(
-        and(
-          eq(orderItems.productId, productId),
-          notInArray(orders.status, ['rejected', 'cancelled', 'expired']),
-          sql`(${orders.requestedFulfillmentAt} AT TIME ZONE ${timeZone})::date = ${localDay}::date`,
-        ),
-      );
-    return row?.total ?? 0;
   }
 
   async customer(userId: string, db: DbOrTx) {
@@ -175,23 +121,12 @@ export class OrderRepository {
 
   async insert(
     values: typeof orders.$inferInsert,
-    items: readonly NewItem[],
+    lines: readonly NewItem[],
     tx: DbOrTx,
   ): Promise<OrderRow> {
     const [row] = await tx.insert(orders).values(values).returning();
     if (!row) throw new Error('order insert returned no row');
-    for (const { item, options } of items) {
-      const [created] = await tx
-        .insert(orderItems)
-        .values({ ...item, orderId: row.id })
-        .returning();
-      if (!created) throw new Error('order item insert returned no row');
-      if (options.length > 0) {
-        await tx
-          .insert(orderItemOptions)
-          .values(options.map((option) => ({ ...option, orderItemId: created.id })));
-      }
-    }
+    await tx.insert(orderItems).values(lines.map((line) => ({ ...line, orderId: row.id })));
     return row;
   }
 
@@ -231,24 +166,13 @@ export class OrderRepository {
       .limit(100);
   }
 
-  async items(orderIds: readonly string[]) {
-    if (orderIds.length === 0) return { items: [], options: [] };
-    const items = await this.db
+  async items(orderIds: readonly string[]): Promise<ItemRow[]> {
+    if (orderIds.length === 0) return [];
+    return this.db
       .select()
       .from(orderItems)
       .where(inArray(orderItems.orderId, [...orderIds]))
-      .orderBy(asc(orderItems.productNameSnapshot), asc(orderItems.id));
-    const options = await this.db
-      .select()
-      .from(orderItemOptions)
-      .where(
-        inArray(
-          orderItemOptions.orderItemId,
-          items.map((item) => item.id),
-        ),
-      )
-      .orderBy(asc(orderItemOptions.optionNameSnapshot));
-    return { items, options };
+      .orderBy(asc(orderItems.itemNameSnapshot), asc(orderItems.id));
   }
 
   dueExpiry(now: Date, tx: DbOrTx): Promise<OrderRow[]> {

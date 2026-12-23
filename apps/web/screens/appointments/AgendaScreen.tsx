@@ -38,7 +38,7 @@ export function AgendaScreen(props: AgendaScreenProps) {
       view: next.view ?? view,
       date: next.date ?? date,
       ...(filters.staffId ? { staffId: filters.staffId } : {}),
-      ...(filters.serviceId ? { serviceId: filters.serviceId } : {}),
+      ...(filters.itemId ? { itemId: filters.itemId } : {}),
       ...(filters.locationId ? { locationId: filters.locationId } : {}),
       ...(filters.status ? { status: filters.status } : {}),
       ...(filters.mine ? { mine: 'true' } : {}),
@@ -74,7 +74,7 @@ export function AgendaScreen(props: AgendaScreenProps) {
         view={view}
         date={date}
         staff={agenda.staff}
-        services={agenda.services}
+        items={agenda.items}
         locations={agenda.locations}
         canSeeAll={agenda.canSeeAll}
         filters={filters}

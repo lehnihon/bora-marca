@@ -65,7 +65,7 @@ function Offers({
   consultHref,
 }: {
   readonly title: string;
-  readonly items: BusinessProfile['services'];
+  readonly items: BusinessProfile['items'];
   /** Ausente quando não há como consultar (visitante ou sem WhatsApp). */
   readonly consultHref?: string | undefined;
 }) {
@@ -121,7 +121,11 @@ export function BusinessProfileScreen({
   const { average, count } = profile.reviews;
   const actions = [
     { href: `${base}/book`, label: 'Marcar', show: profile.acceptsBooking },
-    { href: `${base}/order`, label: 'Montar pedido', show: profile.products.length > 0 },
+    {
+      href: `${base}/order`,
+      label: 'Montar pedido',
+      show: profile.items.some((item) => item.action === 'order'),
+    },
     { href: `${base}/contact`, label: 'WhatsApp', show: profile.hasWhatsapp },
   ];
   const consultHref = !visitor && profile.hasWhatsapp ? `${base}/contact` : undefined;
@@ -220,8 +224,7 @@ export function BusinessProfileScreen({
         <p className="text-ink">Aceita reserva de horário. Entre na conta para escolher o seu.</p>
       ) : null}
       <Hours hours={profile.hours} />
-      <Offers title="Serviços" items={profile.services} consultHref={consultHref} />
-      <Offers title="Produtos" items={profile.products} consultHref={consultHref} />
+      <Offers title="Catálogo" items={profile.items} consultHref={consultHref} />
       {profile.galleryUrls.length > 0 ? (
         <section className="flex flex-col gap-2">
           <h2 className="font-brand text-xl font-semibold text-ink">Fotos</h2>

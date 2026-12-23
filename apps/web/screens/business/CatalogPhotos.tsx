@@ -21,25 +21,17 @@ const schema = z.object({
   altText: z.string().trim().max(150, 'Use até 150 caracteres.'),
 });
 
-const KINDS = {
-  service: { segment: 'services', purpose: 'service_photo', noun: 'serviço' },
-  product: { segment: 'products', purpose: 'product_photo', noun: 'produto' },
-} as const;
-
-/** Até 5 fotos de um serviço ou produto; a lista vem da API com URL assinada curta. */
+/** Até 5 fotos de um item; a lista vem da API com URL assinada curta. */
 export function CatalogPhotos({
   businessId,
   itemId,
   itemName,
-  kind,
 }: {
   readonly businessId: string;
   readonly itemId: string;
   readonly itemName: string;
-  readonly kind: keyof typeof KINDS;
 }) {
-  const config = KINDS[kind];
-  const path = `/businesses/${businessId}/${config.segment}/${itemId}/photos`;
+  const path = `/businesses/${businessId}/items/${itemId}/photos`;
   const [photos, setPhotos] = useState<CatalogPhotosData | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -72,7 +64,7 @@ export function CatalogPhotos({
   return (
     <section aria-labelledby={`photos-${itemId}`} className="flex flex-col gap-3">
       <h2 id={`photos-${itemId}`} className="font-brand text-lg font-semibold text-ink">
-        Fotos do {config.noun}
+        Fotos do item
       </h2>
       {photos ? (
         <p className="text-ink-secondary">
@@ -111,7 +103,6 @@ export function CatalogPhotos({
           key={round}
           path={path}
           businessId={businessId}
-          purpose={config.purpose}
           onSaved={(next) => {
             setPhotos(next);
             setRound((value) => value + 1);
@@ -130,12 +121,10 @@ export function CatalogPhotos({
 function Upload({
   path,
   businessId,
-  purpose,
   onSaved,
 }: {
   readonly path: string;
   readonly businessId: string;
-  readonly purpose: 'service_photo' | 'product_photo';
   readonly onSaved: (photos: CatalogPhotosData) => void;
 }) {
   const [store] = useState(() =>
@@ -172,7 +161,7 @@ function Upload({
         label="Nova foto"
         description="JPG, PNG ou WebP de até 10 MB."
         accept="image/jpeg,image/png,image/webp"
-        purpose={purpose}
+        purpose="item_photo"
         contextId={businessId}
       />
       <TextField

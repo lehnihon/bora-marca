@@ -257,18 +257,11 @@ export class PromotionService {
     if (input.kind === 'custom') {
       const category = await this.repo.category(input.categorySlug, tx);
       if (!category) throw unknownCategory();
-      return { categoryId: category.id, serviceId: null, productId: null };
+      return { categoryId: category.id, itemId: null };
     }
-    const itemId = input.kind === 'service' ? input.serviceId : input.productId;
-    const item = await this.repo.item(input.kind, itemId, businessId, tx);
-    if (!item?.categoryId) {
-      throw unknownItem(input.kind === 'service' ? 'serviceId' : 'productId');
-    }
-    return {
-      categoryId: item.categoryId,
-      serviceId: input.kind === 'service' ? itemId : null,
-      productId: input.kind === 'product' ? itemId : null,
-    };
+    const item = await this.repo.item(input.itemId, businessId, tx);
+    if (!item?.categoryId) throw unknownItem('itemId');
+    return { categoryId: item.categoryId, itemId: input.itemId };
   }
 
   private async one(businessId: string, id: string): Promise<Promotion> {

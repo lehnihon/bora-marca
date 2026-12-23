@@ -8,7 +8,7 @@ import {
   appointments,
   categories,
   orders,
-  products,
+  items,
   notificationDeliveries,
   notifications,
   trackingPoints,
@@ -212,7 +212,7 @@ describe('agendamentos na fila real', () => {
       .set('Idempotency-Key', randomUUID())
       .send({
         businessSlug: shop.slug,
-        serviceId: shop.serviceId,
+        itemId: shop.itemId,
         staffId: null,
         startsAt: at(dateIn(startsInDays), '10:00'),
         paymentMethod: 'pix',
@@ -428,7 +428,7 @@ describe('agendamentos na fila real', () => {
       .set('Idempotency-Key', randomUUID())
       .send({
         businessSlug: shop.slug,
-        serviceId: shop.serviceId,
+        itemId: shop.itemId,
         staffId: shop.staffIds[0],
         startsAt: at(dateIn(9), '10:00'),
         paymentMethod: 'pix',
@@ -527,20 +527,18 @@ describe('pedidos de produto na fila real', () => {
     const shop = await createShop(first, refs);
     const [category] = await first.db
       .insert(categories)
-      .values({ name: 'Fila', slug: `fila-${randomUUID()}`, kind: 'product' })
+      .values({ name: 'Fila', slug: `fila-${randomUUID()}`, kind: 'item' })
       .returning();
     const [product] = await first.db
-      .insert(products)
+      .insert(items)
       .values({
         businessId: shop.businessId,
         categoryId: must(category).id,
         name: 'Kit',
         slug: `kit-${randomUUID()}`,
-        productKind: 'preorder',
-        fulfillmentMode: 'pickup',
+        action: 'order',
         priceType: 'fixed',
         priceMinMinor: 1000,
-        minimumLeadTimeMinutes: 60,
         status: 'published',
       })
       .returning();
@@ -550,7 +548,7 @@ describe('pedidos de produto na fila real', () => {
       .set('Idempotency-Key', randomUUID())
       .send({
         businessSlug: shop.slug,
-        items: [{ productId: must(product).id, quantity: 1, optionIds: [] }],
+        items: [{ itemId: must(product).id, quantity: 1 }],
         requestedAt: `${dateIn(5)}T12:00`,
         paymentMethod: 'pix',
         notes: null,

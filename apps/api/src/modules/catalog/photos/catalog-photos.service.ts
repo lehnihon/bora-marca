@@ -8,12 +8,11 @@ import { MediaAssetsRepository } from '../../media/media-assets.repository.js';
 import { MediaService } from '../../media/media.service.js';
 import { PublicMediaPublisher } from '../../media/public/public-media.publisher.js';
 import { OBJECT_STORAGE, type ObjectStoragePort } from '../../media/storage/object-storage.port.js';
-import { type CatalogKind, CatalogPhotosRepository } from './catalog-photos.repository.js';
+import { CatalogPhotosRepository } from './catalog-photos.repository.js';
 
-/** Até 5 imagens por serviço ou produto (FR-MEDIA-005). */
+/** Até 5 imagens por item (FR-MEDIA-005). */
 export const CATALOG_PHOTO_LIMIT = 5;
 const URL_TTL_SECONDS = 900;
-const PURPOSE = { service: 'service_photo', product: 'product_photo' } as const;
 
 @Injectable()
 export class CatalogPhotosService {
@@ -26,31 +25,25 @@ export class CatalogPhotosService {
     @Inject(PublicMediaPublisher) private readonly publisher: PublicMediaPublisher,
   ) {}
 
-  async list(
-    actor: Actor,
-    kind: CatalogKind,
-    businessId: string,
-    itemId: string,
-  ): Promise<CatalogPhotos> {
-    await this.assertItem(actor, kind, businessId, itemId);
-    return this.snapshot(kind, itemId);
+  async list(actor: Actor, businessId: string, itemId: string): Promise<CatalogPhotos> {
+    await this.assertItem(actor, businessId, itemId);
+    return this.snapshot(itemId);
   }
 
   async add(
     actor: Actor,
-    kind: CatalogKind,
     businessId: string,
     itemId: string,
     mediaId: string,
     altText?: string,
   ): Promise<CatalogPhotos> {
-    await this.assertItem(actor, kind, businessId, itemId);
+    await this.assertItem(actor, businessId, itemId);
     const asset = await this.assets.findById(mediaId);
     // Mídia de outro negócio, de outra finalidade (logo, anexo, evidência) ou já em uso não vira foto do item.
     if (
       !asset ||
       asset.businessId !== businessId ||
-      asset.purpose !== PURPOSE[kind] ||
+      asset.purpose !== 'item_photo' ||
       asset.status !== 'ready'
     ) {
       throw fieldInvalid(
@@ -61,7 +54,7 @@ export class CatalogPhotosService {
     }
     let added: boolean;
     try {
-      added = await this.repo.add(kind, businessId, itemId, mediaId, CATALOG_PHOTO_LIMIT);
+      added = await this.repo.add(businessId, itemId, mediaId, CATALOG_PHOTO_LIMIT);
     } catch (error) {
       const code = (error as { cause?: { code?: unknown } }).cause?.code;
       if (code === '23505') {
@@ -76,24 +69,23 @@ export class CatalogPhotosService {
     }
     if (altText) await this.assets.setAltText(mediaId, altText);
     await this.publisher.sync(businessId);
-    return this.snapshot(kind, itemId);
+    return this.snapshot(itemId);
   }
 
   async remove(
     actor: Actor,
-    kind: CatalogKind,
     businessId: string,
     itemId: string,
     mediaId: string,
   ): Promise<CatalogPhotos> {
-    await this.assertItem(actor, kind, businessId, itemId);
-    if (!(await this.repo.remove(kind, itemId, mediaId))) throw notFound();
+    await this.assertItem(actor, businessId, itemId);
+    if (!(await this.repo.remove(itemId, mediaId))) throw notFound();
     await this.media.discard(mediaId);
     await this.publisher.sync(businessId);
-    return this.snapshot(kind, itemId);
+    return this.snapshot(itemId);
   }
 
-  /** Fotos por id de serviço ou produto, para a página do negócio. */
+  /** Fotos por id de item, para a página do negócio. */
   async forProfile(
     businessId: string,
     cdn: ReadonlyMap<string, string>,
@@ -104,9 +96,9 @@ export class CatalogPhotosService {
     );
     const byItem = new Map<string, { urls: string[]; alts: (string | null)[] }>();
     rows.forEach((row, index) => {
-      const itemId = row.serviceId ?? row.productId;
+      const { itemId } = row;
       const url = urls[index];
-      if (!itemId || !url) return;
+      if (!url) return;
       const photos = byItem.get(itemId) ?? { urls: [], alts: [] };
       photos.urls.push(url);
       photos.alts.push(row.altText);
@@ -119,13 +111,13 @@ export class CatalogPhotosService {
     return (await this.storage.createDownloadUrl({ key, expiresInSeconds: URL_TTL_SECONDS })).url;
   }
 
-  private async assertItem(actor: Actor, kind: CatalogKind, businessId: string, itemId: string) {
+  private async assertItem(actor: Actor, businessId: string, itemId: string) {
     await this.access.assertManages(actor, businessId);
-    if (!(await this.repo.itemBelongs(kind, businessId, itemId))) throw notFound();
+    if (!(await this.repo.itemBelongs(businessId, itemId))) throw notFound();
   }
 
-  private async snapshot(kind: CatalogKind, itemId: string): Promise<CatalogPhotos> {
-    const rows = await this.repo.list(kind, itemId);
+  private async snapshot(itemId: string): Promise<CatalogPhotos> {
+    const rows = await this.repo.list(itemId);
     const items = await Promise.all(
       rows.map(async (row) => ({
         mediaId: row.mediaId,
@@ -133,6 +125,6 @@ export class CatalogPhotosService {
         altText: row.altText,
       })),
     );
-    return { items, used: await this.repo.used(kind, itemId), limit: CATALOG_PHOTO_LIMIT };
+    return { items, used: await this.repo.used(itemId), limit: CATALOG_PHOTO_LIMIT };
   }
 }

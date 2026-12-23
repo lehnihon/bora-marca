@@ -187,7 +187,7 @@ describe('intenção de upload', () => {
 
   it('foto de serviço só sai para quem administra o negócio informado', async () => {
     // Toda finalidade tem resolvedor; o do catálogo nega negócio alheio ou inexistente.
-    const res = await intent(owner.agent, { purpose: 'service_photo' });
+    const res = await intent(owner.agent, { purpose: 'item_photo' });
     expect(res.status).toBe(404);
   });
 

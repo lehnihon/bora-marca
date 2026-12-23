@@ -13,7 +13,7 @@ import {
   businessLocations,
   businessMembers,
   notifications,
-  services,
+  items,
   staffMembers,
 } from '../src/database/schema/index.js';
 import {
@@ -57,7 +57,7 @@ const shop = (options?: Parameters<typeof createShop>[2]) => createShop(t, refs,
 
 const order = (s: Shop, startsAt: string, staffId: string | null = null) => ({
   businessSlug: s.slug,
-  serviceId: s.serviceId,
+  itemId: s.itemId,
   staffId,
   startsAt,
   paymentMethod: 'pix',
@@ -88,7 +88,7 @@ describe('pedido de horário', () => {
     const date = dateIn(3);
     const slots = () =>
       request(t.app.getHttpServer()).get(
-        `/api/v1/profiles/${s.slug}/booking/slots?serviceId=${s.serviceId}&date=${date}`,
+        `/api/v1/profiles/${s.slug}/booking/slots?itemId=${s.itemId}&date=${date}`,
       );
     expect((payload(await slots()) as unknown[]).length).toBeGreaterThan(0);
 
@@ -105,6 +105,33 @@ describe('pedido de horário', () => {
     expect(left).not.toContain(`${date}T09:30`);
     expect(left).toContain(`${date}T09:00`);
     expect(left).toContain(`${date}T11:00`);
+  });
+
+  it('o calendário marca só os dias com horário, pela mesma regra da lista', async () => {
+    const s = await shop();
+    const get = (path: string) => request(t.app.getHttpServer()).get(`/api/v1/${path}`);
+    const [from, closed, to] = [dateIn(2), dateIn(3), dateIn(8)];
+    await t.db.insert(availabilityExceptions).values({
+      businessId: s.businessId,
+      kind: 'closed',
+      startsAt: zonedToUtc(`${closed}T00:00`, ZONE),
+      endsAt: zonedToUtc(`${dateIn(4)}T00:00`, ZONE),
+    });
+    const days = (start: string, end: string) =>
+      get(`profiles/${s.slug}/booking/days?itemId=${s.itemId}&from=${start}&to=${end}`);
+    const open = payload(await days(from, to)) as string[];
+    expect(open).not.toContain(closed);
+    for (let offset = 2; offset <= 8; offset += 1) {
+      const date = dateIn(offset);
+      const slots = await get(`profiles/${s.slug}/booking/slots?itemId=${s.itemId}&date=${date}`);
+      expect(open.includes(date)).toBe((payload(slots) as unknown[]).length > 0);
+    }
+
+    expect(payload(await days(dateIn(-10), dateIn(-1)))).toEqual([]);
+    expect(payload(await days(dateIn(91), dateIn(100)))).toEqual([]);
+    expect((await days(from, dateIn(60))).status).toBe(422);
+    const city = `cities/socorro/availability/days?category=eletrica&from=${from}&to=${to}`;
+    expect((await get(city)).status).toBe(401);
   });
 
   it('regra de outra unidade não abre horário', async () => {
@@ -125,7 +152,7 @@ describe('pedido de horário', () => {
       (
         payload(
           await request(t.app.getHttpServer()).get(
-            `/api/v1/profiles/${s.slug}/booking/slots?serviceId=${s.serviceId}&date=${date}`,
+            `/api/v1/profiles/${s.slug}/booking/slots?itemId=${s.itemId}&date=${date}`,
           ),
         ) as { localStart: string }[]
       ).map((slot) => slot.localStart);
@@ -174,12 +201,12 @@ describe('pedido de horário', () => {
     const { customer, appointment } = await book(s, at(dateIn(3), '09:00'));
     expect(appointment).toMatchObject({ priceType: 'on_request', priceMinMinor: null });
     await t.db
-      .update(services)
+      .update(items)
       .set({ name: 'Outro nome', priceType: 'fixed', priceMinMinor: 100 })
-      .where(eq(services.id, s.serviceId));
+      .where(eq(items.id, s.itemId));
     const later = await customer.agent.get(`/api/v1/appointments/${appointment.id}`);
     expect(data(later)).toMatchObject({
-      serviceName: 'Visita técnica',
+      itemName: 'Visita técnica',
       priceMinMinor: null,
     });
   });
@@ -486,13 +513,13 @@ describe('escopos, filtros e alertas de quem administra', () => {
     const date = dateIn(8);
     const { appointment } = await book(s, at(date, '10:00'));
     const all = await agendaOf(s.owner, s.businessId, `from=${date}&days=1`);
-    expect(payload(all)).toMatchObject({ services: [{ id: s.serviceId }], locations: [] });
+    expect(payload(all)).toMatchObject({ items: [{ id: s.itemId }], locations: [] });
     expect(
       appointmentIds(
-        await agendaOf(s.owner, s.businessId, `from=${date}&days=1&serviceId=${s.serviceId}`),
+        await agendaOf(s.owner, s.businessId, `from=${date}&days=1&itemId=${s.itemId}`),
       ),
     ).toEqual([appointment.id]);
-    for (const filter of [`serviceId=${randomUUID()}`, `locationId=${randomUUID()}`]) {
+    for (const filter of [`itemId=${randomUUID()}`, `locationId=${randomUUID()}`]) {
       expect(
         appointmentIds(await agendaOf(s.owner, s.businessId, `from=${date}&days=1&${filter}`)),
       ).toEqual([]);
@@ -579,16 +606,16 @@ describe('escopos, filtros e alertas de quem administra', () => {
       { priceType: 'on_request', priceMinMinor: null, priceMaxMinor: null },
     ] as const;
     for (const [index, price] of cases.entries()) {
-      await t.db.update(services).set(price).where(eq(services.id, s.serviceId));
+      await t.db.update(items).set(price).where(eq(items.id, s.itemId));
       const { appointment } = await book(
         s,
         at(dateIn(10), `${String(8 + index * 2).padStart(2, '0')}:00`),
       );
       expect(appointment).toMatchObject(price);
       await t.db
-        .update(services)
+        .update(items)
         .set({ priceType: 'fixed', priceMinMinor: 1, priceMaxMinor: null })
-        .where(eq(services.id, s.serviceId));
+        .where(eq(items.id, s.itemId));
       await move(s.owner, appointment.id, 'confirm');
       await move(s.owner, appointment.id, 'start');
       const done = await move(s.owner, appointment.id, 'complete');

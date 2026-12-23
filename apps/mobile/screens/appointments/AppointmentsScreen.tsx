@@ -93,9 +93,9 @@ export function AppointmentsScreen({ now }: { readonly now?: Date }) {
                       at={item.startsAt}
                       timeZone={item.timezone}
                       title={formatWhen(item.startsAt, item.timezone)}
-                      detail={`${item.serviceName} · ${(item.role === 'provider' ? item.customerName : item.businessName) ?? ''}`}
+                      detail={`${item.itemName} · ${(item.role === 'provider' ? item.customerName : item.businessName) ?? ''}`}
                       status={statusText(item)}
-                      accessibilityLabel={`Ver ${item.serviceName}, ${formatWhen(item.startsAt, item.timezone)}, ${statusText(item)}`}
+                      accessibilityLabel={`Ver ${item.itemName}, ${formatWhen(item.startsAt, item.timezone)}, ${statusText(item)}`}
                       onPress={() => {
                         router.push({
                           pathname: '/appointments/[appointmentId]',

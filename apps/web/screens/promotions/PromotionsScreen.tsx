@@ -2,8 +2,7 @@
 
 import {
   type CreditBalance,
-  type ManagedProduct,
-  type ManagedService,
+  type ManagedItem,
   PROMOTION_ACTIVE_LIMIT,
   type Promotion,
   promotionSchema,
@@ -47,15 +46,13 @@ const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'Am
 export function PromotionsScreen({
   businessId,
   promotions,
-  services,
-  products,
+  items,
   categories,
   credits,
 }: {
   readonly businessId: string;
   readonly promotions: readonly Promotion[];
-  readonly services: readonly ManagedService[];
-  readonly products: readonly ManagedProduct[];
+  readonly items: readonly ManagedItem[];
   readonly categories: readonly ServiceCategory[];
   readonly credits: CreditBalance | null;
 }) {
@@ -64,8 +61,7 @@ export function PromotionsScreen({
     createBitStore<PromotionFormValues>({
       initialValues: {
         kind: 'custom',
-        serviceId: '',
-        productId: '',
+        itemId: '',
         categorySlug: '',
         title: '',
         description: '',
@@ -78,10 +74,7 @@ export function PromotionsScreen({
   const [attempts] = useState(() => new Map<string, string>());
   const [status, setStatus] = useState<string | null>(null);
   const live = promotions.filter((item) => item.status === 'active').length;
-  const published = {
-    services: services.filter((item) => item.status === 'published'),
-    products: products.filter((item) => item.status === 'published'),
-  };
+  const published = items.filter((item) => item.status === 'published');
   const base = `${routes.business}/${businessId}`;
 
   async function act(item: Promotion, action: 'pause' | 'resume' | 'end') {
@@ -190,14 +183,7 @@ export function PromotionsScreen({
               return undefined;
             } catch (error) {
               return mapSubmitError(error, {
-                fields: [
-                  'title',
-                  'description',
-                  'offerTerms',
-                  'serviceId',
-                  'productId',
-                  'categorySlug',
-                ],
+                fields: ['title', 'description', 'offerTerms', 'itemId', 'categorySlug'],
               });
             }
           }}
@@ -207,15 +193,10 @@ export function PromotionsScreen({
             label="Sobre o quê"
             options={[
               { value: 'custom', label: 'Uma oferta livre' },
-              { value: 'service', label: 'Um serviço meu' },
-              { value: 'product', label: 'Um produto meu' },
+              { value: 'item', label: 'Um item meu' },
             ]}
           />
-          <Target
-            services={published.services}
-            products={published.products}
-            categories={categories}
-          />
+          <Target items={published} categories={categories} />
           <TextField name="title" label="Título" />
           <TextareaField
             name="description"
@@ -241,34 +222,21 @@ export function PromotionsScreen({
 }
 
 function Target({
-  services,
-  products,
+  items,
   categories,
 }: {
-  readonly services: readonly ManagedService[];
-  readonly products: readonly ManagedProduct[];
+  readonly items: readonly ManagedItem[];
   readonly categories: readonly ServiceCategory[];
 }) {
   const kind: unknown = useBitField('kind').value;
-  if (kind === 'service') {
-    return services.length === 0 ? (
-      <p>Você ainda não tem serviço publicado.</p>
+  if (kind === 'item') {
+    return items.length === 0 ? (
+      <p>Você ainda não tem item publicado.</p>
     ) : (
       <SelectField
-        name="serviceId"
-        label="Serviço"
-        options={services.map((item) => ({ value: item.id, label: item.name }))}
-      />
-    );
-  }
-  if (kind === 'product') {
-    return products.length === 0 ? (
-      <p>Você ainda não tem produto publicado.</p>
-    ) : (
-      <SelectField
-        name="productId"
-        label="Produto"
-        options={products.map((item) => ({ value: item.id, label: item.name }))}
+        name="itemId"
+        label="Item"
+        options={items.map((item) => ({ value: item.id, label: item.name }))}
       />
     );
   }

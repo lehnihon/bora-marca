@@ -14,7 +14,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth.generated.js';
-import { businesses, businessLocations, priceType, services, staffMembers } from './businesses.js';
+import { businesses, businessLocations, items, priceType, staffMembers } from './businesses.js';
 import { cities } from './geography.js';
 import { disputeResolutionColumns } from './dispute-resolution.js';
 
@@ -69,9 +69,9 @@ export const appointments = pgTable(
     businessId: uuid('business_id')
       .notNull()
       .references(() => businesses.id, { onDelete: 'restrict' }),
-    serviceId: uuid('service_id')
+    itemId: uuid('item_id')
       .notNull()
-      .references(() => services.id, { onDelete: 'restrict' }),
+      .references(() => items.id, { onDelete: 'restrict' }),
     customerUserId: text('customer_user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'restrict' }),
@@ -86,7 +86,7 @@ export const appointments = pgTable(
     /** Inclui duração e intervalo do serviço. */
     endsAt: timestamptz('ends_at').notNull(),
     businessTimezone: text('business_timezone').notNull(),
-    serviceNameSnapshot: text('service_name_snapshot').notNull(),
+    itemNameSnapshot: text('item_name_snapshot').notNull(),
     durationMinutesSnapshot: integer('duration_minutes_snapshot').notNull(),
     bufferMinutesSnapshot: integer('buffer_minutes_snapshot').notNull(),
     priceTypeSnapshot: priceType('price_type_snapshot').notNull(),

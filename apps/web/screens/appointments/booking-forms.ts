@@ -8,7 +8,7 @@ const validDate = z
   .refine((value) => toIsoDate(value) !== null, 'Informe uma data válida (DD/MM/AAAA).');
 
 export const searchFormSchema = z.object({
-  serviceId: z.string().min(1, 'Escolha o serviço.'),
+  itemId: z.string().min(1, 'Escolha o serviço.'),
   staffId: z.string(),
   date: z.iso.date('Escolha o dia.'),
 });
@@ -22,6 +22,13 @@ export const confirmFormSchema = z.object({
   notes: z.string().max(300, 'Use até 300 caracteres.'),
 });
 export type ConfirmFormValues = z.infer<typeof confirmFormSchema>;
+
+/** Um só formulário atravessa as etapas; o envio acontece na última. */
+export const bookingFormSchema = z.object({
+  ...searchFormSchema.shape,
+  ...confirmFormSchema.shape,
+});
+export type BookingFormValues = z.infer<typeof bookingFormSchema>;
 
 export const reasonFormSchema = z.object({
   reason: z.string().trim().min(3, 'Explique o motivo.').max(300, 'Use até 300 caracteres.'),

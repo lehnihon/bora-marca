@@ -5,8 +5,8 @@ import {
   businesses,
   businessMembers,
   cities,
-  services,
-  serviceStaff,
+  items,
+  itemStaff,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
 import { type Agent, signUpVerified, startTestApp, type TestApp } from './helpers.js';
@@ -19,15 +19,15 @@ interface Staff {
   id: string;
   isSelf: boolean;
   isActive: boolean;
-  serviceIds: string[];
+  itemIds: string[];
 }
 
 let t: TestApp;
 let owner: Agent;
 let other: Agent;
 let base: string;
-let serviceId: string;
-let foreignServiceId: string;
+let itemId: string;
+let foreignItemId: string;
 
 const data = (body: unknown) => (body as Body<never>).data as unknown;
 
@@ -38,14 +38,14 @@ const staff = (patch: Record<string, unknown> = {}) => ({
   bio: null,
   isActive: true,
   isSelf: false,
-  serviceIds: [],
+  itemIds: [],
   ...patch,
 });
 const service = {
   name: 'Visita técnica',
   description: null,
   categorySlug: 'eletrica',
-  bookingMode: 'scheduled',
+  action: 'book',
   fulfillmentMode: 'at_customer',
   priceType: 'on_request',
   priceMinMinor: null,
@@ -78,13 +78,13 @@ beforeAll(async () => {
   const mine = { id: await own('agenda-de-teste') };
   const theirs = { id: await own('agenda-de-teste-2') };
   base = `/api/v1/businesses/${mine.id}`;
-  const created = await owner.post(`${base}/services`).send(service).expect(201);
-  serviceId = (data(created.body) as { id: string }).id;
+  const created = await owner.post(`${base}/items`).send(service).expect(201);
+  itemId = (data(created.body) as { id: string }).id;
   const foreign = await owner
-    .post(`/api/v1/businesses/${theirs.id}/services`)
+    .post(`/api/v1/businesses/${theirs.id}/items`)
     .send(service)
     .expect(201);
-  foreignServiceId = (data(foreign.body) as { id: string }).id;
+  foreignItemId = (data(foreign.body) as { id: string }).id;
 });
 
 afterAll(async () => {
@@ -95,10 +95,10 @@ describe('equipe', () => {
   it('cadastra com serviços, liga a própria conta uma vez e remove', async () => {
     const created = await owner
       .post(`${base}/staff`)
-      .send(staff({ isSelf: true, serviceIds: [serviceId] }))
+      .send(staff({ isSelf: true, itemIds: [itemId] }))
       .expect(201);
     const first = data(created.body) as Staff;
-    expect([first.isSelf, first.serviceIds]).toEqual([true, [serviceId]]);
+    expect([first.isSelf, first.itemIds]).toEqual([true, [itemId]]);
 
     const again = await owner.post(`${base}/staff`).send(staff({ isSelf: true }));
     expect(paths(again.body)).toEqual(['isSelf']);
@@ -108,16 +108,16 @@ describe('equipe', () => {
   });
 
   it('recusa serviço de outro negócio, no serviço e no banco', async () => {
-    const res = await owner.post(`${base}/staff`).send(staff({ serviceIds: [foreignServiceId] }));
-    expect(paths(res.body)).toEqual(['serviceIds']);
+    const res = await owner.post(`${base}/staff`).send(staff({ itemIds: [foreignItemId] }));
+    expect(paths(res.body)).toEqual(['itemIds']);
 
     const created = await owner.post(`${base}/staff`).send(staff()).expect(201);
-    const [own] = await t.db.select().from(services).where(eq(services.id, serviceId));
+    const [own] = await t.db.select().from(items).where(eq(items.id, itemId));
     if (!own) throw new Error('service missing');
     await expect(
       t.db
-        .insert(serviceStaff)
-        .values({ serviceId: foreignServiceId, staffMemberId: (data(created.body) as Staff).id }),
+        .insert(itemStaff)
+        .values({ itemId: foreignItemId, staffMemberId: (data(created.body) as Staff).id }),
     ).rejects.toThrow();
   });
 

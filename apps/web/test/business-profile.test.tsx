@@ -19,9 +19,10 @@ const profile: BusinessProfile = {
   cityName: 'Socorro',
   neighborhood: null,
   categories: ['Elétrica'],
-  services: [
+  items: [
     {
       name: 'Troca de tomada',
+      action: 'book',
       description: null,
       priceType: 'on_request',
       priceMinMinor: null,
@@ -31,7 +32,6 @@ const profile: BusinessProfile = {
       photoAlts: [],
     },
   ],
-  products: [],
   hasWhatsapp: false,
   verified: false,
   hours: [],

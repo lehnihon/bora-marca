@@ -82,7 +82,7 @@ function DirectForm({ options }: { readonly options: RequestOptions }) {
     createBitStore<RequestFormValues>({
       initialValues: {
         categorySlug: options.categories[0]?.slug ?? '',
-        serviceId: NO_SERVICE,
+        itemId: NO_SERVICE,
         description: '',
         urgency: 'standard',
         context: 'home_service',
@@ -126,7 +126,7 @@ function DirectForm({ options }: { readonly options: RequestOptions }) {
             return undefined;
           } catch (error) {
             return mapSubmitError(error, {
-              fields: ['categorySlug', 'serviceId', 'description', 'preferredDate'],
+              fields: ['categorySlug', 'itemId', 'description', 'preferredDate'],
             });
           }
         }}
@@ -168,16 +168,16 @@ function DirectForm({ options }: { readonly options: RequestOptions }) {
 
 function Services({ options }: { readonly options: RequestOptions }) {
   const category: unknown = useBitField('categorySlug').value;
-  const services = options.services.filter((item) => item.categorySlug === category);
-  if (services.length === 0) return null;
+  const items = options.items.filter((item) => item.categorySlug === category);
+  if (items.length === 0) return null;
   return (
     <SelectField
-      name="serviceId"
+      name="itemId"
       label="Serviço"
       optional
       options={[
         { value: NO_SERVICE, label: 'Outro, descrito abaixo' },
-        ...services.map((item) => ({ value: item.id, label: item.name })),
+        ...items.map((item) => ({ value: item.id, label: item.name })),
       ]}
     />
   );

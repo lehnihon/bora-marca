@@ -2,7 +2,7 @@ import 'server-only';
 
 import {
   availabilityExceptionSchema,
-  managedServiceSchema,
+  managedItemSchema,
   managedStaffSchema,
   PAGE_LIMIT_MAX,
   weeklyHoursSchema,
@@ -29,8 +29,8 @@ export function loadStaff(businessId: string) {
 export function loadStaffForm(businessId: string, staffId: string | null) {
   return guarded(async () => {
     const api = await serverClient();
-    const [{ items: services }, member] = await Promise.all([
-      api.requestPage(`${business(businessId)}/services${all}`, managedServiceSchema),
+    const [{ items }, member] = await Promise.all([
+      api.requestPage(`${business(businessId)}/items${all}`, managedItemSchema),
       staffId
         ? api.request(
             `${business(businessId)}/staff/${encodeURIComponent(staffId)}`,
@@ -38,7 +38,8 @@ export function loadStaffForm(businessId: string, staffId: string | null) {
           )
         : null,
     ]);
-    return { services, member };
+    // Só item de horário marcado entra na agenda de alguém.
+    return { services: items.filter((item) => item.action === 'book'), member };
   });
 }
 

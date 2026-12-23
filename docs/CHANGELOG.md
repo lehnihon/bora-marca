@@ -4,6 +4,17 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
+## Agendamento em etapas com calendário (2026-12-23)
+
+- App e web: escolher serviço, dia, horário e confirmar em etapas; o calendário risca e desabilita os dias sem horário (`TASK-040`, `FR-BOOKING-019`).
+- Novas consultas de dias disponíveis por negócio e por categoria na cidade; um app instalado antes continua reservando.
+
+## Catálogo único de itens (2026-12-23)
+
+- Serviços e produtos viraram um só cadastro de itens, em que o responsável escolhe: marca horário, pede orçamento ou faz um pedido ([ADR 0024](adr/0024-unified-catalog-items.md), `TASK-039`).
+- Saíram variações, retirada/entrega por item, preparo, antecedência, encomenda, corte, capacidade e “disponível agora”.
+- Migration `0046_task039_unified_items`; a API de itens substitui as de serviços e produtos, então um app instalado antes precisa de novo build.
+
 ## App mobile-first com abas (2026-12-22)
 
 - Web e app com as abas Início, Propostas, Marcar, Agenda e Conta (menu no topo no desktop); marcar por horário ou por profissional.

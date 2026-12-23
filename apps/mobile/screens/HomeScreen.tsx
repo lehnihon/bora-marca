@@ -136,7 +136,7 @@ function Member() {
             {formatWhen(data.next.startsAt, data.next.timezone)}
           </Text>
           <Text style={text.body}>
-            {data.next.serviceName} · {data.next.businessName}
+            {data.next.itemName} · {data.next.businessName}
           </Text>
           <Button
             label="Detalhes"

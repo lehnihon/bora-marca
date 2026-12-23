@@ -48,10 +48,7 @@ import { RequestAttachmentsController } from './modules/quotes/request-attachmen
 import { RequestAttachmentsRepository } from './modules/quotes/request-attachments.repository.js';
 import { RequestAttachmentsService } from './modules/quotes/request-attachments.service.js';
 import { BusinessGalleryController } from './modules/businesses/media/business-gallery.controller.js';
-import {
-  ProductPhotosController,
-  ServicePhotosController,
-} from './modules/catalog/photos/catalog-photos.controller.js';
+import { ItemPhotosController } from './modules/catalog/photos/catalog-photos.controller.js';
 import { CatalogPhotosRepository } from './modules/catalog/photos/catalog-photos.repository.js';
 import { CatalogPhotosService } from './modules/catalog/photos/catalog-photos.service.js';
 import { BusinessGalleryService } from './modules/businesses/media/business-gallery.service.js';
@@ -120,12 +117,9 @@ import { CategoriesController } from './modules/catalog/discovery/categories.con
 import { DiscoveryController } from './modules/catalog/discovery/discovery.controller.js';
 import { DiscoveryRepository } from './modules/catalog/discovery/discovery.repository.js';
 import { DiscoveryService } from './modules/catalog/discovery/discovery.service.js';
-import { ProductsController } from './modules/catalog/products/products.controller.js';
-import { ProductsRepository } from './modules/catalog/products/products.repository.js';
-import { ProductsService } from './modules/catalog/products/products.service.js';
-import { ServicesController } from './modules/catalog/services/services.controller.js';
-import { ServicesRepository } from './modules/catalog/services/services.repository.js';
-import { ServicesService } from './modules/catalog/services/services.service.js';
+import { ItemsController } from './modules/catalog/items/items.controller.js';
+import { ItemsRepository } from './modules/catalog/items/items.repository.js';
+import { ItemsService } from './modules/catalog/items/items.service.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { MediaController } from './modules/media/media.controller.js';
 import { UsersController } from './modules/users/users.controller.js';
@@ -153,8 +147,7 @@ export class AppModule {
         BusinessLocationController,
         BusinessLogoController,
         BusinessGalleryController,
-        ServicePhotosController,
-        ProductPhotosController,
+        ItemPhotosController,
         RequestAttachmentsController,
         RequestController,
         OpenRequestController,
@@ -178,10 +171,9 @@ export class AppModule {
         AdminReviewsController,
         AdminReviewAppealsController,
         AdminDisputesController,
-        ProductsController,
         StaffController,
         AvailabilityController,
-        ServicesController,
+        ItemsController,
         ClaimsController,
         AdminClaimsController,
         ProfileRequestsController,
@@ -229,7 +221,8 @@ export class AppModule {
         DiscoveryService,
         ManagementRepository,
         ManagementService,
-        ProductsRepository,
+        ItemsRepository,
+        ItemsService,
         BusinessAccess,
         BusinessLocationRepository,
         BusinessLocationService,
@@ -242,11 +235,8 @@ export class AppModule {
         RequestAttachmentsService,
         StaffRepository,
         AvailabilityRepository,
-        ServicesRepository,
-        ProductsService,
         StaffService,
         AvailabilityService,
-        ServicesService,
         UsersService,
         DatabaseHealth,
         { provide: APP_GUARD, useClass: SessionGuard },

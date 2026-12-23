@@ -8,7 +8,7 @@ export const staffInputSchema = z.object({
   isActive: z.boolean(),
   /** Liga o profissional à conta de quem está cadastrando (agenda própria). */
   isSelf: z.boolean(),
-  serviceIds: z.array(uuidSchema).max(100),
+  itemIds: z.array(uuidSchema).max(100),
 });
 export type StaffInput = z.infer<typeof staffInputSchema>;
 
@@ -18,7 +18,7 @@ export const managedStaffSchema = z.object({
   bio: z.string().nullable(),
   isActive: z.boolean(),
   isSelf: z.boolean(),
-  serviceIds: z.array(uuidSchema),
+  itemIds: z.array(uuidSchema),
 });
 export type ManagedStaff = z.infer<typeof managedStaffSchema>;
 

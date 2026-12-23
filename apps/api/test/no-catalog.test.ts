@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
-import { businesses, businessMembers, products, services } from '../src/database/schema/index.js';
+import { businesses, businessMembers, items } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
 import { createTestDatabase } from './global-setup.js';
 import { type Agent, signUpVerified, startTestApp, type TestApp } from './helpers.js';
@@ -27,8 +27,7 @@ beforeAll(async () => {
     .values({ businessId, userId: owner.userId, role: 'owner', status: 'active' })
     .onConflictDoNothing();
   // Perfil que só declara as categorias: nenhum serviço nem produto.
-  await t.db.delete(services).where(eq(services.businessId, businessId));
-  await t.db.delete(products).where(eq(products.businessId, businessId));
+  await t.db.delete(items).where(eq(items.businessId, businessId));
 });
 
 afterAll(async () => {
@@ -39,35 +38,33 @@ afterAll(async () => {
 describe('AC-08: perfil aprovado sem catálogo', () => {
   it('aparece na busca, pela categoria declarada, sem item fictício', async () => {
     const res = await customer.get('/api/v1/cities/socorro/businesses?q=eletrica');
-    const found = (
-      res.body as { data: { slug: string; services: unknown[]; products: unknown[] }[] }
-    ).data.find((item) => item.slug === SLUG);
-    expect(found).toMatchObject({ services: [], products: [] });
+    const found = (res.body as { data: { slug: string; items: unknown[] }[] }).data.find(
+      (item) => item.slug === SLUG,
+    );
+    expect(found).toMatchObject({ items: [] });
   });
 
   it('aceita pedido de orçamento pelas categorias declaradas', async () => {
     const res = await customer.get(`/api/v1/profiles/${SLUG}/request-options`);
     expect(res.status).toBe(200);
-    const { data } = res.body as { data: { categories: unknown[]; services: unknown[] } };
+    const { data } = res.body as { data: { categories: unknown[]; items: unknown[] } };
     expect(data.categories.length).toBeGreaterThan(0);
-    expect(data.services).toEqual([]);
+    expect(data.items).toEqual([]);
   });
 
   it('não oferece horário nem produto para o carrinho', async () => {
     const booking = await customer.get(`/api/v1/profiles/${SLUG}/booking`);
     if (booking.status === 200) {
-      expect((booking.body as { data: { services: unknown[] } }).data.services).toEqual([]);
+      expect((booking.body as { data: { items: unknown[] } }).data.items).toEqual([]);
     } else {
       expect([404, 409]).toContain(booking.status);
     }
     const shop = await customer.get(`/api/v1/profiles/${SLUG}/shop`);
     if (shop.status === 200) {
-      expect((shop.body as { data: { products: unknown[] } }).data.products).toEqual([]);
+      expect((shop.body as { data: { items: unknown[] } }).data.items).toEqual([]);
     } else {
       expect([404, 409]).toContain(shop.status);
     }
-    expect(await t.db.select().from(services).where(eq(services.businessId, businessId))).toEqual(
-      [],
-    );
+    expect(await t.db.select().from(items).where(eq(items.businessId, businessId))).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  type ManagedService,
+  type ManagedItem,
   type ManagedStaff,
   managedStaffSchema,
   staffInputSchema,
@@ -34,14 +34,14 @@ export function StaffFormScreen({
 }: {
   readonly businessId: string;
   readonly member: ManagedStaff | null;
-  readonly services: readonly ManagedService[];
+  readonly services: readonly ManagedItem[];
 }) {
   const router = useRouter();
   const listHref = `${routes.business}/${businessId}/staff`;
-  const serviceIds = services.map((service) => service.id);
+  const itemIds = services.map((service) => service.id);
   const [store] = useState(() =>
     createBitStore<StaffFormValues>({
-      initialValues: toStaffFormValues(member, serviceIds),
+      initialValues: toStaffFormValues(member, itemIds),
       // `looseObject` mantém os campos por serviço.
       validation: { resolver: zodResolver(staffFormSchema.loose()) },
     }),
@@ -49,7 +49,7 @@ export function StaffFormScreen({
   const path = `/businesses/${businessId}/staff`;
 
   async function submit(values: StaffFormValues) {
-    const body = staffInputSchema.safeParse(toStaffInput(values, serviceIds));
+    const body = staffInputSchema.safeParse(toStaffInput(values, itemIds));
     if (!body.success) {
       return { fieldErrors: {}, summary: body.error.issues.map((issue) => issue.message) };
     }
@@ -100,7 +100,9 @@ export function StaffFormScreen({
             ))}
           </fieldset>
         ) : (
-          <p className="text-ink-secondary">Cadastre um serviço para ligar a este profissional.</p>
+          <p className="text-ink-secondary">
+            Cadastre um item com horário marcado para ligar a este profissional.
+          </p>
         )}
       </Form>
       {member ? (

@@ -74,8 +74,8 @@ const appointment = {
   id: 'a1',
   businessName: 'Elétrica Exemplo',
   businessSlug: 'eletrica-exemplo',
-  serviceId: SERVICE,
-  serviceName: 'Instalação',
+  itemId: SERVICE,
+  itemName: 'Instalação',
   staffName: 'Ana',
   status: 'confirmed',
   startsAt: '2030-01-10T13:00:00.000Z',
@@ -107,7 +107,7 @@ describe('troca de profissional no app', () => {
       Promise.resolve(
         path.endsWith('/booking')
           ? {
-              services: [
+              items: [
                 {
                   id: SERVICE,
                   staff: [

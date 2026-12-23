@@ -3,22 +3,14 @@ import { catalogPhotosSchema } from '@bora-marca/contracts';
 import { PhotoSection, type Photos } from '../../components/PhotoSection';
 import { api } from '../../lib/api/client';
 
-const KINDS = {
-  service: { purpose: 'service_photo', title: 'Fotos do serviço', subject: 'do serviço' },
-  product: { purpose: 'product_photo', title: 'Fotos do produto', subject: 'do produto' },
-} as const;
-
-/** Até 5 fotos de um serviço ou produto. `itemPath` é o recurso do item na API. */
+/** Até 5 fotos de um item. `itemPath` é o recurso do item na API. */
 export function ItemPhotos({
-  kind,
   businessId,
   itemPath,
 }: {
-  readonly kind: keyof typeof KINDS;
   readonly businessId: string;
   readonly itemPath: string;
 }) {
-  const config = KINDS[kind];
   const call = async (
     suffix = '',
     options?: Parameters<typeof api.request>[2],
@@ -28,10 +20,10 @@ export function ItemPhotos({
   };
   return (
     <PhotoSection
-      title={config.title}
-      subject={config.subject}
+      title="Fotos do item"
+      subject="do item"
       note="Até 5 fotos. A foto é opcional."
-      target={{ purpose: config.purpose, contextId: businessId }}
+      target={{ purpose: 'item_photo', contextId: businessId }}
       load={() => call()}
       describable
       add={(mediaId, altText) => call('', { method: 'POST', body: { mediaId, altText } })}

@@ -46,7 +46,7 @@ const GROUPS = [
       ['Favoritos', '/account/favorites'],
       ['Minhas propostas', routes.requests],
       ['Meus horários e encomendas', routes.appointments],
-      ['Meus pedidos de produtos', routes.orders],
+      ['Meus pedidos', routes.orders],
     ],
   },
   {

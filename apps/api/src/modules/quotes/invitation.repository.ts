@@ -14,7 +14,7 @@ import {
   neighborhoods,
   serviceRequestInvitations,
   serviceRequests,
-  services,
+  items,
 } from '../../database/schema/index.js';
 
 export type InvitationRow = typeof serviceRequestInvitations.$inferSelect;
@@ -68,7 +68,7 @@ export class InvitationRepository {
       .from(categories)
       .where(
         and(
-          eq(categories.kind, 'service'),
+          eq(categories.kind, 'item'),
           eq(categories.isActive, true),
           isNull(categories.deletedAt),
         ),
@@ -131,14 +131,14 @@ export class InvitationRepository {
             exists(
               db
                 .select({ one: sql`1` })
-                .from(services)
+                .from(items)
                 .where(
                   and(
-                    eq(services.businessId, businesses.id),
-                    eq(services.bookingMode, 'on_demand'),
-                    eq(services.status, 'published'),
-                    isNull(services.deletedAt),
-                    inArray(services.categoryId, categoryIds),
+                    eq(items.businessId, businesses.id),
+                    inArray(items.action, ['quote', 'book']),
+                    eq(items.status, 'published'),
+                    isNull(items.deletedAt),
+                    inArray(items.categoryId, categoryIds),
                   ),
                 ),
             ),

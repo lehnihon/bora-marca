@@ -39,7 +39,7 @@ const ask = (agent: Agent, key: string = randomUUID()) =>
   agent.post('/api/v1/service-requests').set('idempotency-key', key).send({
     businessSlug: 'eletrica-exemplo-central',
     categorySlug: 'eletrica',
-    serviceId: null,
+    itemId: null,
     description: 'Trocar o disjuntor do quadro.',
     urgency: 'standard',
     context: 'general',
@@ -82,7 +82,7 @@ beforeAll(async () => {
   const [category] = await t.db
     .select()
     .from(categories)
-    .where(and(eq(categories.slug, 'eletrica'), eq(categories.kind, 'service')));
+    .where(and(eq(categories.slug, 'eletrica'), eq(categories.kind, 'item')));
   if (!business || !category) throw new Error('seed missing');
   businessId = business.id;
   await t.db
