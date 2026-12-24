@@ -97,6 +97,7 @@ export function ItemFormScreen({
         store={store}
         onSubmit={submit}
         aria-labelledby="item-title"
+        successMessage="Item salvo"
         submitLabel="Salvar item"
         pendingLabel="Salvando…"
       >

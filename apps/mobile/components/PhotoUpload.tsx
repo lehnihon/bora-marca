@@ -21,12 +21,14 @@ export function PhotoUpload({
   target,
   label,
   submitLabel,
+  successMessage,
   attach,
   describable = false,
 }: {
   readonly target: { readonly purpose: MediaPurpose; readonly contextId: string };
   readonly label: string;
   readonly submitLabel: string;
+  readonly successMessage: string;
   readonly attach: (mediaId: string, altText?: string) => Promise<void>;
   /** Pede a descrição lida por leitor de tela; só onde a foto aparece para o público. */
   readonly describable?: boolean | undefined;
@@ -56,6 +58,7 @@ export function PhotoUpload({
           return mapSubmitError(error, { fields: [] });
         }
       }}
+      successMessage={successMessage}
       submitLabel={submitLabel}
       pendingLabel={percent > 0 && percent < 100 ? `Enviando… ${String(percent)}%` : 'Enviando…'}
     >

@@ -20,6 +20,8 @@ import { api } from '../../lib/api/client';
 import { ApiRequestError } from '../../lib/api/errors';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { type CheckoutFormValues, checkoutFormSchema, formatBrl } from './plan-forms';
+import { toast } from '../../lib/toast';
+import { ActionButton } from '../../components/ActionButton';
 
 const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
 
@@ -90,7 +92,6 @@ export function PlanScreen({
 
 function Current({ plan }: { readonly plan: MyPlan }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const items = [
     ...(plan.customerPro ? [{ key: 'Cliente Pro', ...plan.customerPro }] : []),
@@ -102,15 +103,15 @@ function Current({ plan }: { readonly plan: MyPlan }) {
   if (items.length === 0) return null;
 
   async function cancel(id: string) {
-    setError(null);
     setPending(id);
     try {
       await api.request(`/billing/subscriptions/${id}/cancel`, affectedIdSchema, {
         method: 'POST',
       });
+      toast.success('Assinatura cancelada');
       router.refresh();
     } catch (cause) {
-      setError(
+      toast.error(
         cause instanceof ApiRequestError ? cause.message : 'Não foi possível cancelar agora.',
       );
     } finally {
@@ -123,7 +124,6 @@ function Current({ plan }: { readonly plan: MyPlan }) {
       <h2 id="current-plans" className="text-xl font-semibold text-ink">
         Seus planos
       </h2>
-      {error ? <Notice tone="error" role="alert" title={error} /> : null}
       <ul className="flex flex-col divide-y divide-border-subtle">
         {items.map((item) => (
           <li key={item.subscriptionId} className="flex flex-col gap-2 py-3">
@@ -140,14 +140,13 @@ function Current({ plan }: { readonly plan: MyPlan }) {
               </Notice>
             ) : null}
             {item.billed && !item.cancelRequested ? (
-              <button
-                type="button"
+              <ActionButton
                 disabled={pending === item.subscriptionId}
                 className="min-h-11 w-fit text-brand-primary font-semibold"
-                onClick={() => void cancel(item.subscriptionId)}
+                onClick={() => cancel(item.subscriptionId)}
               >
                 {pending === item.subscriptionId ? 'Cancelando…' : 'Cancelar renovação'}
-              </button>
+              </ActionButton>
             ) : null}
           </li>
         ))}

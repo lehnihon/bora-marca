@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Heading } from '../../components/Heading';
@@ -11,6 +10,7 @@ import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { loadFavorites } from '../../lib/api/client-app';
 import { text, theme } from '../../lib/theme';
+import { useRouter } from '../../lib/router';
 
 export function FavoritesScreen() {
   const router = useRouter();
@@ -18,7 +18,12 @@ export function FavoritesScreen() {
   return (
     <Screen>
       <Heading title="Favoritos" />
-      <ResourceView resource={resource} loading="Carregando favoritos…" onRetry={reload}>
+      <ResourceView
+        shape="rows"
+        resource={resource}
+        loading="Carregando favoritos…"
+        onRetry={reload}
+      >
         {(items) =>
           items.length === 0 ? (
             <EmptyState icon="heart-outline" title="Nenhum favorito ainda">

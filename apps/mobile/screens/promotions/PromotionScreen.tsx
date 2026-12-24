@@ -1,5 +1,4 @@
 import { publicPromotionSchema } from '@bora-marca/contracts';
-import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
@@ -12,6 +11,7 @@ import { authClient } from '../../lib/auth/client';
 import { routes } from '../../lib/navigation';
 import { text, theme } from '../../lib/theme';
 import { ReportPromotionForm } from './ReportPromotionForm';
+import { useRouter } from '../../lib/router';
 
 const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' });
 
@@ -24,7 +24,12 @@ export function PromotionScreen({ promotionId }: { readonly promotionId: string 
   );
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando a promoção…" onRetry={reload}>
+      <ResourceView
+        shape="detail"
+        resource={resource}
+        loading="Carregando a promoção…"
+        onRetry={reload}
+      >
         {(promotion) => (
           <View style={{ gap: theme.space[5] }}>
             <Heading

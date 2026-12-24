@@ -3,7 +3,6 @@
 import type { Quote, RequestAction, ServiceRequest } from '@bora-marca/contracts';
 import { useState } from 'react';
 
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { InviteWaveNotice } from './InviteWaveNotice';
 import { describeApiError } from '../../lib/api/errors';
@@ -15,6 +14,8 @@ import { PostAcceptLink } from './PostAcceptLink';
 import { ReviewSection } from '../reviews/ReviewSection';
 import { formatAmount, formatDate, REQUEST_STATUS, URGENCY } from './labels';
 import { AcceptForm, QuoteForm, ReasonForm, send } from './RequestForms';
+import { toast } from '../../lib/toast';
+import { ActionButton } from '../../components/ActionButton';
 
 const BUTTONS: Partial<Record<RequestAction, string>> = {
   arrive: 'Cheguei',
@@ -41,22 +42,20 @@ export function RequestScreen({ initial }: { readonly initial: ServiceRequest })
   const [item, setItem] = useState(initial);
   const [open, setOpen] = useState<Section | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const current = item.quotes.find((quote) => quote.status === 'sent');
 
   function done(next: ServiceRequest) {
     setItem(next);
     setOpen(null);
-    setError(null);
   }
 
   async function run(path: string, body?: unknown) {
     setPending(true);
-    setError(null);
     try {
       done(await send(item.id, path, body));
+      toast.success('Situação atualizada');
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     } finally {
       setPending(false);
     }
@@ -70,7 +69,6 @@ export function RequestScreen({ initial }: { readonly initial: ServiceRequest })
         {item.arrivedAt ? ' · profissional chegou' : item.onTheWayAt ? ' · a caminho' : ''}
         {item.disputed ? ' · conclusão contestada' : ''}
       </p>
-      {error ? <Notice tone="error" role="alert" title={error} /> : null}
       <InviteWaveNotice wave={item.inviteWave} />
       <Details item={item} />
       <PostAcceptLink contact={postAcceptContact(item)} requestId={item.id} />
@@ -133,14 +131,13 @@ export function RequestScreen({ initial }: { readonly initial: ServiceRequest })
           ) : null,
         )}
         {item.actions.includes('withdraw') && current ? (
-          <button
-            type="button"
+          <ActionButton
             disabled={pending}
             className={button}
-            onClick={() => void run(`quotes/${current.id}/withdraw`)}
+            onClick={() => run(`quotes/${current.id}/withdraw`)}
           >
             Retirar proposta
-          </button>
+          </ActionButton>
         ) : null}
         {(Object.keys(SECTIONS) as Section[]).map((section) =>
           item.actions.includes(section) ? (

@@ -4,7 +4,7 @@ import {
   type Order,
   orderSchema,
 } from '@bora-marca/contracts';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { z } from 'zod';
@@ -22,6 +22,7 @@ import { formatWhen, statusText } from '../../lib/appointments';
 import { routes } from '../../lib/navigation';
 import { formatWhen as formatOrderWhen, ORDER_STATUS } from '../../lib/orders/labels';
 import { text, theme } from '../../lib/theme';
+import { useRouter } from '../../lib/router';
 
 const PERIODS = [
   { value: 'upcoming', label: 'Próximos' },
@@ -55,7 +56,12 @@ export function AppointmentsScreen({ now }: { readonly now?: Date }) {
     <Screen>
       <Heading title="Agenda" bell />
       <Segmented label="Período" options={PERIODS} value={period} onChange={setPeriod} />
-      <ResourceView resource={resource} loading="Carregando seus horários…" onRetry={reload}>
+      <ResourceView
+        shape="rows"
+        resource={resource}
+        loading="Carregando seus horários…"
+        onRetry={reload}
+      >
         {({ appointments, orders }) => {
           const items = appointments
             .filter((item) => upcoming(item) !== past)

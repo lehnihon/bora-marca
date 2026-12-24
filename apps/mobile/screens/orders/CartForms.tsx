@@ -3,7 +3,6 @@ import { createBitStore } from '@lehnihon/bit-form';
 import { useBitField } from '@lehnihon/bit-form/react';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { randomUUID } from 'expo-crypto';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Share, Text, View } from 'react-native';
 
@@ -30,6 +29,7 @@ import {
   type MessageFormValues,
 } from '../../lib/orders/order-forms';
 import { text, theme } from '../../lib/theme';
+import { useRouter } from '../../lib/router';
 
 /** Acima disto alguns aparelhos cortam o texto do `wa.me`: resta compartilhar. */
 const URL_LIMIT = 1800;
@@ -152,7 +152,13 @@ export function CheckoutForm({
   }
 
   return (
-    <Form store={store} onSubmit={submit} submitLabel="Registrar pedido" pendingLabel="Enviando…">
+    <Form
+      store={store}
+      onSubmit={submit}
+      successMessage="Pedido registrado"
+      submitLabel="Registrar pedido"
+      pendingLabel="Enviando…"
+    >
       <DateField name="date" label="Dia da retirada" />
       <TimeField name="time" label="Horário da retirada" />
       <RadioGroupField

@@ -3,12 +3,13 @@
 import { type AdminClaim, adminClaimSchema, mediaAssetSchema } from '@bora-marca/contracts';
 import { useState } from 'react';
 
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api, type Page } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { DecisionForm } from './DecisionForm';
 import { formatDate } from './review-forms';
+import { toast } from '../../lib/toast';
+import { ActionButton } from '../../components/ActionButton';
 
 const buttonClass =
   'inline-flex min-h-11 w-fit items-center rounded-md border-2 border-border-strong bg-raised px-4 font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
@@ -23,12 +24,8 @@ export function ClaimsScreen({
   const [rows, setRows] = useState(initial.items);
   const [cursor, setCursor] = useState(initial.page.nextCursor);
   const [open, setOpen] = useState<{ claim: AdminClaim; evidenceUrl: string | null } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
 
   async function analyse(id: string) {
-    setError(null);
-    setStatus(null);
     try {
       const claim = await api.request(`/admin/claims/${id}`, adminClaimSchema);
       let evidenceUrl: string | null = null;
@@ -38,7 +35,7 @@ export function ClaimsScreen({
       }
       setOpen({ claim, evidenceUrl });
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     }
   }
 
@@ -52,7 +49,7 @@ export function ClaimsScreen({
       setRows((current) => [...current, ...page.items]);
       setCursor(page.page.nextCursor);
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     }
   }
 
@@ -62,10 +59,6 @@ export function ClaimsScreen({
         title="Reivindicações"
         lead="Pedidos com CNPJ e comprovante, dos mais antigos. Abrir um pedido fica na auditoria."
       />
-      <div role="status" aria-live="polite">
-        {status ? <Notice tone="success" title={status} /> : null}
-      </div>
-      {error ? <Notice tone="error" role="alert" title={error} /> : null}
       {rows.length === 0 ? <p className="text-ink-secondary">Nada aguardando análise.</p> : null}
       <ul className="flex flex-col divide-y divide-border-subtle">
         {rows.map((row) => (
@@ -116,22 +109,22 @@ export function ClaimsScreen({
                     });
                     setRows((current) => current.filter((item) => item.id !== row.id));
                     setOpen(null);
-                    setStatus(`Decisão registrada para ${row.businessName}.`);
+                    toast.success(`Decisão registrada para ${row.businessName}`);
                   }}
                 />
               </>
             ) : (
-              <button type="button" className={buttonClass} onClick={() => void analyse(row.id)}>
+              <ActionButton className={buttonClass} onClick={() => analyse(row.id)}>
                 Analisar
-              </button>
+              </ActionButton>
             )}
           </li>
         ))}
       </ul>
       {cursor ? (
-        <button type="button" className={buttonClass} onClick={() => void loadMore()}>
+        <ActionButton className={buttonClass} onClick={() => loadMore()}>
           Carregar mais
-        </button>
+        </ActionButton>
       ) : null}
     </div>
   );

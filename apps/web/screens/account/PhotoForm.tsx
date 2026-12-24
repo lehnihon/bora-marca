@@ -51,6 +51,7 @@ export function PhotoForm({ profile }: { readonly profile: MeResponse['profile']
             return mapSubmitError(error, { fields: ['mediaId'] });
           }
         }}
+        successMessage="Foto salva"
         submitLabel="Salvar foto"
         pendingLabel="Salvando…"
       >

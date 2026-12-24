@@ -59,7 +59,22 @@ export function createApiClient(config: ApiClientConfig) {
   // Hermes não tem Web Crypto: UUID v4 com gerador seguro do sistema via expo-crypto.
   const newKey = config.createIdempotencyKey ?? (() => Crypto.randomUUID());
 
-  async function send(path: string, options: ApiRequestOptions): Promise<unknown> {
+  const inFlight = new Map<string, Promise<unknown>>();
+
+  /** Clique duplo não repete a mutação: a segunda chamada idêntica recebe a mesma resposta. */
+  function send(path: string, options: ApiRequestOptions): Promise<unknown> {
+    const method = options.method ?? 'GET';
+    if (method === 'GET' || options.signal) return dispatch(path, options);
+    const key = JSON.stringify([method, path, options.body, options.idempotencyKey]);
+    let pending = inFlight.get(key);
+    if (!pending) {
+      pending = dispatch(path, options).finally(() => inFlight.delete(key));
+      inFlight.set(key, pending);
+    }
+    return pending;
+  }
+
+  async function dispatch(path: string, options: ApiRequestOptions): Promise<unknown> {
     const headers: Record<string, string> = {
       accept: 'application/json',
       ...(await config.sessionHeaders?.()),

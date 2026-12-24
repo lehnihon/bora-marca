@@ -1,10 +1,10 @@
 import * as Notifications from 'expo-notifications';
-import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
 import { destinationOf, markAlertRead, refreshUnread } from '../lib/alerts';
 import { authClient } from '../lib/auth/client';
 import { pushStatus, registerDevice } from '../lib/push';
+import { useRouter } from '../lib/router';
 
 // Com o app aberto o aviso também aparece.
 Notifications.setNotificationHandler({

@@ -12,6 +12,8 @@ import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { waitForMedia } from '../../lib/api/media';
 import { mapSubmitError } from '../../lib/forms/server-errors';
+import { ActionButton } from '../../components/ActionButton';
+import { toast } from '../../lib/toast';
 
 const schema = z.object({ mediaId: z.string().min(1, 'Escolha uma foto.') });
 const MAX = 3;
@@ -42,6 +44,7 @@ export function AttachmentsSection({ requestId }: { readonly requestId: string }
       setData(
         await api.request(`${path}/${mediaId}`, requestAttachmentsSchema, { method: 'DELETE' }),
       );
+      toast.success('Foto removida');
     } catch (error) {
       setFailure(describeApiError(error));
     }
@@ -67,13 +70,12 @@ export function AttachmentsSection({ requestId }: { readonly requestId: string }
                 className="aspect-square w-full rounded-md border border-border-strong object-cover"
               />
               {data.canEdit ? (
-                <button
-                  type="button"
-                  onClick={() => void remove(item.mediaId)}
+                <ActionButton
+                  onClick={() => remove(item.mediaId)}
                   className="min-h-11 self-start font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   Remover foto {index + 1}
-                </button>
+                </ActionButton>
               ) : null}
             </li>
           ))}
@@ -138,7 +140,13 @@ function Upload({
   }
 
   return (
-    <Form store={store} onSubmit={submit} submitLabel="Anexar foto" pendingLabel="Anexando…">
+    <Form
+      store={store}
+      onSubmit={submit}
+      successMessage="Foto anexada"
+      submitLabel="Anexar foto"
+      pendingLabel="Anexando…"
+    >
       <UploadField
         name="mediaId"
         label="Nova foto"

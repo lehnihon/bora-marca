@@ -4,7 +4,7 @@ import {
   type MeResponse,
   pointsSummarySchema,
 } from '@bora-marca/contracts';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AlertBell } from '../../components/AlertBell';
@@ -15,6 +15,7 @@ import { Button } from '../../components/Button';
 import { ListGroup } from '../../components/ListGroup';
 import { ListRow } from '../../components/ListRow';
 import { ResourceView } from '../../components/ResourceView';
+import { Skeleton } from '../../components/Skeleton';
 import { Screen } from '../../components/Screen';
 import { Section } from '../../components/Section';
 import { useResource } from '../../hooks/useResource';
@@ -24,6 +25,7 @@ import { endLocalSession } from '../../lib/auth/session';
 import { unregisterDevice } from '../../lib/push';
 import { routes } from '../../lib/navigation';
 import { fonts, text, theme } from '../../lib/theme';
+import { useRouter } from '../../lib/router';
 
 const GROUPS = [
   [
@@ -94,8 +96,14 @@ export function AccountScreen() {
           />
         )}
       </BrandHero>
+      {me.resource.status === 'loading' ? <Skeleton shape="account" /> : null}
       {me.resource.status === 'error' ? (
-        <ResourceView resource={me.resource} loading="Carregando sua conta…" onRetry={me.reload}>
+        <ResourceView
+          shape="account"
+          resource={me.resource}
+          loading="Carregando sua conta…"
+          onRetry={me.reload}
+        >
           {() => null}
         </ResourceView>
       ) : null}
@@ -125,7 +133,7 @@ export function AccountScreen() {
           </ListGroup>
         </Section>
       ))}
-      <Button label="Sair da conta" variant="danger" onPress={() => void signOut()} />
+      <Button label="Sair da conta" variant="danger" onPress={() => signOut()} />
     </Screen>
   );
 }

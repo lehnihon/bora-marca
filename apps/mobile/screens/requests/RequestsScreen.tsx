@@ -1,5 +1,5 @@
 import { serviceRequestSchema } from '@bora-marca/contracts';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { Text } from 'react-native';
 import { z } from 'zod';
 
@@ -16,6 +16,7 @@ import { api } from '../../lib/api/client';
 import { formatShortDate, REQUEST_STATUS } from '../../lib/requests';
 import { requestTone } from '../../lib/status-tones';
 import { text } from '../../lib/theme';
+import { useRouter } from '../../lib/router';
 
 export function RequestsScreen() {
   const router = useRouter();
@@ -42,7 +43,12 @@ export function RequestsScreen() {
       <Text style={text.heading} accessibilityRole="header">
         Aguardando você
       </Text>
-      <ResourceView resource={resource} loading="Carregando seus pedidos…" onRetry={reload}>
+      <ResourceView
+        shape="cards"
+        resource={resource}
+        loading="Carregando seus pedidos…"
+        onRetry={reload}
+      >
         {(all) => {
           const items = all.filter((item) => item.role === 'customer');
           return items.length === 0 ? (

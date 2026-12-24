@@ -1,3 +1,4 @@
+import { Toaster } from '../components/Toaster';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 
@@ -95,7 +96,12 @@ describe('catálogo e equipe no app', () => {
     mockRequest.mockImplementation((path: string) =>
       Promise.resolve(path.endsWith('/management') ? { cityName: 'Socorro' } : location),
     );
-    await render(<LocationScreen businessId={BUSINESS} />);
+    await render(
+      <>
+        <LocationScreen businessId={BUSINESS} />
+        <Toaster />
+      </>,
+    );
     await fireEvent.changeText(await screen.findByLabelText('Rua e número, opcional'), 'Rua A, 10');
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar endereço' }));
     expect(await screen.findByText('Endereço salvo')).toBeOnTheScreen();

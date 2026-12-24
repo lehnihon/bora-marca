@@ -18,7 +18,6 @@ import {
   TextField,
   TimeField,
 } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
@@ -30,6 +29,8 @@ import {
   formatBlock,
   toBlockInput,
 } from './hours-form';
+import { toast } from '../../lib/toast';
+import { ActionButton } from '../../components/ActionButton';
 
 const empty: BlockFormValues = {
   staffId: EVERYONE,
@@ -83,6 +84,7 @@ function BlockForm({
       store={store}
       onSubmit={submit}
       aria-labelledby="blocks-title"
+      successMessage="Período bloqueado"
       submitLabel="Bloquear período"
       pendingLabel="Bloqueando…"
     >
@@ -113,7 +115,6 @@ export function Blocks({
   readonly blocks: readonly AvailabilityException[];
 }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
   // O formulário é remontado depois de cada bloqueio para voltar vazio.
   const [round, setRound] = useState(0);
   const path = `/businesses/${businessId}/availability/exceptions`;
@@ -121,12 +122,12 @@ export function Blocks({
     staff.find((member) => member.id === staffId)?.displayName ?? 'Negócio inteiro';
 
   async function remove(id: string) {
-    setError(null);
     try {
       await api.request(`${path}/${id}`, availabilityExceptionSchema, { method: 'DELETE' });
+      toast.success('Bloqueio removido');
       router.refresh();
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     }
   }
 
@@ -138,7 +139,6 @@ export function Blocks({
         title="Bloqueios"
         info="Folgas, feriados e imprevistos. Bloquear não cancela o que já foi marcado."
       />
-      {error ? <Notice tone="error" role="alert" title={error} /> : null}
       {blocks.length > 0 ? (
         <ul className="divide-y divide-border-subtle border-y border-border-subtle">
           {blocks.map((block) => (
@@ -150,14 +150,13 @@ export function Blocks({
                   {block.reason ? ` · ${block.reason}` : null}
                 </p>
               </div>
-              <button
-                type="button"
+              <ActionButton
                 aria-label={`Remover bloqueio de ${formatBlock(block)}`}
                 className="inline-flex min-h-11 items-center font-semibold text-brand-primary focus-visible:outline-2 focus-visible:outline-focus"
-                onClick={() => void remove(block.id)}
+                onClick={() => remove(block.id)}
               >
                 Remover
-              </button>
+              </ActionButton>
             </li>
           ))}
         </ul>

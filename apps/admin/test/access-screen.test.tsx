@@ -1,3 +1,4 @@
+import { Toaster } from '../components/Toaster';
 import type { AdminRoleAssignment } from '@bora-marca/contracts';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -23,13 +24,17 @@ const active: AdminRoleAssignment = {
 
 function renderScreen(hasMore = false) {
   return render(
-    <AccessScreen
-      initial={{
-        items: [active],
-        page: { limit: 50, nextCursor: hasMore ? 'c2' : null, hasMore },
-      }}
-      timeZone="America/Sao_Paulo"
-    />,
+    <>
+      <AccessScreen
+        initial={{
+          items: [active],
+          page: { limit: 50, nextCursor: hasMore ? 'c2' : null, hasMore },
+        }}
+        timeZone="America/Sao_Paulo"
+      />
+      ,
+      <Toaster />
+    </>,
   );
 }
 
@@ -83,7 +88,7 @@ describe('tela de acessos administrativos', () => {
       body: { userId: 'user_new', role: 'admin', reason: 'Plantão de suporte' },
     });
     expect(await screen.findByText('user_new')).toBeTruthy();
-    expect(screen.getByText('Papel de Administração concedido.')).toBeTruthy();
+    expect(screen.getByText('Papel de Administração concedido')).toBeTruthy();
   });
 
   it('revogação exige motivo e confirmação; 409 mostra a consequência específica', async () => {
@@ -111,7 +116,7 @@ describe('tela de acessos administrativos', () => {
     });
     expect(request.mock.calls[1]?.[0]).toBe(`/admin/role-assignments/${active.id}/revoke`);
     expect(screen.getByText(/Revogado em/)).toBeTruthy();
-    expect(screen.getByText('Papel de Moderação revogado.')).toBeTruthy();
+    expect(screen.getByText('Papel de Moderação revogado')).toBeTruthy();
   });
 
   it('carrega mais pelo cursor', async () => {

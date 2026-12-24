@@ -105,6 +105,7 @@ export function CreateBusinessScreen({
         store={store}
         onSubmit={submit}
         aria-labelledby="create-title"
+        successMessage="Perfil enviado para aprovação"
         submitLabel="Enviar para aprovação"
         pendingLabel="Enviando…"
       >

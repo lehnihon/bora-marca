@@ -10,7 +10,6 @@ import {
 } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
-import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -39,6 +38,7 @@ import {
   toCreateBusinessRequest,
 } from './create-business-form';
 import { Suggestions } from './Suggestions';
+import { useRouter } from '../../lib/router';
 
 const all = `?limit=${String(PAGE_LIMIT_MAX)}`;
 
@@ -61,7 +61,7 @@ export function CreateBusinessScreen() {
   const { resource, reload } = useResource('create-business', loadDirectory);
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando…" onRetry={reload}>
+      <ResourceView shape="form" resource={resource} loading="Carregando…" onRetry={reload}>
         {(directory) =>
           directory ? (
             <CreateForm {...directory} />
@@ -141,6 +141,7 @@ function CreateForm({
             });
           }
         }}
+        successMessage="Perfil enviado para aprovação"
         submitLabel="Enviar para aprovação"
         pendingLabel="Enviando…"
       >

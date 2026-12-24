@@ -1,3 +1,4 @@
+import { Toaster } from '../components/Toaster';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 
@@ -39,7 +40,12 @@ beforeEach(() => {
 describe('caixa de avisos no app', () => {
   it('lista os avisos e abre o horário pelo destino conhecido', async () => {
     mockRequestPage.mockReturnValue(page([item({})]));
-    await render(<NotificationsScreen />);
+    await render(
+      <>
+        <NotificationsScreen />
+        <Toaster />
+      </>,
+    );
     expect(await screen.findByText('Lembrete de horário marcado')).toBeOnTheScreen();
     expect(screen.getByText(/Não lido/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: /Lembrete de horário marcado/ }));
@@ -54,7 +60,12 @@ describe('caixa de avisos no app', () => {
 
   it('sem avisos, explica; caminho desconhecido não vira botão', async () => {
     mockRequestPage.mockReturnValue(page([]));
-    await render(<NotificationsScreen />);
+    await render(
+      <>
+        <NotificationsScreen />
+        <Toaster />
+      </>,
+    );
     expect(await screen.findByText('Nenhum alerta por enquanto')).toBeOnTheScreen();
     expect(destinationOf('/admin/tudo')).toBeNull();
     expect(destinationOf('https://x.test/appointments/' + ID)).toBeNull();
@@ -70,7 +81,12 @@ describe('caixa de avisos no app', () => {
 
   it('mostra os lembretes salvos e grava a escolha', async () => {
     mockRequestPage.mockReturnValue(page([]));
-    await render(<NotificationsScreen />);
+    await render(
+      <>
+        <NotificationsScreen />
+        <Toaster />
+      </>,
+    );
     const hour = await screen.findByRole('checkbox', { name: 'Lembrar 1 hora antes' });
     expect(screen.getByRole('checkbox', { name: 'Lembrar 1 dia antes' })).toBeChecked();
     await fireEvent.press(hour);

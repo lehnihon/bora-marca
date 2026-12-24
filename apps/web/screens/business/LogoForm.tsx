@@ -12,6 +12,8 @@ import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { waitForMedia } from '../../lib/api/media';
 import { mapSubmitError } from '../../lib/forms/server-errors';
+import { ActionButton } from '../../components/ActionButton';
+import { toast } from '../../lib/toast';
 
 const schema = z.object({ mediaId: z.string().min(1, 'Escolha uma imagem.') });
 
@@ -35,6 +37,7 @@ export function LogoForm({
     setFailure(null);
     try {
       setUrl((await api.request(path, businessLogoSchema, { method: 'DELETE' })).url);
+      toast.success('Imagem removida');
     } catch (error) {
       setFailure(describeApiError(error));
     }
@@ -56,13 +59,12 @@ export function LogoForm({
             height={96}
             className="size-24 rounded-md border border-border-strong object-cover"
           />
-          <button
-            type="button"
-            onClick={() => void remove()}
+          <ActionButton
+            onClick={() => remove()}
             className="min-h-11 self-start font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             Remover imagem
-          </button>
+          </ActionButton>
         </>
       ) : (
         <p className="text-ink-secondary">Sem imagem. Ela aparece na busca ao lado do nome.</p>
@@ -114,7 +116,13 @@ function Upload({
   }
 
   return (
-    <Form store={store} onSubmit={submit} submitLabel="Salvar imagem" pendingLabel="Salvando…">
+    <Form
+      store={store}
+      onSubmit={submit}
+      successMessage="Imagem salva"
+      submitLabel="Salvar imagem"
+      pendingLabel="Salvando…"
+    >
       <UploadField
         name="mediaId"
         label="Nova imagem"

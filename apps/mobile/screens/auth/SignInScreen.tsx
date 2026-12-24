@@ -1,6 +1,5 @@
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
@@ -13,6 +12,7 @@ import { mapAuthError } from '../../lib/auth/errors';
 import { routes } from '../../lib/navigation';
 import { text } from '../../lib/theme';
 import { signInFormSchema, type SignInFormValues } from './schemas';
+import { useRouter } from '../../lib/router';
 
 export type SignInNotice = 'verified' | 'signed_out' | 'expired';
 

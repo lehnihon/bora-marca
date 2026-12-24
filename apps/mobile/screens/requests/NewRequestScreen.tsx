@@ -9,7 +9,6 @@ import { createBitStore } from '@lehnihon/bit-form';
 import { useBitField } from '@lehnihon/bit-form/react-native';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import * as Crypto from 'expo-crypto';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { CreditStatus } from '../../components/CreditStatus';
@@ -36,6 +35,7 @@ import {
   toOpenRequest,
   URGENCY,
 } from './open-request-form';
+import { useRouter } from '../../lib/router';
 
 const all = `?limit=${String(PAGE_LIMIT_MAX)}`;
 
@@ -57,7 +57,7 @@ export function NewRequestScreen() {
   const { resource, reload } = useResource('open-request-directory', loadDirectory);
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando…" onRetry={reload}>
+      <ResourceView shape="form" resource={resource} loading="Carregando…" onRetry={reload}>
         {(directory) =>
           directory ? (
             <RequestForm {...directory} />
@@ -130,6 +130,7 @@ function RequestForm({
             });
           }
         }}
+        successMessage="Pedido de propostas enviado"
         submitLabel="Pedir propostas"
         pendingLabel="Enviando…"
       >

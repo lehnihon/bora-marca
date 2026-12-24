@@ -57,6 +57,7 @@ export function SendCodeForm({ claim, onChange }: ClaimFormProps) {
       store={store}
       onSubmit={({ channel }) => send(claim, 'codes', { channel }, onChange)}
       aria-label="Receber código"
+      successMessage="Código enviado"
       submitLabel={claim.pendingCode ? 'Enviar outro código' : 'Enviar código'}
       pendingLabel="Enviando…"
     >
@@ -85,6 +86,7 @@ export function CodeForm({ claim, onChange }: ClaimFormProps) {
       store={store}
       onSubmit={({ code }) => send(claim, 'verify', { code: code.trim() }, onChange)}
       aria-label="Confirmar código"
+      successMessage="Código confirmado"
       submitLabel="Confirmar código"
       pendingLabel="Conferindo…"
     >
@@ -110,6 +112,7 @@ export function EvidenceForm({ claim, onChange }: ClaimFormProps) {
       store={store}
       onSubmit={(values) => send(claim, 'evidence', toEvidence(values), onChange)}
       aria-label="Enviar para análise"
+      successMessage="Enviado para análise"
       submitLabel="Enviar para análise"
       pendingLabel="Enviando…"
     >
@@ -139,6 +142,7 @@ export function AppealForm({ claim, onChange }: ClaimFormProps) {
       store={store}
       onSubmit={({ reason }) => send(claim, 'appeal', { reason: reason.trim() }, onChange)}
       aria-label="Pedir nova análise"
+      successMessage="Nova análise pedida"
       submitLabel="Pedir nova análise"
       pendingLabel="Enviando…"
     >

@@ -17,7 +17,6 @@ import {
   TextareaField,
   TextField,
 } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
@@ -31,6 +30,7 @@ import {
   toGrant,
   toPhotoBonus,
 } from './subscription-forms';
+import { toast } from '../../lib/toast';
 
 const PLANS: Record<AdminSubscription['planCode'], string> = {
   free: 'Gratuito',
@@ -50,7 +50,6 @@ const EMPTY: GrantFormValues = {
 export function SubscriptionsScreen({ initial }: { readonly initial: AdminSubscription[] }) {
   const [rows, setRows] = useState(initial);
   const [selected, setSelected] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
   const [store] = useState(() =>
     createBitStore<GrantFormValues>({
       initialValues: EMPTY,
@@ -64,14 +63,10 @@ export function SubscriptionsScreen({ initial }: { readonly initial: AdminSubscr
         title="Planos concedidos"
         lead="Concessão manual ou promocional. Não há preço, cobrança nem renovação automática."
       />
-      <div role="status" aria-live="polite">
-        {status ? <Notice tone="success" title={status} /> : null}
-      </div>
       <Form
         store={store}
         aria-label="Conceder plano"
         onSubmit={async (values) => {
-          setStatus(null);
           try {
             const created = await api.request('/admin/subscriptions', adminSubscriptionSchema, {
               method: 'POST',
@@ -79,7 +74,7 @@ export function SubscriptionsScreen({ initial }: { readonly initial: AdminSubscr
             });
             setRows((current) => [...current, created]);
             store.write.setValues(EMPTY, { rebase: true });
-            setStatus('Plano concedido.');
+            toast.success('Plano concedido');
             return undefined;
           } catch (error) {
             return mapSubmitError(error, {
@@ -147,7 +142,7 @@ export function SubscriptionsScreen({ initial }: { readonly initial: AdminSubscr
                 onDone={() => {
                   setRows((current) => current.filter((item) => item.id !== row.id));
                   setSelected(null);
-                  setStatus('Plano encerrado. Nada foi apagado.');
+                  toast.success('Plano encerrado. Nada foi apagado');
                 }}
               />
             ) : null}
@@ -193,7 +188,6 @@ const BONUS_EMPTY: PhotoBonusFormValues = { businessSlug: '', amount: '1', days:
 
 /** Foto extra temporária de um negócio: no máximo 2 fotos por até 7 dias, sempre com motivo. */
 function PhotoBonus() {
-  const [status, setStatus] = useState<string | null>(null);
   const [store] = useState(() =>
     createBitStore<PhotoBonusFormValues>({
       initialValues: BONUS_EMPTY,
@@ -208,14 +202,10 @@ function PhotoBonus() {
       <p className="text-ink-secondary">
         Libera até 2 fotos a mais por até 7 dias em um negócio. Não muda o plano nem a cobrança.
       </p>
-      <div role="status" aria-live="polite">
-        {status ? <Notice tone="success" title={status} /> : null}
-      </div>
       <Form
         store={store}
         aria-labelledby="photo-bonus-title"
         onSubmit={async (values) => {
-          setStatus(null);
           try {
             const granted = await api.request(
               '/admin/subscriptions/photo-bonus',
@@ -223,7 +213,7 @@ function PhotoBonus() {
               { method: 'POST', body: toPhotoBonus(values) },
             );
             store.write.setValues(BONUS_EMPTY, { rebase: true });
-            setStatus(`Fotos extras liberadas até ${day.format(new Date(granted.endsAt))}.`);
+            toast.success(`Fotos extras liberadas até ${day.format(new Date(granted.endsAt))}`);
             return undefined;
           } catch (error) {
             return mapSubmitError(error, {

@@ -16,7 +16,6 @@ export function OperationalAlertsForm(props: {
   readonly businessId: string;
   readonly enabled: boolean;
 }) {
-  const [saved, setSaved] = useState(false);
   const [store] = useState(() =>
     createBitStore<Values>({
       initialValues: { enabled: props.enabled },
@@ -25,14 +24,12 @@ export function OperationalAlertsForm(props: {
   );
 
   async function save(values: Values) {
-    setSaved(false);
     try {
       await api.request(
         `/me/businesses/${props.businessId}/operational-alerts`,
         operationalAlertsSchema,
         { method: 'PUT', body: values },
       );
-      setSaved(true);
       return undefined;
     } catch (error) {
       return mapSubmitError(error, { fields: ['enabled'] });
@@ -40,11 +37,14 @@ export function OperationalAlertsForm(props: {
   }
 
   return (
-    <Form store={store} onSubmit={save} submitLabel="Salvar avisos" pendingLabel="Salvando…">
+    <Form
+      store={store}
+      onSubmit={save}
+      successMessage="Avisos salvos"
+      submitLabel="Salvar avisos"
+      pendingLabel="Salvando…"
+    >
       <CheckboxField name="enabled" label="Receber os lembretes dos atendimentos da equipe" />
-      <p role="status" className="text-ink-secondary">
-        {saved ? 'Avisos salvos.' : ''}
-      </p>
     </Form>
   );
 }

@@ -20,6 +20,7 @@ import { formatAmount, formatShortDate } from '../../lib/requests';
 import { text, theme } from '../../lib/theme';
 import { URGENCY } from './open-request-form';
 import { QuoteForm } from './QuoteForm';
+import { toast } from '../../lib/toast';
 
 export function OpportunitiesScreen({
   businessId,
@@ -42,7 +43,12 @@ export function OpportunitiesScreen({
         bell={bell}
         info="Pedidos abertos na sua categoria. O cliente escolhe uma proposta; você não vê as dos outros. O plano Profissional Plus recebe o convite 6 horas antes, sem mudar a ordem das propostas."
       />
-      <ResourceView resource={resource} loading="Carregando oportunidades…" onRetry={reload}>
+      <ResourceView
+        shape="cards"
+        resource={resource}
+        loading="Carregando oportunidades…"
+        onRetry={reload}
+      >
         {(items) => <Opportunities businessId={businessId} initial={items} />}
       </ResourceView>
     </Screen>
@@ -58,17 +64,13 @@ function Opportunities({
 }) {
   const [items, setItems] = useState(initial);
   const [open, setOpen] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const base = `/businesses/${encodeURIComponent(businessId)}`;
 
   async function run(work: () => Promise<void>) {
-    setError(null);
-    setStatus(null);
     try {
       await work();
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     }
   }
 
@@ -78,7 +80,7 @@ function Opportunities({
         method: 'POST',
       });
       setItems((current) => current.filter((other) => other.id !== item.id));
-      setStatus('Convite dispensado.');
+      toast.success('Convite dispensado');
     });
 
   const mute = (item: ServiceRequest) =>
@@ -87,13 +89,11 @@ function Opportunities({
         method: 'POST',
         body: { categorySlug: item.categorySlug, enabled: false },
       });
-      setStatus(`Você não receberá novos pedidos de ${item.categoryName}.`);
+      toast.success(`Você não receberá novos pedidos de ${item.categoryName}`);
     });
 
   return (
     <View style={{ gap: theme.space[5] }}>
-      {status ? <Notice tone="success" live="polite" title={status} /> : null}
-      {error ? <Notice tone="error" live="assertive" title={error} /> : null}
       {items.length === 0 ? (
         <Notice tone="info" title="Nenhum pedido aberto no momento" />
       ) : (
@@ -123,13 +123,13 @@ function Opportunities({
                 label="Dispensar"
                 variant="secondary"
                 hint={`Dispensa o pedido de ${item.categoryName}`}
-                onPress={() => void decline(item)}
+                onPress={() => decline(item)}
               />
               <Button
                 label="Não receber desta categoria"
                 variant="text"
                 hint={item.categoryName}
-                onPress={() => void mute(item)}
+                onPress={() => mute(item)}
               />
               {open === item.id ? (
                 <QuoteForm
@@ -141,7 +141,7 @@ function Opportunities({
                       current.map((other) => (other.id === next.id ? next : other)),
                     );
                     setOpen(null);
-                    setStatus('Orçamento enviado.');
+                    toast.success('Orçamento enviado');
                   }}
                 />
               ) : null}

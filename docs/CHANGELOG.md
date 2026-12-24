@@ -4,6 +4,11 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
+## Toast, skeleton e clique duplo (2026-12-24)
+
+- Web, app e admin mostram toast de sucesso e de erro do servidor, skeleton no carregamento e não repetem uma gravação em toque duplo (`TASK-046`).
+- A explicação das telas abre em modal, cada tela tem skeleton com o próprio formato e o app não abre mais a mesma tela duas vezes (`TASK-046`).
+
 ## Contas separadas e avisos (2026-12-23)
 
 - Conta de cliente ou de profissional, escolhida no cadastro ([ADR 0026](adr/0026-separate-customer-and-professional-accounts.md), `TASK-044`); migration `0048_task044_account_type`. Sai a alternância “Usar como cliente”.

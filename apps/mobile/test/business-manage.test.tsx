@@ -1,3 +1,4 @@
+import { Toaster } from '../components/Toaster';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 
@@ -65,7 +66,12 @@ describe('gestão do negócio no app', () => {
       staffId: null,
       intervals: [{ weekday: 1, start: '08:00', end: '18:00' }],
     });
-    await render(<HoursScreen businessId={BUSINESS} />);
+    await render(
+      <>
+        <HoursScreen businessId={BUSINESS} />
+        <Toaster />
+      </>,
+    );
     await fireEvent.press(await screen.findByRole('button', { name: 'Salvar horários' }));
     expect(await screen.findByText('Horários salvos')).toBeOnTheScreen();
     expect(mockRequest).toHaveBeenLastCalledWith(

@@ -1,5 +1,5 @@
 import { LoadingScreen } from '../screens/LoadingScreen';
 
 export default function Loading() {
-  return <LoadingScreen label="Carregando…" />;
+  return <LoadingScreen label="Carregando…" shape="home" />;
 }

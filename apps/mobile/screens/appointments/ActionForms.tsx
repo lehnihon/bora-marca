@@ -60,9 +60,17 @@ export function ReasonForm({
     }),
   );
   const labels = {
-    cancel: { field: 'Motivo do cancelamento', submit: 'Cancelar horário' },
-    reject: { field: 'Motivo da recusa', submit: 'Recusar pedido' },
-    dispute: { field: 'O que aconteceu', submit: 'Enviar contestação' },
+    cancel: {
+      field: 'Motivo do cancelamento',
+      submit: 'Cancelar horário',
+      done: 'Horário cancelado',
+    },
+    reject: { field: 'Motivo da recusa', submit: 'Recusar pedido', done: 'Pedido recusado' },
+    dispute: {
+      field: 'O que aconteceu',
+      submit: 'Enviar contestação',
+      done: 'Contestação enviada',
+    },
   }[action];
   return (
     <Form
@@ -77,6 +85,7 @@ export function ReasonForm({
           ['reason'],
         )
       }
+      successMessage={labels.done}
       submitLabel={labels.submit}
       pendingLabel="Enviando…"
     >
@@ -110,6 +119,7 @@ export function RescheduleForm({ appointmentId, onDone }: Props) {
           ['date', 'time'],
         )
       }
+      successMessage="Novo horário proposto"
       submitLabel="Propor novo horário"
       pendingLabel="Enviando…"
     >
@@ -136,6 +146,7 @@ export function ReassignForm({
       onSubmit={(values) =>
         submitting(() => send(appointmentId, 'staff', values), onDone, ['staffId'])
       }
+      successMessage="Profissional trocado"
       submitLabel="Trocar profissional"
       pendingLabel="Trocando…"
     >

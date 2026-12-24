@@ -29,7 +29,12 @@ export function ShopScreen({ slug }: { readonly slug: string }) {
   );
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando os itens…" onRetry={reload}>
+      <ResourceView
+        shape="cards"
+        resource={resource}
+        loading="Carregando os itens…"
+        onRetry={reload}
+      >
         {(shop) => <Body shop={shop} />}
       </ResourceView>
     </Screen>

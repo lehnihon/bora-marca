@@ -48,13 +48,14 @@ Em `2026-12-22`, todas as tasks estão `done`, exceto [TASK-014](TASK-014-produc
 | [TASK-036](TASK-036-brand-identity-chosen-day.md) | Brand identity chosen day | `done` | `TASK-004`, `TASK-030` | `completed` |
 | [TASK-037](TASK-037-site-homepage-redesign.md) | Site homepage redesign | `done` | `TASK-004`, `TASK-036` | `completed` |
 | [TASK-038](TASK-038-mobile-first-app-layout.md) | Mobile-first app layout | `in_progress` | `TASK-004`, `TASK-037` | `in_progress` |
-| [TASK-039](TASK-039-unified-catalog-items.md) | Unified catalog items | `in_progress` | `TASK-005`, `TASK-010` | `in_progress` |
+| [TASK-039](TASK-039-unified-catalog-items.md) | Unified catalog items | `done` | `TASK-005`, `TASK-010` | `done` |
 | [TASK-040](TASK-040-stepped-booking-calendar.md) | Stepped booking with availability calendar | `done` | `TASK-008`, `TASK-023` | `done` |
 | [TASK-041](TASK-041-alerts-inbox.md) | Alerts area with unread count in app and web | `done` | `TASK-007` | `done` |
-| [TASK-042](TASK-042-expo-push.md) | Phone push notifications with Expo | `in_progress` | `TASK-007` | `in_progress` |
-| [TASK-043](TASK-043-notification-fixes.md) | Fix reminder date, wording and quiet hours | `in_progress` | `TASK-041` | `in_progress` |
+| [TASK-042](TASK-042-expo-push.md) | Phone push notifications with Expo | `blocked` | `TASK-007` | `in_progress` |
+| [TASK-043](TASK-043-notification-fixes.md) | Fix reminder date, wording and quiet hours | `done` | `TASK-041` | `done` |
 | [TASK-044](TASK-044-separate-accounts.md) | Separate customer and professional accounts | `done` | `TASK-005` | `done` |
-| [TASK-045](TASK-045-timed-notices.md) | Time-based notices | `in_progress` | `TASK-043` | `in_progress` |
+| [TASK-045](TASK-045-timed-notices.md) | Time-based notices | `done` | `TASK-043` | `done` |
+| [TASK-046](TASK-046-toast-skeleton-double-submit.md) | Toast, loading skeletons and double submit protection | `done` | `TASK-004` | `done` |
 
 `TASK-007` depende também de `TASK-006` para integrar os eventos de claim sem duplicar OTP. `TASK-012` inclui `TASK-008` porque o tracking do modelo aceita appointment, service request ou order como origem. As justificativas completas estão no [ROADMAP](../ROADMAP.md#32-dependências-e-paralelismo).
 

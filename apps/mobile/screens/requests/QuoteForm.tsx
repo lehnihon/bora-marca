@@ -54,6 +54,7 @@ export function QuoteForm({
           return mapSubmitError(error, { fields: ['description', 'validUntil'] });
         }
       }}
+      successMessage="Orçamento enviado"
       submitLabel={revision ? 'Enviar nova versão' : 'Enviar orçamento'}
       pendingLabel="Enviando…"
     >

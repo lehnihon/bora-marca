@@ -70,7 +70,12 @@ export function LocationScreen({ businessId }: { readonly businessId: string }) 
         title="Onde você atende"
         info="O bairro aproxima você de quem procura por perto. Coordenadas nunca aparecem para os clientes."
       />
-      <ResourceView resource={resource} loading="Carregando o endereço…" onRetry={reload}>
+      <ResourceView
+        shape="form"
+        resource={resource}
+        loading="Carregando o endereço…"
+        onRetry={reload}
+      >
         {(data) => <LocationForm path={`${base}/location`} {...data} />}
       </ResourceView>
     </Screen>
@@ -92,7 +97,6 @@ function LocationForm({
   const [gps, setGps] = useState<Gps>(null);
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [store] = useState(() =>
     createBitStore<LocationFormValues>({
       initialValues: toLocationFormValues(location),
@@ -126,7 +130,6 @@ function LocationForm({
 
   return (
     <>
-      {saved ? <Notice tone="success" live="polite" title="Endereço salvo" /> : null}
       <Text style={text.small}>
         {(source && CURRENT[source]) ?? 'Sem bairro, a busca não mostra distância.'}
       </Text>
@@ -147,7 +150,6 @@ function LocationForm({
       <Form
         store={store}
         onSubmit={async (values) => {
-          setSaved(false);
           try {
             const updated = await api.request(path, businessLocationSchema, {
               method: 'PUT',
@@ -156,7 +158,6 @@ function LocationForm({
             store.write.setValues(toLocationFormValues(updated), { rebase: true });
             setSource(updated.source);
             setGps(null);
-            setSaved(true);
             return undefined;
           } catch (error) {
             return mapSubmitError(error, {
@@ -165,6 +166,7 @@ function LocationForm({
             });
           }
         }}
+        successMessage="Endereço salvo"
         submitLabel="Salvar endereço"
         pendingLabel="Salvando…"
       >

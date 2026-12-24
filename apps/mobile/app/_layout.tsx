@@ -13,6 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BackBar } from '../components/BackBar';
 import { PushBridge } from '../components/PushBridge';
+import { Toaster } from '../components/Toaster';
 import { TopInset } from '../components/TopInset';
 import { SCREEN_TITLES } from '../lib/screen-titles';
 import { theme } from '../lib/theme';
@@ -46,6 +47,7 @@ export default function RootLayout() {
         ))}
       </Stack>
       <PushBridge />
+      <Toaster />
     </SafeAreaProvider>
   );
 }

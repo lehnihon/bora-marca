@@ -3,24 +3,20 @@
 import { type AdminReviewAppeal, affectedIdSchema } from '@bora-marca/contracts';
 import { useState } from 'react';
 
-import { Notice } from '../../components/Notice';
 import { api } from '../../lib/api/client';
 import { DecisionForm } from './DecisionForm';
+import { toast } from '../../lib/toast';
 
 /** Recursos do autor contra uma ocultação. */
 export function ReviewAppeals({ initial }: { readonly initial: AdminReviewAppeal[] }) {
   const [rows, setRows] = useState(initial);
   const [selected, setSelected] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
 
   return (
     <section aria-labelledby="appeals-title" className="flex flex-col gap-3">
       <h2 id="appeals-title" className="text-lg font-semibold text-ink">
         Recursos
       </h2>
-      <div role="status" aria-live="polite">
-        {status ? <Notice tone="success" title={status} /> : null}
-      </div>
       {rows.length === 0 ? <p className="text-ink-secondary">Nenhum recurso pendente.</p> : null}
       <ul className="flex flex-col divide-y divide-border-subtle">
         {rows.map((row) => (
@@ -53,7 +49,7 @@ export function ReviewAppeals({ initial }: { readonly initial: AdminReviewAppeal
                   );
                   setRows((current) => current.filter((item) => item.reviewId !== row.reviewId));
                   setSelected(null);
-                  setStatus('Recurso decidido.');
+                  toast.success('Recurso decidido');
                 }}
               />
             ) : null}

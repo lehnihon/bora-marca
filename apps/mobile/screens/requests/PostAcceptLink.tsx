@@ -54,7 +54,7 @@ export function PostAcceptLink({
       <Button
         label={`Falar com ${name} no WhatsApp`}
         variant="secondary"
-        onPress={() => void open(contact)}
+        onPress={() => open(contact)}
       />
     </View>
   );

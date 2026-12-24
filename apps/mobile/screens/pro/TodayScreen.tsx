@@ -1,5 +1,5 @@
 import { agendaSchema, orderSchema, serviceRequestSchema } from '@bora-marca/contracts';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
 
@@ -21,6 +21,7 @@ import { formatDay, formatTime, statusText } from '../../lib/appointments';
 import { text, theme } from '../../lib/theme';
 import { ProBar } from './ProBar';
 import { todaySummary } from './today';
+import { useRouter } from '../../lib/router';
 
 /** Resumo do dia: próximo atendimento, o que espera resposta e o restante da agenda. */
 export function TodayScreen({
@@ -50,7 +51,7 @@ export function TodayScreen({
           <ProBar name={resource.data.agenda.businessName} inverse />
         ) : null}
       </BrandHero>
-      <ResourceView resource={resource} loading="Carregando o dia…" onRetry={reload}>
+      <ResourceView shape="today" resource={resource} loading="Carregando o dia…" onRetry={reload}>
         {({ agenda, requests, orders }) => {
           const { total, next, later, toConfirm } = todaySummary(agenda, orders, now ?? new Date());
           const counts = [

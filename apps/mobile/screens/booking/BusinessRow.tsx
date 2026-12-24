@@ -1,9 +1,9 @@
-import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { text, theme } from '../../lib/theme';
+import { useRouter } from '../../lib/router';
 
 export function BusinessRow({
   name,

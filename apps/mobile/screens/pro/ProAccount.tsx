@@ -1,5 +1,3 @@
-import { useRouter } from 'expo-router';
-
 import { Button } from '../../components/Button';
 import { ListGroup } from '../../components/ListGroup';
 import { ListRow } from '../../components/ListRow';
@@ -7,6 +5,7 @@ import { Section } from '../../components/Section';
 import { endLocalSession } from '../../lib/auth/session';
 import { routes } from '../../lib/navigation';
 import { unregisterDevice } from '../../lib/push';
+import { useRouter } from '../../lib/router';
 
 const LINKS = [
   ['Editar dados', 'person-circle-outline', routes.editProfile],
@@ -42,7 +41,7 @@ export function ProAccount() {
           ))}
         </ListGroup>
       </Section>
-      <Button label="Sair da conta" variant="danger" onPress={() => void signOut()} />
+      <Button label="Sair da conta" variant="danger" onPress={() => signOut()} />
     </>
   );
 }

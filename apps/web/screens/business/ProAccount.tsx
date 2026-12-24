@@ -7,6 +7,7 @@ import { LinkGroup } from '../../components/LinkGroup';
 import { Notice } from '../../components/Notice';
 import { authClient } from '../../lib/auth/client';
 import { routes } from '../../lib/navigation';
+import { ActionButton } from '../../components/ActionButton';
 
 const LINKS = [
   ['Editar dados', '/account/edit'],
@@ -40,13 +41,12 @@ export function ProAccount() {
           Verifique sua conexão e tente novamente.
         </Notice>
       ) : null}
-      <button
-        type="button"
-        onClick={() => void signOut()}
+      <ActionButton
+        onClick={() => signOut()}
         className="inline-flex min-h-11 items-center justify-center rounded-md border-2 border-border-strong bg-raised px-4 font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         Sair da conta
-      </button>
+      </ActionButton>
     </div>
   );
 }

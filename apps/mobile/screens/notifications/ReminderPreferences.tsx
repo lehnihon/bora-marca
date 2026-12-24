@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 
 import { CheckboxField, Form } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Section } from '../../components/Section';
 import { useAccountType } from '../../hooks/useAccountType';
@@ -33,7 +32,12 @@ export function ReminderPreferences() {
         Todo lembrete aparece aqui na caixa de avisos; o aviso no celular é o extra. Avisos de
         segurança da conta são sempre enviados.
       </Text>
-      <ResourceView resource={resource} loading="Carregando seus lembretes…" onRetry={reload}>
+      <ResourceView
+        shape="form"
+        resource={resource}
+        loading="Carregando seus lembretes…"
+        onRetry={reload}
+      >
         {(preferences: NotificationPreferences) => <PreferencesForm preferences={preferences} />}
       </ResourceView>
     </Section>
@@ -43,7 +47,6 @@ export function ReminderPreferences() {
 function PreferencesForm({ preferences }: { readonly preferences: NotificationPreferences }) {
   // Quem atende só recebe o de 1 hora (FR-NOTIFICATION-009).
   const professional = useAccountType() === 'professional';
-  const [saved, setSaved] = useState(false);
   const [store] = useState(() =>
     createBitStore<PreferencesFormValues>({
       initialValues: toFormValues(preferences),
@@ -52,22 +55,20 @@ function PreferencesForm({ preferences }: { readonly preferences: NotificationPr
   );
   return (
     <>
-      {saved ? <Notice tone="success" live="polite" title="Preferências salvas" /> : null}
       <Form
         store={store}
         onSubmit={async (values) => {
-          setSaved(false);
           try {
             await api.request(PATH, notificationPreferencesSchema, {
               method: 'PUT',
               body: toPreferences(values),
             });
-            setSaved(true);
             return undefined;
           } catch (error) {
             return mapSubmitError(error, { fields: [] });
           }
         }}
+        successMessage="Preferências salvas"
         submitLabel="Salvar preferências"
         pendingLabel="Salvando…"
       >

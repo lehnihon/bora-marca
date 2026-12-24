@@ -1,5 +1,5 @@
 import { managedBusinessSummarySchema, PAGE_LIMIT_MAX } from '@bora-marca/contracts';
-import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect } from 'expo-router';
 import { View } from 'react-native';
 
 import { Button } from '../../components/Button';
@@ -12,6 +12,7 @@ import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { theme } from '../../lib/theme';
 import { ProAccount } from './ProAccount';
+import { useRouter } from '../../lib/router';
 
 /** Entrada da conta de profissional: vai ao negócio, escolhe entre vários ou cadastra o primeiro. */
 export function ProEntryScreen() {
@@ -30,7 +31,12 @@ export function ProEntryScreen() {
   }
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando seu negócio…" onRetry={reload}>
+      <ResourceView
+        shape="menu"
+        resource={resource}
+        loading="Carregando seu negócio…"
+        onRetry={reload}
+      >
         {(items) => (items.length === 0 ? <Start /> : <Choose items={items} />)}
       </ResourceView>
       <ProAccount />

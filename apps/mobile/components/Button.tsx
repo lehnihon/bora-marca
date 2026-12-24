@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { fonts, theme } from '../lib/theme';
@@ -12,7 +13,10 @@ const colors: Record<ButtonVariant, string> = {
   danger: theme.color.error,
 };
 
-/** `compact` usa a largura do texto; o padrão ocupa a linha (ação principal). */
+/**
+ * `compact` usa a largura do texto; o padrão ocupa a linha (ação principal). Se `onPress` devolve
+ * uma promessa, novos toques são ignorados até ela terminar.
+ */
 export function Button({
   label,
   onPress,
@@ -23,7 +27,7 @@ export function Button({
   accessibilityLabel,
 }: {
   readonly label: string;
-  readonly onPress: () => void;
+  readonly onPress: () => unknown;
   readonly variant?: ButtonVariant;
   readonly hint?: string;
   readonly icon?: IconName;
@@ -31,15 +35,40 @@ export function Button({
   /** Quando o texto visível é curto demais para o leitor de tela. */
   readonly accessibilityLabel?: string;
 }) {
+  const running = useRef(false);
+  const [busy, setBusy] = useState(false);
+
+  async function run(pending: PromiseLike<unknown>) {
+    running.current = true;
+    setBusy(true);
+    try {
+      await pending;
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }
+
+  function press() {
+    if (running.current) return;
+    const result = onPress();
+    if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
+      void run(result as PromiseLike<unknown>);
+    }
+  }
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityHint={hint}
       accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
+      accessibilityState={{ disabled: busy, busy }}
+      disabled={busy}
+      onPress={press}
       style={({ pressed }) => [
         styles.base,
         styles[variant],
+        busy ? styles.busy : null,
         compact ? styles.compact : null,
         pressed ? (variant === 'primary' ? styles.primaryPressed : styles.pressed) : null,
       ]}
@@ -77,5 +106,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.color.raised,
   },
   pressed: { backgroundColor: theme.color.subtle },
+  busy: { opacity: 0.6 },
   label: { fontFamily: fonts.bodySemibold, fontSize: theme.fontSize.md.size, textAlign: 'center' },
 });

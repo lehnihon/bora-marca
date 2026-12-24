@@ -1,5 +1,7 @@
 'use client';
 
+import { Bone } from './Skeleton';
+
 import type { NotificationItem } from '@bora-marca/contracts';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -106,7 +108,10 @@ export function AlertBell({
           className="absolute top-full right-0 z-50 mt-2 flex max-h-[70dvh] w-88 flex-col gap-3 overflow-y-auto rounded-lg border border-border-subtle bg-raised p-3 shadow-lg"
         >
           {items === null ? (
-            <p className="text-ink-secondary">Carregando…</p>
+            <div role="status">
+              <p className="sr-only">Carregando…</p>
+              <Bone className="h-4 w-full" />
+            </div>
           ) : items.length === 0 ? (
             <p className="text-ink-secondary">Nenhum alerta por enquanto.</p>
           ) : (

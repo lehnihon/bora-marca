@@ -1,6 +1,5 @@
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
@@ -14,6 +13,7 @@ import { verificationCallbackUrl } from '../../lib/auth/links';
 import { routes } from '../../lib/navigation';
 import { text } from '../../lib/theme';
 import { signUpFormSchema, type SignUpFormValues } from './schemas';
+import { useRouter } from '../../lib/router';
 
 export function SignUpScreen({
   initialType,

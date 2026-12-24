@@ -24,7 +24,12 @@ export function ProfileReviewsScreen({ slug }: { readonly slug: string }) {
   );
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando avaliações…" onRetry={reload}>
+      <ResourceView
+        shape="cards"
+        resource={resource}
+        loading="Carregando avaliações…"
+        onRetry={reload}
+      >
         {(reviews) => <Reviews reviews={reviews} />}
       </ResourceView>
     </Screen>

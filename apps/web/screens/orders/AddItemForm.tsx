@@ -22,6 +22,7 @@ export function AddItemForm({ onAdd }: { readonly onAdd: (quantity: number) => v
         onAdd(Number(quantity));
         return Promise.resolve(undefined);
       }}
+      successMessage="Adicionado ao carrinho"
       submitLabel="Adicionar ao carrinho"
       pendingLabel="Adicionando…"
     >

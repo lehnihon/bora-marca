@@ -1,5 +1,5 @@
 import { LoadingScreen } from '../../screens/LoadingScreen';
 
-export default function AccountLoading() {
-  return <LoadingScreen label="Carregando sua conta…" />;
+export default function Loading() {
+  return <LoadingScreen label="Carregando…" shape="account" />;
 }

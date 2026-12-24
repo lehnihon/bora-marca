@@ -76,7 +76,6 @@ export function BusinessEditScreen({
   const options = categoryOptions(categories);
   const slugs = options.map((option) => option.value);
   const version = useRef(business.version);
-  const [saved, setSaved] = useState(false);
   const [store] = useState(() =>
     createBitStore<BusinessFormValues>({
       initialValues: toBusinessFormValues(business, slugs),
@@ -86,7 +85,6 @@ export function BusinessEditScreen({
   );
 
   async function submit(values: BusinessFormValues) {
-    setSaved(false);
     const body = updateBusinessRequestSchema.safeParse(
       toUpdateBusinessRequest(values, version.current),
     );
@@ -98,7 +96,6 @@ export function BusinessEditScreen({
       });
       version.current = updated.version;
       store.write.setValues(toBusinessFormValues(updated, slugs), { rebase: true });
-      setSaved(true);
       router.refresh();
       return undefined;
     } catch (error) {
@@ -136,11 +133,11 @@ export function BusinessEditScreen({
       ))}
       <LogoForm businessId={business.id} businessName={business.name} initial={logo} />
       <GalleryForm businessId={business.id} businessName={business.name} initial={gallery} />
-      {saved ? <Notice tone="success" role="status" title="Dados salvos" /> : null}
       <Form
         store={store}
         onSubmit={submit}
         aria-labelledby="business-title"
+        successMessage="Dados salvos"
         submitLabel="Salvar negócio"
         pendingLabel="Salvando…"
       >

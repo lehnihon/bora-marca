@@ -176,7 +176,13 @@ export function CheckoutForm({
   }
 
   return (
-    <Form store={store} onSubmit={submit} submitLabel="Registrar pedido" pendingLabel="Enviando…">
+    <Form
+      store={store}
+      onSubmit={submit}
+      successMessage="Pedido registrado"
+      submitLabel="Registrar pedido"
+      pendingLabel="Enviando…"
+    >
       <DateField name="date" label="Dia da retirada" />
       <TimeField name="time" label="Horário da retirada" />
       <RadioGroupField

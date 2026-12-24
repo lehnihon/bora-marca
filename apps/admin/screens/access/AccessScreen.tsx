@@ -11,6 +11,8 @@ import { roleLabels } from '../../lib/navigation';
 import { formatInstant, upsertAssignment } from './access-forms';
 import { GrantRoleForm } from './GrantRoleForm';
 import { RevokeDialog } from './RevokeDialog';
+import { toast } from '../../lib/toast';
+import { ActionButton } from '../../components/ActionButton';
 
 const PAGE_LIMIT = 50;
 
@@ -26,7 +28,6 @@ export function AccessScreen({
   const [cursor, setCursor] = useState(initial.page.hasMore ? initial.page.nextCursor : null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
 
   async function loadMore() {
     if (!cursor) return;
@@ -52,9 +53,6 @@ export function AccessScreen({
         title="Acessos administrativos"
         lead="Quem tem papel no backoffice. Conceder e revogar exige motivo e fica na auditoria."
       />
-      <div role="status" aria-live="polite">
-        {status ? <Notice tone="success" title={status} /> : null}
-      </div>
       <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <section aria-labelledby="assignments-title" className="flex min-w-0 flex-col gap-3">
           <h2 id="assignments-title" className="text-lg font-semibold text-ink">
@@ -123,7 +121,7 @@ export function AccessScreen({
                             assignment={row}
                             onRevoked={(revoked) => {
                               setRows((current) => upsertAssignment(current, revoked));
-                              setStatus(`Papel de ${roleLabels[revoked.role]} revogado.`);
+                              toast.success(`Papel de ${roleLabels[revoked.role]} revogado`);
                             }}
                           />
                         )}
@@ -137,21 +135,20 @@ export function AccessScreen({
           {loadError ? <Notice tone="error" role="alert" title={loadError} /> : null}
           {cursor ? (
             <div>
-              <button
-                type="button"
-                onClick={() => void loadMore()}
+              <ActionButton
+                onClick={() => loadMore()}
                 disabled={loading}
                 className="inline-flex min-h-11 items-center rounded-sm border border-border-strong bg-raised px-4 text-sm font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-progress"
               >
                 {loading ? 'Carregando…' : 'Carregar mais'}
-              </button>
+              </ActionButton>
             </div>
           ) : null}
         </section>
         <GrantRoleForm
           onGranted={(assignment) => {
             setRows((current) => upsertAssignment(current, assignment));
-            setStatus(`Papel de ${roleLabels[assignment.role]} concedido.`);
+            toast.success(`Papel de ${roleLabels[assignment.role]} concedido`);
           }}
         />
       </div>

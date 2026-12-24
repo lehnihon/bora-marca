@@ -15,7 +15,6 @@ import { View } from 'react-native';
 import { Button } from '../../components/Button';
 import { CheckboxField, Form, formMasks, TimeField } from '../../components/form';
 import { Heading } from '../../components/Heading';
-import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
@@ -66,7 +65,12 @@ export function HoursScreen({ businessId }: { readonly businessId: string }) {
           ))}
         </View>
       ) : null}
-      <ResourceView resource={hours.resource} loading="Carregando horários…" onRetry={hours.reload}>
+      <ResourceView
+        shape="hours"
+        resource={hours.resource}
+        loading="Carregando horários…"
+        onRetry={hours.reload}
+      >
         {(data) => <WeekHoursForm key={data.staffId ?? 'business'} path={base} hours={data} />}
       </ResourceView>
     </Screen>
@@ -92,7 +96,6 @@ function Day({ day, label }: { readonly day: number; readonly label: string }) {
 }
 
 function WeekHoursForm({ path, hours }: { readonly path: string; readonly hours: WeeklyHours }) {
-  const [saved, setSaved] = useState(false);
   const [store] = useState(() =>
     createBitStore<WeekFormValues>({
       initialValues: toWeekFormValues(hours.intervals),
@@ -107,11 +110,9 @@ function WeekHoursForm({ path, hours }: { readonly path: string; readonly hours:
   );
   return (
     <>
-      {saved ? <Notice tone="success" live="polite" title="Horários salvos" /> : null}
       <Form
         store={store}
         onSubmit={async (values) => {
-          setSaved(false);
           const body = weeklyHoursInputSchema.safeParse({
             staffId: hours.staffId,
             intervals: toIntervals(values),
@@ -124,12 +125,12 @@ function WeekHoursForm({ path, hours }: { readonly path: string; readonly hours:
               method: 'PUT',
               body: body.data,
             });
-            setSaved(true);
             return undefined;
           } catch (error) {
             return mapSubmitError(error, { fields: [] });
           }
         }}
+        successMessage="Horários salvos"
         submitLabel="Salvar horários"
         pendingLabel="Salvando…"
       >

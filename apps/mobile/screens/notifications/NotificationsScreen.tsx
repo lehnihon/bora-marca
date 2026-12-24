@@ -1,5 +1,5 @@
 import { notificationItemSchema, type NotificationItem } from '@bora-marca/contracts';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AlertCard } from '../../components/AlertCard';
@@ -13,6 +13,7 @@ import { destinationOf, markAlertRead, markAllAlertsRead } from '../../lib/alert
 import { api } from '../../lib/api/client';
 import { text, theme } from '../../lib/theme';
 import { ReminderPreferences } from './ReminderPreferences';
+import { useRouter } from '../../lib/router';
 
 export { destinationOf };
 
@@ -39,7 +40,12 @@ export function NotificationsScreen() {
   return (
     <Screen>
       <Heading title="Alertas" />
-      <ResourceView resource={resource} loading="Carregando seus alertas…" onRetry={reload}>
+      <ResourceView
+        shape="cards"
+        resource={resource}
+        loading="Carregando seus alertas…"
+        onRetry={reload}
+      >
         {(items: NotificationItem[]) =>
           items.length === 0 ? (
             <EmptyState icon="notifications-outline" title="Nenhum alerta por enquanto">
@@ -52,7 +58,7 @@ export function NotificationsScreen() {
                   label="Marcar tudo como lido"
                   variant="text"
                   compact
-                  onPress={() => void markAllAlertsRead().then(reload, reload)}
+                  onPress={() => markAllAlertsRead().then(reload, reload)}
                 />
               ) : null}
               {groups(items).map(([title, group]) =>

@@ -35,6 +35,7 @@ import {
   formatBlock,
   toBlockInput,
 } from './block-form';
+import { toast } from '../../lib/toast';
 
 const empty: BlockFormValues = {
   staffId: EVERYONE,
@@ -59,7 +60,12 @@ export function BlocksScreen({ businessId }: { readonly businessId: string }) {
   return (
     <Screen>
       <Heading title="Bloqueios" info="Bloquear não cancela o que já foi marcado." />
-      <ResourceView resource={resource} loading="Carregando os bloqueios…" onRetry={reload}>
+      <ResourceView
+        shape="cards"
+        resource={resource}
+        loading="Carregando os bloqueios…"
+        onRetry={reload}
+      >
         {(data) => <Body path={path} {...data} onChange={reload} />}
       </ResourceView>
     </Screen>
@@ -77,23 +83,21 @@ function Body({
   readonly blocks: readonly AvailabilityException[];
   readonly onChange: () => void;
 }) {
-  const [error, setError] = useState<string | null>(null);
   const who = (staffId: string | null) =>
     staff.find((member) => member.id === staffId)?.displayName ?? 'Negócio inteiro';
 
   async function remove(id: string) {
-    setError(null);
     try {
       await api.request(`${path}/${id}`, availabilityExceptionSchema, { method: 'DELETE' });
+      toast.success('Bloqueio removido');
       onChange();
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     }
   }
 
   return (
     <View style={{ gap: theme.space[5] }}>
-      {error ? <Notice tone="error" live="assertive" title={error} /> : null}
       {blocks.length === 0 ? <Notice tone="info" title="Nenhum bloqueio cadastrado" /> : null}
       {blocks.map((block) => (
         <Card key={block.id}>
@@ -106,7 +110,7 @@ function Body({
             label="Remover"
             variant="danger"
             hint={`Remove o bloqueio de ${formatBlock(block)}`}
-            onPress={() => void remove(block.id)}
+            onPress={() => remove(block.id)}
           />
         </Card>
       ))}
@@ -139,6 +143,7 @@ function BlockForm({
   return (
     <Form
       store={store}
+      successMessage="Período bloqueado"
       submitLabel="Bloquear período"
       pendingLabel="Bloqueando…"
       onSubmit={async (values) => {

@@ -77,6 +77,7 @@ export function ReasonForm({
       onSubmit={(values) =>
         submitting(() => send('transitions', { action, reason: values.reason }), onDone, ['reason'])
       }
+      successMessage={action === 'cancel' ? 'Horário cancelado' : 'Pedido recusado'}
       submitLabel={action === 'cancel' ? 'Cancelar horário' : 'Recusar pedido'}
       pendingLabel="Enviando…"
     >
@@ -101,6 +102,7 @@ export function RescheduleForm({ send, onDone }: Props) {
           ['date', 'time'],
         )
       }
+      successMessage="Novo horário proposto"
       submitLabel="Propor novo horário"
       pendingLabel="Enviando…"
     >
@@ -120,6 +122,7 @@ export function ReassignForm({
     <Form
       store={store}
       onSubmit={(values) => submitting(() => send('staff', values), onDone, ['staffId'])}
+      successMessage="Profissional trocado"
       submitLabel="Trocar profissional"
       pendingLabel="Trocando…"
     >
@@ -138,6 +141,7 @@ export function DisputeForm({ send, onDone }: Props) {
     <Form
       store={store}
       onSubmit={(values) => submitting(() => send('dispute', values), onDone, ['reason'])}
+      successMessage="Contestação enviada"
       submitLabel="Contestar conclusão"
       pendingLabel="Enviando…"
     >

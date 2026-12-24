@@ -53,7 +53,6 @@ export function LocationScreen({
   const [gps, setGps] = useState<Gps>(null);
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [store] = useState(() =>
     createBitStore<LocationFormValues>({
       initialValues: toLocationFormValues(location),
@@ -84,7 +83,6 @@ export function LocationScreen({
   }
 
   async function submit(values: LocationFormValues) {
-    setSaved(false);
     try {
       const updated = await api.request(
         `/businesses/${businessId}/location`,
@@ -94,7 +92,6 @@ export function LocationScreen({
       store.write.setValues(toLocationFormValues(updated), { rebase: true });
       setSource(updated.source);
       setGps(null);
-      setSaved(true);
       return undefined;
     } catch (error) {
       return mapSubmitError(error, {
@@ -112,7 +109,6 @@ export function LocationScreen({
         title="Onde você atende"
         info="O bairro aproxima você de quem procura por perto. Coordenadas nunca aparecem para os clientes."
       />
-      {saved ? <Notice tone="success" role="status" title="Endereço salvo" /> : null}
       <p className="text-ink-secondary">
         {(source && CURRENT[source]) ?? 'Sem bairro, a busca não mostra distância.'}
       </p>
@@ -139,6 +135,7 @@ export function LocationScreen({
         store={store}
         onSubmit={submit}
         aria-labelledby="location-title"
+        successMessage="Endereço salvo"
         submitLabel="Salvar endereço"
         pendingLabel="Salvando…"
       >

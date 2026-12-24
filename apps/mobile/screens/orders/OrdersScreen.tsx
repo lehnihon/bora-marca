@@ -1,5 +1,4 @@
 import { orderSchema } from '@bora-marca/contracts';
-import { useRouter } from 'expo-router';
 import { Text } from 'react-native';
 import { z } from 'zod';
 
@@ -16,6 +15,7 @@ import { formatAmount } from '../../lib/orders/cart';
 import { formatWhen, ORDER_STATUS } from '../../lib/orders/labels';
 import { orderTone } from '../../lib/status-tones';
 import { text } from '../../lib/theme';
+import { useRouter } from '../../lib/router';
 
 /** Sem `businessId`, os pedidos de quem compra; com ele, a caixa de pedidos do negócio. */
 export function OrdersScreen({ businessId }: { readonly businessId?: string }) {
@@ -25,7 +25,12 @@ export function OrdersScreen({ businessId }: { readonly businessId?: string }) {
   return (
     <Screen>
       <Heading title={businessId ? 'Pedidos recebidos' : 'Meus pedidos'} />
-      <ResourceView resource={resource} loading="Carregando os pedidos…" onRetry={reload}>
+      <ResourceView
+        shape="cards"
+        resource={resource}
+        loading="Carregando os pedidos…"
+        onRetry={reload}
+      >
         {(orders) =>
           orders.length === 0 ? (
             <EmptyState icon="bag-handle-outline" title="Nenhum pedido ainda" />

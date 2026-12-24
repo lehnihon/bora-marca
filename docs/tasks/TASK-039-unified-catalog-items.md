@@ -1,7 +1,7 @@
 ---
 task_id: TASK-039
 title: Unified catalog items
-status: in_progress
+status: done
 phase: PHASE-001L
 depends_on:
   - TASK-005
@@ -9,7 +9,7 @@ depends_on:
 requirements:
   - FR-CATALOG-002
   - FR-CATALOG-004
-implementation_status: in_progress
+implementation_status: done
 branch_suggestion: refactor/TASK-039-unified-catalog-items
 ---
 
@@ -61,6 +61,7 @@ Variações, entrega, preparo, encomenda, capacidade e disponibilidade do produt
 - `2026-12-23` — Emulador Android (Pixel 3a, API 33), com build debug: listar, criar e abrir item, anexar foto, carrinho do cliente e tela de agendamento funcionaram. Não conferidos: aparelho físico, iOS (o build para iOS 17.4 falhou em `expo-modules-jsi`, erro de concorrência do Swift), agenda, orçamento e promoções no Android.
 - `2026-12-23` — No emulador Android: agenda, seleção de itens em promoções e em orçamento e remoção de item (com foto) funcionaram. Publicar promoção e enviar orçamento não foram exercitados ali por falta de créditos nas contas de teste; seguem cobertos pelos testes da API. O aviso do Expo sobre `Response.blob()` vem de `apps/mobile/lib/api/media.ts` (leitura da foto antes do envio); o envio funciona e trocar por `expo-blob` exige novo build nativo, então ficou só registrado. Continuam sem conferência: iOS e aparelho físico.
 - `2026-12-23` — O `[Notifications] run failed` visto uma vez no ambiente local coincidiu com a API já no código novo antes de a `0046` ser aplicada; não se repetiu depois.
+- `2026-12-24` — Encerrada: critérios cumpridos; iOS e aparelho físico seguem com a `TASK-034` (`GOLIVE-08`).
 
 ## Evidências de conclusão
 

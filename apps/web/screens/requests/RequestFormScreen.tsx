@@ -101,6 +101,7 @@ export function RequestFormScreen({
           store={store}
           onSubmit={submit}
           aria-labelledby="request-title"
+          successMessage="Pedido enviado"
           submitLabel="Enviar pedido"
           pendingLabel="Enviando…"
         >

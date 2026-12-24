@@ -97,7 +97,9 @@ Sora usa preferencialmente peso `600`; Manrope usa `400`, `500`, `600` e `700`. 
 
 **Escala compacta no celular** (app e `apps/web` abaixo de `48rem`), com os mesmos tokens um degrau abaixo: título de página `xl`, título de seção e de cartão `md`, corpo e apoio `sm`. Campos de digitação e botões seguem em `16px`. Do tablet para cima vale a tabela acima.
 
-**Cabeçalho das telas:** título à esquerda, ícone “Sobre esta tela” para a explicação e, nas abas, o sino à direita. Dado (data, nome, situação) fica visível sob o título; explicação abre pelo ícone.
+**Retorno e espera:** sucesso usa toast (some sozinho); erro do servidor usa toast que fica até fechar, além do resumo no formulário. Carregamento usa skeleton com o formato do conteúdo, parado com redução de movimento: no app cada `ResourceView` declara o `shape` e na web cada rota tem o seu `loading.tsx`. Remoções, cancelamentos e mudanças de situação também avisam por toast; quando o próprio conteúdo da tela já confirma o envio, não há toast. Textos de toast não levam ponto final. No app, `useRouter` vem de `lib/router`, que ignora o segundo toque no mesmo destino. Toda ação que grava trava enquanto roda (`successMessage` no kit, `ActionButton` na web e no admin, `Button` no app).
+
+**Cabeçalho das telas:** título à esquerda, ícone “Sobre esta tela” para a explicação e, nas abas, o sino à direita. Dado (data, nome, situação) fica visível sob o título; explicação abre pelo ícone, num modal com “Entendi” (`InfoModal` no app, `InfoDialog` na web).
 
 ### 3.3 Espaço e grade
 

@@ -7,12 +7,12 @@ import { z } from 'zod';
 
 import { Button } from '../../components/Button';
 import { Form, TextareaField } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { text, theme } from '../../lib/theme';
 import { QuoteForm } from './QuoteForm';
+import { toast } from '../../lib/toast';
 
 const post = (id: string, path: string, body?: unknown): Promise<ServiceRequest> =>
   api.request(`/service-requests/${id}/${path}`, serviceRequestSchema, { method: 'POST', body });
@@ -25,13 +25,24 @@ const disputeSchema = z.object({
 });
 
 const SECTIONS = {
-  decline: { open: 'Recusar', field: 'Motivo da recusa', submit: 'Confirmar recusa' },
+  decline: {
+    open: 'Recusar',
+    field: 'Motivo da recusa',
+    submit: 'Confirmar recusa',
+    done: 'Pedido recusado',
+  },
   cancel: {
     open: 'Cancelar pedido',
     field: 'Motivo do cancelamento',
     submit: 'Confirmar cancelamento',
+    done: 'Pedido cancelado',
   },
-  dispute: { open: 'Contestar', field: 'O que aconteceu', submit: 'Enviar contestação' },
+  dispute: {
+    open: 'Contestar',
+    field: 'O que aconteceu',
+    submit: 'Enviar contestação',
+    done: 'Contestação enviada',
+  },
 } as const;
 type Section = keyof typeof SECTIONS;
 
@@ -62,29 +73,27 @@ export function ProviderQuote({ item, onDone }: Props) {
 /** Retirar proposta, declarar pagamento, recusar, cancelar e contestar: só o que o servidor permite. */
 export function RequestActions({ item, onDone }: Props) {
   const [open, setOpen] = useState<Section | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const current = item.quotes.find((quote) => quote.status === 'sent');
 
   async function run(path: string) {
-    setError(null);
     try {
       onDone(await post(item.id, path));
+      toast.success('Situação atualizada');
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     }
   }
 
   return (
     <View style={{ gap: theme.space[3] }}>
-      {error ? <Notice tone="error" live="assertive" title={error} /> : null}
       {item.actions.includes('report_paid') ? (
-        <Button label="Declarar pagamento feito" onPress={() => void run('payment-report')} />
+        <Button label="Declarar pagamento feito" onPress={() => run('payment-report')} />
       ) : null}
       {item.actions.includes('withdraw') && current ? (
         <Button
           label="Retirar proposta"
           variant="danger"
-          onPress={() => void run(`quotes/${current.id}/withdraw`)}
+          onPress={() => run(`quotes/${current.id}/withdraw`)}
         />
       ) : null}
       {(Object.keys(SECTIONS) as Section[]).map((section) =>
@@ -145,6 +154,7 @@ function ReasonForm({
           return mapSubmitError(error, { fields: ['reason'] });
         }
       }}
+      successMessage={SECTIONS[section].done}
       submitLabel={SECTIONS[section].submit}
       pendingLabel="Enviando…"
     >

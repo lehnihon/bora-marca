@@ -26,6 +26,7 @@ import {
   type EvidenceFormValues,
   statusLabels,
 } from './claim-forms';
+import { toast } from '../../lib/toast';
 
 export function ClaimScreen({ claimId }: { readonly claimId: string }) {
   const { resource, reload } = useResource(`claim:${claimId}`, () =>
@@ -33,7 +34,12 @@ export function ClaimScreen({ claimId }: { readonly claimId: string }) {
   );
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando a reivindicação…" onRetry={reload}>
+      <ResourceView
+        shape="detail"
+        resource={resource}
+        loading="Carregando a reivindicação…"
+        onRetry={reload}
+      >
         {(claim) => <Details initial={claim} />}
       </ResourceView>
     </Screen>
@@ -62,24 +68,22 @@ async function send(
 
 function Details({ initial }: { readonly initial: Claim }) {
   const [claim, setClaim] = useState(initial);
-  const [error, setError] = useState<string | null>(null);
   const [manual, setManual] = useState(false);
   const open = claim.status === 'started' || claim.status === 'pending_contact_verification';
   const active = open || claim.status === 'pending_manual_review';
 
   async function cancel() {
-    setError(null);
     try {
       setClaim(await api.request(`/claims/${claim.id}/cancel`, claimSchema, { method: 'POST' }));
+      toast.success('Reivindicação cancelada');
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     }
   }
 
   return (
     <View style={{ gap: theme.space[5] }}>
       <Heading title={claim.businessName} lead={`Reivindicação: ${statusLabels[claim.status]}`} />
-      {error ? <Notice tone="error" live="assertive" title={error} /> : null}
       {claim.status === 'approved' ? (
         <Notice tone="success" title="Agora você responde por este perfil">
           Ele aparece em Seus negócios, na aba Conta.
@@ -121,11 +125,7 @@ function Details({ initial }: { readonly initial: Claim }) {
       ) : null}
       {claim.canAppeal ? <AppealForm claim={claim} onChange={setClaim} /> : null}
       {active ? (
-        <Button
-          label="Desistir da reivindicação"
-          variant="secondary"
-          onPress={() => void cancel()}
-        />
+        <Button label="Desistir da reivindicação" variant="secondary" onPress={() => cancel()} />
       ) : null}
     </View>
   );
@@ -142,6 +142,7 @@ function SendCodeForm({ claim, onChange }: FormProps) {
     <Form
       store={store}
       onSubmit={({ channel }) => send({ claim, onChange }, 'codes', { channel })}
+      successMessage="Código enviado"
       submitLabel={claim.pendingCode ? 'Enviar outro código' : 'Enviar código'}
       pendingLabel="Enviando…"
     >
@@ -169,6 +170,7 @@ function CodeForm({ claim, onChange }: FormProps) {
     <Form
       store={store}
       onSubmit={({ code }) => send({ claim, onChange }, 'verify', { code: code.trim() })}
+      successMessage="Código confirmado"
       submitLabel="Confirmar código"
       pendingLabel="Conferindo…"
     >
@@ -214,6 +216,7 @@ function EvidenceForm({ claim, onChange }: FormProps) {
             return mapSubmitError(error, { fields: ['cnpj', 'note'] });
           }
         }}
+        successMessage="Enviado para análise"
         submitLabel="Enviar para análise"
         pendingLabel="Enviando…"
       >
@@ -240,6 +243,7 @@ function AppealForm({ claim, onChange }: FormProps) {
     <Form
       store={store}
       onSubmit={({ reason }) => send({ claim, onChange }, 'appeal', { reason: reason.trim() })}
+      successMessage="Nova análise pedida"
       submitLabel="Pedir nova análise"
       pendingLabel="Enviando…"
     >

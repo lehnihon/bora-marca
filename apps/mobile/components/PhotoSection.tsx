@@ -7,6 +7,7 @@ import { text, theme } from '../lib/theme';
 import { Button } from './Button';
 import { Notice } from './Notice';
 import { PhotoUpload } from './PhotoUpload';
+import { toast } from '../lib/toast';
 
 export interface Photos {
   readonly items: readonly {
@@ -67,6 +68,7 @@ export function PhotoSection({
     setFailure(null);
     try {
       setPhotos(await remove(mediaId));
+      toast.success('Foto removida');
     } catch (error) {
       setFailure(describeApiError(error));
     }
@@ -89,7 +91,7 @@ export function PhotoSection({
               label={`Remover foto ${String(index + 1)}`}
               variant="text"
               compact
-              onPress={() => void drop(item.mediaId)}
+              onPress={() => drop(item.mediaId)}
             />
           ) : null}
         </View>
@@ -100,6 +102,7 @@ export function PhotoSection({
           key={round}
           target={target}
           label="Nova foto"
+          successMessage="Foto anexada"
           submitLabel="Anexar foto"
           describable={describable}
           attach={async (mediaId, altText) => {

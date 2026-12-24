@@ -1,3 +1,4 @@
+import { Toaster } from '../components/Toaster';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import axe from 'axe-core';
 import { describe, expect, it, vi } from 'vitest';
@@ -23,7 +24,12 @@ describe('estorno de pontos', () => {
     request
       .mockResolvedValueOnce({ points: 25, entries: [entry] })
       .mockResolvedValueOnce({ points: 0, entries: [{ ...entry, reversible: false }] });
-    const { container } = render(<PointsScreen />);
+    const { container } = render(
+      <>
+        <PointsScreen />
+        <Toaster />
+      </>,
+    );
     fireEvent.change(screen.getByLabelText('E-mail da conta'), {
       target: { value: 'conta@exemplo.test' },
     });
@@ -33,7 +39,7 @@ describe('estorno de pontos', () => {
     expect((await axe.run(container)).violations).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar estorno' }));
     await waitFor(() => {
-      expect(screen.getByText('Lançamento estornado. Saldo atual: 0 pontos.')).toBeTruthy();
+      expect(screen.getByText('Lançamento estornado. Saldo atual: 0 pontos')).toBeTruthy();
     });
     expect(request.mock.calls[1]?.[0]).toBe('/admin/point-reversals');
     expect(request.mock.calls[1]?.[2]).toMatchObject({

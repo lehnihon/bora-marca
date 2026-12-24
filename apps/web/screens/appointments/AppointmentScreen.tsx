@@ -4,7 +4,6 @@ import type { Appointment, AppointmentAction, BookingOptions } from '@bora-marca
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { describeApiError } from '../../lib/api/errors';
 import { recordShortcutOpened } from '../../lib/api/events';
@@ -14,6 +13,8 @@ import { ReviewSection } from '../reviews/ReviewSection';
 import { DisputeForm, ReasonForm, ReassignForm, RescheduleForm, sender } from './ActionForms';
 import { TrackingSection } from '../tracking/TrackingSection';
 import { formatWhen, PAYMENT_LABEL, shareUrl, statusText } from './labels';
+import { toast } from '../../lib/toast';
+import { ActionButton } from '../../components/ActionButton';
 
 const BUTTONS: Partial<Record<AppointmentAction, string>> = {
   confirm: 'Confirmar horário',
@@ -44,23 +45,21 @@ export function AppointmentScreen({
   const [item, setItem] = useState(initial);
   const [open, setOpen] = useState<AppointmentAction | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const send = sender(item.id);
   const staff = options?.items.find((service) => service.id === item.itemId)?.staff ?? [];
 
   function done(next: Appointment) {
     setItem(next);
     setOpen(null);
-    setError(null);
   }
 
   async function run(path: string, body?: unknown) {
     setPending(true);
-    setError(null);
     try {
       done(await send(path, body));
+      toast.success('Situação atualizada');
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     } finally {
       setPending(false);
     }
@@ -75,7 +74,6 @@ export function AppointmentScreen({
       <p role="status" className="font-semibold text-ink">
         {statusText(item)}
       </p>
-      {error ? <Notice tone="error" role="alert" title={error} /> : null}
       <dl className="flex flex-col gap-2 text-ink">
         <Row term={item.role === 'provider' ? 'Cliente' : 'Negócio'}>
           {item.role === 'provider'
@@ -124,22 +122,20 @@ export function AppointmentScreen({
           </p>
           {item.actions.includes('decide_reschedule') ? (
             <div className="flex flex-wrap gap-4">
-              <button
-                type="button"
+              <ActionButton
                 disabled={pending}
                 className={primary}
-                onClick={() => void run('reschedule/decision', { decision: 'accept' })}
+                onClick={() => run('reschedule/decision', { decision: 'accept' })}
               >
                 Aceitar novo horário
-              </button>
-              <button
-                type="button"
+              </ActionButton>
+              <ActionButton
                 disabled={pending}
                 className="min-h-11 font-semibold text-brand-primary"
-                onClick={() => void run('reschedule/decision', { decision: 'reject' })}
+                onClick={() => run('reschedule/decision', { decision: 'reject' })}
               >
                 Manter o atual
-              </button>
+              </ActionButton>
             </div>
           ) : null}
         </section>
@@ -157,15 +153,14 @@ export function AppointmentScreen({
       <div className="flex flex-wrap gap-3">
         {item.actions.map((action) =>
           action !== 'on_the_way' && BUTTONS[action] ? (
-            <button
+            <ActionButton
               key={action}
-              type="button"
               disabled={pending}
               className={primary}
-              onClick={() => void act(action)}
+              onClick={() => act(action)}
             >
               {BUTTONS[action]}
-            </button>
+            </ActionButton>
           ) : null,
         )}
       </div>

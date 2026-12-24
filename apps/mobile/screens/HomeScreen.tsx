@@ -4,7 +4,7 @@ import {
   type FavoriteBusiness,
   type ServiceCategory,
 } from '@bora-marca/contracts';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
 
@@ -29,6 +29,7 @@ import { fonts, text, theme } from '../lib/theme';
 import { ProfessionalSearch } from './home/ProfessionalSearch';
 import { PromotionsSection } from './promotions/PromotionsSection';
 import { BusinessList } from './search/BusinessList';
+import { useRouter } from '../lib/router';
 
 /** Quantos negócios aparecem no início; o resto fica em "Ver tudo". */
 const SHOWN = 3;
@@ -148,7 +149,12 @@ function Member() {
       ) : null}
       {data ? <Favorites items={data.favorites} /> : null}
       <PromotionsSection />
-      <ResourceView resource={resource} loading="Carregando quem atende…" onRetry={reload}>
+      <ResourceView
+        shape="home"
+        resource={resource}
+        loading="Carregando quem atende…"
+        onRetry={reload}
+      >
         {({ categories, businesses, favorites }) => (
           <Directory
             categories={categories}

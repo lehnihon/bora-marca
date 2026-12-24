@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { CheckboxField, Form, formMasks, TimeField } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import {
@@ -47,7 +46,6 @@ export function WeekHoursForm({
   readonly hours: WeeklyHours;
 }) {
   const router = useRouter();
-  const [saved, setSaved] = useState(false);
   const [store] = useState(() =>
     createBitStore<WeekFormValues>({
       initialValues: toWeekFormValues(hours.intervals),
@@ -62,7 +60,6 @@ export function WeekHoursForm({
   );
 
   async function submit(values: WeekFormValues) {
-    setSaved(false);
     const body = weeklyHoursInputSchema.safeParse({
       staffId: hours.staffId,
       intervals: toIntervals(values),
@@ -75,7 +72,6 @@ export function WeekHoursForm({
         method: 'PUT',
         body: body.data,
       });
-      setSaved(true);
       router.refresh();
       return undefined;
     } catch (error) {
@@ -85,11 +81,11 @@ export function WeekHoursForm({
 
   return (
     <div className="flex flex-col gap-4">
-      {saved ? <Notice tone="success" role="status" title="Horários salvos" /> : null}
       <Form
         store={store}
         onSubmit={submit}
         aria-labelledby="week-title"
+        successMessage="Horários salvos"
         submitLabel="Salvar horários"
         pendingLabel="Salvando…"
       >

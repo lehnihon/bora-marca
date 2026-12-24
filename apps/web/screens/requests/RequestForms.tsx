@@ -94,6 +94,7 @@ export function QuoteForm({
             : send(requestId, 'quotes', body, key);
         return submitting(post, onDone, ['description', 'validUntil']);
       }}
+      successMessage="Orçamento enviado"
       submitLabel={revision ? 'Enviar nova versão' : 'Enviar orçamento'}
       pendingLabel="Enviando…"
     >
@@ -121,6 +122,7 @@ export function AcceptForm({ requestId, onDone, quoteId }: Props & { readonly qu
           'paymentMethod',
         ])
       }
+      successMessage="Orçamento aceito"
       submitLabel="Aceitar orçamento"
       pendingLabel="Aceitando…"
     >
@@ -135,9 +137,24 @@ export function AcceptForm({ requestId, onDone, quoteId }: Props & { readonly qu
 }
 
 const REASONS = {
-  cancel: { field: 'Motivo do cancelamento', submit: 'Cancelar pedido', schema: reasonSchema },
-  decline: { field: 'Motivo da recusa', submit: 'Recusar pedido', schema: reasonSchema },
-  dispute: { field: 'O que aconteceu', submit: 'Enviar contestação', schema: disputeSchema },
+  cancel: {
+    field: 'Motivo do cancelamento',
+    submit: 'Cancelar pedido',
+    done: 'Pedido cancelado',
+    schema: reasonSchema,
+  },
+  decline: {
+    field: 'Motivo da recusa',
+    submit: 'Recusar pedido',
+    done: 'Pedido recusado',
+    schema: reasonSchema,
+  },
+  dispute: {
+    field: 'O que aconteceu',
+    submit: 'Enviar contestação',
+    done: 'Contestação enviada',
+    schema: disputeSchema,
+  },
 };
 
 export function ReasonForm({
@@ -165,6 +182,7 @@ export function ReasonForm({
           ['reason'],
         )
       }
+      successMessage={copy.done}
       submitLabel={copy.submit}
       pendingLabel="Enviando…"
     >

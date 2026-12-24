@@ -1,3 +1,12 @@
+import type * as React from 'react';
+
+import type * as Locks from '../lib/navigation-lock';
+import type * as Toasts from '../lib/toast';
+
+type ReactModule = typeof React;
+type ToastModule = typeof Toasts;
+type LockModule = typeof Locks;
+
 // Área segura com insets fixos (mock oficial da biblioteca), sem provider nativo.
 jest.mock(
   'react-native-safe-area-context',
@@ -19,3 +28,18 @@ jest.mock('../lib/push', () => ({
 
 // O tipo de conta vem da sessão; nas telas vale o de cliente, salvo quando o teste troca.
 jest.mock('../hooks/useAccountType', () => ({ useAccountType: jest.fn(() => 'customer') }));
+
+// Os avisos rápidos não passam de um teste para o outro. Só quem montou o `Toaster` precisa de `act`.
+afterEach(() => {
+  const { toast } = jest.requireActual<ToastModule>('../lib/toast');
+  if (toast.snapshot().length === 0) return;
+  const { act } = jest.requireActual<ReactModule>('react');
+  act(() => {
+    toast.clear();
+  });
+});
+
+// A trava de toque duplo vale para o aparelho, não entre testes.
+beforeEach(() => {
+  jest.requireActual<LockModule>('../lib/navigation-lock').resetNavigationLock();
+});

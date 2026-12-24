@@ -18,7 +18,6 @@ import {
   TimeField,
   formMasks,
 } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
@@ -35,7 +34,6 @@ import { PhotoForm } from './PhotoForm';
 
 export function EditProfileScreen({ me }: { readonly me: MeResponse }) {
   const router = useRouter();
-  const [saved, setSaved] = useState(false);
   const [store] = useState(() =>
     createBitStore<ProfileFormValues>({
       initialValues: toProfileFormValues(me.profile),
@@ -49,7 +47,6 @@ export function EditProfileScreen({ me }: { readonly me: MeResponse }) {
   );
 
   async function submit(values: ProfileFormValues) {
-    setSaved(false);
     const body = updateUserProfileRequestSchema.parse(toUpdateProfileRequest(values));
     try {
       const profile = await api.request('/me/profile', userProfileSchema, {
@@ -57,7 +54,6 @@ export function EditProfileScreen({ me }: { readonly me: MeResponse }) {
         body,
       });
       store.write.setValues(toProfileFormValues(profile), { rebase: true });
-      setSaved(true);
       router.refresh();
       return undefined;
     } catch (error) {
@@ -73,11 +69,11 @@ export function EditProfileScreen({ me }: { readonly me: MeResponse }) {
         info="Esses dados aparecem para os negócios com quem você combina um atendimento."
       />
       <PhotoForm profile={me.profile} />
-      {saved ? <Notice tone="success" role="status" title="Dados salvos" /> : null}
       <Form
         store={store}
         onSubmit={submit}
         aria-labelledby="profile-title"
+        successMessage="Dados salvos"
         submitLabel="Salvar dados"
         pendingLabel="Salvando…"
       >

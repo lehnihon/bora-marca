@@ -30,6 +30,7 @@ import { describeApiError } from '../../lib/api/errors';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { text, theme } from '../../lib/theme';
 import { type CheckoutFormValues, checkoutFormSchema, formatBrl } from './plan-forms';
+import { toast } from '../../lib/toast';
 
 const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
 
@@ -74,7 +75,12 @@ export function PlanScreen() {
         title="Planos"
         info="O essencial é gratuito. Os planos pagos são opcionais e renovam todo mês até você cancelar."
       />
-      <ResourceView resource={resource} loading="Carregando os planos…" onRetry={reload}>
+      <ResourceView
+        shape="plans"
+        resource={resource}
+        loading="Carregando os planos…"
+        onRetry={reload}
+      >
         {(data) => <Plans data={data} reload={reload} />}
       </ResourceView>
       <Text style={text.small}>
@@ -115,7 +121,6 @@ function Plans({ data, reload }: { readonly data: PlanData; readonly reload: () 
 }
 
 function Current({ plan, reload }: { readonly plan: MyPlan; readonly reload: () => void }) {
-  const [error, setError] = useState<string | null>(null);
   const items = [
     ...(plan.customerPro ? [{ key: 'Cliente Pro', ...plan.customerPro }] : []),
     ...plan.professional.map((item) => ({
@@ -126,14 +131,14 @@ function Current({ plan, reload }: { readonly plan: MyPlan; readonly reload: () 
   if (items.length === 0) return null;
 
   async function cancel(id: string) {
-    setError(null);
     try {
       await api.request(`/billing/subscriptions/${id}/cancel`, affectedIdSchema, {
         method: 'POST',
       });
+      toast.success('Assinatura cancelada');
       reload();
     } catch (cause) {
-      setError(describeApiError(cause));
+      toast.error(describeApiError(cause));
     }
   }
 
@@ -142,7 +147,6 @@ function Current({ plan, reload }: { readonly plan: MyPlan; readonly reload: () 
       <Text style={text.heading} accessibilityRole="header">
         Seus planos
       </Text>
-      {error ? <Notice tone="error" live="assertive" title={error} /> : null}
       {items.map((item) => (
         <Card key={item.subscriptionId}>
           <Text style={text.body}>{item.key}</Text>
@@ -162,7 +166,7 @@ function Current({ plan, reload }: { readonly plan: MyPlan; readonly reload: () 
               label="Cancelar renovação"
               variant="danger"
               hint={item.key}
-              onPress={() => void cancel(item.subscriptionId)}
+              onPress={() => cancel(item.subscriptionId)}
             />
           ) : null}
         </Card>

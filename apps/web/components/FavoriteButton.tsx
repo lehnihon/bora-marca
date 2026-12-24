@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { api } from '../lib/api/client';
 import { cn } from '../lib/cn';
 import { HeartIcon } from './icons';
+import { ActionButton } from '../components/ActionButton';
 
 export function FavoriteButton({
   businessId,
@@ -38,18 +39,17 @@ export function FavoriteButton({
 
   return (
     <span className="flex flex-col items-end">
-      <button
-        type="button"
+      <ActionButton
         aria-pressed={favorite}
         aria-label={`Favoritar ${name}`}
-        onClick={() => void toggle()}
+        onClick={() => toggle()}
         className={cn(
           'flex size-11 items-center justify-center rounded-full hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
           favorite ? 'text-error' : 'text-ink-secondary',
         )}
       >
         <HeartIcon filled={favorite} />
-      </button>
+      </ActionButton>
       {failed ? (
         <span role="alert" className="text-sm text-error">
           Não foi possível salvar.

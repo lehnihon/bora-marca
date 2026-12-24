@@ -13,7 +13,6 @@ import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { Form, RadioGroupField } from '../../components/form';
 import { Heading } from '../../components/Heading';
-import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
@@ -32,6 +31,7 @@ import { PostAcceptLink } from './PostAcceptLink';
 import { RequestPhotos } from './RequestPhotos';
 import { ProviderQuote, RequestActions } from './ProviderPanel';
 import { type AcceptFormValues, acceptFormSchema } from './request-forms';
+import { toast } from '../../lib/toast';
 
 const send = (id: string, path: string, body: unknown): Promise<ServiceRequest> =>
   api.request(`/service-requests/${id}/${path}`, serviceRequestSchema, { method: 'POST', body });
@@ -42,7 +42,12 @@ export function RequestScreen({ requestId }: { readonly requestId: string }) {
   );
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando o pedido…" onRetry={reload}>
+      <ResourceView
+        shape="detail"
+        resource={resource}
+        loading="Carregando o pedido…"
+        onRetry={reload}
+      >
         {(initial) => <Request initial={initial} />}
       </ResourceView>
     </Screen>
@@ -126,21 +131,19 @@ function ProviderActions({
   readonly item: ServiceRequest;
   readonly onDone: (request: ServiceRequest) => void;
 }) {
-  const [error, setError] = useState<string | null>(null);
   async function run(action: RequestAction) {
-    setError(null);
     try {
       onDone(await send(item.id, 'transitions', { action, reason: null }));
+      toast.success('Situação atualizada');
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     }
   }
   return (
     <>
-      {error ? <Notice tone="error" live="assertive" title={error} /> : null}
       {item.actions.map((action) =>
         PROVIDER_BUTTONS[action] ? (
-          <Button key={action} label={PROVIDER_BUTTONS[action]} onPress={() => void run(action)} />
+          <Button key={action} label={PROVIDER_BUTTONS[action]} onPress={() => run(action)} />
         ) : null,
       )}
     </>
@@ -170,6 +173,7 @@ function AcceptForm({ requestId, quoteId, onDone }: FormProps & { readonly quote
           return mapSubmitError(error, { fields: ['paymentMethod'] });
         }
       }}
+      successMessage="Orçamento aceito"
       submitLabel="Aceitar orçamento"
       pendingLabel="Aceitando…"
     >

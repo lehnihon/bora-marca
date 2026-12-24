@@ -1,3 +1,4 @@
+import { Toaster } from '../components/Toaster';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 
@@ -119,7 +120,12 @@ describe('intervalo da agenda', () => {
 describe('agenda no app', () => {
   it('lista o dia com situação em texto, inclusive conflito, e abre o detalhe', async () => {
     mockRequest.mockResolvedValue(agenda([appointment]));
-    await render(<AgendaScreen businessId={BUSINESS} />);
+    await render(
+      <>
+        <AgendaScreen businessId={BUSINESS} />
+        <Toaster />
+      </>,
+    );
     expect(await screen.findByText(/Cliente Exemplo · Ana/)).toBeOnTheScreen();
     expect(screen.getByText(/Confirmado · conflita com um bloqueio/)).toBeOnTheScreen();
     expect(requestedPaths()[0]).toMatch(
@@ -134,7 +140,12 @@ describe('agenda no app', () => {
 
   it('troca a visão e pede o intervalo da semana', async () => {
     mockRequest.mockResolvedValue(agenda([]));
-    await render(<AgendaScreen businessId={BUSINESS} />);
+    await render(
+      <>
+        <AgendaScreen businessId={BUSINESS} />
+        <Toaster />
+      </>,
+    );
     expect(await screen.findByText('Nenhum horário neste período')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('tab', { name: 'Semana' }));
     await waitFor(() => {
@@ -148,14 +159,24 @@ describe('agenda no app', () => {
 
   it('mostra erro da API com nova tentativa, sem lista vazia', async () => {
     mockRequest.mockRejectedValueOnce(new Error('falhou'));
-    await render(<AgendaScreen businessId={BUSINESS} />);
+    await render(
+      <>
+        <AgendaScreen businessId={BUSINESS} />
+        <Toaster />
+      </>,
+    );
     expect(await screen.findByRole('button', { name: 'Tentar novamente' })).toBeOnTheScreen();
     expect(screen.queryByText('Nenhum horário neste período')).toBeNull();
   });
 
   it('quem pode escolhe receber os lembretes da equipe', async () => {
     mockRequest.mockResolvedValue({ ...agenda([]), operationalAlerts: false });
-    await render(<AgendaScreen businessId={BUSINESS} />);
+    await render(
+      <>
+        <AgendaScreen businessId={BUSINESS} />
+        <Toaster />
+      </>,
+    );
     await fireEvent.press(
       await screen.findByRole('checkbox', { name: /lembretes dos atendimentos/ }),
     );

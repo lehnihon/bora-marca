@@ -8,7 +8,6 @@ import {
 } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
@@ -29,6 +28,7 @@ import {
   toStaffFormValues,
   toStaffInput,
 } from './staff-form';
+import { useRouter } from '../../lib/router';
 
 /** `staffId` igual a `new`: cadastro. */
 export function StaffFormScreen({
@@ -51,7 +51,7 @@ export function StaffFormScreen({
   });
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando…" onRetry={reload}>
+      <ResourceView shape="form" resource={resource} loading="Carregando…" onRetry={reload}>
         {(data) => <StaffForm path={`${base}/staff`} {...data} />}
       </ResourceView>
     </Screen>
@@ -97,6 +97,7 @@ function StaffForm({
             return mapSubmitError(error, { fields: staffFormFields });
           }
         }}
+        successMessage="Profissional salvo"
         submitLabel="Salvar profissional"
         pendingLabel="Salvando…"
       >

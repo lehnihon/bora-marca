@@ -14,7 +14,6 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 
 import { Form, SelectField, SwitchField, TextField } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
@@ -25,6 +24,7 @@ import {
   type CityFormValues,
   toCategory,
 } from './directory-forms';
+import { toast } from '../../lib/toast';
 
 const KINDS: Record<CategoryKind, string> = {
   business: 'Negócio',
@@ -34,7 +34,6 @@ const KINDS: Record<CategoryKind, string> = {
 export function DirectoryScreen({ initial }: { readonly initial: AdminDirectory }) {
   const [cities, setCities] = useState(initial.cities);
   const [categories, setCategories] = useState(initial.categories);
-  const [status, setStatus] = useState<string | null>(null);
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
@@ -42,9 +41,6 @@ export function DirectoryScreen({ initial }: { readonly initial: AdminDirectory 
         title="Cidades e categorias"
         lead="Nada é apagado: desativar tira de novas buscas e escolhas. O endereço (slug) não muda depois de criado."
       />
-      <div role="status" aria-live="polite">
-        {status ? <Notice tone="success" title={status} /> : null}
-      </div>
       <section className="flex flex-col gap-4" aria-labelledby="cities-title">
         <h2 id="cities-title" className="text-lg font-semibold">
           Cidades
@@ -62,7 +58,7 @@ export function DirectoryScreen({ initial }: { readonly initial: AdminDirectory 
                   body,
                 });
                 setCities((all) => all.map((item) => (item.id === saved.id ? saved : item)));
-                setStatus(`${saved.name} salva.`);
+                toast.success(`${saved.name} salva`);
               }}
             />
           ))}
@@ -71,7 +67,7 @@ export function DirectoryScreen({ initial }: { readonly initial: AdminDirectory 
           key={cities.length}
           onCreated={(city) => {
             setCities((all) => [...all, city]);
-            setStatus(`${city.name} cadastrada, ainda inativa.`);
+            toast.success(`${city.name} cadastrada, ainda inativa`);
           }}
         />
       </section>
@@ -95,7 +91,7 @@ export function DirectoryScreen({ initial }: { readonly initial: AdminDirectory 
                   { method: 'PATCH', body },
                 );
                 setCategories((all) => all.map((item) => (item.id === saved.id ? saved : item)));
-                setStatus(`${saved.name} salva.`);
+                toast.success(`${saved.name} salva`);
               }}
             />
           ))}
@@ -105,7 +101,7 @@ export function DirectoryScreen({ initial }: { readonly initial: AdminDirectory 
           categories={categories}
           onCreated={(category) => {
             setCategories((all) => [...all, category]);
-            setStatus(`${category.name} cadastrada.`);
+            toast.success(`${category.name} cadastrada`);
           }}
         />
       </section>

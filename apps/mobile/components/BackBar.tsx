@@ -1,9 +1,9 @@
-import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { fonts, theme } from '../lib/theme';
 import { Icon } from './Icon';
+import { useRouter } from '../lib/router';
 
 /** Telas internas: sem barra de título, só o "Voltar" sobre o fundo da própria tela. */
 export function BackBar({ back }: { readonly back: boolean }) {

@@ -145,6 +145,7 @@ function AppealForm({
           return mapSubmitError(error, { fields: ['reason'] });
         }
       }}
+      successMessage="Recurso enviado"
       submitLabel="Enviar recurso"
       pendingLabel="Enviando…"
     >
@@ -189,6 +190,7 @@ function ReviewForm({
           return mapSubmitError(error, { fields: ['rating'] });
         }
       }}
+      successMessage="Avaliação enviada"
       submitLabel={review ? 'Salvar avaliação' : 'Publicar avaliação'}
       pendingLabel="Salvando…"
     >

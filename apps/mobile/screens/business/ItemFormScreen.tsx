@@ -9,7 +9,6 @@ import {
 import { createBitStore } from '@lehnihon/bit-form';
 import { useBitField } from '@lehnihon/bit-form/react-native';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import {
@@ -40,6 +39,7 @@ import {
   toItemFormValues,
   toItemInput,
 } from './item-form';
+import { useRouter } from '../../lib/router';
 
 /** `itemId` igual a `new`: cadastro. */
 export function ItemFormScreen({
@@ -61,7 +61,7 @@ export function ItemFormScreen({
   });
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando o item…" onRetry={reload}>
+      <ResourceView shape="form" resource={resource} loading="Carregando o item…" onRetry={reload}>
         {(data) => (
           <>
             <ItemForm path={path} {...data} />
@@ -118,6 +118,7 @@ function ItemForm({
             return mapSubmitError(error, { fields: itemFormFields, pathMap: itemPathMap });
           }
         }}
+        successMessage="Item salvo"
         submitLabel="Salvar item"
         pendingLabel="Salvando…"
       >

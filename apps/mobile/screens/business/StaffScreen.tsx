@@ -1,5 +1,5 @@
 import { managedStaffSchema, PAGE_LIMIT_MAX } from '@bora-marca/contracts';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 
 import { Button } from '../../components/Button';
 import { Heading } from '../../components/Heading';
@@ -8,6 +8,7 @@ import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { ItemList } from './ItemList';
+import { useRouter } from '../../lib/router';
 
 export function StaffScreen({ businessId }: { readonly businessId: string }) {
   const router = useRouter();
@@ -35,7 +36,12 @@ export function StaffScreen({ businessId }: { readonly businessId: string }) {
           open('new');
         }}
       />
-      <ResourceView resource={resource} loading="Carregando a equipe…" onRetry={reload}>
+      <ResourceView
+        shape="rows"
+        resource={resource}
+        loading="Carregando a equipe…"
+        onRetry={reload}
+      >
         {(staff) => (
           <ItemList
             onOpen={open}

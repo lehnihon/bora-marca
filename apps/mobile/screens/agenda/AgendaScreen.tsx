@@ -1,7 +1,6 @@
 import { type Agenda, agendaSchema, type Appointment } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -29,6 +28,7 @@ import {
   withAll,
 } from './agenda-form';
 import { OperationalAlertsForm } from './OperationalAlertsForm';
+import { useRouter } from '../../lib/router';
 
 function byDay(items: readonly Appointment[]) {
   const days = new Map<string, Appointment[]>();
@@ -110,7 +110,12 @@ export function AgendaScreen({
           router.push({ pathname: '/blocks/[businessId]', params: { businessId } });
         }}
       />
-      <ResourceView resource={resource} loading="Carregando a agenda…" onRetry={reload}>
+      <ResourceView
+        shape="agenda"
+        resource={resource}
+        loading="Carregando a agenda…"
+        onRetry={reload}
+      >
         {(agenda) => (
           <AgendaBody
             businessId={businessId}

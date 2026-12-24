@@ -90,6 +90,7 @@ export function OpenRequestScreen({
               });
             }
           }}
+          successMessage="Pedido de propostas enviado"
           submitLabel="Pedir propostas"
           pendingLabel="Enviando…"
         >

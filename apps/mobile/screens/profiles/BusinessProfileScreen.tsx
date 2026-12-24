@@ -3,7 +3,6 @@ import {
   businessProfileSchema,
   whatsappLinkSchema,
 } from '@bora-marca/contracts';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image, Linking, Text, View } from 'react-native';
 
@@ -25,6 +24,7 @@ import { describeApiError } from '../../lib/api/errors';
 import { formatPrice } from '../../lib/price';
 import { text, theme } from '../../lib/theme';
 import { CorrectionForm } from '../claims/CorrectionForm';
+import { useRouter } from '../../lib/router';
 
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'] as const;
 
@@ -34,7 +34,12 @@ export function BusinessProfileScreen({ slug }: { readonly slug: string }) {
   );
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando o perfil…" onRetry={reload}>
+      <ResourceView
+        shape="profile"
+        resource={resource}
+        loading="Carregando o perfil…"
+        onRetry={reload}
+      >
         {(profile) => <Profile profile={profile} />}
       </ResourceView>
     </Screen>
@@ -169,7 +174,7 @@ function Profile({ profile }: { readonly profile: BusinessProfile }) {
             label="WhatsApp"
             variant="secondary"
             hint="Abre a conversa fora da Bora Marca"
-            onPress={() => void openWhatsapp()}
+            onPress={() => openWhatsapp()}
           />
         ) : null}
         {failure ? <Notice tone="error" live="assertive" title={failure} /> : null}

@@ -11,7 +11,6 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { Heading } from '../../components/Heading';
-import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
@@ -25,6 +24,7 @@ import { text, theme } from '../../lib/theme';
 import { ReviewSection } from '../reviews/ReviewSection';
 import { TrackingSection } from '../tracking/TrackingSection';
 import { ReasonForm, ReassignForm, RescheduleForm, send } from './ActionForms';
+import { toast } from '../../lib/toast';
 
 const BUTTONS: Partial<Record<AppointmentAction, string>> = {
   confirm: 'Confirmar horário',
@@ -48,7 +48,12 @@ export function AppointmentScreen({ appointmentId }: { readonly appointmentId: s
   );
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando o horário…" onRetry={reload}>
+      <ResourceView
+        shape="detail"
+        resource={resource}
+        loading="Carregando o horário…"
+        onRetry={reload}
+      >
         {(appointment) => <Details key={appointment.id} initial={appointment} />}
       </ResourceView>
     </Screen>
@@ -59,24 +64,22 @@ function Details({ initial }: { readonly initial: Appointment }) {
   const [item, setItem] = useState(initial);
   const [open, setOpen] = useState<AppointmentAction | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   // A lista de quem atende o serviço só interessa a quem pode trocar o profissional.
   const staff = useStaff(item);
 
   function done(next: Appointment) {
     setItem(next);
     setOpen(null);
-    setError(null);
   }
 
   async function run(path: string, body?: unknown) {
     if (pending) return;
     setPending(true);
-    setError(null);
     try {
       done(await send(item.id, path, body));
+      toast.success('Situação atualizada');
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     } finally {
       setPending(false);
     }
@@ -110,7 +113,6 @@ function Details({ initial }: { readonly initial: Appointment }) {
       <View accessibilityLiveRegion="polite">
         <StatusBadge tone={appointmentTone(item.status)} label={statusText(item)} />
       </View>
-      {error ? <Notice tone="error" live="assertive" title={error} /> : null}
       <Card>
         {rows.map(([term, value]) =>
           value ? (
@@ -145,12 +147,12 @@ function Details({ initial }: { readonly initial: Appointment }) {
             <>
               <Button
                 label="Aceitar novo horário"
-                onPress={() => void run('reschedule/decision', { decision: 'accept' })}
+                onPress={() => run('reschedule/decision', { decision: 'accept' })}
               />
               <Button
                 label="Manter o atual"
                 variant="secondary"
-                onPress={() => void run('reschedule/decision', { decision: 'reject' })}
+                onPress={() => run('reschedule/decision', { decision: 'reject' })}
               />
             </>
           ) : null}

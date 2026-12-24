@@ -10,7 +10,6 @@ import { createBitStore } from '@lehnihon/bit-form';
 import { useBitField } from '@lehnihon/bit-form/react-native';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import * as Crypto from 'expo-crypto';
-import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { z } from 'zod';
@@ -40,6 +39,7 @@ import { routes } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
 import { text, theme } from '../../lib/theme';
 import { bookingFormSchema, type BookingFormValues } from './appointment-forms';
+import { useRouter } from '../../lib/router';
 
 type StepName = 'service' | 'day' | 'time' | 'confirm';
 
@@ -62,7 +62,12 @@ export function BookingScreen({
   );
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando os serviços…" onRetry={reload}>
+      <ResourceView
+        shape="form"
+        resource={resource}
+        loading="Carregando os serviços…"
+        onRetry={reload}
+      >
         {(options) => <Booking options={options} preset={preset} />}
       </ResourceView>
     </Screen>
@@ -159,6 +164,7 @@ function Booking({
       <Form
         store={store}
         onSubmit={submit}
+        successMessage="Horário reservado"
         submitLabel="Reservar este horário"
         pendingLabel="Enviando…"
         hideSubmit={step !== 'confirm'}
@@ -355,7 +361,7 @@ function Times({
 }) {
   const { resource, reload } = useResource(path, () => api.request(path, z.array(slotSchema)));
   return (
-    <ResourceView resource={resource} loading="Vendo os horários…" onRetry={reload}>
+    <ResourceView shape="chips" resource={resource} loading="Vendo os horários…" onRetry={reload}>
       {(slots) => (
         <SlotList
           slots={slots}

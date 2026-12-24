@@ -30,6 +30,7 @@ import { api } from '../../lib/api/client';
 import { ApiRequestError } from '../../lib/api/errors';
 import { dayLabel } from '../../lib/calendar';
 import { nextDays } from '../../lib/dates';
+import { Skeleton } from '../../components/Skeleton';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
@@ -141,6 +142,7 @@ export function BookingScreen({
       <Form
         store={store}
         onSubmit={submit}
+        successMessage="Horário reservado"
         submitLabel="Reservar este horário"
         pendingLabel="Enviando…"
         noSubmit={step !== 'confirm'}
@@ -337,7 +339,14 @@ interface TimesProps {
 /** Horários do dia; se veio um escolhido de "Marcar" e ele continua livre, segue direto. */
 function Times({ path, ...rest }: TimesProps & { readonly path: string }) {
   const { resource, reload } = useResource(path, () => api.request(path, z.array(slotSchema)));
-  if (resource.status === 'loading') return <p role="status">Vendo os horários…</p>;
+  if (resource.status === 'loading') {
+    return (
+      <div role="status">
+        <p className="sr-only">Vendo os horários…</p>
+        <Skeleton shape="chips" />
+      </div>
+    );
+  }
   if (resource.status === 'error') {
     return (
       <div className="flex flex-col gap-3">

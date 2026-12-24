@@ -1,5 +1,4 @@
 import { claimSchema, type UnclaimedProfile, unclaimedProfileSchema } from '@bora-marca/contracts';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -15,6 +14,8 @@ import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { text, theme } from '../../lib/theme';
 import { CorrectionForm } from './CorrectionForm';
+import { toast } from '../../lib/toast';
+import { useRouter } from '../../lib/router';
 
 const date = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'long',
@@ -27,7 +28,12 @@ export function UnclaimedProfileScreen({ slug }: { readonly slug: string }) {
   );
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando o perfil…" onRetry={reload}>
+      <ResourceView
+        shape="profile"
+        resource={resource}
+        loading="Carregando o perfil…"
+        onRetry={reload}
+      >
         {(profile) => <Unclaimed profile={profile} />}
       </ResourceView>
     </Screen>
@@ -38,20 +44,18 @@ function Unclaimed({ profile }: { readonly profile: UnclaimedProfile }) {
   const router = useRouter();
   const type = useAccountType();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [requesting, setRequesting] = useState(false);
 
   async function claim() {
     if (pending) return;
     setPending(true);
-    setError(null);
     try {
       const created = await api.request(`/profiles/${profile.slug}/claims`, claimSchema, {
         method: 'POST',
       });
       router.push({ pathname: '/claims/[claimId]', params: { claimId: created.id } });
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     } finally {
       setPending(false);
     }
@@ -77,13 +81,12 @@ function Unclaimed({ profile }: { readonly profile: UnclaimedProfile }) {
           Coletada em {date.format(new Date(profile.source.collectedAt))}
         </Text>
       </Card>
-      {error ? <Notice tone="error" live="assertive" title={error} /> : null}
       {type === 'customer' ? (
         <Text style={text.small}>
           É o seu negócio? Entre com uma conta de profissional para assumir o perfil.
         </Text>
       ) : (
-        <Button label="É o meu negócio" onPress={() => void claim()} />
+        <Button label="É o meu negócio" onPress={() => claim()} />
       )}
       <Button
         label="Corrigir ou remover este perfil"

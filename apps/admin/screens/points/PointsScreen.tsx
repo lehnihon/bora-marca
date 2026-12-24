@@ -10,7 +10,6 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 
 import { Form, TextareaField, TextField } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
@@ -20,6 +19,7 @@ import {
   type ReversalFormValues,
   reversalFormSchema,
 } from './point-forms';
+import { toast } from '../../lib/toast';
 
 const RULE: Record<PointRule, string> = {
   recurrence_completed: 'Recontratação',
@@ -39,7 +39,6 @@ const day = new Intl.DateTimeFormat('pt-BR', {
 export function PointsScreen() {
   const [ledger, setLedger] = useState<AdminPointLedger | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
   const [store] = useState(() =>
     createBitStore<LookupFormValues>({
       initialValues: { userEmail: '' },
@@ -52,16 +51,12 @@ export function PointsScreen() {
         title="Pontos"
         lead="Estorne um lançamento indevido. O histórico não é apagado e créditos já ganhos por nível continuam."
       />
-      <div role="status" aria-live="polite">
-        {status ? <Notice tone="success" title={status} /> : null}
-      </div>
       <Form
         store={store}
         aria-label="Buscar extrato"
         submitLabel="Ver extrato"
         pendingLabel="Buscando…"
         onSubmit={async (values) => {
-          setStatus(null);
           setLedger(null);
           setSelected(null);
           try {
@@ -110,8 +105,8 @@ export function PointsScreen() {
                       onDone={(next) => {
                         setLedger(next);
                         setSelected(null);
-                        setStatus(
-                          `Lançamento estornado. Saldo atual: ${String(next.points)} pontos.`,
+                        toast.success(
+                          `Lançamento estornado. Saldo atual: ${String(next.points)} pontos`,
                         );
                       }}
                     />

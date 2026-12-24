@@ -3,10 +3,11 @@
 import { deviceTokenSchema, type FailedDelivery } from '@bora-marca/contracts';
 import { useState } from 'react';
 
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
+import { toast } from '../../lib/toast';
+import { ActionButton } from '../../components/ActionButton';
 
 const channelLabels = { push: 'Push', email: 'E-mail' } as const;
 
@@ -18,8 +19,6 @@ export function DeliveriesScreen({
   readonly timeZone: string;
 }) {
   const [rows, setRows] = useState(initial);
-  const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
   const date = new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'short',
     timeStyle: 'short',
@@ -27,16 +26,14 @@ export function DeliveriesScreen({
   });
 
   async function replay(id: string) {
-    setError(null);
-    setStatus(null);
     try {
       await api.request(`/admin/notification-deliveries/${id}/replay`, deviceTokenSchema, {
         method: 'POST',
       });
       setRows((current) => current.filter((row) => row.id !== id));
-      setStatus('Entrega recolocada na fila.');
+      toast.success('Entrega recolocada na fila');
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     }
   }
 
@@ -46,10 +43,6 @@ export function DeliveriesScreen({
         title="Avisos com falha"
         lead="Últimas 100 entregas que esgotaram as tentativas. Reenviar fica na auditoria."
       />
-      <div role="status" aria-live="polite">
-        {status ? <Notice tone="success" title={status} /> : null}
-      </div>
-      {error ? <Notice tone="error" role="alert" title={error} /> : null}
       {rows.length === 0 ? <p className="text-ink-secondary">Nenhuma falha em aberto.</p> : null}
       <ul className="flex flex-col divide-y divide-border-subtle">
         {rows.map((row) => (
@@ -61,13 +54,12 @@ export function DeliveriesScreen({
               {String(row.attemptCount)} tentativas · {row.errorCode ?? 'sem código'} ·{' '}
               {date.format(new Date(row.updatedAt))}
             </p>
-            <button
-              type="button"
-              onClick={() => void replay(row.id)}
+            <ActionButton
+              onClick={() => replay(row.id)}
               className="inline-flex min-h-11 w-fit items-center rounded-md border-2 border-border-strong bg-raised px-4 font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               Reenviar
-            </button>
+            </ActionButton>
           </li>
         ))}
       </ul>

@@ -1,5 +1,5 @@
 import { type ItemAction, managedItemSchema, PAGE_LIMIT_MAX } from '@bora-marca/contracts';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 
 import { Button } from '../../components/Button';
 import { Heading } from '../../components/Heading';
@@ -9,6 +9,7 @@ import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { formatPrice } from '../../lib/price';
 import { ItemList } from './ItemList';
+import { useRouter } from '../../lib/router';
 
 const ACTIONS: Readonly<Record<ItemAction, string>> = {
   book: 'Marca horário',
@@ -48,7 +49,12 @@ export function ItemsScreen({
           open('new');
         }}
       />
-      <ResourceView resource={resource} loading="Carregando o catálogo…" onRetry={reload}>
+      <ResourceView
+        shape="rows"
+        resource={resource}
+        loading="Carregando o catálogo…"
+        onRetry={reload}
+      >
         {(items) => (
           <ItemList
             onOpen={open}

@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
-import { Notice } from '../../components/Notice';
 import { describeApiError } from '../../lib/api/errors';
 import { text, theme } from '../../lib/theme';
+import { toast } from '../../lib/toast';
 
 /** Remoção em dois passos. */
 export function RemoveItem({
@@ -17,24 +17,22 @@ export function RemoveItem({
   readonly onRemove: () => Promise<void>;
 }) {
   const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   async function confirm() {
-    setError(null);
     try {
       await onRemove();
+      toast.success(`“${name}” removido`);
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     }
   }
 
   return (
     <View style={{ gap: theme.space[3] }}>
-      {error ? <Notice tone="error" live="assertive" title={error} /> : null}
       {confirming ? (
         <>
           <Text style={text.body}>Remover “{name}” do seu catálogo?</Text>
-          <Button label="Confirmar remoção" variant="danger" onPress={() => void confirm()} />
+          <Button label="Confirmar remoção" variant="danger" onPress={() => confirm()} />
           <Button
             label="Cancelar"
             variant="secondary"

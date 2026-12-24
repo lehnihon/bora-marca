@@ -1,5 +1,5 @@
 import { type NotificationItem, notificationItemSchema } from '@bora-marca/contracts';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useResource } from '../hooks/useResource';
@@ -9,6 +9,7 @@ import { theme } from '../lib/theme';
 import { AlertCard } from './AlertCard';
 import { Button } from './Button';
 import { Section } from './Section';
+import { useRouter } from '../lib/router';
 
 /** Os três alertas não lidos mais recentes; sem nenhum, o bloco não aparece. */
 export function RecentAlerts() {

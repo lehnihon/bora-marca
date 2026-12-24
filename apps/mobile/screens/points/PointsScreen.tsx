@@ -61,7 +61,12 @@ export function PointsScreen() {
   const { resource, reload } = useResource('points', loadPoints);
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando seus pontos…" onRetry={reload}>
+      <ResourceView
+        shape="points"
+        resource={resource}
+        loading="Carregando seus pontos…"
+        onRetry={reload}
+      >
         {(data) => <Points {...data} onActivated={reload} />}
       </ResourceView>
     </Screen>

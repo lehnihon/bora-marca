@@ -7,12 +7,13 @@ import {
 } from '@bora-marca/contracts';
 import { useState } from 'react';
 
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { formatAmount, formatDate, URGENCY } from './labels';
 import { QuoteForm } from './RequestForms';
+import { toast } from '../../lib/toast';
+import { ActionButton } from '../../components/ActionButton';
 
 const button =
   'inline-flex min-h-11 w-fit items-center rounded-md border-2 border-border-strong bg-raised px-5 font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
@@ -26,17 +27,13 @@ export function OpportunitiesScreen({
 }) {
   const [items, setItems] = useState(initial);
   const [open, setOpen] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const base = `/businesses/${businessId}`;
 
   async function run(work: () => Promise<void>) {
-    setError(null);
-    setStatus(null);
     try {
       await work();
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     }
   }
 
@@ -46,7 +43,7 @@ export function OpportunitiesScreen({
         method: 'POST',
       });
       setItems((current) => current.filter((other) => other.id !== item.id));
-      setStatus('Convite dispensado.');
+      toast.success('Convite dispensado');
     });
 
   const mute = (item: ServiceRequest) =>
@@ -55,7 +52,7 @@ export function OpportunitiesScreen({
         method: 'POST',
         body: { categorySlug: item.categorySlug, enabled: false },
       });
-      setStatus(`Você não receberá novos pedidos de ${item.categoryName}.`);
+      toast.success(`Você não receberá novos pedidos de ${item.categoryName}`);
     });
 
   return (
@@ -65,10 +62,6 @@ export function OpportunitiesScreen({
         bell
         info="Pedidos abertos na sua categoria. O cliente escolhe uma proposta; você não vê as dos outros. O plano Profissional Plus recebe o convite 6 horas antes, sem mudar a ordem das propostas."
       />
-      <div role="status" aria-live="polite">
-        {status ? <Notice tone="success" title={status} /> : null}
-      </div>
-      {error ? <Notice tone="error" role="alert" title={error} /> : null}
       {items.length === 0 ? <p>Nenhum pedido aberto no momento.</p> : null}
       <ul className="flex flex-col divide-y divide-border-subtle">
         {items.map((item) => {
@@ -99,12 +92,12 @@ export function OpportunitiesScreen({
                 >
                   {mine ? 'Revisar proposta' : 'Enviar orçamento'}
                 </button>
-                <button type="button" className={button} onClick={() => void decline(item)}>
+                <ActionButton className={button} onClick={() => decline(item)}>
                   Dispensar
-                </button>
-                <button type="button" className={button} onClick={() => void mute(item)}>
+                </ActionButton>
+                <ActionButton className={button} onClick={() => mute(item)}>
                   Não receber desta categoria
-                </button>
+                </ActionButton>
               </div>
               {open === item.id ? (
                 <QuoteForm
@@ -117,7 +110,7 @@ export function OpportunitiesScreen({
                       current.map((other) => (other.id === next.id ? next : other)),
                     );
                     setOpen(null);
-                    setStatus('Orçamento enviado.');
+                    toast.success('Orçamento enviado');
                   }}
                 />
               ) : null}

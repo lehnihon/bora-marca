@@ -1,5 +1,5 @@
 import { claimSchema } from '@bora-marca/contracts';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { Text, View } from 'react-native';
 import { z } from 'zod';
 
@@ -13,6 +13,7 @@ import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { text, theme } from '../../lib/theme';
 import { statusLabels } from './claim-forms';
+import { useRouter } from '../../lib/router';
 
 export function MyClaimsScreen() {
   const router = useRouter();
@@ -23,7 +24,7 @@ export function MyClaimsScreen() {
   return (
     <Screen>
       <Heading title="Minhas reivindicações" />
-      <ResourceView resource={resource} loading="Carregando…" onRetry={reload}>
+      <ResourceView shape="cards" resource={resource} loading="Carregando…" onRetry={reload}>
         {(claims) =>
           claims.length === 0 ? (
             <Notice tone="info" title="Você ainda não reivindicou nenhum perfil">

@@ -1,7 +1,7 @@
 ---
 task_id: TASK-042
 title: Phone push notifications with Expo
-status: in_progress
+status: blocked
 phase: PHASE-001O
 depends_on:
   - TASK-007
@@ -54,6 +54,7 @@ Push no navegador, recibos de entrega e contas externas (`TASK-034`).
 ## Progress log
 
 - `2026-12-23` — API e app implementados; sem `projectId` do EAS o app não pede permissão.
+- `2026-12-24` — Bloqueada: falta `projectId` do EAS, Firebase e aparelho (`TASK-034` `AC-08`); responsável: usuário; desbloqueia quando as contas existirem.
 
 ## Evidências de conclusão
 

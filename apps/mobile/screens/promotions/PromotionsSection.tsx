@@ -8,7 +8,6 @@ import {
 } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
@@ -21,6 +20,7 @@ import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { neighborhoodFilterEnabled } from '../../lib/features';
 import { fonts, text, theme } from '../../lib/theme';
+import { useRouter } from '../../lib/router';
 
 /** Valor de “a cidade toda”, porque o seletor não aceita texto vazio. */
 const ALL = 'all';
@@ -70,7 +70,12 @@ export function PromotionsSection() {
       <Text style={text.heading} accessibilityRole="header">
         Promoções
       </Text>
-      <ResourceView resource={resource} loading="Carregando promoções…" onRetry={reload}>
+      <ResourceView
+        shape="cards"
+        resource={resource}
+        loading="Carregando promoções…"
+        onRetry={reload}
+      >
         {({ neighborhoods, promotions }) => (
           <View style={{ gap: theme.space[4] }}>
             {neighborhoods.length > 0 ? (

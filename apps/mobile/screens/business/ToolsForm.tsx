@@ -9,7 +9,6 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Form, SwitchField } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { text, theme } from '../../lib/theme';
@@ -24,7 +23,6 @@ export function ToolsForm({
   readonly businessId: string;
   readonly initial: BusinessTools;
 }) {
-  const [saved, setSaved] = useState(false);
   const [store] = useState(() =>
     createBitStore<BusinessTools>({
       initialValues: initial,
@@ -36,13 +34,12 @@ export function ToolsForm({
       <Text style={text.heading} accessibilityRole="header">
         O que o cliente pode fazer
       </Text>
-      {saved ? <Notice tone="success" live="polite" title="Ferramentas salvas" /> : null}
       <Form
         store={store}
+        successMessage="Ferramentas salvas"
         submitLabel="Salvar ferramentas"
         pendingLabel="Salvando…"
         onSubmit={async (values) => {
-          setSaved(false);
           try {
             const updated = await api.request(
               `/businesses/${businessId}/tools`,
@@ -50,7 +47,6 @@ export function ToolsForm({
               { method: 'PUT', body: values },
             );
             store.write.setValues(updated.tools, { rebase: true });
-            setSaved(true);
             return undefined;
           } catch (error) {
             return mapSubmitError(error, { fields: FIELDS, pathMap: {} });

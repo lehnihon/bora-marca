@@ -24,7 +24,6 @@ import {
   TextField,
 } from '../../components/form';
 import { Heading } from '../../components/Heading';
-import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
@@ -37,6 +36,7 @@ import {
   type PromotionFormValues,
   toCreatePromotion,
 } from './promotion-forms';
+import { toast } from '../../lib/toast';
 
 const STATUS: Record<Promotion['status'], string> = {
   active: 'No ar',
@@ -72,7 +72,12 @@ export function ManagePromotionsScreen({ businessId }: { readonly businessId: st
         title="Promoções"
         info={`Aparecem na página inicial, sem aprovação prévia e sem aviso por push. Até ${String(PROMOTION_ACTIVE_LIMIT)} no ar por negócio.`}
       />
-      <ResourceView resource={resource} loading="Carregando as promoções…" onRetry={reload}>
+      <ResourceView
+        shape="cards"
+        resource={resource}
+        loading="Carregando as promoções…"
+        onRetry={reload}
+      >
         {(data) => <Manage businessId={businessId} data={data} reload={reload} />}
       </ResourceView>
     </Screen>
@@ -88,7 +93,6 @@ function Manage({
   readonly data: Data;
   readonly reload: () => void;
 }) {
-  const [status, setStatus] = useState<string | null>(null);
   const [attempts] = useState(() => new Map<string, string>());
   const [store] = useState(() =>
     createBitStore<PromotionFormValues>({
@@ -105,16 +109,17 @@ function Manage({
         promotionSchema,
         { method: 'POST', body: { action } },
       );
-      setStatus('Promoção atualizada.');
+      toast.success('Promoção atualizada');
       reload();
     } catch (error) {
-      setStatus(mapSubmitError(error, { fields: [] }).summary[0] ?? 'Não foi possível atualizar.');
+      toast.error(
+        mapSubmitError(error, { fields: [] }).summary[0] ?? 'Não foi possível atualizar.',
+      );
     }
   }
 
   return (
     <View style={{ gap: theme.space[4] }}>
-      {status ? <Notice tone="info" live="polite" title={status} /> : null}
       {data.promotions.length === 0 ? <Text style={text.body}>Nenhuma promoção ainda.</Text> : null}
       {data.promotions.map((item) => (
         <Card key={item.id}>
@@ -130,7 +135,7 @@ function Manage({
               label="Pausar"
               variant="secondary"
               hint={item.title}
-              onPress={() => void act(item, 'pause')}
+              onPress={() => act(item, 'pause')}
             />
           ) : null}
           {item.canResume ? (
@@ -138,7 +143,7 @@ function Manage({
               label="Retomar"
               variant="secondary"
               hint={item.title}
-              onPress={() => void act(item, 'resume')}
+              onPress={() => act(item, 'resume')}
             />
           ) : null}
           {item.status === 'active' || item.canResume ? (
@@ -146,7 +151,7 @@ function Manage({
               label="Encerrar"
               variant="danger"
               hint={item.title}
-              onPress={() => void act(item, 'end')}
+              onPress={() => act(item, 'end')}
             />
           ) : null}
         </Card>
@@ -180,7 +185,7 @@ function Manage({
                 body,
                 idempotencyKey: key,
               });
-              setStatus('Promoção publicada.');
+              toast.success('Promoção publicada');
               reload();
               return undefined;
             } catch (error) {

@@ -26,6 +26,7 @@ export function AddItemForm({
         onAdd(Number(quantity));
         return Promise.resolve(undefined);
       }}
+      successMessage="Adicionado ao carrinho"
       submitLabel={`Adicionar ${name}`}
       pendingLabel="Adicionando…"
     >

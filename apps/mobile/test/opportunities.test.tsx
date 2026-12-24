@@ -1,3 +1,4 @@
+import { Toaster } from '../components/Toaster';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { OpportunitiesScreen } from '../screens/requests/OpportunitiesScreen';
@@ -84,11 +85,16 @@ describe('oportunidades no app', () => {
     mockRequest.mockImplementation((_path: string, _schema: unknown, options?: unknown) =>
       Promise.resolve(options ? opportunity : [opportunity]),
     );
-    await render(<OpportunitiesScreen businessId={BUSINESS} />);
+    await render(
+      <>
+        <OpportunitiesScreen businessId={BUSINESS} />
+        <Toaster />
+      </>,
+    );
     expect(await screen.findByText('Elétrica · Centro')).toBeOnTheScreen();
     expect(screen.getByText(/P\. T\. · Urgente/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Dispensar' }));
-    expect(await screen.findByText('Convite dispensado.')).toBeOnTheScreen();
+    expect(await screen.findByText('Convite dispensado')).toBeOnTheScreen();
     expect(screen.queryByText('Elétrica · Centro')).toBeNull();
     expect(mockRequest).toHaveBeenLastCalledWith(
       `/businesses/${BUSINESS}/opportunities/${REQUEST}/decline`,
@@ -101,12 +107,17 @@ describe('oportunidades no app', () => {
     mockRequest.mockImplementation((_path: string, _schema: unknown, options?: unknown) =>
       Promise.resolve(options ? { categorySlug: 'eletrica', enabled: false } : [opportunity]),
     );
-    await render(<OpportunitiesScreen businessId={BUSINESS} />);
+    await render(
+      <>
+        <OpportunitiesScreen businessId={BUSINESS} />
+        <Toaster />
+      </>,
+    );
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Não receber desta categoria' }),
     );
     expect(
-      await screen.findByText('Você não receberá novos pedidos de Elétrica.'),
+      await screen.findByText('Você não receberá novos pedidos de Elétrica'),
     ).toBeOnTheScreen();
   });
 
@@ -137,7 +148,12 @@ describe('oportunidades no app', () => {
           : [opportunity],
       ),
     );
-    await render(<OpportunitiesScreen businessId={BUSINESS} />);
+    await render(
+      <>
+        <OpportunitiesScreen businessId={BUSINESS} />
+        <Toaster />
+      </>,
+    );
     await fireEvent.press(await screen.findByRole('button', { name: 'Enviar orçamento' }));
     await fireEvent.press(lastSubmit());
     expect(await screen.findByText(/problema.* para corrigir/)).toBeOnTheScreen();
@@ -168,7 +184,7 @@ describe('oportunidades no app', () => {
         },
       );
     });
-    expect(await screen.findByText('Orçamento enviado.')).toBeOnTheScreen();
+    expect(await screen.findByText('Orçamento enviado')).toBeOnTheScreen();
     expect(await screen.findByText(/Sua proposta: R\$/)).toBeOnTheScreen();
   });
 });

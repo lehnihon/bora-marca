@@ -6,10 +6,10 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 
 import { Form, NumberField, SwitchField, formMasks } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
+import { toast } from '../../lib/toast';
 
 const FIELDS = [
   'enabled',
@@ -21,7 +21,6 @@ const FIELDS = [
 ];
 
 export function BookingRulesScreen({ initial }: { readonly initial: BookingRestrictionRules }) {
-  const [status, setStatus] = useState<string | null>(null);
   const [store] = useState(() =>
     createBitStore<BookingRestrictionRules>({
       initialValues: initial,
@@ -42,9 +41,6 @@ export function BookingRulesScreen({ initial }: { readonly initial: BookingRestr
         title="Regras de reserva"
         lead="Pausa novas reservas de quem cancela ou falta demais. Vale para a conta toda e volta sozinha ao fim do prazo. Cada bloqueio fica na auditoria."
       />
-      <div role="status" aria-live="polite">
-        {status ? <Notice tone="success" title={status} /> : null}
-      </div>
       <Form
         store={store}
         aria-label="Regra de pausa"
@@ -57,7 +53,7 @@ export function BookingRulesScreen({ initial }: { readonly initial: BookingRestr
               method: 'PUT',
               body,
             });
-            setStatus('Regra salva. Vale para as próximas tentativas de reserva.');
+            toast.success('Regra salva. Vale para as próximas tentativas de reserva');
             return undefined;
           } catch (error) {
             return mapSubmitError(error, { fields: FIELDS });

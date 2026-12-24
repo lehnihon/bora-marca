@@ -1,9 +1,10 @@
 import type { BitStoreApi } from '@lehnihon/bit-form';
 import { BitFormProvider, useBitForm } from '@lehnihon/bit-form/react-native';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { FormErrorMapping } from '../../lib/forms/server-errors';
+import { toast } from '../../lib/toast';
 import { fonts, theme } from '../../lib/theme';
 import { ErrorSummary, type SummaryItem } from './ErrorSummary';
 import { FormUiContext } from './form-context';
@@ -12,6 +13,8 @@ export interface FormProps<T extends object> {
   readonly store: BitStoreApi<T>;
   readonly onSubmit: (values: T) => Promise<FormErrorMapping | undefined>;
   readonly submitLabel: string;
+  /** Toast mostrado quando o envio dá certo. */
+  readonly successMessage?: string;
   readonly pendingLabel: string;
   readonly children: ReactNode;
   /** Busca de um campo só, que já age ao escolher: sem botão. */
@@ -39,11 +42,13 @@ function FormBody<T extends object>({
   store,
   onSubmit,
   submitLabel,
+  successMessage,
   pendingLabel,
   children,
   hideSubmit = false,
 }: FormProps<T>) {
   const form = useBitForm<T>();
+  const sending = useRef(false);
   const [submitted, setSubmitted] = useState(false);
   const [serverSummary, setServerSummary] = useState<string[]>([]);
   const [summaryKey, setSummaryKey] = useState(0);
@@ -71,10 +76,18 @@ function FormBody<T extends object>({
   const pending = form.meta.isSubmitting;
 
   async function handleSubmit() {
+    // Trava síncrona: dois toques antes do re-render não enviam duas vezes.
+    if (sending.current) return;
+    sending.current = true;
     setSubmitted(true);
     setServerSummary([]);
     const result = await store.write.submit(async (values) => {
       const mapping = await onSubmit(values);
+      // Falha do servidor (não é erro de campo) também vira toast.
+      if (mapping && Object.keys(mapping.fieldErrors).length === 0 && mapping.summary[0]) {
+        toast.error(mapping.summary[0]);
+      }
+      if (!mapping && successMessage) toast.success(successMessage);
       if (mapping) {
         const paths = Object.keys(mapping.fieldErrors);
         if (paths.length > 0) {
@@ -86,7 +99,9 @@ function FormBody<T extends object>({
         setServerSummary(mapping.summary);
       }
     });
+    sending.current = false;
     if (result.status === 'failed') {
+      toast.error('Algo falhou do nosso lado. Tente novamente.');
       setServerSummary([
         'Algo falhou do nosso lado. Os dados preenchidos continuam aqui; tente novamente.',
       ]);

@@ -19,6 +19,7 @@ import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { text, theme } from '../../lib/theme';
+import { toast } from '../../lib/toast';
 
 export function BusinessPhotosScreen({ businessId }: { readonly businessId: string }) {
   const base = `/businesses/${encodeURIComponent(businessId)}`;
@@ -32,7 +33,12 @@ export function BusinessPhotosScreen({ businessId }: { readonly businessId: stri
   return (
     <Screen>
       <Heading title="Logo e fotos" info="As imagens são opcionais." />
-      <ResourceView resource={resource} loading="Carregando as imagens…" onRetry={reload}>
+      <ResourceView
+        shape="photos"
+        resource={resource}
+        loading="Carregando as imagens…"
+        onRetry={reload}
+      >
         {(data) => <Photos businessId={businessId} base={base} {...data} />}
       </ResourceView>
     </Screen>
@@ -101,6 +107,7 @@ function Photos({
                   await changeLogo(
                     await api.request(`${base}/logo`, businessLogoSchema, { method: 'DELETE' }),
                   );
+                  toast.success('Imagem removida');
                 })
               }
             />
@@ -112,6 +119,7 @@ function Photos({
           key={round}
           target={{ purpose: 'business_logo', contextId: businessId }}
           label="Nova logo ou foto"
+          successMessage="Imagem salva"
           submitLabel="Salvar imagem"
           attach={async (mediaId) => {
             await changeLogo(
@@ -157,6 +165,7 @@ function Photos({
                         method: 'DELETE',
                       }),
                     );
+                    toast.success('Foto removida');
                   })
                 }
               />
@@ -169,6 +178,7 @@ function Photos({
               key={`${role}-${String(round)}`}
               target={{ purpose: UPLOADS[role].purpose, contextId: businessId }}
               label={UPLOADS[role].label}
+              successMessage="Foto salva"
               submitLabel={UPLOADS[role].submit}
               describable
               attach={async (mediaId, altText) => {

@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 
-import { Notice } from '../../components/Notice';
 import { describeApiError } from '../../lib/api/errors';
+import { toast } from '../../lib/toast';
+import { ActionButton } from '../../components/ActionButton';
 
 const buttonClass =
   'inline-flex min-h-11 w-fit items-center rounded-md border-2 border-border-strong bg-raised px-4 font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
@@ -21,27 +22,25 @@ export function RemoveItem({
   readonly onRemove: () => Promise<void>;
 }) {
   const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   async function confirm() {
-    setError(null);
     try {
       await onRemove();
+      toast.success(`“${name}” removido`);
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     }
   }
 
   return (
     <div className="flex flex-col gap-3 border-t border-border-subtle pt-6">
-      {error ? <Notice tone="error" role="alert" title={error} /> : null}
       {confirming ? (
         <>
           <p className="text-ink">{question ?? `Remover “${name}” do seu catálogo?`}</p>
           <div className="flex flex-wrap gap-3">
-            <button type="button" className={buttonClass} onClick={() => void confirm()}>
+            <ActionButton className={buttonClass} onClick={() => confirm()}>
               Confirmar remoção
-            </button>
+            </ActionButton>
             <button
               type="button"
               className={buttonClass}

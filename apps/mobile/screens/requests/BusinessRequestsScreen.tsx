@@ -1,5 +1,5 @@
 import { serviceRequestSchema } from '@bora-marca/contracts';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { Text, View } from 'react-native';
 import { z } from 'zod';
 
@@ -15,6 +15,7 @@ import { api } from '../../lib/api/client';
 import { formatShortDate, REQUEST_STATUS } from '../../lib/requests';
 import { requestTone } from '../../lib/status-tones';
 import { text, theme } from '../../lib/theme';
+import { useRouter } from '../../lib/router';
 
 /** Caixa de pedidos de orçamento recebidos pelo negócio. */
 export function BusinessRequestsScreen({ businessId }: { readonly businessId: string }) {
@@ -29,7 +30,12 @@ export function BusinessRequestsScreen({ businessId }: { readonly businessId: st
   return (
     <Screen>
       <Heading title="Pedidos de orçamento" />
-      <ResourceView resource={resource} loading="Carregando os pedidos…" onRetry={reload}>
+      <ResourceView
+        shape="cards"
+        resource={resource}
+        loading="Carregando os pedidos…"
+        onRetry={reload}
+      >
         {(items) =>
           items.length === 0 ? (
             <Notice tone="info" title="Nenhum pedido recebido ainda" />

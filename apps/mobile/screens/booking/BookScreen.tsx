@@ -48,7 +48,7 @@ export function BookScreen({
     <Screen>
       <Heading title="Marcar" bell />
       <Segmented label="Como marcar" options={MODES} value={mode} onChange={setMode} />
-      <ResourceView resource={resource} loading="Carregando…" onRetry={reload}>
+      <ResourceView shape="tiles" resource={resource} loading="Carregando…" onRetry={reload}>
         {(data) =>
           !data ? (
             <Notice tone="info" title="Ainda não há cidade ativa" />
@@ -166,7 +166,7 @@ function Free({
   );
   const hour = (local: string) => local.slice(11, 16);
   return (
-    <ResourceView resource={resource} loading="Vendo os horários…" onRetry={reload}>
+    <ResourceView shape="chips" resource={resource} loading="Vendo os horários…" onRetry={reload}>
       {(items) => {
         const hours = [
           ...new Set(items.flatMap((item) => item.slots.map((slot) => hour(slot.localStart)))),
@@ -222,7 +222,12 @@ function ByProfessional({
     };
   });
   return (
-    <ResourceView resource={resource} loading="Carregando os profissionais…" onRetry={reload}>
+    <ResourceView
+      shape="rows"
+      resource={resource}
+      loading="Carregando os profissionais…"
+      onRetry={reload}
+    >
       {({ professionals, favorites }) => {
         const liked = (id: string) => favorites.includes(id);
         const term = name?.toLocaleLowerCase('pt-BR') ?? '';

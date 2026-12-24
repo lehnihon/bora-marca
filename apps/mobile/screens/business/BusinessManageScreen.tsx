@@ -8,7 +8,6 @@ import {
 } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
-import { useRouter } from 'expo-router';
 import { type ReactNode, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -41,6 +40,7 @@ import {
   toUpdateBusinessRequest,
 } from './business-form';
 import { ToolsForm } from './ToolsForm';
+import { useRouter } from '../../lib/router';
 
 const LINKS = [
   ['Logo e fotos', '/photos/[businessId]', 'images-outline'],
@@ -85,7 +85,12 @@ export function BusinessManageScreen({
           bell
         />
       ) : null}
-      <ResourceView resource={resource} loading="Carregando o negócio…" onRetry={reload}>
+      <ResourceView
+        shape="business"
+        resource={resource}
+        loading="Carregando o negócio…"
+        onRetry={reload}
+      >
         {(data) => (
           <View style={{ gap: theme.space[5] }}>
             {header?.(data.business.name)}
@@ -114,7 +119,6 @@ function Manage({
   const options = categoryOptions(categories);
   const slugs = options.map((option) => option.value);
   const version = useRef(business.version);
-  const [saved, setSaved] = useState(false);
   const [store] = useState(() =>
     createBitStore<BusinessFormValues>({
       initialValues: toBusinessFormValues(business, slugs),
@@ -151,11 +155,9 @@ function Manage({
           />
         ))}
       </ListGroup>
-      {saved ? <Notice tone="success" live="polite" title="Dados salvos" /> : null}
       <Form
         store={store}
         onSubmit={async (values) => {
-          setSaved(false);
           const body = updateBusinessRequestSchema.safeParse(
             toUpdateBusinessRequest(values, version.current),
           );
@@ -167,12 +169,12 @@ function Manage({
             });
             version.current = updated.version;
             store.write.setValues(toBusinessFormValues(updated, slugs), { rebase: true });
-            setSaved(true);
             return undefined;
           } catch (error) {
             return mapSubmitError(error, { fields: businessFormFields, pathMap: businessPathMap });
           }
         }}
+        successMessage="Dados salvos"
         submitLabel="Salvar negócio"
         pendingLabel="Salvando…"
       >

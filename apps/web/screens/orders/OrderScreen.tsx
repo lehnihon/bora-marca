@@ -6,7 +6,6 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 
 import { Form, TextareaField } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
@@ -16,6 +15,7 @@ import { ReviewSection } from '../reviews/ReviewSection';
 import { formatAmount } from './cart';
 import { formatWhen, ORDER_BUTTONS, ORDER_STATUS } from './labels';
 import { disputeSchema, reasonSchema } from './order-forms';
+import { toast } from '../../lib/toast';
 
 const SECTIONS = { reject: 'Recusar', cancel: 'Cancelar', dispute: 'Contestar' } as const;
 type Section = keyof typeof SECTIONS;
@@ -33,21 +33,19 @@ export function OrderScreen({ initial }: { readonly initial: Order }) {
   const [order, setOrder] = useState(initial);
   const [open, setOpen] = useState<Section | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   function done(next: Order) {
     setOrder(next);
     setOpen(null);
-    setError(null);
   }
 
   async function run(path: string, body?: unknown) {
     setPending(true);
-    setError(null);
     try {
       done(await send(order.id, path, body));
+      toast.success('Situação atualizada');
     } catch (caught) {
-      setError(describeApiError(caught));
+      toast.error(describeApiError(caught));
     } finally {
       setPending(false);
     }
@@ -60,7 +58,6 @@ export function OrderScreen({ initial }: { readonly initial: Order }) {
         {ORDER_STATUS[order.status]}
         {order.disputed ? ' · conclusão contestada' : ''}
       </p>
-      {error ? <Notice tone="error" role="alert" title={error} /> : null}
       <Details order={order} />
       {order.status === 'completed' && order.role === 'customer' ? (
         <ReviewSection sourceType="order" sourceId={order.id} />
@@ -151,9 +148,24 @@ function Details({ order }: { readonly order: Order }) {
 }
 
 const REASONS = {
-  cancel: { field: 'Motivo do cancelamento', submit: 'Cancelar pedido', schema: reasonSchema },
-  reject: { field: 'Motivo da recusa', submit: 'Recusar pedido', schema: reasonSchema },
-  dispute: { field: 'O que aconteceu', submit: 'Enviar contestação', schema: disputeSchema },
+  cancel: {
+    field: 'Motivo do cancelamento',
+    submit: 'Cancelar pedido',
+    done: 'Pedido cancelado',
+    schema: reasonSchema,
+  },
+  reject: {
+    field: 'Motivo da recusa',
+    submit: 'Recusar pedido',
+    done: 'Pedido recusado',
+    schema: reasonSchema,
+  },
+  dispute: {
+    field: 'O que aconteceu',
+    submit: 'Enviar contestação',
+    done: 'Contestação enviada',
+    schema: disputeSchema,
+  },
 };
 
 function ReasonForm({
@@ -187,6 +199,7 @@ function ReasonForm({
           return mapSubmitError(error, { fields: ['reason'] });
         }
       }}
+      successMessage={copy.done}
       submitLabel={copy.submit}
       pendingLabel="Enviando…"
     >

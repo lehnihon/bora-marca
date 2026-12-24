@@ -57,7 +57,7 @@ export function SearchScreen() {
   return (
     <Screen>
       <Heading title="Buscar" bell />
-      <ResourceView resource={resource} loading="Carregando a busca…" onRetry={reload}>
+      <ResourceView shape="form" resource={resource} loading="Carregando a busca…" onRetry={reload}>
         {({ cities, categories }) =>
           cities[0] ? (
             <CitySearch cities={cities} initialCity={cities[0]} categories={categories} />
@@ -143,6 +143,7 @@ function CityResults({
 
   return (
     <ResourceView
+      shape="form"
       resource={neighborhoods.resource}
       loading="Carregando a busca…"
       onRetry={neighborhoods.reload}
@@ -287,7 +288,12 @@ function Results({
       <Text style={text.heading} accessibilityRole="header">
         Quem atende
       </Text>
-      <ResourceView resource={first.resource} loading="Buscando…" onRetry={first.reload}>
+      <ResourceView
+        shape="rows"
+        resource={first.resource}
+        loading="Buscando…"
+        onRetry={first.reload}
+      >
         {(data) => {
           const cursor = more ? more.cursor : data.page.nextCursor;
           const items = [...data.items, ...(more?.items ?? [])];
@@ -304,11 +310,7 @@ function Results({
                 }
               />
               {cursor ? (
-                <Button
-                  label="Mostrar mais"
-                  variant="secondary"
-                  onPress={() => void loadMore(cursor)}
-                />
+                <Button label="Mostrar mais" variant="secondary" onPress={() => loadMore(cursor)} />
               ) : null}
               {failure ? <Notice tone="error" live="assertive" title={failure} /> : null}
               {neighborhoodFilterEnabled ? (

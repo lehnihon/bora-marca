@@ -33,6 +33,8 @@ import {
   type PromotionFormValues,
   toCreatePromotion,
 } from './promotion-forms';
+import { toast } from '../../lib/toast';
+import { ActionButton } from '../../components/ActionButton';
 
 const STATUS: Record<Promotion['status'], string> = {
   active: 'No ar',
@@ -72,7 +74,6 @@ export function PromotionsScreen({
     }),
   );
   const [attempts] = useState(() => new Map<string, string>());
-  const [status, setStatus] = useState<string | null>(null);
   const live = promotions.filter((item) => item.status === 'active').length;
   const published = items.filter((item) => item.status === 'published');
   const base = `${routes.business}/${businessId}`;
@@ -87,10 +88,12 @@ export function PromotionsScreen({
           body: { action },
         },
       );
-      setStatus('Promoção atualizada.');
+      toast.success('Promoção atualizada');
       router.refresh();
     } catch (error) {
-      setStatus(mapSubmitError(error, { fields: [] }).summary[0] ?? 'Não foi possível atualizar.');
+      toast.error(
+        mapSubmitError(error, { fields: [] }).summary[0] ?? 'Não foi possível atualizar.',
+      );
     }
   }
 
@@ -101,9 +104,6 @@ export function PromotionsScreen({
         title="Promoções"
         info={`Aparecem na página inicial, sem aprovação prévia e sem aviso por push. Até ${String(PROMOTION_ACTIVE_LIMIT)} no ar por negócio.`}
       />
-      <div role="status" aria-live="polite">
-        {status ? <p className="font-semibold">{status}</p> : null}
-      </div>
       {promotions.length === 0 ? <p>Nenhuma promoção ainda.</p> : null}
       <ul className="divide-y divide-border-subtle border-y border-border-subtle">
         {promotions.map((item) => (
@@ -117,31 +117,22 @@ export function PromotionsScreen({
             ) : null}
             <div className="flex flex-wrap gap-4">
               {item.status === 'active' ? (
-                <button
-                  type="button"
-                  className="min-h-11 font-semibold"
-                  onClick={() => void act(item, 'pause')}
-                >
+                <ActionButton className="min-h-11 font-semibold" onClick={() => act(item, 'pause')}>
                   Pausar
-                </button>
+                </ActionButton>
               ) : null}
               {item.canResume ? (
-                <button
-                  type="button"
+                <ActionButton
                   className="min-h-11 font-semibold"
-                  onClick={() => void act(item, 'resume')}
+                  onClick={() => act(item, 'resume')}
                 >
                   Retomar
-                </button>
+                </ActionButton>
               ) : null}
               {item.status === 'active' || item.canResume ? (
-                <button
-                  type="button"
-                  className="min-h-11 font-semibold"
-                  onClick={() => void act(item, 'end')}
-                >
+                <ActionButton className="min-h-11 font-semibold" onClick={() => act(item, 'end')}>
                   Encerrar
-                </button>
+                </ActionButton>
               ) : null}
             </div>
           </li>
@@ -178,7 +169,7 @@ export function PromotionsScreen({
                 body,
                 idempotencyKey: key,
               });
-              setStatus('Promoção publicada.');
+              toast.success('Promoção publicada');
               router.refresh();
               return undefined;
             } catch (error) {

@@ -3,10 +3,10 @@
 import { type AdminPromotionReport, affectedIdSchema } from '@bora-marca/contracts';
 import { useState } from 'react';
 
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { PromotionDecisionForm } from './PromotionDecisionForm';
+import { toast } from '../../lib/toast';
 
 const REASONS: Record<AdminPromotionReport['reason'], string> = {
   spam: 'Propaganda ou repetição',
@@ -19,7 +19,6 @@ const REASONS: Record<AdminPromotionReport['reason'], string> = {
 export function PromotionReportsScreen({ initial }: { readonly initial: AdminPromotionReport[] }) {
   const [rows, setRows] = useState(initial);
   const [selected, setSelected] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -27,9 +26,6 @@ export function PromotionReportsScreen({ initial }: { readonly initial: AdminPro
         title="Promoções denunciadas"
         lead="Não há aprovação prévia: a moderação age depois, por denúncia. Pausar ou remover não devolve o crédito."
       />
-      <div role="status" aria-live="polite">
-        {status ? <Notice tone="success" title={status} /> : null}
-      </div>
       {rows.length === 0 ? <p className="text-ink-secondary">Nenhuma denúncia em aberto.</p> : null}
       <ul className="flex flex-col divide-y divide-border-subtle">
         {rows.map((row) => (
@@ -70,7 +66,7 @@ export function PromotionReportsScreen({ initial }: { readonly initial: AdminPro
                     ),
                   );
                   setSelected(null);
-                  setStatus('Decisão registrada.');
+                  toast.success('Decisão registrada');
                 }}
               />
             ) : null}

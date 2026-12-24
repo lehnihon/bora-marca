@@ -7,7 +7,7 @@ import {
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
@@ -23,6 +23,7 @@ import { Heading } from '../../components/Heading';
 import { Notice } from '../../components/Notice';
 import { PhotoUpload } from '../../components/PhotoUpload';
 import { Screen } from '../../components/Screen';
+import { Skeleton } from '../../components/Skeleton';
 import { api } from '../../lib/api/client';
 import { ApiRequestError, describeApiError } from '../../lib/api/errors';
 import { mapSubmitError } from '../../lib/forms/server-errors';
@@ -75,8 +76,8 @@ export function EditProfileScreen() {
     return (
       <Screen>
         <View accessibilityLiveRegion="polite" style={{ gap: theme.space[3] }}>
-          <ActivityIndicator color={theme.color.action} />
-          <Text style={text.body}>Carregando sua conta…</Text>
+          <Text style={text.small}>Carregando sua conta…</Text>
+          <Skeleton shape="form" />
         </View>
       </Screen>
     );
@@ -100,7 +101,6 @@ function ProfileForm({
   readonly me: MeResponse;
   readonly onChanged: () => void;
 }) {
-  const [saved, setSaved] = useState(false);
   const [store] = useState(() =>
     createBitStore<ProfileFormValues>({
       initialValues: toProfileFormValues(me.profile),
@@ -114,7 +114,6 @@ function ProfileForm({
   );
 
   async function submit(values: ProfileFormValues) {
-    setSaved(false);
     const body = updateUserProfileRequestSchema.parse(toUpdateProfileRequest(values));
     try {
       const profile = await api.request('/me/profile', userProfileSchema, {
@@ -122,7 +121,6 @@ function ProfileForm({
         body,
       });
       store.write.setValues(toProfileFormValues(profile), { rebase: true });
-      setSaved(true);
       return undefined;
     } catch (error) {
       return mapSubmitError(error, { fields: profileFormFields, pathMap: profilePathMap });
@@ -136,8 +134,13 @@ function ProfileForm({
         info="Esses dados aparecem para os negócios com quem você combina um atendimento."
       />
       <Photo profile={me.profile} onChanged={onChanged} />
-      {saved ? <Notice tone="success" live="polite" title="Dados salvos" /> : null}
-      <Form store={store} onSubmit={submit} submitLabel="Salvar dados" pendingLabel="Salvando…">
+      <Form
+        store={store}
+        onSubmit={submit}
+        successMessage="Dados salvos"
+        submitLabel="Salvar dados"
+        pendingLabel="Salvando…"
+      >
         <TextField name="displayName" label="Nome" autoComplete="name" textContentType="name" />
         <PhoneField
           name="phone"
@@ -192,6 +195,7 @@ function Photo({
       <PhotoUpload
         target={{ purpose: 'customer_photo', contextId: profile.id }}
         label="Foto de perfil"
+        successMessage="Foto salva"
         submitLabel="Salvar foto"
         attach={save}
       />

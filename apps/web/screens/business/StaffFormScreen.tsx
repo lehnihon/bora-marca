@@ -81,6 +81,7 @@ export function StaffFormScreen({
         store={store}
         onSubmit={submit}
         aria-labelledby="staff-title"
+        successMessage="Profissional salvo"
         submitLabel="Salvar profissional"
         pendingLabel="Salvando…"
       >

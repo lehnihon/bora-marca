@@ -12,7 +12,6 @@ import { useState } from 'react';
 
 import { AlertList } from '../../components/AlertList';
 import { CheckboxField, Form } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { markAllAlertsRead } from '../../lib/alerts';
 import { api } from '../../lib/api/client';
@@ -50,7 +49,6 @@ export function NotificationsScreen({
   const refresh = () => {
     router.refresh();
   };
-  const [saved, setSaved] = useState(false);
   const [store] = useState(() =>
     createBitStore<PreferencesFormValues>({
       initialValues: toFormValues(preferences),
@@ -59,13 +57,11 @@ export function NotificationsScreen({
   );
 
   async function submit(values: PreferencesFormValues) {
-    setSaved(false);
     try {
       await api.request('/me/notification-preferences', notificationPreferencesSchema, {
         method: 'PUT',
         body: toPreferences(values),
       });
-      setSaved(true);
       return undefined;
     } catch (error) {
       return mapSubmitError(error, { fields: [] });
@@ -110,11 +106,11 @@ export function NotificationsScreen({
           Todo lembrete aparece aqui na área de alertas; o aviso no celular é o extra. Avisos de
           segurança da conta são sempre enviados. O horário silencioso fica na sua conta.
         </p>
-        {saved ? <Notice tone="success" role="status" title="Preferências salvas" /> : null}
         <Form
           store={store}
           onSubmit={submit}
           aria-labelledby="reminders-title"
+          successMessage="Preferências salvas"
           submitLabel="Salvar preferências"
           pendingLabel="Salvando…"
         >

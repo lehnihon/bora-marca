@@ -10,7 +10,6 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 
 import { Form, SwitchField } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 
@@ -24,7 +23,6 @@ export function ToolsForm({
   readonly businessId: string;
   readonly initial: BusinessTools;
 }) {
-  const [saved, setSaved] = useState(false);
   const [store] = useState(() =>
     createBitStore<BusinessTools>({
       initialValues: initial,
@@ -36,14 +34,13 @@ export function ToolsForm({
       <h2 id="tools-title" className="font-brand text-sm font-semibold text-ink-secondary">
         O que o cliente pode fazer
       </h2>
-      {saved ? <Notice tone="success" role="status" title="Ferramentas salvas" /> : null}
       <Form
         store={store}
         aria-labelledby="tools-title"
+        successMessage="Ferramentas salvas"
         submitLabel="Salvar ferramentas"
         pendingLabel="Salvando…"
         onSubmit={async (values) => {
-          setSaved(false);
           try {
             const updated = await api.request(
               `/businesses/${businessId}/tools`,
@@ -51,7 +48,6 @@ export function ToolsForm({
               { method: 'PUT', body: values },
             );
             store.write.setValues(updated.tools, { rebase: true });
-            setSaved(true);
             return undefined;
           } catch (error) {
             return mapSubmitError(error, { fields: FIELDS, pathMap: {} });

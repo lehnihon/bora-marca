@@ -3,7 +3,6 @@ import {
   type DistanceBucket,
   whatsappLinkSchema,
 } from '@bora-marca/contracts';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
@@ -17,6 +16,7 @@ import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { formatPrice } from '../../lib/price';
 import { text, theme } from '../../lib/theme';
+import { useRouter } from '../../lib/router';
 
 const DISTANCE: Record<DistanceBucket, string> = {
   under_1km: 'menos de 1 km',
@@ -147,7 +147,7 @@ function BusinessRow({
                 variant="secondary"
                 compact
                 hint={`Abre a conversa com ${business.name} fora da Bora Marca`}
-                onPress={() => void openWhatsapp()}
+                onPress={() => openWhatsapp()}
               />
             ) : null}
           </View>
@@ -161,7 +161,7 @@ function BusinessRow({
         </>
       )}
       {business.unclaimed && business.hasWhatsapp ? (
-        <Button label="WhatsApp" variant="text" compact onPress={() => void openWhatsapp()} />
+        <Button label="WhatsApp" variant="text" compact onPress={() => openWhatsapp()} />
       ) : null}
       {failure ? <Notice tone="error" live="assertive" title={failure} /> : null}
     </Card>

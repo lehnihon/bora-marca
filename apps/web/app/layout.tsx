@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { AppHeader } from '../components/AppHeader';
 import { TabBar } from '../components/AppNav';
+import { Toaster } from '../components/Toaster';
 import { getSession } from '../lib/api/server';
 import { resolveServerEnv } from '../lib/server-env';
 import '../styles/globals.css';
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: { readonly children: Reac
           {children}
         </main>
         <TabBar professional={professional} />
+        <Toaster />
       </body>
     </html>
   );

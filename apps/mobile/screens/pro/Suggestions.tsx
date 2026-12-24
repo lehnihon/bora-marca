@@ -1,10 +1,10 @@
 import type { BusinessSuggestions } from '@bora-marca/contracts';
-import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { ListGroup } from '../../components/ListGroup';
 import { ListRow } from '../../components/ListRow';
 import { text, theme } from '../../lib/theme';
+import { useRouter } from '../../lib/router';
 
 /** Perfis pré-cadastrados parecidos; cada um leva à página onde se reivindica. */
 export function Suggestions({

@@ -11,6 +11,8 @@ import { routes } from '../../lib/navigation';
 import { RemoveItem } from '../business/RemoveItem';
 import { AppealForm, CodeForm, EvidenceForm, SendCodeForm } from './ClaimForms';
 import { statusLabels } from './claim-forms';
+import { toast } from '../../lib/toast';
+import { describeApiError } from '../../lib/api/errors';
 
 export function ClaimScreen({ initial }: { readonly initial: Claim }) {
   const [claim, setClaim] = useState(initial);
@@ -18,7 +20,12 @@ export function ClaimScreen({ initial }: { readonly initial: Claim }) {
   const active = open || claim.status === 'pending_manual_review';
 
   async function cancel() {
-    setClaim(await api.request(`/claims/${claim.id}/cancel`, claimSchema, { method: 'POST' }));
+    try {
+      setClaim(await api.request(`/claims/${claim.id}/cancel`, claimSchema, { method: 'POST' }));
+      toast.success('Reivindicação cancelada');
+    } catch (error) {
+      toast.error(describeApiError(error));
+    }
   }
 
   return (

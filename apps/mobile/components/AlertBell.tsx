@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -6,6 +6,7 @@ import { refreshUnread, useUnreadCount } from '../lib/alerts';
 import { authClient } from '../lib/auth/client';
 import { fonts, theme } from '../lib/theme';
 import { Icon } from './Icon';
+import { useRouter } from '../lib/router';
 
 /** Sino de alertas com o número de não lidos; só aparece com sessão. */
 export function AlertBell({ color = theme.color.brandPrimary }: { readonly color?: string }) {

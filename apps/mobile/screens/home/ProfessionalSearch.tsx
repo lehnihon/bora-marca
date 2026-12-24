@@ -2,12 +2,12 @@ import type { BusinessSummary } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { useBitField } from '@lehnihon/bit-form/react-native';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
-import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 
 import { ComboboxField, Form } from '../../components/form';
 import { routes } from '../../lib/navigation';
+import { useRouter } from '../../lib/router';
 
 const schema = z.object({ name: z.string().trim().max(80, 'Use no máximo 80 caracteres.') });
 

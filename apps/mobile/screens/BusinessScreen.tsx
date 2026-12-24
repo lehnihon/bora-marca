@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect } from 'expo-router';
 
 import { Button } from '../components/Button';
 import { Heading } from '../components/Heading';
@@ -6,6 +6,7 @@ import { Notice } from '../components/Notice';
 import { Screen } from '../components/Screen';
 import { useAccountType } from '../hooks/useAccountType';
 import { routes } from '../lib/navigation';
+import { useRouter } from '../lib/router';
 
 /** Apresentação para quem ainda não é profissional; a conta de profissional vai direto ao negócio. */
 export function BusinessScreen() {

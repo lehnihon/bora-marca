@@ -11,12 +11,12 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 
 import { Form, RadioGroupField, TextareaField } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { formatDate } from '../review/review-forms';
 import { type ResolveFormValues, resolveFormSchema } from './dispute-forms';
+import { toast } from '../../lib/toast';
 
 const SOURCE: Record<DisputeSource, string> = {
   appointment: 'Horário marcado',
@@ -27,7 +27,6 @@ const SOURCE: Record<DisputeSource, string> = {
 export function DisputesScreen({ initial }: { readonly initial: AdminDispute[] }) {
   const [rows, setRows] = useState(initial);
   const [selected, setSelected] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
   const keyOf = (row: AdminDispute) => `${row.sourceType}:${row.sourceId}`;
 
   return (
@@ -36,9 +35,6 @@ export function DisputesScreen({ initial }: { readonly initial: AdminDispute[] }
         title="Conclusões contestadas"
         lead="Rejeitar a contestação devolve a conclusão à avaliação e aos pontos. Reverter a conclusão a tira de ambos. Nenhuma das duas altera pagamento, nota ou histórico."
       />
-      <div role="status" aria-live="polite">
-        {status ? <Notice tone="success" title={status} /> : null}
-      </div>
       {rows.length === 0 ? (
         <p className="text-ink-secondary">Nenhuma contestação em aberto.</p>
       ) : null}
@@ -73,7 +69,7 @@ export function DisputesScreen({ initial }: { readonly initial: AdminDispute[] }
                 onDone={() => {
                   setRows((current) => current.filter((item) => keyOf(item) !== keyOf(row)));
                   setSelected(null);
-                  setStatus('Decisão registrada.');
+                  toast.success('Decisão registrada');
                 }}
               />
             ) : null}

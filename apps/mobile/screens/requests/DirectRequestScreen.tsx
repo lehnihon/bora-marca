@@ -7,7 +7,6 @@ import { createBitStore } from '@lehnihon/bit-form';
 import { useBitField } from '@lehnihon/bit-form/react-native';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import * as Crypto from 'expo-crypto';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { CreditStatus } from '../../components/CreditStatus';
@@ -35,6 +34,7 @@ import {
   toCreateRequest,
 } from './direct-request-form';
 import { URGENCY } from './open-request-form';
+import { useRouter } from '../../lib/router';
 
 /** `null`: quem administra o negócio não pede orçamento a si mesmo (409 da API). */
 async function loadOptions(slug: string) {
@@ -53,7 +53,7 @@ export function DirectRequestScreen({ slug }: { readonly slug: string }) {
   const { resource, reload } = useResource(`request-options:${slug}`, () => loadOptions(slug));
   return (
     <Screen>
-      <ResourceView resource={resource} loading="Carregando…" onRetry={reload}>
+      <ResourceView shape="form" resource={resource} loading="Carregando…" onRetry={reload}>
         {(options) => {
           if (!options) {
             return (
@@ -130,6 +130,7 @@ function DirectForm({ options }: { readonly options: RequestOptions }) {
             });
           }
         }}
+        successMessage="Pedido enviado"
         submitLabel="Enviar pedido"
         pendingLabel="Enviando…"
       >

@@ -1,10 +1,8 @@
-'use client';
-
-import { type ReactNode, useId, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { cn } from '../lib/cn';
 import { AlertBell } from './AlertBell';
-import { InfoIcon } from './icons';
+import { InfoDialog } from './InfoDialog';
 
 export function PageHeading({
   title,
@@ -25,8 +23,6 @@ export function PageHeading({
   /** `2` para o título de uma parte da tela. */
   readonly level?: 1 | 2;
 }) {
-  const [open, setOpen] = useState(false);
-  const panel = useId();
   const Title = level === 1 ? 'h1' : 'h2';
   return (
     <div className="flex flex-col gap-2">
@@ -40,35 +36,13 @@ export function PageHeading({
         >
           {title}
         </Title>
-        {info ? (
-          <button
-            type="button"
-            aria-label="Sobre esta tela"
-            aria-expanded={open}
-            aria-controls={panel}
-            className="flex size-11 shrink-0 items-center justify-center rounded-md text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            onClick={() => {
-              setOpen(!open);
-            }}
-          >
-            <InfoIcon />
-          </button>
-        ) : null}
+        {info ? <InfoDialog title={title} info={info} /> : null}
         {bell ? (
           <span className="shrink-0 md:hidden">
             <AlertBell />
           </span>
         ) : null}
       </div>
-      {info ? (
-        <p
-          id={panel}
-          hidden={!open}
-          className="max-w-prose rounded-md border border-border-subtle bg-raised p-3 text-ink"
-        >
-          {info}
-        </p>
-      ) : null}
       {lead ? <p className="max-w-prose text-lg text-ink-secondary">{lead}</p> : null}
     </div>
   );

@@ -7,11 +7,11 @@ import {
 } from '@bora-marca/contracts';
 import { useState } from 'react';
 
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { DecisionForm } from './DecisionForm';
 import { ReviewAppeals } from './ReviewAppeals';
+import { toast } from '../../lib/toast';
 
 const REASONS: Record<AdminReviewReport['reason'], string> = {
   spam: 'Propaganda ou repetição',
@@ -34,7 +34,6 @@ export function ReviewReportsScreen({
 }) {
   const [rows, setRows] = useState(initial);
   const [selected, setSelected] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -42,9 +41,6 @@ export function ReviewReportsScreen({
         title="Avaliações denunciadas"
         lead="Nota baixa sozinha não justifica ocultar. A avaliação é só a nota em estrelas; a decisão não a altera."
       />
-      <div role="status" aria-live="polite">
-        {status ? <Notice tone="success" title={status} /> : null}
-      </div>
       {rows.length === 0 ? <p className="text-ink-secondary">Nenhuma denúncia em aberto.</p> : null}
       <ul className="flex flex-col divide-y divide-border-subtle">
         {rows.map((row) => (
@@ -79,7 +75,7 @@ export function ReviewReportsScreen({
                   // Ocultar encerra as outras denúncias da mesma avaliação; a recarga as remove.
                   setRows((current) => current.filter((item) => item.id !== row.id));
                   setSelected(null);
-                  setStatus('Decisão registrada.');
+                  toast.success('Decisão registrada');
                 }}
               />
             ) : null}

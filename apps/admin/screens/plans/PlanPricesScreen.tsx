@@ -6,19 +6,18 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 
 import { Form, MoneyField, RadioGroupField, formMasks } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { toMinorUnits } from '../../lib/forms/canonical';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { formatDate } from '../review/review-forms';
 import { formatBrl, type PlanPriceFormValues, planPriceFormSchema } from './plan-forms';
+import { toast } from '../../lib/toast';
 
 const NAMES = { professional_plus: 'Profissional Plus', customer_pro: 'Cliente Pro' } as const;
 
 export function PlanPricesScreen({ initial }: { readonly initial: AdminPlanPrice[] }) {
   const [rows, setRows] = useState(initial);
-  const [status, setStatus] = useState<string | null>(null);
   const [store] = useState(() =>
     createBitStore<PlanPriceFormValues>({
       initialValues: { planCode: '', amount: 0 },
@@ -33,9 +32,6 @@ export function PlanPricesScreen({ initial }: { readonly initial: AdminPlanPrice
         title="Preços dos planos"
         lead="Valor mensal cobrado na AbacatePay. Uma mudança vale só para novas assinaturas; quem já assina mantém o valor até cancelar."
       />
-      <div role="status" aria-live="polite">
-        {status ? <Notice tone="success" title={status} /> : null}
-      </div>
 
       <section aria-labelledby="current" className="flex flex-col gap-2">
         <h2 id="current" className="text-lg font-semibold text-ink">
@@ -85,7 +81,7 @@ export function PlanPricesScreen({ initial }: { readonly initial: AdminPlanPrice
                   row.planCode === body.planCode ? { ...row, status: 'archived' as const } : row,
                 ),
               ]);
-              setStatus('Preço salvo. Vale para as próximas assinaturas.');
+              toast.success('Preço salvo. Vale para as próximas assinaturas');
               return undefined;
             } catch (error) {
               return mapSubmitError(error, { fields: ['planCode', 'amount'] });
