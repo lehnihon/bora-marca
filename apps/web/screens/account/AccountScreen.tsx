@@ -1,6 +1,6 @@
 'use client';
 
-import type { CreditBalance, MeResponse, MyPlan } from '@bora-marca/contracts';
+import type { CreditBalance, MeResponse, MyPlan, PointsSummary } from '@bora-marca/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -9,6 +9,8 @@ import { AlertBell } from '../../components/AlertBell';
 import { BusinessMark } from '../../components/BusinessMark';
 import { ButtonLink } from '../../components/ButtonLink';
 import { PlusIcon } from '../../components/icons';
+import { ViewerLocation } from '../../components/ViewerLocation';
+import { LevelBadge } from '../../components/LevelBadge';
 import { LinkGroup } from '../../components/LinkGroup';
 import { Notice } from '../../components/Notice';
 import { authClient } from '../../lib/auth/client';
@@ -61,9 +63,12 @@ export function AccountScreen({
   credits,
   level = null,
   favorites = null,
+  location = null,
 }: {
-  /** Nome do nível e total de favoritos; `null` quando não carregaram. */
-  readonly level?: string | null;
+  /** Cidade e se já há bairro guardado, para ligar ou apagar a localização. */
+  readonly location?: { readonly city: string; readonly located: boolean } | null;
+  /** Pontos e total de favoritos; `null` quando não carregaram. */
+  readonly level?: PointsSummary | null;
   readonly favorites?: number | null;
   readonly me: MeResponse;
   readonly plan: MyPlan | null;
@@ -111,14 +116,15 @@ export function AccountScreen({
           Editar dados
         </ButtonLink>
       </div>
-      <ul aria-label="Resumo" className="grid grid-cols-3 gap-2">
+      {location ? <ViewerLocation city={location.city} active={location.located} /> : null}
+      {level ? <LevelBadge summary={level} href="/points" /> : null}
+      <ul aria-label="Resumo" className="grid grid-cols-2 gap-2">
         {[
           {
             label: 'Propostas',
             value: credits ? `${String(credits.balance)}/${String(credits.limit)}` : '–',
             href: routes.requests,
           },
-          { label: 'Nível', value: level ?? '–', href: '/points' },
           { label: 'Favoritos', value: favorites ?? '–', href: '/account/favorites' },
         ].map((item) => (
           <li key={item.label}>

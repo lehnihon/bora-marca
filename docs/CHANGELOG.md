@@ -4,6 +4,19 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
+## Home com promoções, ícones de nível e localização no acesso (2026-12-29)
+
+- Home do cliente: promoções logo abaixo do topo (banner e miniaturas), com imagem; sem lista de alertas, seletor de cidade, filtro de bairro nem botão de localização.
+- Localização pedida no acesso, com lembrete a cada 3 dias quando negada; ligar e apagar passaram para a Conta.
+- Cada nível tem o próprio ícone, igual na web e no app; `/points` mostra as vantagens conforme a conta.
+- Seed local com quatro promoções fictícias.
+
+## Medalhas de nível e planos por tipo de conta (2026-12-29)
+
+- Cinco níveis com medalha (Bronze a Diamante), barra de progresso e o que cada um dá (`TASK-050`). Migration `0051`.
+- Listagem: medalha a partir de Ouro, destaque maior para Diamante, somado ao do plano; perfil público mostra só Diamante.
+- “Planos e assinatura” mostra só o plano do tipo da conta, com a situação.
+
 ## App: splash, imagem do topo e carregamento (2026-12-29)
 
 - Splash com a logo da marca (`expo-splash-screen`).

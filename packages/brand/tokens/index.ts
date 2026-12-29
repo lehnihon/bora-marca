@@ -19,7 +19,27 @@ export const color = {
     warning: { foreground: '#7A4B00', background: '#FFF1D6' },
     info: { foreground: '#285F87', background: '#E7F0F7' },
   },
+  /** Medalhas dos 5 níveis: sempre com o nome ao lado, nunca só a cor. */
+  level: {
+    bronze: { foreground: '#8A4B22', background: '#F7E9DF' },
+    silver: { foreground: '#55607A', background: '#ECEEF6' },
+    gold: { foreground: '#7A4B00', background: '#FFF1D6' },
+    platinum: { foreground: '#23666A', background: '#E3F1F2' },
+    diamond: { foreground: '#1F56A8', background: '#E4EEFB' },
+  },
 } as const;
+
+/**
+ * Desenho de cada nível (1 Bronze a 5 Diamante), em traços de 24x24: medalha, escudo, troféu, coroa e
+ * diamante. A web desenha em SVG; o app usa PNGs gerados destes traços.
+ */
+export const levelIconPaths = [
+  'M8 3l4 7 4-7M12 10a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z',
+  'M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z',
+  'M8 4h8v6a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 14v6M8 20h8',
+  'M4 20h16M4 17L3 7l5 4 4-6 4 6 5-4-1 10z',
+  'M7 4h10l4 5-9 11L3 9zM3 9h18',
+] as const;
 
 export const fontFamily = {
   brand: ['Sora', 'Manrope', 'Avenir Next', 'Segoe UI', 'sans-serif'],

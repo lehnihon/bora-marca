@@ -24,8 +24,6 @@ const styles = StyleSheet.create({
     gap: theme.space[4],
     padding: theme.space[4],
     paddingBottom: theme.space[6],
-    borderBottomLeftRadius: theme.radius.lg,
-    borderBottomRightRadius: theme.radius.lg,
     backgroundColor: theme.color.brandPrimary,
   },
 });

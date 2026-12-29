@@ -8,7 +8,7 @@ export const FEATURED = {
 } as const;
 
 export interface FeaturedFacts {
-  /** `sort_order` do nível do dono (1 a 4). */
+  /** `sort_order` do nível do dono (1 a 5). */
   readonly levelOrder: number;
   /** Contratações concluídas e sem contestação nos últimos 90 dias. */
   readonly completedInWindow: number;

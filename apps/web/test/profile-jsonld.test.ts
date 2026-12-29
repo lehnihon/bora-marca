@@ -26,6 +26,7 @@ const profile: BusinessProfile = {
   professional: true,
   reviews: { average: null, count: 0 },
   communityFeatured: false,
+  diamond: false,
 };
 const url = 'https://exemplo.test/profiles/eletrica-exemplo-central';
 

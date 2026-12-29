@@ -16,7 +16,9 @@ import { createDatabase, createPool } from './client.js';
 import { businessMembers, user, userProfiles } from './schema/index.js';
 import { SEED_OWNER_EMAIL, SEED_USERS } from './seed-data.js';
 import { seedDirectory, seedFood, seedPhones, seedSchedules } from './seed-directory.js';
+import { seedLevels } from './seed-levels.js';
 import { seedImages } from './seed-media.js';
+import { seedPromotions } from './seed-promotions.js';
 
 const config = loadConfig();
 const host = new URL(config.databaseUrl).hostname;
@@ -46,23 +48,30 @@ const audit = new AuditLogRepository(db);
 const auth = createAuth({ config, db, mailer: new MemoryMailer(), profiles });
 
 let created = 0;
+
+/** Cria (uma vez) o usuário já verificado, com perfil e tipo de conta. */
+async function ensureUser(email: string, name: string, accountType: 'customer' | 'professional') {
+  let [row] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
+  if (!row) {
+    await auth.api.signUpEmail({ body: { email, password: password ?? '', name } });
+    [row] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
+    if (!row) throw new Error(`seed user ${email} not created`);
+    created += 1;
+  }
+  await db.update(user).set({ emailVerified: true }).where(eq(user.id, row.id));
+  await profiles.ensureForUser(row.id, name);
+  // Uma base antiga pode ter estes usuários com outro tipo.
+  await db.update(userProfiles).set({ accountType }).where(eq(userProfiles.userId, row.id));
+  return row.id;
+}
+
 try {
   for (const seed of SEED_USERS) {
-    let [row] = await db.select({ id: user.id }).from(user).where(eq(user.email, seed.email));
-    if (!row) {
-      await auth.api.signUpEmail({ body: { email: seed.email, password, name: seed.name } });
-      [row] = await db.select({ id: user.id }).from(user).where(eq(user.email, seed.email));
-      if (!row) throw new Error(`seed user ${seed.email} not created`);
-      created += 1;
-    }
-    const userId = row.id;
-    await db.update(user).set({ emailVerified: true }).where(eq(user.id, userId));
-    await profiles.ensureForUser(userId, seed.name);
-    // Uma base antiga pode ter estes usuários com outro tipo.
-    await db
-      .update(userProfiles)
-      .set({ accountType: seed.email === SEED_OWNER_EMAIL ? 'professional' : 'customer' })
-      .where(eq(userProfiles.userId, userId));
+    const userId = await ensureUser(
+      seed.email,
+      seed.name,
+      seed.email === SEED_OWNER_EMAIL ? 'professional' : 'customer',
+    );
     for (const role of seed.adminRoles) {
       await db.transaction(async (tx) => {
         const current = await roles.findByUserRoleForUpdate(tx, userId, role);
@@ -103,9 +112,16 @@ try {
   await seedFood(db, owner.id);
   await seedPhones(db);
   await seedImages(db, config, owner.id);
+  await seedPromotions(db, owner.id);
+  const [admin] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, 'admin@bora-marca.test'));
+  if (!admin) throw new Error('seed admin not created');
+  await seedLevels(db, (email, name) => ensureUser(email, name, 'professional'), admin.id);
 
   console.log(
-    `Seed concluído: ${String(SEED_USERS.length)} usuários sintéticos (${String(created)} novos). Senha: SEED_USER_PASSWORD do .env.`,
+    `Seed concluído: usuários sintéticos prontos (${String(created)} novos). Senha: SEED_USER_PASSWORD do .env.`,
   );
 } catch (error) {
   console.error(`ERRO no seed: ${error instanceof Error ? error.message : String(error)}`);

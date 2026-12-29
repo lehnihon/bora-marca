@@ -46,11 +46,19 @@ beforeEach(() => {
 
 describe('tela de planos', () => {
   it('mostra o preço em reais, o que o plano dá e explica que o cartão não passa pela plataforma', async () => {
-    render(<PlanScreen offers={offers} plan={empty} businesses={[]} justPaid={false} />);
+    render(
+      <PlanScreen
+        accountType="customer"
+        offers={offers}
+        plan={empty}
+        businesses={[]}
+        justPaid={false}
+      />,
+    );
     expect(screen.getByText(/R\$\s?19,90 por mês/)).toBeTruthy();
-    expect(screen.getByText('Preço ainda não definido')).toBeTruthy();
+    expect(screen.getByText('Plano gratuito')).toBeTruthy();
+    expect(screen.queryByText('Profissional Plus')).toBeNull();
     expect(document.body.textContent).toContain('não recebe nem guarda dados do seu cartão');
-    expect(document.body.textContent).toContain('sem garantia de aparecer no topo');
     const results = await axe.run(document.body, { rules: { region: { enabled: false } } });
     expect(results.violations).toEqual([]);
   });
@@ -59,7 +67,15 @@ describe('tela de planos', () => {
     const assign = vi.fn();
     vi.stubGlobal('location', { assign });
     request.mockResolvedValue({ url: 'https://pay.example.test/bill_1' });
-    render(<PlanScreen offers={offers} plan={empty} businesses={[]} justPaid={false} />);
+    render(
+      <PlanScreen
+        accountType="customer"
+        offers={offers}
+        plan={empty}
+        businesses={[]}
+        justPaid={false}
+      />,
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Assinar' }));
     await waitFor(() => {
       expect(assign).toHaveBeenCalledWith('https://pay.example.test/bill_1');
@@ -71,6 +87,7 @@ describe('tela de planos', () => {
   it('plano profissional sem negócio explica o que falta', () => {
     render(
       <PlanScreen
+        accountType="professional"
         offers={[{ ...offers[1], amountMinor: 4990 } as PlanOffer]}
         plan={empty}
         businesses={[]}
@@ -80,13 +97,47 @@ describe('tela de planos', () => {
     expect(screen.getByText('Para assinar, você precisa administrar um negócio.')).toBeTruthy();
   });
 
+  it('profissional vê só o próprio plano, com a situação de cada negócio', () => {
+    render(
+      <PlanScreen
+        accountType="professional"
+        offers={offers}
+        plan={{
+          ...empty,
+          professional: [
+            {
+              businessName: 'Elétrica Exemplo',
+              endsAt: '2030-02-10T12:00:00.000Z',
+              ...billing,
+              cancelRequested: true,
+            },
+          ],
+        }}
+        businesses={[]}
+        justPaid={false}
+      />,
+    );
+    expect(screen.queryByText('Cliente Pro')).toBeNull();
+    expect(screen.getByText('Preço ainda não definido')).toBeTruthy();
+    expect(screen.getByText('Não renova')).toBeTruthy();
+    expect(document.body.textContent).toContain('sem garantia de topo');
+  });
+
   it('plano ativo oferece cancelar a renovação e avisa cobrança recusada', async () => {
     request.mockResolvedValue({ id: billing.subscriptionId });
     const plan: MyPlan = {
       ...empty,
       customerPro: { endsAt: '2030-02-10T12:00:00.000Z', ...billing, paymentFailed: true },
     };
-    render(<PlanScreen offers={offers} plan={plan} businesses={[]} justPaid={false} />);
+    render(
+      <PlanScreen
+        accountType="customer"
+        offers={offers}
+        plan={plan}
+        businesses={[]}
+        justPaid={false}
+      />,
+    );
     expect(screen.getByText('A última cobrança não foi aprovada')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Assinar' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar renovação' }));
@@ -99,7 +150,9 @@ describe('tela de planos', () => {
   });
 
   it('depois do pagamento, sem plano ainda, avisa que está confirmando', () => {
-    render(<PlanScreen offers={offers} plan={empty} businesses={[]} justPaid />);
+    render(
+      <PlanScreen accountType="customer" offers={offers} plan={empty} businesses={[]} justPaid />,
+    );
     expect(screen.getByText('Estamos confirmando o pagamento')).toBeTruthy();
   });
 });

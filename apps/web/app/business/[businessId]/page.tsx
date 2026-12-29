@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 
 import { loadBusinessEdit } from '../../../lib/api/business';
+import { loadLevel } from '../../../lib/api/client-app';
 import { getSession } from '../../../lib/api/server';
 import { routes } from '../../../lib/navigation';
 import { ProAccount } from '../../../screens/business/ProAccount';
@@ -29,7 +30,7 @@ export default async function BusinessEditPage({ params }: PageProps<'/business/
         logo={data.logo}
         gallery={data.gallery}
       />
-      <ProAccount />
+      <ProAccount level={await loadLevel()} />
     </>
   );
 }

@@ -59,6 +59,8 @@ Em `2026-12-22`, todas as tasks estão `done`, exceto [TASK-014](TASK-014-produc
 | [TASK-047](TASK-047-professional-rows-and-distance.md) | Professional rows, viewer distance and UX adjustments | `done` | `TASK-046` | `done` |
 | [TASK-048](TASK-048-simple-hours-and-booking-gaps.md) | Numbered steps, simple working hours and booking gaps | `done` | `TASK-047` | `done` |
 | [TASK-049](TASK-049-one-flow-profile-and-details.md) | One flow for any item, redesigned profile and details | `done` | `TASK-048` | `done` |
+| [TASK-050](TASK-050-level-medals-and-plan-screen.md) | Level medals, listing highlights and plan screen | `done` | `TASK-049` | `done` |
+| [TASK-051](TASK-051-home-promotions-and-location-access.md) | Customer home promotions, level icons and location access | `done` | `TASK-050` | `done` |
 
 `TASK-007` depende também de `TASK-006` para integrar os eventos de claim sem duplicar OTP. `TASK-012` inclui `TASK-008` porque o tracking do modelo aceita appointment, service request ou order como origem. As justificativas completas estão no [ROADMAP](../ROADMAP.md#32-dependências-e-paralelismo).
 

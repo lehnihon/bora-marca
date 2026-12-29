@@ -43,6 +43,7 @@ const profile: BusinessProfile = {
   professional: false,
   reviews: { average: null, count: 0 },
   communityFeatured: false,
+  diamond: false,
 };
 
 describe('fotos na página do negócio', () => {

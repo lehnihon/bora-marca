@@ -14,6 +14,9 @@ import {
   promotionPosts,
   items,
   subscriptions,
+  catalogMedia,
+  mediaAssets,
+  mediaVariants,
 } from '../src/database/schema/index.js';
 import { seedDirectory } from '../src/database/seed-directory.js';
 import { PromotionExpirySweep } from '../src/modules/promotions/promotion-expiry.sweep.js';
@@ -114,6 +117,7 @@ describe('promoções profissionais', () => {
       'description',
       'endsAt',
       'id',
+      'imageUrl',
       'logoUrl',
       'offerTerms',
       'title',
@@ -374,5 +378,50 @@ describe('promoções profissionais', () => {
       expect.arrayContaining(['Revisão com desconto', 'Kit com desconto']),
     );
     expect((await home()).map((item) => item.title)).not.toContain('Rascunho');
+
+    // Sem imagem nenhuma fica nulo; com foto no item promovido, é ela que destaca o cartão.
+    const imageOf = async (title: string) => {
+      const res = await request(t.app.getHttpServer()).get(`${base}/cities/socorro/promotions`);
+      const rows = (res.body as { data: { title: string; imageUrl: string | null }[] }).data;
+      return rows.find((item) => item.title === title)?.imageUrl;
+    };
+    expect(await imageOf('Kit com desconto')).toBeNull();
+    const [owner] = await t.db
+      .select()
+      .from(businessMembers)
+      .where(eq(businessMembers.businessId, businessId));
+    const [asset] = await t.db
+      .insert(mediaAssets)
+      .values({
+        ownerUserId: owner?.userId ?? '',
+        businessId,
+        purpose: 'item_photo',
+        mediaKind: 'image',
+        storageProvider: 'local',
+        storageKey: 'private/test/promo-photo',
+        mimeType: 'image/webp',
+        byteSize: 10,
+        width: 480,
+        height: 480,
+        checksumSha256: 'a'.repeat(64),
+        status: 'ready',
+        uploadExpiresAt: new Date(),
+        uploadedAt: new Date(),
+        processedAt: new Date(),
+      })
+      .returning();
+    await t.db.insert(mediaVariants).values({
+      mediaId: asset?.id ?? '',
+      variantKey: 'card_480',
+      format: 'webp',
+      storageKey: 'private/media/test/promo-card',
+      mimeType: 'image/webp',
+      byteSize: 10,
+      checksumSha256: 'a'.repeat(64),
+    });
+    await t.db
+      .insert(catalogMedia)
+      .values({ businessId, itemId: product.id, mediaId: asset?.id ?? '', sortOrder: 1 });
+    expect(await imageOf('Kit com desconto')).toEqual(expect.any(String));
   });
 });

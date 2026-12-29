@@ -12,13 +12,12 @@ import { Avatar } from '../components/Avatar';
 import { BrandHero } from '../components/BrandHero';
 import { BrandRow } from '../components/BrandRow';
 import { PushPrompt } from '../components/PushPrompt';
-import { RecentAlerts } from '../components/RecentAlerts';
 import { CategoryTiles } from '../components/CategoryTiles';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { ResourceView } from '../components/ResourceView';
 import { Screen } from '../components/Screen';
-import { ViewerLocation } from '../components/ViewerLocation';
+import { LocationAccess } from '../components/LocationAccess';
 import { Section } from '../components/Section';
 import { useResource } from '../hooks/useResource';
 import { api } from '../lib/api/client';
@@ -81,15 +80,18 @@ function Visitor() {
   const router = useRouter();
   return (
     <Screen>
-      <Hero>
-        <Button
-          label="Buscar profissionais"
-          icon="search"
-          onPress={() => {
-            router.push(routes.search);
-          }}
-        />
-      </Hero>
+      <View>
+        <Hero>
+          <Button
+            label="Buscar profissionais"
+            icon="search"
+            onPress={() => {
+              router.push(routes.search);
+            }}
+          />
+        </Hero>
+        <PromotionsSection />
+      </View>
       <View style={styles.row}>
         <Button
           label="Criar conta"
@@ -108,7 +110,6 @@ function Visitor() {
           }}
         />
       </View>
-      <PromotionsSection />
     </Screen>
   );
 }
@@ -120,12 +121,15 @@ function Member() {
   const data = resource.status === 'ready' ? resource.data : null;
   return (
     <Screen>
-      <Hero>
-        <ProfessionalSearch
-          professionals={(data?.businesses ?? []).filter((item) => item.bookable)}
-        />
-      </Hero>
-      <RecentAlerts />
+      <View>
+        <Hero>
+          <ProfessionalSearch
+            professionals={(data?.businesses ?? []).filter((item) => item.bookable)}
+          />
+        </Hero>
+        <PromotionsSection />
+      </View>
+      {data?.citySlug ? <LocationAccess city={data.citySlug} onFound={reload} /> : null}
       <PushPrompt reason="Avisamos quando um profissional responder ao seu pedido e antes dos seus horários." />
       {data?.next ? (
         <View style={styles.next}>
@@ -150,17 +154,14 @@ function Member() {
         </View>
       ) : null}
       {data ? <Favorites items={data.favorites} /> : null}
-      <PromotionsSection />
       <ResourceView
         shape="home"
         resource={resource}
         loading="Carregando profissionais…"
         onRetry={reload}
       >
-        {({ categories, businesses, favorites, citySlug }) => (
+        {({ categories, businesses, favorites }) => (
           <Directory
-            citySlug={citySlug}
-            onOriginChange={reload}
             categories={categories}
             businesses={businesses}
             favorites={favorites.map((item) => item.businessId)}
@@ -228,14 +229,10 @@ function Favorites({ items }: { readonly items: readonly FavoriteBusiness[] }) {
 }
 
 function Directory({
-  citySlug,
-  onOriginChange,
   categories,
   businesses,
   favorites,
 }: {
-  readonly citySlug: string | null;
-  readonly onOriginChange: () => void;
   readonly categories: readonly ServiceCategory[];
   readonly businesses: readonly BusinessSummary[];
   readonly favorites: readonly string[];
@@ -255,7 +252,6 @@ function Directory({
         </Section>
       ) : null}
       <Section title="Profissionais">
-        {citySlug ? <ViewerLocation city={citySlug} onChange={onOriginChange} /> : null}
         <BusinessList items={businesses.slice(0, SHOWN)} favorites={favorites} />
         <Button
           label="Ver tudo"

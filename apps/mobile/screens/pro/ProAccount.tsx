@@ -1,3 +1,8 @@
+import { pointsSummarySchema } from '@bora-marca/contracts';
+
+import { LevelBadge } from '../../components/LevelBadge';
+import { useResource } from '../../hooks/useResource';
+import { api } from '../../lib/api/client';
 import { Button } from '../../components/Button';
 import { ListGroup } from '../../components/ListGroup';
 import { ListRow } from '../../components/ListRow';
@@ -25,8 +30,20 @@ export function ProAccount() {
     router.replace({ pathname: routes.signIn, params: { signed_out: '1' } });
   }
 
+  const points = useResource('points-summary', () =>
+    api.request('/me/points', pointsSummarySchema),
+  );
+
   return (
     <>
+      {points.resource.status === 'ready' ? (
+        <LevelBadge
+          summary={points.resource.data}
+          onPress={() => {
+            router.push(routes.points);
+          }}
+        />
+      ) : null}
       <Section title="Conta">
         <ListGroup>
           {LINKS.map(([label, icon, href]) => (

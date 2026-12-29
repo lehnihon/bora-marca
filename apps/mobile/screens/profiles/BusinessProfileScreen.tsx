@@ -11,6 +11,7 @@ import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { BackButton } from '../../components/BackBar';
+import { Medal } from '../../components/Medal';
 import { HeroImage } from '../../components/Detail';
 import { FavoriteButton } from '../../components/FavoriteButton';
 import { Heading } from '../../components/Heading';
@@ -194,6 +195,14 @@ function Profile({
               .join(' · ')}
           </Text>
           {opening ? <Text style={text.label}>{opening}</Text> : null}
+          {profile.diamond ? (
+            <View style={{ gap: theme.space[1] }}>
+              <Medal medal="diamond" />
+              <Text style={text.small}>
+                Nível mais alto de participação. Não é uma verificação.
+              </Text>
+            </View>
+          ) : null}
           {profile.professional ? (
             <Text style={text.small}>
               Destaque do plano Profissional Plus. Não é uma verificação.

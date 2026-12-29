@@ -36,6 +36,7 @@ const empty = { customerPro: null, professional: [], monthlyCreditQuota: 0 };
 
 function respond(plan: unknown) {
   mockRequest.mockImplementation((path: string) => {
+    if (path === '/me') return Promise.resolve({ accountType: 'customer' });
     if (path === '/billing/plans') return Promise.resolve(offers);
     if (path === '/me/plan') return Promise.resolve(plan);
     if (path === '/billing/checkout')
@@ -56,7 +57,8 @@ describe('planos no app', () => {
     respond(empty);
     await render(<PlanScreen />);
     expect(await screen.findByText(/R\$\s?19,90 por mês/)).toBeOnTheScreen();
-    expect(screen.getByText('Preço ainda não definido')).toBeOnTheScreen();
+    expect(screen.getByText('Plano gratuito')).toBeOnTheScreen();
+    expect(screen.queryByText('Profissional Plus')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Assinar' }));
     await waitFor(() => {
       expect(openURL).toHaveBeenCalledWith('https://pay.example.test/bill_1');

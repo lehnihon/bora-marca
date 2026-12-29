@@ -11,17 +11,14 @@ import { AlertBell } from '../components/AlertBell';
 import { BusinessMark } from '../components/BusinessMark';
 import { ButtonLink } from '../components/ButtonLink';
 import { CategoryTiles } from '../components/CategoryTiles';
+import { LocationAccess } from '../components/LocationAccess';
 import { LogoReverse } from '../components/LogoReverse';
 import { PlusIcon } from '../components/icons';
-import { RecentAlerts } from '../components/RecentAlerts';
-import { ViewerLocation } from '../components/ViewerLocation';
 import type { loadHomePromotions } from '../lib/api/promotions';
-import { neighborhoodFilterEnabled } from '../lib/features';
 import { routes } from '../lib/navigation';
 import { formatDay, formatTime } from './appointments/labels';
 import { ProfessionalSearch } from './home/ProfessionalSearch';
 import { PromotionBanner } from './home/PromotionBanner';
-import { NeighborhoodFilter } from './promotions/NeighborhoodFilter';
 import { BusinessList } from './search/BusinessList';
 
 export interface MemberHome {
@@ -124,30 +121,33 @@ export function HomeScreen({
 }) {
   return (
     <div className="flex flex-col gap-8">
-      <div className="-mx-4 -mt-6 flex flex-col gap-4 rounded-b-2xl bg-brand-primary p-5 sm:-mx-6 md:mx-0 md:mt-0 md:rounded-lg md:p-8">
-        <div className="flex items-center justify-between gap-3 md:hidden">
-          <LogoReverse />
-          <AlertBell inverse />
+      <div className="-mx-4 -mt-6 flex flex-col sm:-mx-6 md:mx-0 md:mt-0">
+        <div className="flex flex-col gap-4 bg-brand-primary p-5 md:rounded-t-lg md:p-8">
+          <div className="flex items-center justify-between gap-3 md:hidden">
+            <LogoReverse />
+            <AlertBell inverse />
+          </div>
+          <h1 className="font-brand text-2xl font-semibold text-inverse sm:text-3xl">
+            Ache quem faz, perto de você.
+          </h1>
+          {member ? (
+            <div className="rounded-md bg-raised p-3">
+              <ProfessionalSearch professionals={member.professionals} />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <ButtonLink href={routes.signUp} variant="secondary">
+                Criar conta
+              </ButtonLink>
+              <ButtonLink href={routes.signIn} variant="secondary">
+                Já tenho conta
+              </ButtonLink>
+            </div>
+          )}
         </div>
-        <h1 className="font-brand text-2xl font-semibold text-inverse sm:text-3xl">
-          Ache quem faz, perto de você.
-        </h1>
-        {member ? (
-          <div className="rounded-md bg-raised p-3">
-            <ProfessionalSearch professionals={member.professionals} />
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <ButtonLink href={routes.signUp} variant="secondary">
-              Criar conta
-            </ButtonLink>
-            <ButtonLink href={routes.signIn} variant="secondary">
-              Já tenho conta
-            </ButtonLink>
-          </div>
-        )}
+        {promotions.status === 'ok' ? <PromotionBanner items={promotions.promotions} /> : null}
       </div>
-      {member ? <RecentAlerts /> : null}
+      {member?.citySlug && !member.located ? <LocationAccess city={member.citySlug} /> : null}
       {member?.next ? <NextAppointment item={member.next} /> : null}
       {member ? (
         <Block
@@ -158,43 +158,6 @@ export function HomeScreen({
           <Favorites items={member.favorites} />
         </Block>
       ) : null}
-      <Block id="promotions-title" title="Promoções">
-        {promotions.status === 'ok' && promotions.cities.length > 1 ? (
-          <nav aria-label="Cidade das promoções">
-            <ul className="flex flex-wrap gap-x-4">
-              {promotions.cities.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    href={`/?cidade=${item.slug}`}
-                    aria-current={promotions.city?.id === item.id ? 'true' : undefined}
-                    className="inline-flex min-h-11 items-center font-semibold text-ink"
-                  >
-                    {item.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ) : null}
-        {neighborhoodFilterEnabled &&
-        promotions.status === 'ok' &&
-        promotions.city &&
-        promotions.neighborhoods.length > 0 ? (
-          <NeighborhoodFilter
-            key={`${promotions.city.slug}:${promotions.neighborhood?.slug ?? ''}`}
-            citySlug={promotions.city.slug}
-            current={promotions.neighborhood?.slug ?? null}
-            neighborhoods={promotions.neighborhoods}
-          />
-        ) : null}
-        {promotions.status === 'unavailable' ? (
-          <p>Não foi possível carregar as promoções agora. Tente de novo em instantes.</p>
-        ) : promotions.promotions.length === 0 ? (
-          <p className="text-ink-secondary">Nenhuma promoção no ar neste momento.</p>
-        ) : (
-          <PromotionBanner items={promotions.promotions} />
-        )}
-      </Block>
       {member && member.categories.length > 0 ? (
         <Block
           id="categories-title"
@@ -218,9 +181,6 @@ export function HomeScreen({
           title="Profissionais"
           more={{ href: routes.search, label: 'Ver tudo' }}
         >
-          {member.citySlug ? (
-            <ViewerLocation city={member.citySlug} active={member.located} />
-          ) : null}
           {member.businesses.length === 0 ? (
             <p className="text-ink-secondary">
               Os profissionais aparecem aqui conforme forem cadastrados.

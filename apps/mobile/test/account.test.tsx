@@ -43,6 +43,7 @@ const respond = (overrides: Record<string, () => Promise<unknown>> = {}) => {
     const override = overrides[path];
     if (override) return override();
     if (path === '/me/credits') return Promise.resolve(credits);
+    if (path === '/me/points') return Promise.reject(new Error('sem pontos neste teste'));
     if (path === '/me/favorites') return Promise.resolve([]);
     return Promise.resolve(me);
   });

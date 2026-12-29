@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
-import { loadFavorites, loadLevel } from '../../lib/api/client-app';
+import { loadFavorites, loadFirstCity, loadLevel } from '../../lib/api/client-app';
 import { loadMyCredits } from '../../lib/api/credits';
 import { loadMyPlan } from '../../lib/api/plan';
+import { loadViewerOrigin } from '../../lib/api/viewer-origin';
 import { getCustomerSession } from '../../lib/api/account';
 import { routes } from '../../lib/navigation';
 import { AccountScreen } from '../../screens/account/AccountScreen';
@@ -23,8 +24,11 @@ export default async function AccountPage() {
   const credits = await loadMyCredits();
   const level = await loadLevel();
   const favorites = await loadFavorites();
+  const city = await loadFirstCity();
+  const located = (await loadViewerOrigin()) !== undefined;
   return (
     <AccountScreen
+      location={city ? { city, located } : null}
       me={session.me}
       level={level}
       favorites={favorites.length}

@@ -1,7 +1,7 @@
 import type { BusinessSummary, DayAvailability } from '@bora-marca/contracts';
 import Link from 'next/link';
 
-import { BusinessMark } from '../../components/BusinessMark';
+import { HIGHLIGHT_STRIPE, HighlightMark, HighlightTags } from '../../components/Highlights';
 import { CategoryTiles } from '../../components/CategoryTiles';
 import { PageHeading } from '../../components/PageHeading';
 import { Step } from '../../components/Step';
@@ -59,21 +59,26 @@ function Row({
   url,
   detail,
   href,
+  professional = false,
+  medal = null,
 }: {
+  readonly professional?: boolean;
+  readonly medal?: BusinessSummary['medal'];
   readonly name: string;
   readonly url: string | null;
   readonly detail: string;
   readonly href: string;
 }) {
   return (
-    <li className="border-b border-border-subtle">
+    <li className={cn('border-b border-border-subtle', professional && HIGHLIGHT_STRIPE)}>
       <Link
         href={href}
         className="flex items-center gap-3 py-3 text-ink hover:bg-subtle hover:no-underline focus-visible:outline-2 focus-visible:outline-focus"
       >
-        <BusinessMark name={name} url={url} />
+        <HighlightMark name={name} url={url} medal={medal} />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold break-words">{name}</span>
+          <HighlightTags professional={professional} medal={medal} />
           <span className="block text-sm break-words text-ink-secondary">{detail}</span>
         </span>
       </Link>
@@ -214,6 +219,8 @@ function ByProfessional({
                   : item.items.map((s) => s.name).join(', ') || 'Agenda aberta'
               }
               href={`/profiles/${item.slug}/book`}
+              professional={item.professional}
+              medal={item.medal}
             />
           ))}
         </ul>

@@ -1,29 +1,26 @@
 'use client';
 
 import {
+  type AccountType,
+  affectedIdSchema,
   checkoutRequestSchema,
   checkoutResponseSchema,
-  affectedIdSchema,
   type ManagedBusinessSummary,
   type MyPlan,
   type PlanOffer,
 } from '@bora-marca/contracts';
-import { createBitStore } from '@lehnihon/bit-form';
-import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
-import { Form, SelectField } from '../../components/form';
+import { ActionButton } from '../../components/ActionButton';
 import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
+import { StatusPill } from '../../components/StatusPill';
 import { api } from '../../lib/api/client';
 import { ApiRequestError } from '../../lib/api/errors';
-import { mapSubmitError } from '../../lib/forms/server-errors';
-import { type CheckoutFormValues, checkoutFormSchema, formatBrl } from './plan-forms';
 import { toast } from '../../lib/toast';
-import { ActionButton } from '../../components/ActionButton';
-
-const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
+import { formatBrl } from './plan-forms';
+import { type Billing, formatDay, planStatus, validity } from './plan-status';
 
 const PERKS: Record<PlanOffer['code'], readonly string[]> = {
   customer_pro: [
@@ -33,55 +30,42 @@ const PERKS: Record<PlanOffer['code'], readonly string[]> = {
   professional_plus: [
     'Mais fotos e itens no perfil e no catálogo do negócio.',
     'Pedidos abertos chegam ao seu negócio 6 horas antes dos demais.',
-    'Peso extra na busca depois dos filtros, sem garantia de aparecer no topo.',
+    'Destaque na listagem e peso extra na busca depois dos filtros, sem garantia de topo.',
     'Recarga de 3 créditos por mês, para quem administra o negócio.',
   ],
 };
 
+const failure = (cause: unknown) =>
+  cause instanceof ApiRequestError ? cause.message : 'Não foi possível concluir agora.';
+
 export function PlanScreen({
+  accountType,
   offers,
   plan,
   businesses,
   justPaid,
 }: {
+  /** Cada conta vê só o plano dela (ADR 0026). */
+  readonly accountType: AccountType;
   readonly offers: readonly PlanOffer[];
   readonly plan: MyPlan | null;
   readonly businesses: readonly ManagedBusinessSummary[];
   readonly justPaid: boolean;
 }) {
+  const offer = offers.find((item) => item.audience === accountType);
   const hasPlan = Boolean(plan?.customerPro) || (plan?.professional.length ?? 0) > 0;
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
+    <div className="flex max-w-xl flex-col gap-6">
       <PageHeading
-        title="Planos"
-        info="O essencial é gratuito. Os planos pagos são opcionais e renovam todo mês até você cancelar."
+        title="Planos e assinatura"
+        info="O essencial é gratuito. O plano pago é opcional e renova todo mês até você cancelar."
       />
       {justPaid && !hasPlan ? (
         <Notice tone="info" role="status" title="Estamos confirmando o pagamento">
           Isso pode levar alguns minutos. Atualize esta página para ver o plano ativo.
         </Notice>
       ) : null}
-      {plan ? <Current plan={plan} /> : null}
-      <ul className="flex flex-col gap-8">
-        {offers.map((offer) => (
-          <li key={offer.code} className="flex flex-col gap-3 border-t border-border-subtle pt-6">
-            <h2 className="text-xl font-semibold text-ink">{offer.name}</h2>
-            <p className="text-lg font-semibold">
-              {offer.amountMinor === null
-                ? 'Preço ainda não definido'
-                : `${formatBrl(offer.amountMinor)} por mês`}
-            </p>
-            <ul className="list-disc pl-5 text-ink-secondary">
-              {PERKS[offer.code].map((perk) => (
-                <li key={perk}>{perk}</li>
-              ))}
-            </ul>
-            {offer.amountMinor === null ? null : (
-              <Subscribe offer={offer} businesses={businesses} plan={plan} />
-            )}
-          </li>
-        ))}
-      </ul>
+      {offer ? <Offer offer={offer} plan={plan} businesses={businesses} /> : null}
       <p className="text-sm text-ink-secondary">
         O pagamento é feito na página segura da AbacatePay, por cartão ou PIX Automático. A Bora
         Marca não recebe nem guarda dados do seu cartão.
@@ -90,20 +74,126 @@ export function PlanScreen({
   );
 }
 
-function Current({ plan }: { readonly plan: MyPlan }) {
-  const router = useRouter();
-  const [pending, setPending] = useState<string | null>(null);
-  const items = [
-    ...(plan.customerPro ? [{ key: 'Cliente Pro', ...plan.customerPro }] : []),
-    ...plan.professional.map((item) => ({
-      key: `Profissional Plus de ${item.businessName}`,
-      ...item,
+function Offer({
+  offer,
+  plan,
+  businesses,
+}: {
+  readonly offer: PlanOffer;
+  readonly plan: MyPlan | null;
+  readonly businesses: readonly ManagedBusinessSummary[];
+}) {
+  const professional = offer.audience === 'professional';
+  const customer = plan?.customerPro ?? null;
+  // O plano de um negócio que não veio na lista continua visível.
+  const rows = [
+    ...businesses.map((business) => ({
+      name: business.name,
+      slug: business.slug,
+      item: plan?.professional.find((entry) => entry.businessName === business.name) ?? null,
     })),
+    ...(plan?.professional ?? [])
+      .filter((entry) => !businesses.some((business) => business.name === entry.businessName))
+      .map((entry) => ({ name: entry.businessName, slug: null, item: entry })),
   ];
-  if (items.length === 0) return null;
+  return (
+    <>
+      <section
+        aria-label={offer.name}
+        className="flex flex-col gap-4 rounded-lg border border-border-subtle bg-raised p-5"
+      >
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-brand text-xl font-semibold text-ink">{offer.name}</h2>
+          {!professional && plan ? <StatusPill {...planStatus(customer)} /> : null}
+        </header>
+        <p className="text-ink">
+          {offer.amountMinor === null ? (
+            'Preço ainda não definido'
+          ) : (
+            <span className="font-brand text-2xl font-bold">
+              {formatBrl(offer.amountMinor)} por mês
+            </span>
+          )}
+        </p>
+        <ul className="flex flex-col gap-2 text-ink">
+          {PERKS[offer.code].map((perk) => (
+            <li key={perk} className="flex gap-2">
+              <span aria-hidden="true" className="font-bold text-success">
+                ✓
+              </span>
+              {perk}
+            </li>
+          ))}
+        </ul>
+        {professional ? null : (
+          <Subscription offer={offer} item={customer} businessSlug={null} label="Assinar" />
+        )}
+      </section>
+      {professional ? (
+        <section aria-labelledby="plan-businesses" className="flex flex-col gap-3">
+          <h2 id="plan-businesses" className="font-brand text-lg font-semibold text-ink">
+            Seus negócios
+          </h2>
+          {rows.length === 0 ? (
+            <p className="text-ink-secondary">Para assinar, você precisa administrar um negócio.</p>
+          ) : null}
+          <ul className="flex flex-col gap-3">
+            {rows.map((row) => (
+              <li
+                key={row.name}
+                className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-raised p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong className="min-w-0 break-words text-ink">{row.name}</strong>
+                  {plan ? <StatusPill {...planStatus(row.item)} /> : null}
+                </div>
+                <Subscription
+                  offer={offer}
+                  item={row.item}
+                  businessSlug={row.slug}
+                  label={`Assinar para ${row.name}`}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+/** Validade e o botão de cada situação: assinar, ou cancelar a renovação. */
+function Subscription({
+  offer,
+  item,
+  businessSlug,
+  label,
+}: {
+  readonly offer: PlanOffer;
+  readonly item: Billing | null;
+  readonly businessSlug: string | null;
+  readonly label: string;
+}): ReactNode {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+
+  async function subscribe() {
+    setPending(true);
+    try {
+      const body = checkoutRequestSchema.parse({ planCode: offer.code, businessSlug });
+      const { url } = await api.request('/billing/checkout', checkoutResponseSchema, {
+        method: 'POST',
+        body,
+      });
+      window.location.assign(url);
+    } catch (cause) {
+      toast.error(failure(cause));
+      setPending(false);
+    }
+  }
 
   async function cancel(id: string) {
-    setPending(id);
+    setPending(true);
     try {
       await api.request(`/billing/subscriptions/${id}/cancel`, affectedIdSchema, {
         method: 'POST',
@@ -111,108 +201,43 @@ function Current({ plan }: { readonly plan: MyPlan }) {
       toast.success('Assinatura cancelada');
       router.refresh();
     } catch (cause) {
-      toast.error(
-        cause instanceof ApiRequestError ? cause.message : 'Não foi possível cancelar agora.',
-      );
+      toast.error(failure(cause));
     } finally {
-      setPending(null);
+      setPending(false);
     }
   }
 
-  return (
-    <section aria-labelledby="current-plans" className="flex flex-col gap-3">
-      <h2 id="current-plans" className="text-xl font-semibold text-ink">
-        Seus planos
-      </h2>
-      <ul className="flex flex-col divide-y divide-border-subtle">
-        {items.map((item) => (
-          <li key={item.subscriptionId} className="flex flex-col gap-2 py-3">
-            <strong className="text-ink">{item.key}</strong>
-            <span>
-              {item.cancelRequested
-                ? `Não renova. Vale até ${day.format(new Date(item.endsAt))}.`
-                : `Vale até ${day.format(new Date(item.endsAt))}${item.billed ? ' e renova sozinho' : ''}.`}
-            </span>
-            {item.paymentFailed ? (
-              <Notice tone="warning" title="A última cobrança não foi aprovada">
-                Seu plano segue ativo até {day.format(new Date(item.endsAt))}. A AbacatePay tenta
-                cobrar de novo; confira o meio de pagamento.
-              </Notice>
-            ) : null}
-            {item.billed && !item.cancelRequested ? (
-              <ActionButton
-                disabled={pending === item.subscriptionId}
-                className="min-h-11 w-fit text-brand-primary font-semibold"
-                onClick={() => cancel(item.subscriptionId)}
-              >
-                {pending === item.subscriptionId ? 'Cancelando…' : 'Cancelar renovação'}
-              </ActionButton>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function Subscribe({
-  offer,
-  businesses,
-  plan,
-}: {
-  readonly offer: PlanOffer;
-  readonly businesses: readonly ManagedBusinessSummary[];
-  readonly plan: MyPlan | null;
-}) {
-  const professional = offer.code === 'professional_plus';
-  const taken = professional
-    ? new Set(plan?.professional.map((item) => item.businessName))
-    : new Set<string>();
-  const options = businesses
-    .filter((business) => !taken.has(business.name))
-    .map((business) => ({ value: business.slug, label: business.name }));
-  const [store] = useState(() =>
-    createBitStore<CheckoutFormValues>({
-      initialValues: { businessSlug: '' },
-      validation: { resolver: zodResolver(checkoutFormSchema(professional)) },
-    }),
-  );
-  if (!professional && plan?.customerPro) return null;
-  if (professional && options.length === 0) {
-    return (
-      <p className="text-ink-secondary">
-        {businesses.length === 0
-          ? 'Para assinar, você precisa administrar um negócio.'
-          : 'Todos os seus negócios já têm este plano.'}
-      </p>
-    );
+  if (!item) {
+    const sellable = offer.amountMinor !== null && (offer.audience === 'customer' || businessSlug);
+    return sellable ? (
+      <ActionButton
+        aria-label={label}
+        disabled={pending}
+        onClick={subscribe}
+        className="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-action-primary px-5 font-semibold text-inverse hover:bg-ink disabled:opacity-60"
+      >
+        {pending ? 'Abrindo o pagamento…' : 'Assinar'}
+      </ActionButton>
+    ) : null;
   }
   return (
-    <Form
-      store={store}
-      aria-label={`Assinar ${offer.name}`}
-      submitLabel="Assinar"
-      pendingLabel="Abrindo o pagamento…"
-      onSubmit={async (values) => {
-        try {
-          const body = checkoutRequestSchema.safeParse({
-            planCode: offer.code,
-            businessSlug: professional ? values.businessSlug || null : null,
-          });
-          if (!body.success)
-            return { fieldErrors: {}, summary: ['Revise o pedido de assinatura.'] };
-          const { url } = await api.request('/billing/checkout', checkoutResponseSchema, {
-            method: 'POST',
-            body: body.data,
-          });
-          window.location.assign(url);
-          return undefined;
-        } catch (error) {
-          return mapSubmitError(error, { fields: ['businessSlug'] });
-        }
-      }}
-    >
-      {professional ? <SelectField name="businessSlug" label="Negócio" options={options} /> : null}
-    </Form>
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-ink-secondary">{validity(item)}</p>
+      {item.paymentFailed ? (
+        <Notice tone="warning" title="A última cobrança não foi aprovada">
+          Seu plano segue ativo até {formatDay(item.endsAt)}. A AbacatePay tenta cobrar de novo;
+          confira o meio de pagamento.
+        </Notice>
+      ) : null}
+      {item.billed && !item.cancelRequested ? (
+        <ActionButton
+          disabled={pending}
+          onClick={() => cancel(item.subscriptionId)}
+          className="min-h-11 w-fit text-sm font-semibold text-error"
+        >
+          {pending ? 'Cancelando…' : 'Cancelar renovação'}
+        </ActionButton>
+      ) : null}
+    </div>
   );
 }

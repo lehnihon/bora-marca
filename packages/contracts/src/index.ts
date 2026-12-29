@@ -7,6 +7,8 @@ export {
   localTimeSchema,
   phoneE164Schema,
   uuidSchema,
+  medalSchema,
+  type Medal,
 } from './primitives.js';
 
 export { apiErrorCodeSchema, apiErrorSchema, fieldErrorSchema, toFieldErrors } from './errors.js';

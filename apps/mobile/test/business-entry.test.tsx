@@ -12,7 +12,10 @@ jest.mock('expo-router', () => ({
 }));
 const mockRequestPage = jest.fn();
 jest.mock('../lib/api/client', () => ({
-  api: { requestPage: (...args: unknown[]): unknown => mockRequestPage(...args) },
+  api: {
+    requestPage: (...args: unknown[]): unknown => mockRequestPage(...args),
+    request: () => Promise.reject(new Error('sem pontos neste teste')),
+  },
 }));
 jest.mock('../lib/auth/session', () => ({ endLocalSession: jest.fn() }));
 

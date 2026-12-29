@@ -1,3 +1,4 @@
+import { levelIconPaths } from '@bora-marca/brand';
 import type { ReactNode } from 'react';
 
 /** Ícones de linha do app, decorativos: o texto ao lado é o nome acessível. */
@@ -87,5 +88,11 @@ export const FilterIcon = () => (
 export const WhatsappIcon = () => (
   <Icon>
     <path d="M4 20l1.5-4.5A8 8 0 118.5 18.5zM9 9c0 4 2 6 6 6l1-2-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z" />
+  </Icon>
+);
+/** Um desenho por nível (1 a 5), o mesmo do app. */
+export const LevelIcon = ({ order }: { readonly order: number }) => (
+  <Icon>
+    <path d={levelIconPaths[order - 1] ?? levelIconPaths[0]} />
   </Icon>
 );

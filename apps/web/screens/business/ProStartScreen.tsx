@@ -1,10 +1,12 @@
+import type { PointsSummary } from '@bora-marca/contracts';
+
 import { ButtonLink } from '../../components/ButtonLink';
 import { PageHeading } from '../../components/PageHeading';
 import { routes } from '../../lib/navigation';
 import { ProAccount } from './ProAccount';
 
 /** Profissional sem negócio: cadastrar do zero ou assumir um perfil da lista. */
-export function ProStartScreen() {
+export function ProStartScreen({ level = null }: { readonly level?: PointsSummary | null }) {
   return (
     <div className="flex max-w-xl flex-col gap-8">
       <PageHeading
@@ -18,7 +20,7 @@ export function ProStartScreen() {
           Já estou na lista
         </ButtonLink>
       </div>
-      <ProAccount />
+      <ProAccount level={level} />
     </div>
   );
 }

@@ -27,3 +27,7 @@ export const localTimeSchema = z
 export const instantSchema = z.iso.datetime({ offset: true });
 
 export const uuidSchema = z.uuid();
+
+/** Medalha de nível exibida ao público (Ouro ou acima). Não é verificação e não muda a busca. */
+export const medalSchema = z.enum(['gold', 'platinum', 'diamond']);
+export type Medal = z.infer<typeof medalSchema>;

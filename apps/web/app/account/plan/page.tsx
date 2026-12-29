@@ -30,6 +30,7 @@ export default async function PlanPage({
   if (offers.status !== 'ok') return <ServiceUnavailableScreen />;
   return (
     <PlanScreen
+      accountType={session.me.accountType}
       offers={offers.offers}
       plan={plan.status === 'ok' ? plan.plan : null}
       businesses={businesses ?? []}

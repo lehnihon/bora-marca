@@ -572,7 +572,7 @@ No pedido aberto ou direto de orçamento, o fornecedor pode ser um perfil com se
 | `source_event_key`, `idempotency_key` | Identidades idempotentes: `free_initial` único por usuário; `level_up` único por `(user_id, level_id)`; `paid_monthly` único por `(user_id, period_start)`; `admin_adjustment` único por chave/usuário. |
 | `created_at`, `updated_at` | Instantes UTC obrigatórios. |
 
-O saldo é a soma de `quantity - consumed_quantity` dos lotes `active` e nunca pode ultrapassar **5**. Todo usuário recebe 1 `free_initial` uma vez, sem cota mensal. Cada nível 2–4 com `credit_bonus = 1` cria ou recupera um `level_up` único por usuário/nível; se o saldo já estava em 5, o lote é registrado com quantidade 0 (excedente descartado, sem crédito pendente). Queda de nível não revoga crédito, salvo fraude/ajuste auditado.
+O saldo é a soma de `quantity - consumed_quantity` dos lotes `active` e nunca pode ultrapassar **5**. Todo usuário recebe 1 `free_initial` uma vez, sem cota mensal. Cada nível 2–5 com `credit_bonus = 1` cria ou recupera um `level_up` único por usuário/nível; se o saldo já estava em 5, o lote é registrado com quantidade 0 (excedente descartado, sem crédito pendente). Queda de nível não revoga crédito, salvo fraude/ajuste auditado.
 
 Enquanto houver ao menos um plano pago ativo do usuário (`customer_pro` ou `professional_plus`), o worker de recarga cria exatamente um `paid_monthly` por `(user_id, period_start)` no mês-calendário UTC, com `quantity = min(3, 5 - saldo_atual)`; se o saldo já for 5, registra quantidade 0 para marcar o período sem adicionar crédito. Os dois planos não somam recargas. Créditos não expiram individualmente enquanto a conta estiver ativa; a expiração do plano apenas interrompe novas recargas e não apaga saldo/histórico.
 
@@ -876,7 +876,7 @@ O saldo de pontos é a soma dos lançamentos; qualquer projeção/cache é recon
 
 #### `levels`, `badges`, `user_badges`
 
-- `levels`: `id`, `code` único, `name`, `minimum_lifetime_points >= 0`, `credit_bonus >= 0` default `0`, `sort_order` único, `is_active`. Seed: `level_1` com bônus `0`; `level_2`–`level_4` com bônus `1`, cada nível concedendo +1 crédito permanente de ação na primeira conquista, uma vez por usuário/nível.
+- `levels`: `id`, `code` único, `name`, `minimum_lifetime_points >= 0`, `credit_bonus >= 0` default `0`, `sort_order` único, `is_active`. Seed (nomes Bronze, Prata, Ouro, Platina, Diamante; migration `0051`): `level_1` com bônus `0`; `level_2`–`level_5` com bônus `1`, cada nível concedendo +1 crédito permanente de ação na primeira conquista, uma vez por usuário/nível.
 - `badges`: `id`, `code` único, `name`, `description`, `kind`, `criteria_key` controlado, `is_active`; enum `badge_kind`: `community`, `highlight`, `verified`. `verified` só decorre de verificação cadastral/claim e nunca de pontos/plano.
 - `user_badges`: `id`, `user_id`, `badge_id`, `source_event_key`, `awarded_at`; `unique (user_id, badge_id)` para conquistas únicas e `unique (user_id, source_event_key)` para idempotência.
 
@@ -1398,7 +1398,7 @@ Reviews podem ser ocultas/removidas por denúncia; negócios podem ser suspensos
 
 ### 10.2 Seeds
 
-- Seeds de referência são idempotentes por `code`/`slug`: `cities` (Socorro-SP ativa), `categories`, `free` por audiência, `professional_plus`, `customer_pro`, suas `plan_features` (`monthly_credit_quota = 3` nos planos pagos), `levels` (`credit_bonus`: `0` no `level_1`, `1` nos níveis 2–4) e `badges` do MVP.
+- Seeds de referência são idempotentes por `code`/`slug`: `cities` (Socorro-SP ativa), `categories`, `free` por audiência, `professional_plus`, `customer_pro`, suas `plan_features` (`monthly_credit_quota = 3` nos planos pagos), `levels` (`credit_bonus`: `0` no `level_1`, `1` nos níveis 2–5) e `badges` do MVP.
 - Seeds de desenvolvimento são determinísticos e sintéticos: usuários fictícios, negócios `unclaimed`/`pending`/`claimed`, locations/timezones, `neighborhoods`/centroides de Socorro-SP e cidade de teste com fonte/precisão, catálogos mistos, mídias de exemplo sem dados reais, disponibilidade, planos/entitlements e engajamentos em estados variados.
 - Seeds nunca incluem dados pessoais reais, OTPs reais, tokens, coordenadas de pessoas ou credenciais reutilizáveis.
 - Referências usam chaves estáveis, sem inserir lançamentos financeiros/pontos duplicados em cada execução. Não há seed ou reset em staging/produção; staging usa dados sintéticos ou anonimizados por processo controlado.

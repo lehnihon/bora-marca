@@ -1,10 +1,10 @@
-import type { DistanceBucket } from '@bora-marca/contracts';
+import type { DistanceBucket, Medal as MedalCode } from '@bora-marca/contracts';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { cn } from '../lib/cn';
 import { DISTANCE_LABEL } from '../lib/distance';
-import { BusinessMark } from './BusinessMark';
+import { HIGHLIGHT_STRIPE, HighlightMark, HighlightTags } from './Highlights';
 
 /** A linha inteira abre o perfil; o coração fica por cima e não navega. */
 export function ProfessionalRow({
@@ -13,6 +13,7 @@ export function ProfessionalRow({
   logoUrl,
   verified,
   professional,
+  medal = null,
   unclaimed = false,
   distanceBucket,
   action,
@@ -23,6 +24,8 @@ export function ProfessionalRow({
   readonly verified: boolean;
   /** Destaque pago do plano: marcado em texto e na lateral. */
   readonly professional: boolean;
+  /** Nível Ouro ou acima; o Diamante ganha também contorno na foto. Soma ao destaque do plano. */
+  readonly medal?: MedalCode | null;
   readonly unclaimed?: boolean;
   readonly distanceBucket: DistanceBucket | null;
   readonly action?: ReactNode;
@@ -35,10 +38,10 @@ export function ProfessionalRow({
     <li
       className={cn(
         'relative flex items-center gap-3 border-b border-border-subtle py-3 hover:bg-subtle has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-focus',
-        professional && 'border-l-4 border-l-brand-accent pl-3',
+        professional && HIGHLIGHT_STRIPE,
       )}
     >
-      <BusinessMark name={name} url={logoUrl} />
+      <HighlightMark name={name} url={logoUrl} medal={medal} />
       <div className="min-w-0 flex-1">
         <h3 className="font-brand text-lg font-semibold break-words text-ink">
           <Link
@@ -48,11 +51,7 @@ export function ProfessionalRow({
             {name}
           </Link>
         </h3>
-        {professional ? (
-          <p className="inline-block rounded-sm bg-action-accent px-2 text-xs font-semibold text-ink">
-            Destaque
-          </p>
-        ) : null}
+        <HighlightTags professional={professional} medal={medal} />
         {facts.length > 0 ? (
           <p className="text-sm text-ink-secondary">{facts.join(' · ')}</p>
         ) : null}

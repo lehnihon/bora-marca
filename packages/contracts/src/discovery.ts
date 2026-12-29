@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { itemHighlightSchema } from './item.js';
 import { distanceBucketSchema, slugSchema } from './location.js';
 import { cursorPageQuerySchema } from './pagination.js';
-import { uuidSchema } from './primitives.js';
+import { uuidSchema, medalSchema } from './primitives.js';
 
 /** Filtro por como o cliente contrata (FR-CATALOG-002). */
 export const offerKindSchema = z.enum(['book', 'quote', 'order']);
@@ -62,6 +62,8 @@ export const businessSummarySchema = z.object({
   professional: z.boolean(),
   /** Vínculo do responsável comprovado por reivindicação aprovada; não se compra nem vem de pontos. */
   verified: z.boolean(),
+  /** Medalha do nível de quem responde pelo negócio; `null` abaixo de Ouro. */
+  medal: medalSchema.nullable(),
   /** `null` sem bairro escolhido ou sem localização suficiente; nunca há coordenada. */
   distanceBucket: distanceBucketSchema.nullable(),
   /** Até três itens publicados; vazio significa atendimento sob consulta. */
@@ -80,6 +82,7 @@ export const favoriteBusinessSchema = z.object({
   hasWhatsapp: z.boolean(),
   professional: z.boolean(),
   verified: z.boolean(),
+  medal: medalSchema.nullable(),
   distanceBucket: distanceBucketSchema.nullable(),
 });
 export type FavoriteBusiness = z.infer<typeof favoriteBusinessSchema>;

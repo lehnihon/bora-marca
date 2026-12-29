@@ -1,5 +1,7 @@
 import {
+  type AccountType,
   managedBusinessSummarySchema,
+  meResponseSchema,
   PAGE_LIMIT_MAX,
   type PointRule,
   type PointsSummary,
@@ -11,12 +13,15 @@ import { Text, View } from 'react-native';
 
 import { Section } from '../../components/Section';
 import { Card } from '../../components/Card';
+import { LevelBadge } from '../../components/LevelBadge';
+import { LevelMark } from '../../components/Medal';
 import { Heading } from '../../components/Heading';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { text, theme } from '../../lib/theme';
+import { HOW_TO_EARN, PERKS } from './perks';
 import { ProviderUnlock } from './ProviderUnlock';
 
 const RULE: Record<PointRule, string> = {
@@ -28,20 +33,14 @@ const RULE: Record<PointRule, string> = {
   reversal: 'Estorno: a origem deixou de valer ou a equipe corrigiu',
 };
 
-const HOW = [
-  'Voltar a contratar o mesmo profissional em até 90 dias: 20 pontos (até 5 por mês).',
-  'Avaliar um atendimento concluído, com qualquer nota: 5 pontos (até 5 por mês).',
-  'Profissional que inicia até 10 minutos após o horário: 10 pontos (até 20 por mês).',
-  'Dono que completa o perfil (descrição, telefone, horários, área, logo e um item): 25 pontos.',
-];
-
 const day = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',
   timeZone: 'America/Sao_Paulo',
 });
 
 async function loadPoints() {
-  const [summary, unlocks] = await Promise.all([
+  const [me, summary, unlocks] = await Promise.all([
+    api.request('/me', meResponseSchema),
     api.request('/me/points', pointsSummarySchema),
     api.request('/me/points/unlocks', providerUnlocksSchema),
   ]);
@@ -54,7 +53,7 @@ async function loadPoints() {
         )
       ).items
     : [];
-  return { summary, unlocks, businesses };
+  return { accountType: me.accountType, summary, unlocks, businesses };
 }
 
 export function PointsScreen() {
@@ -74,34 +73,27 @@ export function PointsScreen() {
 }
 
 function Points({
+  accountType,
   summary,
   unlocks,
   businesses,
   onActivated,
 }: {
+  readonly accountType: AccountType;
   readonly summary: PointsSummary;
   readonly unlocks: readonly Unlock[];
   readonly businesses: readonly { readonly id: string; readonly name: string }[];
   readonly onActivated: () => void;
 }) {
-  const { points, level, nextLevel, entries } = summary;
+  const { level, levels, entries } = summary;
   return (
     <View style={{ gap: theme.space[5] }}>
       <Heading
         title="Pontos e nível"
         info="Pontos não valem dinheiro, não se transferem e não são trocados por serviços."
       />
-      <Card>
-        <Text style={text.heading}>
-          {level.name} · {String(points)} pontos.
-        </Text>
-        <Text style={text.body}>
-          {nextLevel
-            ? `Faltam ${String(nextLevel.minimumPoints - points)} para o ${nextLevel.name}.`
-            : 'Você está no último nível.'}
-        </Text>
-      </Card>
-      {unlocks.map((unlock) => (
+      <LevelBadge summary={summary} />
+      {(accountType === 'professional' ? unlocks : []).map((unlock) => (
         <ProviderUnlock
           key={unlock.id}
           unlock={unlock}
@@ -109,9 +101,27 @@ function Points({
           onActivated={onActivated}
         />
       ))}
+      <Section title="O que cada nível dá">
+        <Card>
+          {levels.map((item) => (
+            <View key={item.order} accessible style={{ flexDirection: 'row', gap: theme.space[3] }}>
+              <LevelMark order={item.order} size={40} />
+              <View style={{ flex: 1 }}>
+                <Text style={text.label}>
+                  {item.name}
+                  {item.order === level.order ? ' · seu nível' : ''}
+                </Text>
+                <Text style={text.small}>
+                  A partir de {item.minimumPoints} pontos. {PERKS[accountType][item.order - 1]}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </Card>
+      </Section>
       <Section title="Como ganhar">
         <Card>
-          {HOW.map((item) => (
+          {HOW_TO_EARN[accountType].map((item) => (
             <Text key={item} style={text.body}>
               {item}
             </Text>

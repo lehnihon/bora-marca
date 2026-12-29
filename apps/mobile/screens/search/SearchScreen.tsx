@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Heading } from '../../components/Heading';
-import { ViewerLocation } from '../../components/ViewerLocation';
+import { InfoModal } from '../../components/InfoModal';
 import { Button } from '../../components/Button';
 import { ComboboxField, Form, SelectField } from '../../components/form';
 import { Icon } from '../../components/Icon';
@@ -302,16 +302,15 @@ function Results({
 
   return (
     <View style={{ gap: theme.space[3] }}>
-      <Text style={text.heading} accessibilityRole="header">
-        Profissionais
-      </Text>
-      <ViewerLocation
-        city={citySlug}
-        onChange={() => {
-          setMore(null);
-          first.reload();
-        }}
-      />
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={[text.heading, { flex: 1 }]} accessibilityRole="header">
+          Profissionais
+        </Text>
+        <InfoModal
+          title="Profissionais"
+          info="“Destaque” é um benefício do plano Profissional Plus, com mais peso na ordem. Não é verificação."
+        />
+      </View>
       <ResourceView
         shape="rows"
         resource={first.resource}
@@ -327,12 +326,6 @@ function Results({
             </Notice>
           ) : (
             <View style={{ gap: theme.space[3] }}>
-              {items.some((item) => item.professional) ? (
-                <Text style={text.small}>
-                  “Destaque” é um benefício do plano Profissional Plus, com mais peso na ordem. Não
-                  é verificação.
-                </Text>
-              ) : null}
               <BusinessList
                 items={items}
                 favorites={

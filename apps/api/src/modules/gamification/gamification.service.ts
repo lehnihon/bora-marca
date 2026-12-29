@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type {
   ActivateProviderUnlock,
   AdminPointLedger,
+  Medal,
   PointReversal,
   PointRule,
   PointsSummary,
@@ -16,6 +17,9 @@ import { BusinessAccess } from '../businesses/management/business-access.js';
 import { GamificationRepository } from './gamification.repository.js';
 import { FEATURED, isCommunityFeatured } from './community-featured.js';
 import { type Fact, plan, punctual, recurrences, RULES } from './point-rules.js';
+
+/** Por `sort_order` do nível; Bronze e Prata não aparecem ao público. */
+const MEDALS: Readonly<Record<number, Medal>> = { 3: 'gold', 4: 'platinum', 5: 'diamond' };
 
 /**
  * O extrato é conciliado com os fatos quando é lido (e, na TASK-027, antes de usar um crédito): repetir não
@@ -145,7 +149,12 @@ export class GamificationService {
       const next = all.find((level) => level.sortOrder > current.sortOrder);
       return {
         points,
-        level: { code: current.code, name: current.name },
+        level: { code: current.code, name: current.name, order: current.sortOrder },
+        levels: all.map((level) => ({
+          order: level.sortOrder,
+          name: level.name,
+          minimumPoints: level.minimumLifetimePoints,
+        })),
         nextLevel: next ? { name: next.name, minimumPoints: next.minimumLifetimePoints } : null,
         entries: rows.slice(0, 50).map((row) => ({
           id: row.id,
@@ -155,6 +164,21 @@ export class GamificationService {
         })),
       };
     });
+  }
+
+  /** Medalha de cada negócio com dono em Ouro ou acima. Leitura pública: não escreve nada. */
+  async medals(businessIds: readonly string[]): Promise<ReadonlyMap<string, Medal>> {
+    const [points, all] = await Promise.all([
+      this.repo.ownerPoints(businessIds),
+      this.repo.levels(),
+    ]);
+    const found = new Map<string, Medal>();
+    for (const [businessId, total] of points) {
+      const reached = all.filter((level) => level.minimumLifetimePoints <= total);
+      const medal = MEDALS[reached.at(-1)?.sortOrder ?? 1];
+      if (medal) found.set(businessId, medal);
+    }
+    return found;
   }
 
   /**

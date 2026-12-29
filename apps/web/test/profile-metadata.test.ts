@@ -26,6 +26,7 @@ const profile: BusinessProfile = {
   professional: true,
   reviews: { average: null, count: 0 },
   communityFeatured: false,
+  diamond: false,
 };
 
 describe('metadados da página pública Pro', () => {

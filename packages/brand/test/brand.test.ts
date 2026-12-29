@@ -45,7 +45,7 @@ describe('tokens', () => {
     expect(contrast(color.text.primary, color.action.accent)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(color.brand.primary, color.surface.subtle)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(color.border.strong, canvas)).toBeGreaterThanOrEqual(3);
-    for (const state of Object.values(color.state)) {
+    for (const state of [...Object.values(color.state), ...Object.values(color.level)]) {
       expect(contrast(state.foreground, state.background)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(state.foreground, canvas)).toBeGreaterThanOrEqual(4.5);
     }

@@ -72,6 +72,7 @@ Os nomes abaixo são contratos semânticos planejados. A implementação pode se
 | `color.state.success.*` | `#216E4E` | `#E5F2E9` | Acompanhar texto como “Confirmado” e ícone ou forma |
 | `color.state.error.*` | `#A4342A` | `#FBE9E5` | Não usar âmbar da marca como erro; associar mensagem ao campo |
 | `color.state.warning.*` | `#7A4B00` | `#FFF1D6` | Explicar prazo ou pendência; nunca depender só do amarelo |
+| `color.level.*` | bronze `#8A4B22`, silver `#55607A`, gold `#7A4B00`, platinum `#23666A`, diamond `#1F56A8` | `#F7E9DF`, `#ECEEF6`, `#FFF1D6`, `#E3F1F2`, `#E4EEFB` | Medalhas de nível: sempre com o nome; um ícone por nível (medalha, escudo, troféu, coroa, diamante), do mesmo traço em `packages/brand` na web e no app |
 | `color.state.info.*` | `#285F87` | `#E7F0F7` | Informação complementar, não ação primária |
 
 Os foregrounds acima excedem `4.5:1` tanto sobre seus backgrounds quanto sobre `color.surface.canvas`. Estados continuam exigindo label, ícone ou padrão visual adicional; cor nunca é o único código.
@@ -98,6 +99,8 @@ Sora usa preferencialmente peso `600`; Manrope usa `400`, `500`, `600` e `700`. 
 **Escala compacta no celular** (app e `apps/web` abaixo de `48rem`), com os mesmos tokens um degrau abaixo: título de página `xl`, título de seção e de cartão `md`, corpo e apoio `sm`. Campos de digitação e botões seguem em `16px`. Do tablet para cima vale a tabela acima.
 
 **Retorno e espera:** sucesso usa toast (some sozinho); erro do servidor usa toast que fica até fechar, além do resumo no formulário. Carregamento usa skeleton com o formato do conteúdo, parado com redução de movimento: no app cada `ResourceView` declara o `shape` e na web cada rota tem o seu `loading.tsx`. Remoções, cancelamentos e mudanças de situação também avisam por toast; quando o próprio conteúdo da tela já confirma o envio, não há toast. Textos de toast não levam ponto final. No app, `useRouter` vem de `lib/router`, que ignora o segundo toque no mesmo destino. Toda ação que grava trava enquanto roda (`successMessage` no kit, `ActionButton` na web e no admin, `Button` no app).
+
+**Promoções na home:** logo abaixo do topo, de ponta a ponta e sem título visível (o título fica só para leitor de tela): a primeira em banner com legenda sobre `color.brand.primary` e as demais em miniaturas coladas, que deslizam. Sem promoção, o bloco não aparece. O aviso `info` (lembrete de localização) tem ação, fica até ser fechado e não depende só de cor.
 
 **Cabeçalho das telas:** título à esquerda, ícone “Sobre esta tela” para a explicação e, nas abas, o sino à direita. Dado (data, nome, situação) fica visível sob o título; explicação abre pelo ícone, num modal com “Entendi” (`InfoModal` no app, `InfoDialog` na web).
 

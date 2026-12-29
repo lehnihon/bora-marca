@@ -1,4 +1,5 @@
 import {
+  citySchema,
   creditBalanceSchema,
   meResponseSchema,
   type MeResponse,
@@ -12,6 +13,8 @@ import { Avatar } from '../../components/Avatar';
 import { BrandHero } from '../../components/BrandHero';
 import { Icon } from '../../components/Icon';
 import { Button } from '../../components/Button';
+import { ViewerLocation } from '../../components/ViewerLocation';
+import { LevelBadge } from '../../components/LevelBadge';
 import { ListGroup } from '../../components/ListGroup';
 import { ListRow } from '../../components/ListRow';
 import { ResourceView } from '../../components/ResourceView';
@@ -49,18 +52,16 @@ const GROUPS = [
 /** Números do topo; cada um falha sozinho, sem derrubar a tela. */
 async function loadStats() {
   const or = async (value: Promise<string>) => value.catch(() => '–');
-  const [credits, level, favorites] = await Promise.all([
+  const [credits, favorites] = await Promise.all([
     or(
       api
         .request('/me/credits', creditBalanceSchema)
         .then((c) => `${String(c.balance)}/${String(c.limit)}`),
     ),
-    or(api.request('/me/points', pointsSummarySchema).then((p) => p.level.name)),
     or(loadFavorites().then((items) => String(items.length))),
   ]);
   return [
     { label: 'Propostas', value: credits, href: routes.requests },
-    { label: 'Nível', value: level, href: routes.points },
     { label: 'Favoritos', value: favorites, href: routes.favorites },
   ] as const;
 }
@@ -73,6 +74,15 @@ export function AccountScreen() {
   // Voltar da edição ou dos favoritos mostra o que mudou.
   useFocusEffect(me.reload);
   useFocusEffect(stats.reload);
+  const points = useResource('points-summary', () =>
+    api.request('/me/points', pointsSummarySchema),
+  );
+  useFocusEffect(points.reload);
+  // Cidade em que o bairro é procurado, para ligar ou apagar a localização.
+  const city = useResource(
+    'account-city',
+    async () => (await api.requestPage('/cities?limit=1', citySchema)).items[0]?.slug ?? null,
+  );
 
   async function signOut() {
     await unregisterDevice();
@@ -105,6 +115,17 @@ export function AccountScreen() {
         >
           {() => null}
         </ResourceView>
+      ) : null}
+      {city.resource.status === 'ready' && city.resource.data ? (
+        <ViewerLocation city={city.resource.data} onChange={city.reload} />
+      ) : null}
+      {points.resource.status === 'ready' ? (
+        <LevelBadge
+          summary={points.resource.data}
+          onPress={() => {
+            router.push(routes.points);
+          }}
+        />
       ) : null}
       {stats.resource.status === 'ready' ? (
         <View style={styles.stats}>

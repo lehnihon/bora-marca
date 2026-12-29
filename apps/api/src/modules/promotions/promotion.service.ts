@@ -15,7 +15,9 @@ import type { DbOrTx } from '../../database/client.js';
 import { AuditLogRepository } from '../audit/audit-log.repository.js';
 import type { Actor } from '../authz/actor.js';
 import { BusinessAccess } from '../businesses/management/business-access.js';
+import { BusinessGalleryService } from '../businesses/media/business-gallery.service.js';
 import { BusinessLogoService } from '../businesses/media/business-logo.service.js';
+import { CatalogPhotosService } from '../catalog/photos/catalog-photos.service.js';
 import { CreditService } from '../credits/credit.service.js';
 import {
   activeLimit,
@@ -39,6 +41,8 @@ export class PromotionService {
     @Inject(PromotionRepository) private readonly repo: PromotionRepository,
     @Inject(BusinessAccess) private readonly access: BusinessAccess,
     @Inject(BusinessLogoService) private readonly logos: BusinessLogoService,
+    @Inject(BusinessGalleryService) private readonly gallery: BusinessGalleryService,
+    @Inject(CatalogPhotosService) private readonly photos: CatalogPhotosService,
     @Inject(CreditService) private readonly credits: CreditService,
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
   ) {}
@@ -297,6 +301,7 @@ export class PromotionService {
     rows: Awaited<ReturnType<PromotionRepository['home']>>,
   ): Promise<PublicPromotion[]> {
     const logos = await this.logos.urls(rows.map((row) => row.promotion.businessId));
+    const images = await this.images(rows, logos);
     return rows.map((row) => ({
       id: row.promotion.id,
       title: row.promotion.title,
@@ -307,7 +312,29 @@ export class PromotionService {
       categoryName: row.categoryName,
       cityName: row.cityName,
       logoUrl: logos.get(row.promotion.businessId) ?? null,
+      imageUrl: images.get(row.promotion.id) ?? null,
       endsAt: row.promotion.endsAt.toISOString(),
     }));
+  }
+
+  /** Foto do item promovido; sem ela, a capa; sem capa, a logo (FR-PROMOTION-002). */
+  private async images(
+    rows: Awaited<ReturnType<PromotionRepository['home']>>,
+    logos: ReadonlyMap<string, string>,
+  ): Promise<ReadonlyMap<string, string>> {
+    const none = new Map<string, string>();
+    const found = new Map<string, string>();
+    await Promise.all(
+      rows.map(async ({ promotion }) => {
+        const { id, businessId, itemId } = promotion;
+        const photo = itemId
+          ? (await this.photos.forProfile(businessId, none)).get(itemId)?.urls[0]
+          : undefined;
+        const url =
+          photo ?? (await this.gallery.forProfile(businessId, none)).cover ?? logos.get(businessId);
+        if (url) found.set(id, url);
+      }),
+    );
+    return found;
   }
 }

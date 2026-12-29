@@ -1,6 +1,7 @@
 import 'server-only';
 
 import {
+  citySchema,
   businessSummarySchema,
   dayAvailabilityListSchema,
   favoriteListSchema,
@@ -12,16 +13,26 @@ import { originQuery } from '../viewer-origin';
 import { serverClient } from './server';
 import { loadViewerOrigin } from './viewer-origin';
 
-/** Favoritos são um atalho: se falharem, a tela segue sem eles. */
-export async function loadLevel() {
+/** Cidade usada para achar o bairro; `null` se não carregar. */
+export async function loadFirstCity() {
   try {
-    const summary = await (await serverClient()).request('/me/points', pointsSummarySchema);
-    return summary.level.name;
+    const { items } = await (await serverClient()).requestPage('/cities?limit=1', citySchema);
+    return items[0]?.slug ?? null;
   } catch {
     return null;
   }
 }
 
+/** Sem os pontos a conta continua utilizável; só o cartão de nível deixa de aparecer. */
+export async function loadLevel() {
+  try {
+    return await (await serverClient()).request('/me/points', pointsSummarySchema);
+  } catch {
+    return null;
+  }
+}
+
+/** Favoritos são um atalho: se falharem, a tela segue sem eles. */
 export async function loadFavorites() {
   try {
     const path = `/me/favorites${originQuery(await loadViewerOrigin())}`;

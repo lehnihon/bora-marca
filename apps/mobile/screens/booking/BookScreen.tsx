@@ -255,6 +255,8 @@ function ByProfessional({
                       : item.items.map((service) => service.name).join(', ') || 'Agenda aberta'
                   }
                   slug={item.slug}
+                  professional={item.professional}
+                  medal={item.medal}
                 />
               ))}
             </View>

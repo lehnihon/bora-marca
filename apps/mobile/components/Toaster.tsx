@@ -6,6 +6,12 @@ import { toast } from '../lib/toast';
 import { fonts, text, theme } from '../lib/theme';
 import { Icon } from './Icon';
 
+const TONES = {
+  error: { label: 'Erro', icon: 'alert-circle-outline', color: theme.color.error },
+  success: { label: 'Sucesso', icon: 'checkmark-circle-outline', color: theme.color.success },
+  info: { label: 'Aviso', icon: 'location-outline', color: theme.color.info },
+} as const;
+
 /** Avisos rápidos no topo da tela; tocar no aviso fecha. */
 export function Toaster() {
   const items = useSyncExternalStore(toast.subscribe, toast.snapshot, toast.snapshot);
@@ -16,16 +22,14 @@ export function Toaster() {
     for (const item of items) {
       if (item.id <= announced.current) continue;
       announced.current = item.id;
-      AccessibilityInfo.announceForAccessibility(
-        `${item.tone === 'error' ? 'Erro' : 'Sucesso'}: ${item.message}`,
-      );
+      AccessibilityInfo.announceForAccessibility(`${TONES[item.tone].label}: ${item.message}`);
     }
   }, [items]);
 
   return (
     <View pointerEvents="box-none" style={[styles.stack, { top: top + theme.space[2] }]}>
       {items.map((item) => {
-        const error = item.tone === 'error';
+        const tone = TONES[item.tone];
         return (
           <Pressable
             key={item.id}
@@ -34,13 +38,22 @@ export function Toaster() {
             onPress={() => {
               toast.dismiss(item.id);
             }}
-            style={[styles.toast, error ? styles.error : styles.success]}
+            style={[styles.toast, styles[item.tone]]}
           >
-            <Icon
-              name={error ? 'alert-circle-outline' : 'checkmark-circle-outline'}
-              color={error ? theme.color.error : theme.color.success}
-            />
+            <Icon name={tone.icon} color={tone.color} />
             <Text style={styles.message}>{item.message}</Text>
+            {item.action ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  toast.dismiss(item.id);
+                  item.action?.run();
+                }}
+                style={styles.action}
+              >
+                <Text style={styles.actionText}>{item.action.label}</Text>
+              </Pressable>
+            ) : null}
             <Icon name="close" size={18} color={theme.color.ink} />
           </Pressable>
         );
@@ -68,5 +81,8 @@ const styles = StyleSheet.create({
   },
   success: { backgroundColor: theme.color.successSurface, borderColor: theme.color.success },
   error: { backgroundColor: theme.color.errorSurface, borderColor: theme.color.error },
+  info: { backgroundColor: theme.color.infoSurface, borderColor: theme.color.info },
+  action: { minHeight: 48, justifyContent: 'center', paddingHorizontal: theme.space[2] },
+  actionText: { fontFamily: fonts.bodySemibold, color: theme.color.brandPrimary },
   message: { ...text.label, flex: 1, fontFamily: fonts.bodySemibold },
 });

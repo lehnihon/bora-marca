@@ -23,6 +23,7 @@ export function BusinessList({
           logoUrl={business.logoUrl}
           verified={business.verified}
           professional={business.professional}
+          medal={business.medal}
           unclaimed={business.unclaimed}
           distanceBucket={business.distanceBucket}
           onOpen={() => {

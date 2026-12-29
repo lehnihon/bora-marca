@@ -196,6 +196,44 @@ export class GamificationRepository {
       );
   }
 
+  /** Pontos válidos do dono mais antigo de cada negócio, numa consulta só (medalhas da listagem). */
+  async ownerPoints(
+    businessIds: readonly string[],
+    db: DbOrTx = this.db,
+  ): Promise<ReadonlyMap<string, number>> {
+    if (businessIds.length === 0) return new Map();
+    const owners = await db
+      .selectDistinctOn([businessMembers.businessId], {
+        businessId: businessMembers.businessId,
+        userId: businessMembers.userId,
+      })
+      .from(businessMembers)
+      .where(
+        and(
+          inArray(businessMembers.businessId, [...businessIds]),
+          eq(businessMembers.role, 'owner'),
+          eq(businessMembers.status, 'active'),
+        ),
+      )
+      .orderBy(businessMembers.businessId, asc(businessMembers.createdAt), asc(businessMembers.id));
+    if (owners.length === 0) return new Map();
+    const sums = await db
+      .select({
+        userId: pointTransactions.userId,
+        total: sql<number>`coalesce(sum(${pointTransactions.points}), 0)::int`,
+      })
+      .from(pointTransactions)
+      .where(
+        inArray(
+          pointTransactions.userId,
+          owners.map((owner) => owner.userId),
+        ),
+      )
+      .groupBy(pointTransactions.userId);
+    const totals = new Map(sums.map((row) => [row.userId, row.total]));
+    return new Map(owners.map((owner) => [owner.businessId, totals.get(owner.userId) ?? 0]));
+  }
+
   /** Dono mais antigo, pontos válidos dele, concluídas em 90 dias e se o negócio está sob sanção. */
   async featuredFacts(businessId: string, since: Date, db: DbOrTx = this.db) {
     const [owner] = await db

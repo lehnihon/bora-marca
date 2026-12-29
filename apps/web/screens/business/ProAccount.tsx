@@ -1,8 +1,11 @@
 'use client';
 
+import type { PointsSummary } from '@bora-marca/contracts';
+
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
+import { LevelBadge } from '../../components/LevelBadge';
 import { LinkGroup } from '../../components/LinkGroup';
 import { Notice } from '../../components/Notice';
 import { authClient } from '../../lib/auth/client';
@@ -18,7 +21,7 @@ const LINKS = [
 ] as const;
 
 /** A conta de quem atende: não há tela de cliente para voltar. */
-export function ProAccount() {
+export function ProAccount({ level = null }: { readonly level?: PointsSummary | null }) {
   const router = useRouter();
   const [failed, setFailed] = useState(false);
 
@@ -35,6 +38,7 @@ export function ProAccount() {
 
   return (
     <div className="flex flex-col gap-4">
+      {level ? <LevelBadge summary={level} href="/points" /> : null}
       <LinkGroup title="Conta" links={LINKS} />
       {failed ? (
         <Notice tone="error" role="alert" title="Não foi possível sair agora">

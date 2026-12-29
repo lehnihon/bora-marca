@@ -22,6 +22,7 @@ export function FavoritesScreen({ items }: { readonly items: readonly FavoriteBu
             logoUrl={item.logoUrl}
             verified={item.verified}
             professional={item.professional}
+            medal={item.medal}
             distanceBucket={item.distanceBucket}
             action={<FavoriteButton businessId={item.businessId} name={item.name} initial />}
           />

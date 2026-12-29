@@ -1,6 +1,12 @@
+import type { Medal } from '@bora-marca/contracts';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar } from '../../components/Avatar';
+import {
+  HighlightAvatar,
+  highlightLabels,
+  highlightStripe,
+  HighlightTags,
+} from '../../components/Highlights';
 import { text, theme } from '../../lib/theme';
 import { useRouter } from '../../lib/router';
 
@@ -10,7 +16,11 @@ export function BusinessRow({
   detail,
   slug,
   preset = {},
+  professional = false,
+  medal = null,
 }: {
+  readonly professional?: boolean;
+  readonly medal?: Medal | null;
   readonly name: string;
   readonly logoUrl: string | null;
   readonly detail: string;
@@ -21,15 +31,18 @@ export function BusinessRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${detail}`}
-      style={styles.row}
+      accessibilityLabel={[name, ...highlightLabels(professional, medal), detail]
+        .filter(Boolean)
+        .join(', ')}
+      style={[styles.row, professional ? highlightStripe : null]}
       onPress={() => {
         router.push({ pathname: '/book/[slug]', params: { slug, ...preset } });
       }}
     >
-      <Avatar name={name} uri={logoUrl} />
+      <HighlightAvatar name={name} uri={logoUrl} medal={medal} />
       <View style={styles.main}>
         <Text style={text.label}>{name}</Text>
+        <HighlightTags professional={professional} medal={medal} />
         <Text style={text.small}>{detail}</Text>
       </View>
     </Pressable>

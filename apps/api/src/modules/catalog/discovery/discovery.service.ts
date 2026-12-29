@@ -215,6 +215,7 @@ export class DiscoveryService {
       professional,
       verified: (await this.repo.verifiedAmong([business.id])).has(business.id),
       reviews,
+      diamond: (await this.gamification.medals([business.id])).get(business.id) === 'diamond',
       communityFeatured: await this.gamification.communityFeatured(business.id, {
         average: (await this.reviews.summaries([business.id])).get(business.id)?.average ?? null,
         count: reviews.count,
@@ -312,12 +313,16 @@ export class DiscoveryService {
     const bookable = await this.repo.bookableAmong(
       items.filter((candidate) => !candidate.summary.unclaimed).map((candidate) => candidate.id),
     );
+    const medals = await this.gamification.medals(
+      items.filter((candidate) => !candidate.summary.unclaimed).map((candidate) => candidate.id),
+    );
     return new PageResult(
       items.map((candidate) => ({
         ...candidate.summary,
         bookable: bookable.has(candidate.id),
         professional: weights.has(candidate.id),
         verified: verified.has(candidate.id),
+        medal: medals.get(candidate.id) ?? null,
         logoUrl: logos.get(candidate.id) ?? null,
       })),
       {
@@ -468,6 +473,7 @@ export class DiscoveryService {
         // Preenchidos depois, só para a página devolvida ou com o peso do plano.
         professional: false,
         verified: false,
+        medal: null,
         bookable: false,
         distanceBucket: distanceTo(origin, details, row.id),
         // A amostra mostra primeiro o que foi procurado.

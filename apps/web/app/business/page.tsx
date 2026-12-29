@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
+import { loadLevel } from '../../lib/api/client-app';
 import { loadManagedBusinesses } from '../../lib/api/business';
 import { getSession } from '../../lib/api/server';
 import { routes } from '../../lib/navigation';
@@ -19,12 +20,12 @@ export default async function BusinessPage() {
   const businesses = await loadManagedBusinesses();
   if (!businesses) return <ServiceUnavailableScreen />;
   const [first] = businesses;
-  if (!first) return <ProStartScreen />;
+  if (!first) return <ProStartScreen level={await loadLevel()} />;
   if (businesses.length === 1) redirect(`${routes.business}/${first.id}/today`);
   return (
     <div className="flex max-w-xl flex-col gap-8">
       <MyBusinessesScreen businesses={businesses} />
-      <ProAccount />
+      <ProAccount level={await loadLevel()} />
     </div>
   );
 }

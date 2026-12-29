@@ -16,7 +16,9 @@ export function FavoriteButton({
   readonly name: string;
   readonly initial: boolean;
 }) {
-  const [on, setOn] = useState(initial);
+  // Os favoritos podem chegar depois da lista; só o toque da pessoa passa na frente deles.
+  const [chosen, setOn] = useState<boolean | null>(null);
+  const on = chosen ?? initial;
   async function toggle() {
     const next = !on;
     setOn(next);

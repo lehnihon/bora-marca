@@ -18,6 +18,11 @@ export default async function Page() {
   const data = await loadPoints();
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;
   return (
-    <PointsScreen summary={data.summary} unlocks={data.unlocks} businesses={data.businesses} />
+    <PointsScreen
+      accountType={session.me.accountType}
+      summary={data.summary}
+      unlocks={data.unlocks}
+      businesses={data.businesses}
+    />
   );
 }

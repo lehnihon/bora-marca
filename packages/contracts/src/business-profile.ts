@@ -59,6 +59,8 @@ export const businessProfileSchema = z.object({
   reviews: z.object({ average: z.number().nullable(), count: z.number().int().min(0) }),
   /** Selo da comunidade: nível 3+, 5 contratações em 90 dias, média 4,5 com 5 avaliações e sem sanção. Não é verificação. */
   communityFeatured: z.boolean(),
+  /** No perfil público só o Diamante aparece. */
+  diamond: z.boolean(),
 });
 export type BusinessProfile = z.infer<typeof businessProfileSchema>;
 

@@ -15,7 +15,11 @@ export type PointRule = z.infer<typeof pointRuleSchema>;
 /** Pontos não têm valor financeiro nem são resgatáveis. */
 export const pointsSummarySchema = z.object({
   points: z.int(),
-  level: z.object({ code: z.string(), name: z.string() }),
+  /** `order` vai de 1 (Bronze) ao total de `levels` (Diamante). */
+  level: z.object({ code: z.string(), name: z.string(), order: z.int().min(1) }),
+  levels: z.array(
+    z.object({ order: z.int().min(1), name: z.string(), minimumPoints: z.int().min(0) }),
+  ),
   nextLevel: z.object({ name: z.string(), minimumPoints: z.int() }).nullable(),
   entries: z.array(
     z.object({ id: uuidSchema, points: z.int(), rule: pointRuleSchema, createdAt: instantSchema }),

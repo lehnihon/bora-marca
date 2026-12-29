@@ -318,6 +318,44 @@ describe('pontos e níveis', () => {
     expect(grant).toMatchObject({ featureKey: 'profile_photo_bonus', amount: 2 });
   });
 
+  it('o Ouro aparece só na listagem; o Diamante, também no perfil, com o 5º crédito', async () => {
+    const [business] = await t.db.select().from(businesses).where(eq(businesses.slug, slug));
+    const [member] = await t.db
+      .select()
+      .from(businessMembers)
+      .where(eq(businessMembers.businessId, business?.id ?? ''));
+    const shown = async () => {
+      const list = await customer.get('/api/v1/cities/socorro/businesses');
+      const profile = await customer.get(`/api/v1/profiles/${slug}/details`);
+      const row = (list.body as { data: { slug: string; medal: string | null }[] }).data.find(
+        (item) => item.slug === slug,
+      );
+      return {
+        medal: row?.medal,
+        diamond: (profile.body as { data: { diamond: boolean } }).data.diamond,
+      };
+    };
+    expect(await shown()).toEqual({ medal: 'gold', diamond: false });
+
+    await t.db.insert(pointTransactions).values({
+      userId: member?.userId ?? '',
+      points: 1500,
+      transactionType: 'adjustment',
+      eventType: 'admin_adjustment',
+      sourceEventKey: 'test:level-5',
+      occurredAt: new Date(),
+    });
+    expect((await points(provider)).level.code).toBe('level_5');
+    expect(await shown()).toEqual({ medal: 'diamond', diamond: true });
+    const reached = await t.db
+      .select()
+      .from(levelAchievements)
+      .where(eq(levelAchievements.userId, member?.userId ?? ''));
+    expect(reached).toHaveLength(4);
+    const credits = await provider.get('/api/v1/me/credits');
+    expect((credits.body as { data: { balance: number } }).data.balance).toBe(5);
+  });
+
   it('a equipe estorna um lançamento uma vez, sem apagar o extrato; conta comum não acessa', async () => {
     const admin = await signUpVerified(t);
     await grantRoleDirect(t, admin.userId, 'admin');

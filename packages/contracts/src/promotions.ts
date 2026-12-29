@@ -68,6 +68,8 @@ export const publicPromotionSchema = z.object({
   categoryName: z.string(),
   cityName: z.string(),
   logoUrl: z.string().nullable(),
+  /** Destaque do cartão: foto do item, capa ou logo do negócio; `null` sem imagem. */
+  imageUrl: z.string().nullable(),
   endsAt: instantSchema,
 });
 export type PublicPromotion = z.infer<typeof publicPromotionSchema>;

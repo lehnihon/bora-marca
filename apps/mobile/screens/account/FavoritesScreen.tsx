@@ -36,6 +36,7 @@ export function FavoritesScreen() {
                   logoUrl={item.logoUrl}
                   verified={item.verified}
                   professional={item.professional}
+                  medal={item.medal}
                   distanceBucket={item.distanceBucket}
                   onOpen={() => {
                     router.push({ pathname: '/profiles/[slug]', params: { slug: item.slug } });

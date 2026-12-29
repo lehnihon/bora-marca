@@ -1,8 +1,10 @@
 import {
+  type AccountType,
   affectedIdSchema,
   checkoutRequestSchema,
   checkoutResponseSchema,
   managedBusinessSummarySchema,
+  meResponseSchema,
   myPlanSchema,
   PAGE_LIMIT_MAX,
   planOfferSchema,
@@ -10,29 +12,26 @@ import {
   type MyPlan,
   type PlanOffer,
 } from '@bora-marca/contracts';
-import { createBitStore } from '@lehnihon/bit-form';
-import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useFocusEffect } from 'expo-router';
-import { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
 
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
-import { Form, SelectField } from '../../components/form';
 import { Heading } from '../../components/Heading';
+import { Icon } from '../../components/Icon';
 import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
+import { Section } from '../../components/Section';
+import { StatusBadge } from '../../components/StatusBadge';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
-import { mapSubmitError } from '../../lib/forms/server-errors';
 import { text, theme } from '../../lib/theme';
-import { type CheckoutFormValues, checkoutFormSchema, formatBrl } from './plan-forms';
 import { toast } from '../../lib/toast';
-
-const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
+import { formatBrl } from './plan-forms';
+import { type Billing, formatDay, planStatus, validity } from './plan-status';
 
 const PERKS: Record<PlanOffer['code'], readonly string[]> = {
   customer_pro: [
@@ -42,19 +41,21 @@ const PERKS: Record<PlanOffer['code'], readonly string[]> = {
   professional_plus: [
     'Mais fotos e itens no perfil e no catálogo do negócio.',
     'Pedidos abertos chegam ao seu negócio 6 horas antes dos demais.',
-    'Peso extra na busca depois dos filtros, sem garantia de aparecer no topo.',
+    'Destaque na listagem e peso extra na busca depois dos filtros, sem garantia de topo.',
     'Recarga de 3 créditos por mês, para quem administra o negócio.',
   ],
 };
 
 interface PlanData {
+  readonly accountType: AccountType;
   readonly offers: PlanOffer[];
   readonly plan: MyPlan;
   readonly businesses: ManagedBusinessSummary[];
 }
 
 async function load(): Promise<PlanData> {
-  const [offers, plan, businesses] = await Promise.all([
+  const [me, offers, plan, businesses] = await Promise.all([
+    api.request('/me', meResponseSchema),
     api.request('/billing/plans', z.array(planOfferSchema)),
     api.request('/me/plan', myPlanSchema),
     api
@@ -62,7 +63,7 @@ async function load(): Promise<PlanData> {
       .then((page) => page.items)
       .catch(() => [] as ManagedBusinessSummary[]),
   ]);
-  return { offers, plan, businesses };
+  return { accountType: me.accountType, offers, plan, businesses };
 }
 
 export function PlanScreen() {
@@ -72,8 +73,8 @@ export function PlanScreen() {
   return (
     <Screen>
       <Heading
-        title="Planos"
-        info="O essencial é gratuito. Os planos pagos são opcionais e renovam todo mês até você cancelar."
+        title="Planos e assinatura"
+        info="O essencial é gratuito. O plano pago é opcional e renova todo mês até você cancelar."
       />
       <ResourceView
         shape="plans"
@@ -81,7 +82,7 @@ export function PlanScreen() {
         loading="Carregando os planos…"
         onRetry={reload}
       >
-        {(data) => <Plans data={data} reload={reload} />}
+        {(data) => <Offer data={data} reload={reload} />}
       </ResourceView>
       <Text style={text.small}>
         O pagamento é feito na página segura da AbacatePay, por cartão ou PIX Automático. A Bora
@@ -91,44 +92,101 @@ export function PlanScreen() {
   );
 }
 
-function Plans({ data, reload }: { readonly data: PlanData; readonly reload: () => void }) {
-  const { offers, plan, businesses } = data;
+function Offer({ data, reload }: { readonly data: PlanData; readonly reload: () => void }) {
+  const { accountType, offers, plan, businesses } = data;
+  // Cada conta vê só o plano dela (ADR 0026).
+  const offer = offers.find((item) => item.audience === accountType);
+  if (!offer) return null;
+  const professional = offer.audience === 'professional';
+  // O plano de um negócio que não veio na lista continua visível.
+  const rows = [
+    ...businesses.map((business) => ({
+      name: business.name,
+      slug: business.slug,
+      item: plan.professional.find((entry) => entry.businessName === business.name) ?? null,
+    })),
+    ...plan.professional
+      .filter((entry) => !businesses.some((business) => business.name === entry.businessName))
+      .map((entry) => ({ name: entry.businessName, slug: null, item: entry })),
+  ];
   return (
-    <View style={{ gap: theme.space[6] }}>
-      <Current plan={plan} reload={reload} />
-      {offers.map((offer) => (
-        <Card key={offer.code}>
-          <Text style={text.heading} accessibilityRole="header">
-            {offer.name}
-          </Text>
-          <Text style={text.body}>
-            {offer.amountMinor === null
-              ? 'Preço ainda não definido'
-              : `${formatBrl(offer.amountMinor)} por mês`}
-          </Text>
-          {PERKS[offer.code].map((perk) => (
-            <Text key={perk} style={text.small}>
-              • {perk}
-            </Text>
+    <View style={{ gap: theme.space[5] }}>
+      <Card>
+        <Text style={text.heading} accessibilityRole="header">
+          {offer.name}
+        </Text>
+        {professional ? null : <StatusBadge {...planStatus(plan.customerPro)} />}
+        <Text style={offer.amountMinor === null ? text.body : text.title}>
+          {offer.amountMinor === null
+            ? 'Preço ainda não definido'
+            : `${formatBrl(offer.amountMinor)} por mês`}
+        </Text>
+        {PERKS[offer.code].map((perk) => (
+          <View key={perk} style={styles.perk}>
+            <Icon name="checkmark" size={18} color={theme.color.success} />
+            <Text style={[text.body, styles.grow]}>{perk}</Text>
+          </View>
+        ))}
+        {professional ? null : (
+          <Subscription
+            offer={offer}
+            item={plan.customerPro}
+            businessSlug={null}
+            label="Assinar"
+            reload={reload}
+          />
+        )}
+      </Card>
+      {professional ? (
+        <Section title="Seus negócios">
+          {rows.length === 0 ? (
+            <Text style={text.body}>Para assinar, você precisa administrar um negócio.</Text>
+          ) : null}
+          {rows.map((row) => (
+            <Card key={row.name}>
+              <Text style={text.label}>{row.name}</Text>
+              <StatusBadge {...planStatus(row.item)} />
+              <Subscription
+                offer={offer}
+                item={row.item}
+                businessSlug={row.slug}
+                label={`Assinar para ${row.name}`}
+                reload={reload}
+              />
+            </Card>
           ))}
-          {offer.amountMinor === null ? null : (
-            <Subscribe offer={offer} businesses={businesses} plan={plan} />
-          )}
-        </Card>
-      ))}
+        </Section>
+      ) : null}
     </View>
   );
 }
 
-function Current({ plan, reload }: { readonly plan: MyPlan; readonly reload: () => void }) {
-  const items = [
-    ...(plan.customerPro ? [{ key: 'Cliente Pro', ...plan.customerPro }] : []),
-    ...plan.professional.map((item) => ({
-      key: `Profissional Plus de ${item.businessName}`,
-      ...item,
-    })),
-  ];
-  if (items.length === 0) return null;
+/** Validade e o botão de cada situação: assinar, ou cancelar a renovação. */
+function Subscription({
+  offer,
+  item,
+  businessSlug,
+  label,
+  reload,
+}: {
+  readonly offer: PlanOffer;
+  readonly item: Billing | null;
+  readonly businessSlug: string | null;
+  readonly label: string;
+  readonly reload: () => void;
+}) {
+  async function subscribe() {
+    try {
+      const body = checkoutRequestSchema.parse({ planCode: offer.code, businessSlug });
+      const { url } = await api.request('/billing/checkout', checkoutResponseSchema, {
+        method: 'POST',
+        body,
+      });
+      await Linking.openURL(url);
+    } catch (cause) {
+      toast.error(describeApiError(cause));
+    }
+  }
 
   async function cancel(id: string) {
     try {
@@ -142,94 +200,34 @@ function Current({ plan, reload }: { readonly plan: MyPlan; readonly reload: () 
     }
   }
 
+  if (!item) {
+    const sellable = offer.amountMinor !== null && (offer.audience === 'customer' || businessSlug);
+    return sellable ? (
+      <Button label="Assinar" accessibilityLabel={label} onPress={subscribe} />
+    ) : null;
+  }
   return (
-    <View style={{ gap: theme.space[3] }}>
-      <Text style={text.heading} accessibilityRole="header">
-        Seus planos
-      </Text>
-      {items.map((item) => (
-        <Card key={item.subscriptionId}>
-          <Text style={text.body}>{item.key}</Text>
-          <Text style={text.small}>
-            {item.cancelRequested
-              ? `Não renova. Vale até ${day.format(new Date(item.endsAt))}.`
-              : `Vale até ${day.format(new Date(item.endsAt))}${item.billed ? ' e renova sozinho' : ''}.`}
-          </Text>
-          {item.paymentFailed ? (
-            <Notice tone="warning" title="A última cobrança não foi aprovada">
-              Seu plano segue ativo até {day.format(new Date(item.endsAt))}. A AbacatePay tenta
-              cobrar de novo; confira o meio de pagamento.
-            </Notice>
-          ) : null}
-          {item.billed && !item.cancelRequested ? (
-            <Button
-              label="Cancelar renovação"
-              variant="danger"
-              hint={item.key}
-              onPress={() => cancel(item.subscriptionId)}
-            />
-          ) : null}
-        </Card>
-      ))}
+    <View style={{ gap: theme.space[2] }}>
+      <Text style={text.small}>{validity(item)}</Text>
+      {item.paymentFailed ? (
+        <Notice tone="warning" title="A última cobrança não foi aprovada">
+          Seu plano segue ativo até {formatDay(item.endsAt)}. A AbacatePay tenta cobrar de novo;
+          confira o meio de pagamento.
+        </Notice>
+      ) : null}
+      {item.billed && !item.cancelRequested ? (
+        <Button
+          label="Cancelar renovação"
+          variant="danger"
+          compact
+          onPress={() => cancel(item.subscriptionId)}
+        />
+      ) : null}
     </View>
   );
 }
 
-function Subscribe({
-  offer,
-  businesses,
-  plan,
-}: {
-  readonly offer: PlanOffer;
-  readonly businesses: readonly ManagedBusinessSummary[];
-  readonly plan: MyPlan;
-}) {
-  const professional = offer.code === 'professional_plus';
-  const taken = new Set(plan.professional.map((item) => item.businessName));
-  const options = businesses
-    .filter((business) => !taken.has(business.name))
-    .map((business) => ({ value: business.slug, label: business.name }));
-  const [store] = useState(() =>
-    createBitStore<CheckoutFormValues>({
-      initialValues: { businessSlug: '' },
-      validation: { resolver: zodResolver(checkoutFormSchema(professional)) },
-    }),
-  );
-  if (!professional && plan.customerPro) return null;
-  if (professional && options.length === 0) {
-    return (
-      <Text style={text.small}>
-        {businesses.length === 0
-          ? 'Para assinar, você precisa administrar um negócio.'
-          : 'Todos os seus negócios já têm este plano.'}
-      </Text>
-    );
-  }
-  return (
-    <Form
-      store={store}
-      submitLabel="Assinar"
-      pendingLabel="Abrindo o pagamento…"
-      onSubmit={async (values) => {
-        try {
-          const body = checkoutRequestSchema.safeParse({
-            planCode: offer.code,
-            businessSlug: professional ? values.businessSlug || null : null,
-          });
-          if (!body.success)
-            return { fieldErrors: {}, summary: ['Revise o pedido de assinatura.'] };
-          const { url } = await api.request('/billing/checkout', checkoutResponseSchema, {
-            method: 'POST',
-            body: body.data,
-          });
-          await Linking.openURL(url);
-          return undefined;
-        } catch (error) {
-          return mapSubmitError(error, { fields: ['businessSlug'] });
-        }
-      }}
-    >
-      {professional ? <SelectField name="businessSlug" label="Negócio" options={options} /> : null}
-    </Form>
-  );
-}
+const styles = StyleSheet.create({
+  perk: { flexDirection: 'row', gap: theme.space[2] },
+  grow: { flex: 1 },
+});

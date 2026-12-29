@@ -41,6 +41,13 @@ export function renderThemeCss(t) {
     );
   }
 
+  for (const [name, pair] of Object.entries(c.level)) {
+    lines.push(
+      `--color-level-${name}: ${pair.foreground};`,
+      `--color-level-${name}-surface: ${pair.background};`,
+    );
+  }
+
   lines.push(
     '--font-*: initial;',
     `--font-brand: var(--font-sora, ${family(t.fontFamily.brand)});`,

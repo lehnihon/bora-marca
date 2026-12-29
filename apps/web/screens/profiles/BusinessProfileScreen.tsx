@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { BackButton } from '../../components/BackButton';
 import { ButtonLink } from '../../components/ButtonLink';
 import { BusinessMark } from '../../components/BusinessMark';
+import { Medal } from '../../components/Medal';
 import { FavoriteButton } from '../../components/FavoriteButton';
 import { WhatsappIcon } from '../../components/icons';
 import { ShareButton } from '../../components/ShareButton';
@@ -170,6 +171,12 @@ export function BusinessProfileScreen({
                 .join(' · ')}
             </p>
             {opening ? <p className="font-semibold text-ink">{opening}</p> : null}
+            {profile.diamond ? (
+              <p className="flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
+                <Medal medal="diamond" />
+                Nível mais alto de participação. Não é uma verificação.
+              </p>
+            ) : null}
             {profile.professional ? (
               <p className="text-sm text-ink-secondary">
                 Destaque do plano Profissional Plus. Não é uma verificação.

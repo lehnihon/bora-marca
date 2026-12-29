@@ -1,10 +1,10 @@
-import type { DistanceBucket } from '@bora-marca/contracts';
+import type { DistanceBucket, Medal as MedalCode } from '@bora-marca/contracts';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { DISTANCE_LABEL } from '../lib/distance';
 import { text, theme } from '../lib/theme';
-import { Avatar } from './Avatar';
+import { HighlightAvatar, highlightLabels, highlightStripe, HighlightTags } from './Highlights';
 
 /** A linha inteira abre o perfil; o coração é um botão à parte. */
 export function ProfessionalRow({
@@ -12,6 +12,7 @@ export function ProfessionalRow({
   logoUrl,
   verified,
   professional,
+  medal = null,
   unclaimed = false,
   distanceBucket,
   action,
@@ -22,6 +23,8 @@ export function ProfessionalRow({
   readonly verified: boolean;
   /** Destaque pago do plano: marcado em texto e na lateral. */
   readonly professional: boolean;
+  /** Nível Ouro ou acima; o Diamante ganha também contorno na foto. Soma ao destaque do plano. */
+  readonly medal?: MedalCode | null;
   readonly unclaimed?: boolean;
   readonly distanceBucket: DistanceBucket | null;
   readonly action?: ReactNode;
@@ -34,19 +37,19 @@ export function ProfessionalRow({
     .filter(Boolean)
     .join(' · ');
   return (
-    <View style={[styles.row, professional ? styles.highlight : null]}>
+    <View style={[styles.row, professional ? highlightStripe : null]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={[name, professional ? 'Destaque' : null, facts]
+        accessibilityLabel={[name, ...highlightLabels(professional, medal), facts]
           .filter(Boolean)
           .join(', ')}
         onPress={onOpen}
         style={({ pressed }) => [styles.main, pressed ? styles.pressed : null]}
       >
-        <Avatar name={name} uri={logoUrl} />
+        <HighlightAvatar name={name} uri={logoUrl} medal={medal} />
         <View style={styles.info}>
           <Text style={text.heading}>{name}</Text>
-          {professional ? <Text style={styles.tag}>Destaque</Text> : null}
+          <HighlightTags professional={professional} medal={medal} />
           {facts ? <Text style={text.small}>{facts}</Text> : null}
         </View>
       </Pressable>
@@ -63,11 +66,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: theme.color.borderSubtle,
   },
-  highlight: {
-    borderLeftWidth: 4,
-    borderLeftColor: theme.color.accent,
-    paddingLeft: theme.space[3],
-  },
   main: {
     flex: 1,
     flexDirection: 'row',
@@ -77,13 +75,4 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: theme.color.borderSubtle },
   info: { flex: 1, gap: theme.space[1] },
-  tag: {
-    ...text.small,
-    alignSelf: 'flex-start',
-    paddingHorizontal: theme.space[2],
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.color.accent,
-    color: theme.color.ink,
-    overflow: 'hidden',
-  },
 });
