@@ -75,8 +75,11 @@ export function EditProfileScreen() {
   if (state.status === 'loading') {
     return (
       <Screen>
-        <View accessibilityLiveRegion="polite" style={{ gap: theme.space[3] }}>
-          <Text style={text.small}>Carregando sua conta…</Text>
+        <View
+          accessible
+          accessibilityLabel="Carregando sua conta…"
+          accessibilityLiveRegion="polite"
+        >
           <Skeleton shape="form" />
         </View>
       </Screen>

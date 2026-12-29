@@ -4,6 +4,7 @@ import type { MemberHome } from '../../screens/HomeScreen';
 import { loadAppointments } from './booking';
 import { loadFavorites, loadProfessionals } from './client-app';
 import { loadSearch } from './search';
+import { loadViewerOrigin } from './viewer-origin';
 
 const UPCOMING = new Set(['confirmed', 'on_the_way', 'in_progress']);
 
@@ -28,5 +29,7 @@ export async function loadMemberHome(now = new Date()): Promise<MemberHome> {
     categories: found?.categories ?? [],
     professionals: professionals ?? [],
     businesses: found?.results?.items.slice(0, 6) ?? [],
+    citySlug: found?.city.slug ?? null,
+    located: (await loadViewerOrigin()) !== undefined,
   };
 }

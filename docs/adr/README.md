@@ -120,3 +120,4 @@ A data usa ISO 8601 (`YYYY-MM-DD`) e representa a data da decisão, não a data 
 | [0024](0024-unified-catalog-items.md) | Serviços e produtos viram um único item de catálogo; substitui essa parte do ADR 0007 | `Accepted` | 2026-12-23 |
 | [0025](0025-expo-push.md) | Push no celular pela Expo, atrás do port existente | `Accepted` | 2026-12-23 |
 | [0026](0026-separate-customer-and-professional-accounts.md) | Contas separadas de cliente e de profissional | `Accepted` | 2026-12-23 |
+| [0027](0027-one-booking-flow-for-any-item.md) | Um fluxo só para qualquer item: horário com várias linhas ou pedido de retirada | `Accepted` | 2026-12-29 |

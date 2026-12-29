@@ -37,7 +37,6 @@ describe('gestão do negócio no app', () => {
     mockRequest.mockResolvedValue({ id: ID });
     await render(<ItemFormScreen businessId={BUSINESS} itemId="new" />);
     await fireEvent.changeText(await screen.findByLabelText('Nome'), 'Troca de tomada');
-    await fireEvent.press(screen.getByTestId('field-categorySlug'));
     await fireEvent.press(await screen.findByRole('radio', { name: 'Elétrica' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar item' }));
     await waitFor(() => {
@@ -62,10 +61,10 @@ describe('gestão do negócio no app', () => {
   });
 
   it('salva os horários da semana', async () => {
-    mockRequest.mockResolvedValue({
-      staffId: null,
-      intervals: [{ weekday: 1, start: '08:00', end: '18:00' }],
-    });
+    const hours = { staffId: null, intervals: [{ weekday: 1, start: '08:00', end: '18:00' }] };
+    mockRequest.mockImplementation((path: string) =>
+      Promise.resolve(path.endsWith('/settings') ? { minNoticeMinutes: 120, missing: [] } : hours),
+    );
     await render(
       <>
         <HoursScreen businessId={BUSINESS} />
@@ -74,7 +73,7 @@ describe('gestão do negócio no app', () => {
     );
     await fireEvent.press(await screen.findByRole('button', { name: 'Salvar horários' }));
     expect(await screen.findByText('Horários salvos')).toBeOnTheScreen();
-    expect(mockRequest).toHaveBeenLastCalledWith(
+    expect(mockRequest).toHaveBeenCalledWith(
       `/businesses/${BUSINESS}/availability/hours`,
       expect.anything(),
       {

@@ -1,19 +1,9 @@
-import { nearestNeighborhoodSchema } from '@bora-marca/contracts';
-import type * as ExpoLocation from 'expo-location';
-import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
-import { api } from '../../lib/api/client';
+import { type LocationModule, useNearestNeighborhood } from '../../hooks/useNearestNeighborhood';
 import { text, theme } from '../../lib/theme';
-
-type LocationModule = typeof ExpoLocation;
-
-type State =
-  | { readonly status: 'idle' | 'locating' }
-  | { readonly status: 'found'; readonly name: string }
-  | { readonly status: 'none' | 'denied' | 'error' };
 
 /**
  * Escolhe o bairro pela posição do aparelho, só quando a pessoa toca no botão e o sistema libera a permissão
@@ -23,49 +13,20 @@ type State =
 export function UseMyLocation({
   city,
   onFound,
-  loadLocation = () => import('expo-location'),
+  loadLocation,
 }: {
   readonly city: string;
   readonly onFound: (slug: string) => void;
   /** Injetável nos testes: o Jest não executa `import()` dinâmico sem flag. */
   readonly loadLocation?: () => Promise<LocationModule>;
 }) {
-  const [state, setState] = useState<State>({ status: 'idle' });
-
-  async function locate() {
-    setState({ status: 'locating' });
-    try {
-      const Location = await loadLocation();
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (!permission.granted) {
-        setState({ status: 'denied' });
-        return;
-      }
-      const { coords } = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      const { neighborhood } = await api.request(
-        `/cities/${encodeURIComponent(city)}/neighborhoods/nearest`,
-        nearestNeighborhoodSchema,
-        {
-          method: 'POST',
-          body: {
-            latitude: coords.latitude,
-            longitude: coords.longitude,
-            accuracyM: Math.round(coords.accuracy ?? 0),
-          },
-        },
-      );
-      if (neighborhood) {
-        onFound(neighborhood.slug);
-        setState({ status: 'found', name: neighborhood.name });
-      } else {
-        setState({ status: 'none' });
-      }
-    } catch {
-      setState({ status: 'error' });
-    }
-  }
+  const { state, locate } = useNearestNeighborhood(
+    city,
+    (found) => {
+      onFound(found.slug);
+    },
+    loadLocation,
+  );
 
   return (
     <View style={{ gap: theme.space[2] }}>

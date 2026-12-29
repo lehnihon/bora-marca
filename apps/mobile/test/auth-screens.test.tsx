@@ -66,12 +66,12 @@ describe('login aberto por deep link', () => {
   });
 
   it.each(['https://evil.example', '//evil.example', 'boramarca://account', '/admin'])(
-    'ignora redirect arbitrário %p e vai para a conta',
+    'ignora redirect arbitrário %p e vai para o Início',
     async (next) => {
       await openSignIn({ next });
       await fillAndSubmit();
       await waitFor(() => {
-        expect(replace).toHaveBeenCalledWith('/account');
+        expect(replace).toHaveBeenCalledWith('/');
       });
     },
   );

@@ -56,6 +56,9 @@ Em `2026-12-22`, todas as tasks estão `done`, exceto [TASK-014](TASK-014-produc
 | [TASK-044](TASK-044-separate-accounts.md) | Separate customer and professional accounts | `done` | `TASK-005` | `done` |
 | [TASK-045](TASK-045-timed-notices.md) | Time-based notices | `done` | `TASK-043` | `done` |
 | [TASK-046](TASK-046-toast-skeleton-double-submit.md) | Toast, loading skeletons and double submit protection | `done` | `TASK-004` | `done` |
+| [TASK-047](TASK-047-professional-rows-and-distance.md) | Professional rows, viewer distance and UX adjustments | `done` | `TASK-046` | `done` |
+| [TASK-048](TASK-048-simple-hours-and-booking-gaps.md) | Numbered steps, simple working hours and booking gaps | `done` | `TASK-047` | `done` |
+| [TASK-049](TASK-049-one-flow-profile-and-details.md) | One flow for any item, redesigned profile and details | `done` | `TASK-048` | `done` |
 
 `TASK-007` depende também de `TASK-006` para integrar os eventos de claim sem duplicar OTP. `TASK-012` inclui `TASK-008` porque o tracking do modelo aceita appointment, service request ou order como origem. As justificativas completas estão no [ROADMAP](../ROADMAP.md#32-dependências-e-paralelismo).
 

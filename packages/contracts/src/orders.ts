@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { directPaymentMethodSchema } from './booking.js';
-import { priceTypeSchema } from './item.js';
+import { cartSchema } from './cart.js';
 import { uuidSchema } from './primitives.js';
 
 export const orderStatusSchema = z.enum([
@@ -20,18 +20,10 @@ export type OrderStatus = z.infer<typeof orderStatusSchema>;
 
 const localDateTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
-/** Pedido interno: só retirada por enquanto; entrega segue pelo WhatsApp. */
+/** Pedido interno: como o cliente recebe é combinado direto, pelo WhatsApp. */
 export const createOrderSchema = z.object({
   businessSlug: z.string().min(1).max(140),
-  items: z
-    .array(
-      z.object({
-        itemId: uuidSchema,
-        quantity: z.number().int().min(1).max(99),
-      }),
-    )
-    .min(1)
-    .max(30),
+  items: cartSchema,
   requestedAt: localDateTime,
   paymentMethod: directPaymentMethodSchema,
   notes: z.string().trim().max(300).nullable(),
@@ -66,8 +58,12 @@ export const orderSchema = z.object({
   role: z.enum(['customer', 'provider']),
   status: orderStatusSchema,
   businessName: z.string(),
+  businessSlug: z.string(),
+  businessImageUrl: z.url().nullable(),
   customerName: z.string(),
   customerPhone: z.string().nullable(),
+  /** Conversa com o outro lado sobre este pedido; nulo sem telefone visível. */
+  whatsappUrl: z.url().nullable(),
   items: z.array(
     z.object({
       name: z.string(),
@@ -89,26 +85,3 @@ export const orderSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 export type Order = z.infer<typeof orderSchema>;
-
-export const shopSchema = z.object({
-  businessName: z.string(),
-  businessSlug: z.string(),
-  timezone: z.string(),
-  /** `https://wa.me/<número>`; nulo quando o negócio não publica WhatsApp. */
-  whatsappUrl: z.string().nullable(),
-  /** Quem administra o negócio vê o catálogo, mas não faz pedido. */
-  canOrder: z.boolean(),
-  items: z.array(
-    z.object({
-      id: uuidSchema,
-      name: z.string(),
-      description: z.string().nullable(),
-      priceType: priceTypeSchema,
-      priceMinMinor: z.number().int().nullable(),
-      priceMaxMinor: z.number().int().nullable(),
-      priceNote: z.string().nullable(),
-    }),
-  ),
-});
-export type Shop = z.infer<typeof shopSchema>;
-export type ShopItem = Shop['items'][number];

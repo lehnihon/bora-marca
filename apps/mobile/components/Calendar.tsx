@@ -111,9 +111,11 @@ export function Calendar({
         </View>
       ))}
       {resource.status === 'loading' ? (
-        <Text style={text.small} accessibilityLiveRegion="polite">
-          Vendo os dias livres…
-        </Text>
+        <View
+          accessible
+          accessibilityLabel="Vendo os dias livres…"
+          accessibilityLiveRegion="polite"
+        />
       ) : resource.status === 'error' ? (
         <View style={styles.gap}>
           <Notice tone="error" live="assertive" title={resource.message} />

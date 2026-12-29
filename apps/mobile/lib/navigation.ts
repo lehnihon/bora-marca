@@ -34,11 +34,11 @@ const NEXT_ALLOWED: readonly string[] = [
 
 /**
  * `next` vem de deep link ou de parâmetro de rota, portanto não é confiável: só destinos internos
- * conhecidos passam; qualquer outro valor (URL, `//host`, scheme, caminho desconhecido) cai na conta.
+ * conhecidos passam; qualquer outro valor (URL, `//host`, scheme, caminho desconhecido) cai no Início.
  */
 export function safeNextPath(value: string | string[] | undefined | null): string {
   const raw = Array.isArray(value) ? value[0] : value;
-  return raw && NEXT_ALLOWED.includes(raw) ? raw : routes.account;
+  return raw && NEXT_ALLOWED.includes(raw) ? raw : routes.home;
 }
 
 /** Cidade em que o produto abre; aparece no topo das telas das abas. */

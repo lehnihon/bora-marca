@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ReviewSource } from '@bora-marca/contracts';
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 
+import type { CursorKey } from '../../common/cursor.js';
 import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
 import {
   appointments,
@@ -160,7 +161,8 @@ export class ReviewRepository {
     return new Map(rows.map((row) => [row.businessId, row]));
   }
 
-  latest(businessId: string) {
+  /** Da mais recente para a mais antiga; `after` é a última já devolvida. */
+  latest(businessId: string, limit: number, after: CursorKey | null) {
     return this.db
       .select({
         review: reviews,
@@ -170,9 +172,20 @@ export class ReviewRepository {
       .from(reviews)
       .innerJoin(user, eq(user.id, reviews.authorUserId))
       .leftJoin(userProfiles, eq(userProfiles.userId, reviews.authorUserId))
-      .where(and(eq(reviews.businessId, businessId), countedReview))
-      .orderBy(desc(reviews.submittedAt))
-      .limit(50);
+      .where(
+        and(
+          eq(reviews.businessId, businessId),
+          countedReview,
+          after
+            ? or(
+                lt(reviews.submittedAt, after.at),
+                and(eq(reviews.submittedAt, after.at), lt(reviews.id, after.id)),
+              )
+            : undefined,
+        ),
+      )
+      .orderBy(desc(reviews.submittedAt), desc(reviews.id))
+      .limit(limit);
   }
 
   /** Para os avisos: o negócio avaliado e quem o administra. */

@@ -18,7 +18,7 @@ export function toConsentEvent(row: ConsentRow): ConsentEventResponse {
   };
 }
 
-export interface InsertConsentResult {
+interface InsertConsentResult {
   readonly row: ConsentRow;
   /** `false` quando o `event_key` já existia: `row` é o evento original, cujo conteúdo o service compara. */
   readonly inserted: boolean;

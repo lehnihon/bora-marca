@@ -8,17 +8,31 @@ import { openSlots, type Range } from './slots.js';
 export const addDays = (date: string, days: number) =>
   new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
-export interface Capacity {
+interface Capacity {
   readonly businessId: string;
   readonly timezone: string;
   /** `null`: capacidade geral do negócio (serviço sem profissional). */
   readonly staffId: string | null;
   /** Reserva ignorada na checagem, para remarcar a própria. */
   readonly except?: string;
+  /** Quem atende propondo, ou aceitando proposta já feita, não depende da antecedência mínima. */
+  readonly ignoreNotice?: boolean;
 }
 
 const appliesTo = (staffId: string | null) => (item: { staffMemberId: string | null }) =>
   item.staffMemberId === null || item.staffMemberId === staffId;
+
+type Booked = Schedules['busy'][number];
+
+/**
+ * Quem trabalha sozinho tem uma agenda só. Com equipe, o horário sem profissional ocupa todos e é ocupado
+ * por qualquer um.
+ */
+const occupies = (schedules: Schedules, businessId: string, staffId: string | null) => {
+  const shared = (schedules.settings.get(businessId)?.activeStaff ?? 0) <= 1;
+  return (item: Booked) =>
+    shared || staffId === null || item.staffMemberId === null || item.staffMemberId === staffId;
+};
 
 export type Schedules = Awaited<ReturnType<BookingRepository['schedules']>>;
 
@@ -39,7 +53,13 @@ const range = (item: { startsAt: Date; endsAt: Date }): Range => ({
   end: item.endsAt,
 });
 
+/** Folga mínima para o negócio responder um pedido de retirada. */
+const PICKUP_NOTICE = 60;
+const PICKUP_STEP = 30;
+
 /**
+ * Duração zero é retirada: vale o expediente e a antecedência, sem ocupar a agenda de ninguém.
+ *
  * Horários livres de uma data, a partir do que já foi lido. É o único cálculo: reserva, calendário e
  * consulta por categoria passam por aqui.
  */
@@ -56,16 +76,25 @@ export function dayCalculator(
   const rules = schedules.rules.filter(
     (rule) => mine(rule) && (rule.locationId === null || rule.locationId === primary?.id),
   );
+  const pickup = durationMinutes === 0;
   const own = rules.filter((rule) => staffId !== null && rule.staffMemberId === staffId);
   const exceptions = schedules.exceptions.filter(mine).filter(appliesTo(staffId));
-  const occupied = schedules.busy.filter(
-    (item) => mine(item) && item.staffMemberId === staffId && item.id !== except,
-  );
+  const taken = occupies(schedules, businessId, staffId);
+  const occupied = pickup
+    ? []
+    : schedules.busy.filter((item) => mine(item) && taken(item) && item.id !== except);
+  const minNotice = schedules.settings.get(businessId)?.minNoticeMinutes ?? 0;
+  const notice = capacity.ignoreNotice
+    ? 0
+    : pickup
+      ? Math.max(minNotice, PICKUP_NOTICE)
+      : minNotice;
   const day = {
     timezone,
-    durationMinutes,
-    now,
-    rules: own.length > 0 ? own : rules.filter((rule) => rule.staffMemberId === null),
+    durationMinutes: pickup ? PICKUP_STEP : durationMinutes,
+    now: new Date(now.getTime() + notice * 60_000),
+    // Retirada vale em qualquer horário em que alguém do negócio atende.
+    rules: pickup ? rules : own.length > 0 ? own : rules.filter((r) => r.staffMemberId === null),
     extra: exceptions.filter((item) => item.kind === 'custom_open').map(range),
     blocked: [
       ...exceptions.filter((item) => item.kind === 'closed').map(range),
@@ -112,9 +141,8 @@ export class BookingAvailability {
       (item) => item.kind === 'closed' && appliesTo(capacity.staffId)(item),
     );
     if (closed.length > 0) return false;
-    const { busy } = await this.repo.schedules([capacity.businessId], start, end, db);
-    return !busy.some(
-      (item) => item.staffMemberId === capacity.staffId && item.id !== capacity.except,
-    );
+    const schedules = await this.repo.schedules([capacity.businessId], start, end, db);
+    const taken = occupies(schedules, capacity.businessId, capacity.staffId);
+    return !schedules.busy.some((item) => taken(item) && item.id !== capacity.except);
   }
 }

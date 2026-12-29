@@ -2,21 +2,25 @@ import { type Order, type OrderAction, orderSchema } from '@bora-marca/contracts
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 import { StatusBadge } from '../../components/StatusBadge';
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { Form, TextareaField } from '../../components/form';
-import { Heading } from '../../components/Heading';
+import { BackButton } from '../../components/BackBar';
+import { ActionRow, DetailHero, DetailRows, ItemLine, TotalLine } from '../../components/Detail';
+import { ListGroup } from '../../components/ListGroup';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
+import { Section as Block } from '../../components/Section';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { PAYMENT_LABEL } from '../../lib/appointments';
+import { useRouter } from '../../lib/router';
 import { mapSubmitError } from '../../lib/forms/server-errors';
-import { formatAmount } from '../../lib/orders/cart';
+import { formatAmount } from '../../lib/price';
 import { formatWhen, ORDER_BUTTONS, ORDER_STATUS } from '../../lib/orders/labels';
 import { disputeSchema, reasonSchema } from '../../lib/orders/order-forms';
 import { orderTone } from '../../lib/status-tones';
@@ -24,7 +28,7 @@ import { text, theme } from '../../lib/theme';
 import { ReviewSection } from '../reviews/ReviewSection';
 import { toast } from '../../lib/toast';
 
-const SECTIONS = { reject: 'Recusar', cancel: 'Cancelar', dispute: 'Contestar' } as const;
+const SECTIONS = { dispute: 'Contestar', reject: 'Recusar', cancel: 'Cancelar' } as const;
 type Section = keyof typeof SECTIONS;
 
 const REASONS = {
@@ -60,6 +64,7 @@ export function OrderScreen({ orderId }: { readonly orderId: string }) {
   );
   return (
     <Screen>
+      {resource.status === 'ready' ? null : <BackButton />}
       <ResourceView
         shape="detail"
         resource={resource}
@@ -73,6 +78,7 @@ export function OrderScreen({ orderId }: { readonly orderId: string }) {
 }
 
 function Body({ initial }: { readonly initial: Order }) {
+  const router = useRouter();
   const [order, setOrder] = useState(initial);
   const [open, setOpen] = useState<Section | null>(null);
   const [pending, setPending] = useState(false);
@@ -100,76 +106,108 @@ function Body({ initial }: { readonly initial: Order }) {
   }
 
   const provider = order.role === 'provider';
-  const rows: [string, string | null][] = [
-    [
-      provider ? 'Cliente' : 'Negócio',
-      provider
-        ? [order.customerName, order.customerPhone].filter(Boolean).join(' · ')
-        : order.businessName,
-    ],
-    ['Retirada', formatWhen(order.requestedAt, order.timezone)],
-    [
-      'Resposta até',
-      order.status === 'pending_provider' ? formatWhen(order.expiresAt, order.timezone) : null,
-    ],
-    ['Pagamento direto', PAYMENT_LABEL[order.paymentMethod]],
-    [
-      'Situação do pagamento',
-      order.paymentStatus === 'reported_paid' ? 'Declarado como pago (sem verificação)' : null,
-    ],
-    ['Observações', order.notes],
-    ['Motivo', order.statusReason],
-  ];
+  const other = provider ? order.customerName : order.businessName;
+  const sections = (Object.keys(SECTIONS) as Section[]).filter((section) =>
+    order.actions.includes(section),
+  );
 
   return (
     <View style={{ gap: theme.space[5] }}>
-      <Heading title={`Pedido ${order.number}`} />
-      <View accessibilityLiveRegion="polite">
-        <StatusBadge
-          tone={orderTone(order.status)}
-          label={`${ORDER_STATUS[order.status]}${order.disputed ? ' · conclusão contestada' : ''}`}
-        />
-      </View>
-      <Card>
-        {order.items.map((item, index) => (
-          <Text key={String(index)} style={text.body}>
-            {String(item.quantity)}x {item.name}: {formatAmount(item.lineTotalMinor)}
-          </Text>
-        ))}
-        <Text style={text.label}>Total: {formatAmount(order.totalMinor)}</Text>
-      </Card>
-      <Card>
-        {rows.map(([term, value]) =>
-          value ? (
-            <View key={term} accessible>
-              <Text style={text.small}>{term}</Text>
-              <Text style={text.body}>{value}</Text>
-            </View>
-          ) : null,
-        )}
-      </Card>
-      {order.status === 'completed' && order.role === 'customer' ? (
-        <ReviewSection sourceType="order" sourceId={order.id} />
-      ) : null}
+      <DetailHero
+        name={other}
+        imageUrl={provider ? null : order.businessImageUrl}
+        status={
+          <StatusBadge
+            tone={orderTone(order.status)}
+            label={`${ORDER_STATUS[order.status]}${order.disputed ? ' · conclusão contestada' : ''}`}
+          />
+        }
+        title={formatWhen(order.requestedAt, order.timezone)}
+      >
+        <Text style={text.label}>{other}</Text>
+        {provider && order.customerPhone ? (
+          <Text style={text.body}>{order.customerPhone}</Text>
+        ) : null}
+        <Text style={text.body}>Pedido {order.number}</Text>
+      </DetailHero>
       {order.actions.map((action) =>
         ORDER_BUTTONS[action] ? (
           <Button key={action} label={ORDER_BUTTONS[action]} onPress={() => run(action)} />
         ) : null,
       )}
-      {(Object.keys(SECTIONS) as Section[]).map((section) =>
-        order.actions.includes(section) ? (
-          <Button
-            key={section}
-            label={SECTIONS[section]}
-            variant={section === 'dispute' ? 'secondary' : 'danger'}
-            hint={open === section ? 'Fecha o formulário' : 'Abre o formulário'}
-            onPress={() => {
-              setOpen(open === section ? null : section);
-            }}
+      <Block title="O que foi pedido">
+        <Card>
+          {order.items.map((item, index) => (
+            <ItemLine
+              key={String(index)}
+              label={`${String(item.quantity)}x ${item.name}`}
+              price={formatAmount(item.lineTotalMinor)}
+            />
+          ))}
+          <TotalLine value={formatAmount(order.totalMinor)} />
+        </Card>
+      </Block>
+      <Block title="Detalhes">
+        <Card>
+          <DetailRows
+            rows={[
+              [
+                'Resposta até',
+                order.status === 'pending_provider'
+                  ? formatWhen(order.expiresAt, order.timezone)
+                  : null,
+              ],
+              [
+                'Pagamento direto',
+                order.paymentStatus === 'reported_paid'
+                  ? `${PAYMENT_LABEL[order.paymentMethod]} · declarado como pago (sem verificação)`
+                  : PAYMENT_LABEL[order.paymentMethod],
+              ],
+              ['Observações', order.notes],
+              ['Motivo', order.statusReason],
+            ]}
           />
-        ) : null,
+        </Card>
+      </Block>
+      {order.status === 'completed' && !provider ? (
+        <ReviewSection sourceType="order" sourceId={order.id} />
+      ) : null}
+      {provider && sections.length === 0 && !order.whatsappUrl ? null : (
+        <ListGroup>
+          {order.whatsappUrl ? (
+            <ActionRow
+              label="Conversar no WhatsApp"
+              onPress={() => {
+                void Linking.openURL(order.whatsappUrl ?? '');
+              }}
+            />
+          ) : null}
+          {provider ? null : (
+            <ActionRow
+              label="Ver o perfil"
+              onPress={() => {
+                router.push({
+                  pathname: '/profiles/[slug]',
+                  params: { slug: order.businessSlug },
+                });
+              }}
+            />
+          )}
+          {sections.map((section) => (
+            <ActionRow
+              key={section}
+              label={SECTIONS[section]}
+              danger={section !== 'dispute'}
+              open={open === section}
+              onPress={() => {
+                setOpen(open === section ? null : section);
+              }}
+            >
+              <ReasonForm action={section} orderId={order.id} onDone={done} />
+            </ActionRow>
+          ))}
+        </ListGroup>
       )}
-      {open ? <ReasonForm key={open} action={open} orderId={order.id} onDone={done} /> : null}
     </View>
   );
 }

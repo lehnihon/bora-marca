@@ -397,11 +397,19 @@ Mockups devem nascer dos mesmos tokens e componentes das telas, com conteúdo de
 
 #### Busca e ranking
 
+- Linha de profissional: foto, nome, cadastro verificado e distância; favorito à direita. A linha inteira abre o perfil, sem botões nem preços; o favorito é um controle separado, por cima, e não navega. Plano vigente usa barra lateral e a etiqueta “Destaque”, explicada uma vez por lista (`TASK-047`).
 - Filtros essenciais (cidade, categoria/serviço, área, disponibilidade) aparecem antes do resultado e nunca são substituídos por destaque pago. A ordenação pode ser explicada em texto curto: relevância, distância aproximada, disponibilidade, avaliações, confiabilidade e completude, com destaque de plano quando presente.
-- Distância aparece em faixa aproximada (“cerca de 2 km”, “no seu bairro”) e nunca como coordenada/endereço exato. Se não houver dado, mostrar “localização aproximada indisponível” em vez de zero.
+- Distância aparece em faixa aproximada (“cerca de 2 km”, “no seu bairro”) e nunca como coordenada/endereço exato. Se não houver dado, a linha e o perfil omitem a distância, nunca mostram zero. A origem vem de “Usar minha localização”, opcional e apagável (`TASK-047`).
 - Reviews mostram quantidade e contexto de contratação concluída; perfil sem avaliações diz “Ainda sem avaliações” e não recebe nota zero visual. Empates não são apresentados como posição absoluta.
 - Estado vazio de busca sugere ampliar bairro/raio ou remover filtros, sem inventar negócios. Estado offline preserva último resultado com aviso de desatualização.
 - Anúncio, “patrocinado”, leilão de posição e espaço pago não existem no layout; planos e badges aparecem como selos de benefício do produto, não como publicidade de terceiros.
+
+#### Perfil, itens e detalhes (`TASK-049`)
+
+- Perfil: imagem grande (capa, logo ou iniciais), nome, estrelas, categoria, bairro, distância e quando atende; abas sublinhadas Sobre (aberta ao entrar), Itens e Avaliações; com carrinho começado, abre nos Itens.
+- Item é uma linha com foto, preço, duração e contador `− n +`; serviço e produto têm a mesma aparência. Resumo e botão ficam fixos embaixo.
+- Estrelas sempre com texto (“4 de 5 estrelas”); denunciar é discreto.
+- Detalhe de horário e pedido: imagem do negócio, situação, data em destaque, itens e total, uma ação principal e as demais em lista, com cancelar por último.
 
 ### 6.9 Booking instantâneo e localização
 
@@ -409,6 +417,8 @@ Mockups devem nascer dos mesmos tokens e componentes das telas, com conteúdo de
 
 #### Booking
 
+- Etapas em números ligados por traço (feitas e atual preenchidas, atual com anel), centralizadas; o voltar etapa é uma seta à esquerda, com nome acessível (`TASK-048`).
+- Expediente: dias marcados e um horário para todos; ajuste dia a dia só quando pedido (`TASK-048`).
 - Selecionar horário livre abre revisão com serviço, profissional, data/hora no timezone do negócio, duração, preço de referência/“sob consulta” e política de cancelamento. CTA diz **Confirmar agendamento**; ao concluir, o estado é `confirmed` e a UI mostra “Agendamento confirmado”, não “Aguardando aprovação”.
 - Visitante sem login pode consultar a disponibilidade; ao confirmar, autentica e retorna ao mesmo serviço/horário, com revalidação de slot antes de concluir. Se o horário tiver sido tomado, mostrar alternativa e não confirmar duplicado.
 - Limite excedido (1 ativo por profissional/negócio ou 3 futuros) abre mensagem explicando a regra, lista o agendamento ativo que bloqueia e oferece **Cancelar e escolher outro horário** quando aplicável. Não sugerir burlar com outra conta/telefone; não cobrar por limite.

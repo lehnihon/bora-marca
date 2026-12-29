@@ -13,7 +13,7 @@ import {
 /** Prefixo HTTP do driver local, montado fora de `/api/v1` para simular um host de storage externo. */
 export const LOCAL_STORAGE_PATH = '/local-storage';
 
-export interface LocalStorageGrant {
+interface LocalStorageGrant {
   readonly op: 'put' | 'get';
   readonly key: string;
   readonly contentType?: string;

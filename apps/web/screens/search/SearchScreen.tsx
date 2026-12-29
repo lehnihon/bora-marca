@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
+import { ViewerLocation } from '../../components/ViewerLocation';
 import type { SearchData } from '../../lib/api/search';
 import { categoryOptions } from '../../lib/category-options';
 import { cn } from '../../lib/cn';
@@ -17,7 +18,9 @@ export function SearchScreen({
   data,
   favorites = [],
   params,
+  located = false,
 }: {
+  readonly located?: boolean;
   readonly data: Exclude<SearchData, { status: 'unavailable' }>;
   readonly favorites?: readonly string[];
   readonly params: SearchParams;
@@ -79,8 +82,15 @@ export function SearchScreen({
         </div>
         <section aria-labelledby="results-title" className="flex min-w-0 flex-col gap-4">
           <h2 id="results-title" className="font-brand text-xl font-semibold text-ink">
-            Quem atende
+            Profissionais
           </h2>
+          <ViewerLocation city={city.slug} active={located} />
+          {results?.items.some((item) => item.professional) ? (
+            <p className="text-sm text-ink-secondary">
+              “Destaque” é um benefício do plano Profissional Plus, com mais peso na ordem. Não é
+              verificação.
+            </p>
+          ) : null}
           {data.status === 'invalid_filter' || !results ? (
             <Notice tone="warning" title="Esse filtro não existe mais">
               <Link href={searchHref({})} className={linkClass}>

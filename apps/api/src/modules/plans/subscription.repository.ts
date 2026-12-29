@@ -13,7 +13,7 @@ import {
   user,
 } from '../../database/schema/index.js';
 
-export type SubscriptionRow = typeof subscriptions.$inferSelect;
+type SubscriptionRow = typeof subscriptions.$inferSelect;
 
 const LIVE = ['trialing', 'active', 'comped'] as const;
 const live = (now: Date) =>

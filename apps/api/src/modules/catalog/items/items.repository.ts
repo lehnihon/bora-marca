@@ -5,7 +5,7 @@ import type { CursorKey } from '../../../common/cursor.js';
 import { DATABASE, type Database, type DbOrTx } from '../../../database/client.js';
 import { businessCapabilities, categories, items } from '../../../database/schema/index.js';
 
-export type ItemValues = Omit<
+type ItemValues = Omit<
   typeof items.$inferInsert,
   'id' | 'businessId' | 'createdAt' | 'updatedAt' | 'deletedAt'
 >;

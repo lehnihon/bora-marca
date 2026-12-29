@@ -3,9 +3,9 @@ import { type GeoPoint, haversineDistanceM } from './geo.js';
 /** Acima disso o GPS não distingue bairros vizinhos; a pessoa escolhe o bairro à mão. */
 export const MAX_ACCURACY_M = 2_000;
 /** Posição mais longe que isso de qualquer bairro não pertence à cidade buscada. */
-export const MAX_DISTANCE_M = 15_000;
+const MAX_DISTANCE_M = 15_000;
 
-export interface NeighborhoodCentroid<T> {
+interface NeighborhoodCentroid<T> {
   readonly item: T;
   readonly point: GeoPoint;
 }

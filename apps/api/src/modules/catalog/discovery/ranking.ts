@@ -32,7 +32,7 @@ export function reputationScore(summary: { average: number; count: number } | un
   return (rating - 1) / 4;
 }
 
-export interface RankingSignals {
+interface RankingSignals {
   readonly match: number;
   readonly proximity: number;
   readonly completeness: number;

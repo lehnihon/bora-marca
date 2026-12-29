@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import {
+  availabilityRules,
   businesses,
   businessMembers,
   categories,
@@ -27,6 +28,7 @@ interface Order {
   status: string;
   totalMinor: number;
   customerPhone: string | null;
+  whatsappUrl: string | null;
   actions: string[];
   items: { lineTotalMinor: number; name: string }[];
 }
@@ -95,6 +97,15 @@ beforeAll(async () => {
     .returning();
   if (!item) throw new Error('item missing');
   itemId = item.id;
+  await t.db.insert(availabilityRules).values(
+    [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+      businessId: business.id,
+      weekday,
+      startLocalTime: '08:00',
+      endLocalTime: '18:00',
+      timezone: 'America/Sao_Paulo',
+    })),
+  );
 });
 
 afterAll(async () => {
@@ -104,13 +115,14 @@ afterAll(async () => {
 
 describe('pedido de itens', () => {
   it('mostra o catálogo e recalcula o total no servidor', async () => {
-    const response = await customer.get(`/api/v1/profiles/${slug}/shop`);
-    const shop = (response.body as { data: { canOrder: boolean; items: unknown[] } }).data;
-    expect(shop.canOrder).toBe(true);
-    expect(shop.items).toHaveLength(1);
+    const response = await customer.get(`/api/v1/profiles/${slug}/booking`);
+    const options = (response.body as { data: { items: unknown[] } }).data;
+    expect(options.items).toMatchObject([{ id: itemId, action: 'order', durationMinutes: 0 }]);
 
     expect((await create({ expectedTotalMinor: 100 })).status).toBe(409);
     expect((await create({ requestedAt: at(-1) })).status).toBe(422);
+    // Fora do expediente.
+    expect((await create({ requestedAt: at(3).replace('T12:00', 'T22:00') })).status).toBe(422);
     const unknown = [{ itemId: randomUUID(), quantity: 1 }];
     expect((await create({ items: unknown })).status).toBe(422);
     expect((await create({}, randomUUID(), provider)).status).toBe(409);
@@ -150,6 +162,19 @@ describe('pedido de itens', () => {
     await t.app.get(OrderExpirySweep).run(new Date(Date.now() + 2 * 86_400_000));
     const after = data(await customer.get(`/api/v1/orders/${second.id}`));
     expect(after).toMatchObject({ status: 'expired', actions: [] });
+  });
+
+  it('cada lado ganha a conversa no WhatsApp quando o telefone é visível', async () => {
+    const [item] = await t.db.select().from(items).where(eq(items.id, itemId));
+    if (!item) throw new Error('item missing');
+    await t.db
+      .update(businesses)
+      .set({ phoneE164: '+5519900000177' })
+      .where(eq(businesses.id, item.businessId));
+    const mine = data(await create({ requestedAt: at(16) }));
+    expect(mine.whatsappUrl).toContain('https://wa.me/5519900000177?text=');
+    const before = data(await provider.get(`/api/v1/orders/${mine.id}`));
+    expect(before.whatsappUrl).toBeNull();
   });
 
   it('o pagamento é só declarado: fica registrado sem mudar o andamento, e estranho não declara', async () => {

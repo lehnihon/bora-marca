@@ -8,8 +8,8 @@ import type { WhatsAppSettings } from '../modules/claims/whatsapp-cloud.js';
 import type { BrevoSettings } from '../modules/mail/brevo-mailer.js';
 
 /** Ambientes conhecidos. Seeds, reset e transporte de e-mail em arquivo só existem em `development`. */
-export const appEnvSchema = z.enum(['development', 'test', 'ci', 'staging', 'production']);
-export type AppEnv = z.infer<typeof appEnvSchema>;
+const appEnvSchema = z.enum(['development', 'test', 'ci', 'staging', 'production']);
+type AppEnv = z.infer<typeof appEnvSchema>;
 
 const booleanFromString = z
   .enum(['true', 'false', '1', '0'])

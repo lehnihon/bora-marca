@@ -119,7 +119,7 @@ export function Calendar({
         </tbody>
       </table>
       {resource.status === 'loading' ? (
-        <p role="status" className="text-sm text-ink-secondary">
+        <p role="status" className="sr-only">
           Vendo os dias livres…
         </p>
       ) : resource.status === 'error' ? (

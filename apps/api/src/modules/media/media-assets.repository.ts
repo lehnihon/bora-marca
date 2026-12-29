@@ -8,7 +8,7 @@ import { mediaAssets, mediaVariants } from '../../database/schema/index.js';
 export type MediaAssetRow = typeof mediaAssets.$inferSelect;
 export type MediaVariantRow = typeof mediaVariants.$inferSelect;
 
-export interface NewPendingMedia {
+interface NewPendingMedia {
   /** Gerado pelo service: compõe a chave do upload antes do insert. */
   readonly id: string;
   readonly ownerUserId: string;

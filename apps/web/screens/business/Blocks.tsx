@@ -6,18 +6,22 @@ import {
   type ManagedStaff,
 } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
+import { useBitField } from '@lehnihon/bit-form/react';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import {
+  CheckboxField,
   DateField,
   Form,
   formMasks,
+  RadioGroupField,
   SelectField,
   TextField,
   TimeField,
 } from '../../components/form';
+import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
@@ -25,21 +29,26 @@ import { mapSubmitError } from '../../lib/forms/server-errors';
 import {
   blockFormSchema,
   type BlockFormValues,
+  emptyBlock,
   EVERYONE,
   formatBlock,
+  keptNotice,
   toBlockInput,
 } from './hours-form';
 import { toast } from '../../lib/toast';
 import { ActionButton } from '../../components/ActionButton';
 
-const empty: BlockFormValues = {
-  staffId: EVERYONE,
-  date: '',
-  start: '',
-  endDate: '',
-  end: '',
-  reason: '',
-};
+function Period() {
+  const allDay = useBitField('allDay').value === true;
+  return (
+    <>
+      <DateField name="date" label="Data de início" />
+      {allDay ? null : <TimeField name="start" label="Hora de início" />}
+      <DateField name="endDate" label="Data de fim" optional />
+      {allDay ? null : <TimeField name="end" label="Hora de fim" />}
+    </>
+  );
+}
 
 function BlockForm({
   path,
@@ -48,11 +57,11 @@ function BlockForm({
 }: {
   readonly path: string;
   readonly staff: readonly ManagedStaff[];
-  readonly onSaved: () => void;
+  readonly onSaved: (kept: number) => void;
 }) {
   const [store] = useState(() =>
     createBitStore<BlockFormValues>({
-      initialValues: empty,
+      initialValues: emptyBlock,
       fields: {
         date: { mask: formMasks.date },
         endDate: { mask: formMasks.date },
@@ -65,11 +74,11 @@ function BlockForm({
 
   async function submit(values: BlockFormValues) {
     try {
-      await api.request(path, availabilityExceptionSchema, {
+      const saved = await api.request(path, availabilityExceptionSchema, {
         method: 'POST',
         body: toBlockInput(values),
       });
-      onSaved();
+      onSaved(saved.outsideAppointments ?? 0);
       return undefined;
     } catch (caught) {
       return mapSubmitError(caught, {
@@ -84,22 +93,28 @@ function BlockForm({
       store={store}
       onSubmit={submit}
       aria-labelledby="blocks-title"
-      successMessage="Período bloqueado"
-      submitLabel="Bloquear período"
-      pendingLabel="Bloqueando…"
+      successMessage="Período salvo"
+      submitLabel="Salvar período"
+      pendingLabel="Salvando…"
     >
+      <RadioGroupField
+        name="kind"
+        label="Neste período"
+        options={[
+          { value: 'closed', label: 'Não vou atender' },
+          { value: 'custom_open', label: 'Vou atender a mais' },
+        ]}
+      />
       <SelectField
         name="staffId"
-        label="Quem não vai atender"
+        label="De quem"
         options={[
           { value: EVERYONE, label: 'Negócio inteiro' },
           ...staff.map((member) => ({ value: member.id, label: member.displayName })),
         ]}
       />
-      <DateField name="date" label="Data de início" />
-      <TimeField name="start" label="Hora de início" />
-      <DateField name="endDate" label="Data de fim" optional />
-      <TimeField name="end" label="Hora de fim" />
+      <CheckboxField name="allDay" label="Dia inteiro" />
+      <Period />
       <TextField name="reason" label="Motivo" optional />
     </Form>
   );
@@ -117,6 +132,7 @@ export function Blocks({
   const router = useRouter();
   // O formulário é remontado depois de cada bloqueio para voltar vazio.
   const [round, setRound] = useState(0);
+  const [kept, setKept] = useState(0);
   const path = `/businesses/${businessId}/availability/exceptions`;
   const who = (staffId: string | null) =>
     staff.find((member) => member.id === staffId)?.displayName ?? 'Negócio inteiro';
@@ -124,7 +140,7 @@ export function Blocks({
   async function remove(id: string) {
     try {
       await api.request(`${path}/${id}`, availabilityExceptionSchema, { method: 'DELETE' });
-      toast.success('Bloqueio removido');
+      toast.success('Período removido');
       router.refresh();
     } catch (caught) {
       toast.error(describeApiError(caught));
@@ -136,8 +152,8 @@ export function Blocks({
       <PageHeading
         level={2}
         id="blocks-title"
-        title="Bloqueios"
-        info="Folgas, feriados e imprevistos. Bloquear não cancela o que já foi marcado."
+        title="Folgas e extras"
+        info="Folgas, feriados, imprevistos ou um dia a mais de atendimento. Nada disso cancela o que já foi marcado."
       />
       {blocks.length > 0 ? (
         <ul className="divide-y divide-border-subtle border-y border-border-subtle">
@@ -151,7 +167,7 @@ export function Blocks({
                 </p>
               </div>
               <ActionButton
-                aria-label={`Remover bloqueio de ${formatBlock(block)}`}
+                aria-label={`Remover ${formatBlock(block)}`}
                 className="inline-flex min-h-11 items-center font-semibold text-brand-primary focus-visible:outline-2 focus-visible:outline-focus"
                 onClick={() => remove(block.id)}
               >
@@ -161,11 +177,13 @@ export function Blocks({
           ))}
         </ul>
       ) : null}
+      {kept > 0 ? <Notice tone="warning" role="status" title={keptNotice(kept)} /> : null}
       <BlockForm
         key={round}
         path={path}
         staff={staff}
-        onSaved={() => {
+        onSaved={(count) => {
+          setKept(count);
           setRound((value) => value + 1);
           router.refresh();
         }}

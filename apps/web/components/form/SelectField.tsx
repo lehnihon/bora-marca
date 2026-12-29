@@ -4,6 +4,7 @@ import { Select } from '@base-ui/react/select';
 import { useBitField } from '@lehnihon/bit-form/react';
 
 import { cn } from '../../lib/cn';
+import { RadioGroupField } from './ChoiceFields';
 import { FieldShell, controlClass } from './FieldShell';
 import { fieldId } from './form-context';
 import { CheckIcon, ChevronDownIcon } from './icons';
@@ -18,8 +19,24 @@ export interface SelectFieldProps {
   readonly placeholder?: string;
 }
 
-/** Lista fechada e curta de opções (Base UI Select): teclado, leitor de tela e foco gerenciados. */
-export function SelectField({
+/** Até esta quantidade as opções aparecem todas, como rádio. */
+const RADIO_MAX = 3;
+
+/** Lista fechada de opções (Base UI Select): teclado, leitor de tela e foco gerenciados. */
+export function SelectField(props: SelectFieldProps) {
+  const count = props.options.length;
+  if (count === 0 || count > RADIO_MAX) return <ListSelect {...props} />;
+  return (
+    <RadioGroupField
+      name={props.name}
+      label={props.label}
+      options={props.options}
+      {...(props.description ? { description: props.description } : {})}
+    />
+  );
+}
+
+function ListSelect({
   name,
   label,
   options,

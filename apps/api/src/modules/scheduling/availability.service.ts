@@ -2,6 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import type {
   AvailabilityException,
   AvailabilityExceptionInput,
+  BookingSettings,
+  BookingSettingsInput,
   WeeklyHours,
   WeeklyHoursInput,
 } from '@bora-marca/contracts';
@@ -17,7 +19,7 @@ import { BusinessAccess } from '../businesses/management/business-access.js';
 import { AvailabilityRepository } from './availability.repository.js';
 import { unknownStaff } from './scheduling.errors.js';
 import { StaffRepository } from './staff.repository.js';
-import { zonedToUtc } from './zoned-time.js';
+import { toLocalDateTime, zonedToUtc } from './zoned-time.js';
 
 type RuleRow = Awaited<ReturnType<AvailabilityRepository['rules']>>[number];
 type ExceptionRow = Awaited<ReturnType<AvailabilityRepository['insertException']>>;
@@ -92,8 +94,63 @@ export class AvailabilityService {
         after,
         tx,
       );
-      return after;
+      return { ...after, outsideAppointments: await this.outside(businessId, after, tx) };
     });
+  }
+
+  async settings(actor: Actor, businessId: string): Promise<BookingSettings> {
+    await this.access.assertManages(actor, businessId);
+    const { business, hasItem, hasHours } = await this.repo.readiness(businessId);
+    if (!business) throw notFound();
+    const missing = [
+      ...(hasItem ? [] : ['item' as const]),
+      ...(hasHours ? [] : ['hours' as const]),
+      ...(business.enabled ? [] : ['tool' as const]),
+    ];
+    return {
+      minNoticeMinutes: business.minNoticeMinutes as BookingSettings['minNoticeMinutes'],
+      missing,
+    };
+  }
+
+  async saveSettings(
+    actor: Actor,
+    businessId: string,
+    input: BookingSettingsInput,
+  ): Promise<BookingSettings> {
+    const before = await this.settings(actor, businessId);
+    await this.repo.transaction(async (tx) => {
+      await this.access.assertManages(actor, businessId, tx);
+      await this.repo.setMinNotice(businessId, input.minNoticeMinutes, tx);
+      await this.record(
+        actor,
+        'booking_settings_updated',
+        businessId,
+        { minNoticeMinutes: before.minNoticeMinutes },
+        input,
+        tx,
+      );
+    });
+    return { ...before, minNoticeMinutes: input.minNoticeMinutes };
+  }
+
+  /** Reservas futuras de quem segue este expediente e não cabem mais nele. */
+  private async outside(businessId: string, hours: WeeklyHours, tx: DbOrTx): Promise<number> {
+    const own = await this.repo.staffWithRules(businessId, tx);
+    const follows = (staffId: string | null) =>
+      hours.staffId ? staffId === hours.staffId : staffId === null || !own.has(staffId);
+    const upcoming = await this.repo.upcoming(businessId, new Date(), tx);
+    // Sem horário próprio, o profissional volta a seguir o padrão: nada a avisar aqui.
+    if (hours.staffId && hours.intervals.length === 0) return 0;
+    return upcoming.filter((item) => {
+      if (!follows(item.staffMemberId)) return false;
+      const [date = '', start = ''] = toLocalDateTime(item.startsAt, hours.timezone).split('T');
+      const end = toLocalDateTime(item.endsAt, hours.timezone).slice(11, 16);
+      const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+      return !hours.intervals.some(
+        (rule) => rule.weekday === weekday && rule.start <= start && end <= rule.end,
+      );
+    }).length;
   }
 
   async exceptions(
@@ -133,7 +190,14 @@ export class AvailabilityService {
       );
       const after = toException(row, timezone);
       await this.record(actor, 'availability_exception_created', row.id, undefined, after, tx);
-      return after;
+      if (row.kind !== 'closed') return after;
+      const inside = (await this.repo.upcoming(businessId, new Date(), tx)).filter(
+        (item) =>
+          (row.staffMemberId === null || item.staffMemberId === row.staffMemberId) &&
+          item.startsAt < row.endsAt &&
+          item.endsAt > row.startsAt,
+      );
+      return { ...after, outsideAppointments: inside.length };
     });
   }
 

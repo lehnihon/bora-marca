@@ -14,6 +14,7 @@ import { CategoryTiles } from '../components/CategoryTiles';
 import { LogoReverse } from '../components/LogoReverse';
 import { PlusIcon } from '../components/icons';
 import { RecentAlerts } from '../components/RecentAlerts';
+import { ViewerLocation } from '../components/ViewerLocation';
 import type { loadHomePromotions } from '../lib/api/promotions';
 import { neighborhoodFilterEnabled } from '../lib/features';
 import { routes } from '../lib/navigation';
@@ -29,6 +30,10 @@ export interface MemberHome {
   readonly categories: readonly ServiceCategory[];
   readonly professionals: readonly BusinessSummary[];
   readonly businesses: readonly BusinessSummary[];
+  /** Cidade em que o bairro é procurado; `null` sem cidade ativa. */
+  readonly citySlug: string | null;
+  /** A pessoa já informou de onde está. */
+  readonly located: boolean;
 }
 
 function Block({
@@ -85,7 +90,7 @@ function Favorites({ items }: { readonly items: readonly FavoriteBusiness[] }) {
       {items.map((item) => (
         <li key={item.businessId} className="w-20 shrink-0">
           <Link
-            href={`/profiles/${item.slug}${item.bookable ? '/book' : ''}`}
+            href={`/profiles/${item.slug}`}
             className="flex flex-col items-center gap-1 text-center text-sm font-semibold text-ink"
           >
             <BusinessMark name={item.name} url={item.logoUrl} className="size-16 rounded-lg" />
@@ -210,9 +215,12 @@ export function HomeScreen({
       {member ? (
         <Block
           id="businesses-title"
-          title="Quem atende"
+          title="Profissionais"
           more={{ href: routes.search, label: 'Ver tudo' }}
         >
+          {member.citySlug ? (
+            <ViewerLocation city={member.citySlug} active={member.located} />
+          ) : null}
           {member.businesses.length === 0 ? (
             <p className="text-ink-secondary">
               Os profissionais aparecem aqui conforme forem cadastrados.

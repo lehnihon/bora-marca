@@ -3,7 +3,7 @@
  * são URLs públicas de destino dos CTAs. Fora de development/ci, as URLs são obrigatórias para
  * que canonical, sitemap e CTAs nunca apontem para localhost em produção.
  */
-export interface SiteConfig {
+interface SiteConfig {
   readonly appEnv: string;
   readonly siteUrl: URL;
   readonly webAppUrl: URL;

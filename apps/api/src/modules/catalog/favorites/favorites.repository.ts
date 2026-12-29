@@ -22,6 +22,7 @@ export class FavoritesRepository {
         businessId: businesses.id,
         name: businesses.name,
         slug: businesses.slug,
+        cityId: businesses.cityId,
         phoneE164: businesses.phoneE164,
         catalogVisible: businesses.catalogVisible,
         whatsappEnabled: businesses.whatsappEnabled,

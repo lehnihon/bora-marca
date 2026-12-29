@@ -5,7 +5,7 @@ import type { CursorKey } from '../../common/cursor.js';
 import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
 import { items, itemStaff, staffMembers } from '../../database/schema/index.js';
 
-export interface StaffValues {
+interface StaffValues {
   readonly displayName: string;
   readonly bio: string | null;
   readonly isActive: boolean;

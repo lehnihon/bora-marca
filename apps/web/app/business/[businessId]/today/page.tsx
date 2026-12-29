@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { loadAgenda } from '../../../../lib/api/booking';
 import { loadOrderInbox } from '../../../../lib/api/orders';
 import { loadOpportunities } from '../../../../lib/api/requests';
+import { loadBookingSettings } from '../../../../lib/api/scheduling';
 import { getSession } from '../../../../lib/api/server';
 import { routes } from '../../../../lib/navigation';
 import { parseAgendaQuery } from '../../../../screens/appointments/agenda-query';
@@ -20,10 +21,11 @@ export default async function Page({ params }: PageProps<'/business/[businessId]
   }
   if (session.status === 'unavailable') return <ServiceUnavailableScreen />;
   const { date } = parseAgendaQuery({});
-  const [agenda, requests, orders] = await Promise.all([
+  const [agenda, requests, orders, booking] = await Promise.all([
     loadAgenda(businessId, { from: date, days: '1' }),
     loadOpportunities(businessId),
     loadOrderInbox(businessId),
+    loadBookingSettings(businessId),
   ]);
   if (agenda.status === 'not_found') notFound();
   if (agenda.status !== 'ok') return <ServiceUnavailableScreen />;
@@ -34,6 +36,7 @@ export default async function Page({ params }: PageProps<'/business/[businessId]
       agenda={agenda.agenda}
       requests={requests.status === 'ok' ? requests.requests : []}
       orders={orders.status === 'ok' ? orders.orders : []}
+      missing={booking.status === 'ok' ? booking.settings.missing : []}
     />
   );
 }

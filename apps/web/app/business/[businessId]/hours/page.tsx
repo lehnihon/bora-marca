@@ -29,6 +29,7 @@ export default async function Page({
       hours={data.hours}
       staff={data.staff}
       blocks={data.blocks}
+      settings={data.settings}
     />
   );
 }

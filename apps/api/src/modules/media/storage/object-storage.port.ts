@@ -6,7 +6,7 @@
  * Chaves seguem os prefixos do ADR: `private/uploads/*` (bruto, não confiável), `private/media/*` (master e
  * derivados normalizados) e `public/profiles/*` (somente derivados Pro publicados).
  */
-export type StorageProvider = 'local' | 'spaces';
+type StorageProvider = 'local' | 'spaces';
 
 /** Requisição pré-assinada que o cliente executa direto contra o storage, sem passar binário pela API. */
 export interface PresignedRequest {

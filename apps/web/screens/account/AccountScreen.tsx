@@ -42,8 +42,7 @@ const GROUPS = [
     links: [
       ['Favoritos', '/account/favorites'],
       ['Minhas propostas', routes.requests],
-      ['Meus horários e encomendas', routes.appointments],
-      ['Meus pedidos', routes.orders],
+      ['Minha agenda', routes.appointments],
     ],
   },
   {

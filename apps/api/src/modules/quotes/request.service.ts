@@ -543,7 +543,7 @@ const initials = (name: string) =>
     .map((part) => `${part.charAt(0).toUpperCase()}.`)
     .join(' ');
 
-export function assigned(row: RequestRow): string {
+function assigned(row: RequestRow): string {
   if (!row.businessId) throw notFound();
   return row.businessId;
 }

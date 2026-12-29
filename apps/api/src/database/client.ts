@@ -11,7 +11,7 @@ export type DbOrTx = Database | Transaction;
 export const PG_POOL = Symbol('PG_POOL');
 export const DATABASE = Symbol('DATABASE');
 
-export interface PoolOptions {
+interface PoolOptions {
   readonly connectionString: string;
   readonly max?: number;
   readonly applicationName?: string;

@@ -10,7 +10,7 @@ export const hero = {
   searchHint: 'Busca em Socorro-SP. Para ver os resultados, entre na sua conta.',
 } as const;
 
-export interface Service {
+interface Service {
   readonly id: 'agendar' | 'orcamento' | 'produtos';
   readonly title: string;
   readonly examples: string;
@@ -118,7 +118,7 @@ export const directPayment = {
   note: 'O Bora Marca não processa, não guarda e não divide pagamentos, e nunca pede os dados do seu cartão.',
 } as const;
 
-export interface FaqItem {
+interface FaqItem {
   readonly question: string;
   readonly answer: string;
 }

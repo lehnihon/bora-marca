@@ -15,7 +15,7 @@ const URL_TTL_SECONDS = 300;
 const EDITABLE = ['submitted', 'viewed', 'quoted'];
 
 /** Quem pode ver o pedido: o cliente e, quando há negócio atendendo, quem o administra. */
-export async function canSeeRequest(
+async function canSeeRequest(
   requests: RequestRepository,
   actor: Actor,
   row: RequestRow,

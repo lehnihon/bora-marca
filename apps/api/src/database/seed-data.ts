@@ -77,3 +77,47 @@ export const SEED_OTHER_BUSINESS = {
   name: 'Elétrica Exemplo Outra Cidade',
   category: 'eletrica',
 } as const;
+
+/** Negócios fictícios de comida: itens de preço fixo, para montar um pedido de ponta a ponta. */
+export const SEED_FOOD = [
+  {
+    slug: 'doceria-exemplo',
+    name: 'Doceria Exemplo',
+    neighborhood: 'centro',
+    description: 'Doces e bolos sob encomenda. Negócio fictício de desenvolvimento.',
+    items: [
+      { slug: 'brigadeiro', name: 'Brigadeiro', priceMinor: 300, art: 'brigadeiro' },
+      { slug: 'bolo-de-pote', name: 'Bolo de pote', priceMinor: 1200, art: 'cake' },
+    ],
+  },
+  {
+    slug: 'marmitaria-exemplo',
+    name: 'Marmitaria Exemplo',
+    neighborhood: 'lavras-de-baixo',
+    description: 'Marmitas para retirar no almoço. Negócio fictício de desenvolvimento.',
+    items: [
+      { slug: 'marmita-da-casa', name: 'Marmita da casa', priceMinor: 2200, art: 'lunch' },
+      { slug: 'marmita-vegetariana', name: 'Marmita vegetariana', priceMinor: 2000, art: 'veggie' },
+    ],
+  },
+  {
+    slug: 'padaria-exemplo',
+    name: 'Padaria Exemplo',
+    neighborhood: 'lavras-de-cima',
+    description: 'Pães do dia para retirada. Negócio fictício de desenvolvimento.',
+    items: [
+      { slug: 'pao-caseiro', name: 'Pão caseiro', priceMinor: 1400, art: 'bread' },
+      { slug: 'pao-de-queijo', name: 'Pão de queijo (6 un.)', priceMinor: 900, art: 'cheeseBread' },
+    ],
+  },
+] as const;
+
+/** Ilustração de cada negócio do seed (nunca foto real). */
+export const SEED_BUSINESS_ART = {
+  'eletrica-exemplo-central': 'tools',
+  'eletrica-exemplo-norte': 'tools',
+  'hidraulica-exemplo-rural': 'pipes',
+  'doceria-exemplo': 'doceria',
+  'marmitaria-exemplo': 'marmitaria',
+  'padaria-exemplo': 'padaria',
+} as const;

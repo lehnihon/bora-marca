@@ -39,3 +39,8 @@ export function resolveApiUrl(raw: string | undefined, isDev: boolean): string {
 
 // Acesso com ponto de propósito: o Expo só embute `process.env.EXPO_PUBLIC_*` nessa forma.
 export const apiUrl = resolveApiUrl(process.env.EXPO_PUBLIC_API_URL as string | undefined, __DEV__);
+
+/** Endereço da versão web, para compartilhar links; sem ele o botão de compartilhar não aparece. */
+export const webUrl =
+  (process.env.EXPO_PUBLIC_WEB_URL as string | undefined)?.trim() ||
+  (__DEV__ ? 'http://localhost:3002' : null);

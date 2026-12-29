@@ -6,7 +6,7 @@ import { Fieldset } from '@base-ui/react/fieldset';
 import { Radio } from '@base-ui/react/radio';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import { Switch } from '@base-ui/react/switch';
-import { useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { useBitField } from '@lehnihon/bit-form/react';
 
 import { fieldId, useFormUi } from './form-context';
@@ -33,6 +33,8 @@ export interface RadioGroupFieldProps {
   readonly description?: string;
   /** `chips`: opções lado a lado como botões, para dias e horários. */
   readonly variant?: 'list' | 'chips';
+  /** Enfeite antes do texto da opção; o rótulo continua sendo o texto. */
+  readonly renderAdornment?: (value: string) => ReactNode;
 }
 
 /** Escolha única visível (fieldset + legend), navegável por setas. */
@@ -42,6 +44,7 @@ export function RadioGroupField({
   options,
   description,
   variant = 'list',
+  renderAdornment,
 }: RadioGroupFieldProps) {
   const chips = variant === 'chips';
   const field = useBitField(name);
@@ -83,6 +86,9 @@ export function RadioGroupField({
                 >
                   <Radio.Indicator className="size-3 rounded-full bg-brand-primary" />
                 </Radio.Root>
+                {renderAdornment ? (
+                  <span aria-hidden="true">{renderAdornment(option.value)}</span>
+                ) : null}
                 {option.label}
               </Field.Label>
             )}

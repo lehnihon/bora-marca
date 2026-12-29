@@ -25,7 +25,12 @@
       "expo-router",
       "expo-secure-store",
       "expo-font",
-      ["expo-notifications", { "color": "#1E2A5A" }],
+      [
+        "expo-notifications",
+        {
+          "color": "#1E2A5A"
+        }
+      ],
       [
         "expo-image-picker",
         {
@@ -68,6 +73,10 @@
             }
           }
         }
+      ],
+      [
+        "expo-splash-screen",
+        { "image": "./assets/splash.png", "imageWidth": 288, "backgroundColor": "#FAFAF7" }
       ]
     ],
     "experiments": {

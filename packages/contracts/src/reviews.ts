@@ -40,20 +40,13 @@ export const ownReviewSchema = z.object({
 });
 export type OwnReview = z.infer<typeof ownReviewSchema>;
 
-export const publicReviewsSchema = z.object({
-  businessName: z.string(),
-  /** Uma casa decimal; nula sem avaliações. Sempre exibida junto com `count`. */
-  average: z.number().min(1).max(5).nullable(),
-  count: z.number().int().min(0),
-  items: z.array(
-    reviewContentSchema.extend({
-      id: uuidSchema,
-      authorName: z.string(),
-      createdAt: z.iso.datetime(),
-    }),
-  ),
+/** Uma avaliação na página do negócio; a média e a quantidade vêm no próprio perfil. */
+export const publicReviewSchema = reviewContentSchema.extend({
+  id: uuidSchema,
+  authorName: z.string(),
+  createdAt: z.iso.datetime(),
 });
-export type PublicReviews = z.infer<typeof publicReviewsSchema>;
+export type PublicReview = z.infer<typeof publicReviewSchema>;
 
 export const reviewReportReasonSchema = z.enum([
   'spam',

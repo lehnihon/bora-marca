@@ -1,18 +1,12 @@
 import 'server-only';
 
-import { orderSchema, shopSchema } from '@bora-marca/contracts';
+import { orderSchema } from '@bora-marca/contracts';
 import { z } from 'zod';
 
 import { guarded } from './business';
 import { serverClient } from './server';
 
 const list = z.array(orderSchema);
-
-export const loadShop = (slug: string) =>
-  guarded(async () => {
-    const api = await serverClient();
-    return { shop: await api.request(`/profiles/${encodeURIComponent(slug)}/shop`, shopSchema) };
-  });
 
 export const loadMyOrders = () =>
   guarded(async () => {

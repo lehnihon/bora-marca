@@ -80,11 +80,11 @@ function requestDraft(
 }
 
 const orderTitles = {
-  created: 'Novo pedido para retirada',
+  created: 'Novo pedido',
   confirmed: 'Pedido confirmado',
   rejected: 'Pedido recusado',
   preparing: 'Pedido em preparo',
-  ready_for_pickup: 'Pedido pronto para retirada',
+  ready_for_pickup: 'Pedido pronto',
   completed: 'Pedido concluído',
   cancelled: 'Pedido cancelado',
   expired: 'Pedido expirou sem resposta',

@@ -1,4 +1,4 @@
-import type { Agenda, Order, ServiceRequest } from '@bora-marca/contracts';
+import type { Agenda, Order, ServiceRequest, BookingSettings } from '@bora-marca/contracts';
 import Link from 'next/link';
 
 import { AlertBell } from '../../components/AlertBell';
@@ -7,6 +7,7 @@ import { ButtonLink } from '../../components/ButtonLink';
 import { LogoReverse } from '../../components/LogoReverse';
 import { PageHeading } from '../../components/PageHeading';
 import { RecentAlerts } from '../../components/RecentAlerts';
+import { BookingReadiness } from './BookingReadiness';
 import { routes } from '../../lib/navigation';
 import { STATUS_LABEL, todaySummary } from './today';
 
@@ -28,6 +29,7 @@ export function TodayScreen({
   agenda,
   requests,
   orders,
+  missing = [],
   now = new Date(),
 }: {
   readonly businessId: string;
@@ -35,6 +37,7 @@ export function TodayScreen({
   readonly agenda: Agenda;
   readonly requests: readonly ServiceRequest[];
   readonly orders: readonly Order[];
+  readonly missing?: BookingSettings['missing'];
   readonly now?: Date;
 }) {
   const base = `${routes.business}/${businessId}`;
@@ -42,7 +45,7 @@ export function TodayScreen({
   const counts = [
     ['Horários hoje', total, `${base}/agenda?view=day`],
     ['Para responder', requests.length, `${base}/opportunities`],
-    ['Encomendas', toConfirm, `${base}/orders`],
+    ['Pedidos a confirmar', toConfirm, `${base}/orders`],
   ] as const;
   return (
     <div className="flex max-w-xl flex-col gap-6">
@@ -58,6 +61,7 @@ export function TodayScreen({
         </div>
       </div>
       <PageHeading title="Hoje" lead={long.format(new Date(`${date}T12:00:00Z`))} />
+      <BookingReadiness businessId={businessId} missing={missing} />
       <RecentAlerts />
       {next ? (
         <div className="flex flex-col gap-2 rounded-lg bg-brand-primary p-5 text-inverse">
@@ -91,6 +95,9 @@ export function TodayScreen({
           </li>
         ))}
       </ul>
+      <ButtonLink href={`${base}/hours`} variant="secondary">
+        Ajustar horários
+      </ButtonLink>
       {requests.length > 0 ? (
         <ButtonLink href={`${base}/opportunities`} variant="secondary">
           Responder pedidos de propostas

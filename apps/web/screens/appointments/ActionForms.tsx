@@ -24,7 +24,7 @@ import {
   toLocalStart,
 } from './booking-forms';
 
-export type Send = (path: string, body?: unknown) => Promise<Appointment>;
+type Send = (path: string, body?: unknown) => Promise<Appointment>;
 
 export const sender =
   (id: string): Send =>

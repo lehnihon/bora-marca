@@ -7,6 +7,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -213,5 +214,32 @@ export const bookingRestrictionRules = pgTable(
       'booking_restriction_rules_range_check',
       sql`${t.cancellationThreshold} BETWEEN 1 AND 50 AND ${t.noShowThreshold} BETWEEN 1 AND 50 AND ${t.cancellationWindowDays} BETWEEN 1 AND 365 AND ${t.noShowWindowDays} BETWEEN 1 AND 365 AND ${t.pauseDays} BETWEEN 1 AND 90`,
     ),
+  ],
+);
+
+/** O que foi marcado (ADR 0027). Produto sem duração entra como extra do horário. */
+export const appointmentItems = pgTable(
+  'appointment_items',
+  {
+    appointmentId: uuid('appointment_id')
+      .notNull()
+      .references(() => appointments.id, { onDelete: 'cascade' }),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => items.id, { onDelete: 'restrict' }),
+    itemNameSnapshot: text('item_name_snapshot').notNull(),
+    quantity: integer('quantity').notNull(),
+    /** Por unidade; zero para o que não ocupa agenda. */
+    durationMinutesSnapshot: integer('duration_minutes_snapshot').notNull(),
+    priceTypeSnapshot: priceType('price_type_snapshot').notNull(),
+    priceMinMinorSnapshot: integer('price_min_minor_snapshot'),
+    priceMaxMinorSnapshot: integer('price_max_minor_snapshot'),
+    priceNoteSnapshot: text('price_note_snapshot'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.appointmentId, t.itemId] }),
+    index('appointment_items_item_idx').on(t.itemId),
+    check('appointment_items_quantity_check', sql`${t.quantity} BETWEEN 1 AND 99`),
+    check('appointment_items_duration_check', sql`${t.durationMinutesSnapshot} >= 0`),
   ],
 );

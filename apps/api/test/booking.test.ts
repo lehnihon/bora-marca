@@ -57,7 +57,7 @@ const shop = (options?: Parameters<typeof createShop>[2]) => createShop(t, refs,
 
 const order = (s: Shop, startsAt: string, staffId: string | null = null) => ({
   businessSlug: s.slug,
-  itemId: s.itemId,
+  items: [{ itemId: s.itemId, quantity: 1 }],
   staffId,
   startsAt,
   paymentMethod: 'pix',
@@ -88,7 +88,7 @@ describe('pedido de horário', () => {
     const date = dateIn(3);
     const slots = () =>
       request(t.app.getHttpServer()).get(
-        `/api/v1/profiles/${s.slug}/booking/slots?itemId=${s.itemId}&date=${date}`,
+        `/api/v1/profiles/${s.slug}/booking/slots?items=${s.itemId}:1&date=${date}`,
       );
     expect((payload(await slots()) as unknown[]).length).toBeGreaterThan(0);
 
@@ -118,12 +118,12 @@ describe('pedido de horário', () => {
       endsAt: zonedToUtc(`${dateIn(4)}T00:00`, ZONE),
     });
     const days = (start: string, end: string) =>
-      get(`profiles/${s.slug}/booking/days?itemId=${s.itemId}&from=${start}&to=${end}`);
+      get(`profiles/${s.slug}/booking/days?items=${s.itemId}:1&from=${start}&to=${end}`);
     const open = payload(await days(from, to)) as string[];
     expect(open).not.toContain(closed);
     for (let offset = 2; offset <= 8; offset += 1) {
       const date = dateIn(offset);
-      const slots = await get(`profiles/${s.slug}/booking/slots?itemId=${s.itemId}&date=${date}`);
+      const slots = await get(`profiles/${s.slug}/booking/slots?items=${s.itemId}:1&date=${date}`);
       expect(open.includes(date)).toBe((payload(slots) as unknown[]).length > 0);
     }
 
@@ -152,7 +152,7 @@ describe('pedido de horário', () => {
       (
         payload(
           await request(t.app.getHttpServer()).get(
-            `/api/v1/profiles/${s.slug}/booking/slots?itemId=${s.itemId}&date=${date}`,
+            `/api/v1/profiles/${s.slug}/booking/slots?items=${s.itemId}:1&date=${date}`,
           ),
         ) as { localStart: string }[]
       ).map((slot) => slot.localStart);

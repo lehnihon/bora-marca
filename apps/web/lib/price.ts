@@ -4,7 +4,9 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
 const money = (minor: number | null) => brl.format((minor ?? 0) / 100);
 
 /** Preço de referência em texto (BR-PRICE-001): sem valor é “sob consulta”, nunca zero. */
-export function formatPrice(price: ReferencePrice): string {
+export function formatPrice(
+  price: Pick<ReferencePrice, 'priceType' | 'priceMinMinor' | 'priceMaxMinor'>,
+): string {
   switch (price.priceType) {
     case 'fixed':
       return money(price.priceMinMinor);
@@ -16,3 +18,5 @@ export function formatPrice(price: ReferencePrice): string {
       return 'sob consulta';
   }
 }
+
+export const formatAmount = (minor: number) => brl.format(minor / 100);

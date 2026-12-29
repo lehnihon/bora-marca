@@ -9,7 +9,7 @@ import {
   mediaVariants,
 } from '../../../database/schema/index.js';
 
-export type VariantRow = typeof mediaVariants.$inferSelect;
+type VariantRow = typeof mediaVariants.$inferSelect;
 
 /** Persistência da publicação de derivados Pro; a decisão de publicar ou retirar fica no publisher. */
 @Injectable()

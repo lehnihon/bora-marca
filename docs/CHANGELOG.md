@@ -4,6 +4,41 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
+## App: splash, imagem do topo e carregamento (2026-12-29)
+
+- Splash com a logo da marca (`expo-splash-screen`).
+- Perfil, horário e pedido começam com a imagem de ponta a ponta e o “Voltar” sobre ela, como no web.
+- O traço das etapas encosta nas bolinhas; ao carregar, a tela mostra só o esqueleto (o texto fica para leitor de tela).
+
+## Faxina e app alinhado ao web (2026-12-29)
+
+- Saiu “Meus pedidos” (a Agenda já lista os pedidos; `/orders` redireciona), duas opções de busca que a API não tinha, endereços antigos e código sem uso.
+- App: categoria do Início já filtra a busca; promoções em faixa deslizante; atalho para responder propostas em “Hoje”; “Folgas e extras” na tela de horários.
+
+## Agenda única e pedido sem forma de entrega (2026-12-29)
+
+- A Agenda lista horários e pedidos juntos, por data, com a situação colorida; pedido concluído passa para “Anteriores”.
+- Saiu “retirada/entrega” das telas e avisos; pedido e horário têm “Conversar no WhatsApp”.
+- Perfil: WhatsApp, compartilhar e favoritar sobre a foto; abas começam em “Sobre”. Detalhe ganhou “Voltar”.
+
+## Um fluxo para qualquer item, perfil e detalhes (2026-12-29)
+
+- Serviço e produto são marcados no mesmo fluxo, com quantidade; só produtos viram pedido de retirada dentro do expediente ([ADR 0027](adr/0027-one-booking-flow-for-any-item.md), `TASK-049`). Migration `0050`. A tela “Montar pedido” saiu.
+- Perfil com foto grande, abas, avaliações paginadas com estrelas e carrinho fixo; detalhe de horário e pedido redesenhado.
+- Seed local com doceria, marmitaria e padaria fictícias e ilustrações originais.
+
+## Etapas, horários simples e brechas da marcação (2026-12-29)
+
+- Etapas numeradas e centralizadas; horários do profissional com um horário para vários dias, folgas e extras, antecedência mínima e aviso do que falta (`TASK-048`).
+- Corrigido: marcação dupla de quem trabalha sozinho, item com equipe fora da agenda, marcação em cima da hora e “Marcar” sem expediente.
+- Seed local com serviços, horários e uma profissional nos negócios sintéticos. Migration `0049`.
+
+## Listas de profissionais e distância (2026-12-29)
+
+- Linha do profissional sem botões nem preços, clicável por inteiro, com destaque do plano, cadastro verificado e distância (`TASK-047`).
+- “Usar minha localização” guarda só o bairro no aparelho; a API aceita `from`, que mede a distância sem filtrar.
+- Login leva ao Início, etapas viram bolinhas, listas com até 3 opções viram rádio e “Quem atende” passa a “Profissionais”.
+
 ## Toast, skeleton e clique duplo (2026-12-24)
 
 - Web, app e admin mostram toast de sucesso e de erro do servidor, skeleton no carregamento e não repetem uma gravação em toque duplo (`TASK-046`).

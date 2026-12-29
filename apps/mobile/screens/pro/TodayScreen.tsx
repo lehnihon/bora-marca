@@ -1,4 +1,9 @@
-import { agendaSchema, orderSchema, serviceRequestSchema } from '@bora-marca/contracts';
+import {
+  agendaSchema,
+  bookingSettingsSchema,
+  orderSchema,
+  serviceRequestSchema,
+} from '@bora-marca/contracts';
 import { useFocusEffect } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
@@ -15,6 +20,7 @@ import { ListRow } from '../../components/ListRow';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
+import { BookingReadiness } from '../business/BookingReadiness';
 import { todayIn } from '../../lib/agenda-range';
 import { api } from '../../lib/api/client';
 import { formatDay, formatTime, statusText } from '../../lib/appointments';
@@ -35,12 +41,16 @@ export function TodayScreen({
   const base = `/businesses/${encodeURIComponent(businessId)}`;
   const { resource, reload } = useResource(`today:${businessId}`, async () => {
     const date = todayIn('America/Sao_Paulo');
-    const [agenda, requests, orders] = await Promise.all([
+    const [agenda, requests, orders, missing] = await Promise.all([
       api.request(`/me${base}/agenda?from=${date}&days=1`, agendaSchema),
       api.request(`${base}/opportunities`, z.array(serviceRequestSchema)).catch(() => []),
       api.request(`${base}/orders`, z.array(orderSchema)).catch(() => []),
+      api
+        .request(`${base}/availability/settings`, bookingSettingsSchema)
+        .then((settings) => settings.missing)
+        .catch(() => []),
     ]);
-    return { agenda, requests, orders };
+    return { agenda, requests, orders, missing };
   });
   useFocusEffect(reload);
   return (
@@ -52,12 +62,12 @@ export function TodayScreen({
         ) : null}
       </BrandHero>
       <ResourceView shape="today" resource={resource} loading="Carregando o dia…" onRetry={reload}>
-        {({ agenda, requests, orders }) => {
+        {({ agenda, requests, orders, missing }) => {
           const { total, next, later, toConfirm } = todaySummary(agenda, orders, now ?? new Date());
           const counts = [
             ['Horários hoje', total, `/pro/${businessId}/agenda`],
             ['Para responder', requests.length, `/pro/${businessId}/proposals`],
-            ['Encomendas', toConfirm, `/business-orders/${businessId}`],
+            ['Pedidos a confirmar', toConfirm, `/business-orders/${businessId}`],
           ] as const;
           return (
             <View style={{ gap: theme.space[5] }}>
@@ -65,6 +75,7 @@ export function TodayScreen({
                 title="Hoje"
                 lead={formatDay((now ?? new Date()).toISOString(), agenda.timezone)}
               />
+              <BookingReadiness businessId={businessId} missing={missing} />
               <RecentAlerts />
               <PushPrompt reason="Avisamos quando chegar um pedido de orçamento ou um novo horário." />
               {next ? (
@@ -109,6 +120,22 @@ export function TodayScreen({
                   </Pressable>
                 ))}
               </View>
+              <Button
+                label="Ajustar horários"
+                variant="secondary"
+                onPress={() => {
+                  router.push({ pathname: '/hours/[businessId]', params: { businessId } });
+                }}
+              />
+              {requests.length > 0 ? (
+                <Button
+                  label="Responder pedidos de propostas"
+                  variant="secondary"
+                  onPress={() => {
+                    router.push(`/pro/${businessId}/proposals`);
+                  }}
+                />
+              ) : null}
               {later.length > 0 ? (
                 <ListGroup>
                   {later.map((item) => (

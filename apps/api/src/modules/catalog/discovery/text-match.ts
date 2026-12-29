@@ -31,7 +31,7 @@ export function searchTerms(query: string): string[] {
   return meaningful.length > 0 ? meaningful : all;
 }
 
-export interface SearchableText {
+interface SearchableText {
   readonly name: string;
   /** Itens publicados, categorias e descrições dos itens. */
   readonly offer: readonly string[];

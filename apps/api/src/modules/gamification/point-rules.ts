@@ -1,5 +1,5 @@
 /** Regras versão 1 (PRD §12.1). Funções puras: recebem os fatos válidos e o extrato e dizem o que lançar. */
-export type AwardRule =
+type AwardRule =
   'recurrence_completed' | 'review_published' | 'punctuality_confirmed' | 'profile_completed';
 
 export const RULES: Record<AwardRule, { points: number; monthlyCap: number | null }> = {

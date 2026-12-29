@@ -128,7 +128,7 @@ export type DomainEvent =
       readonly cityId: string;
     };
 
-export type NotificationType = (typeof notificationType.enumValues)[number];
+type NotificationType = (typeof notificationType.enumValues)[number];
 
 export interface NotificationDraft {
   readonly userId: string;

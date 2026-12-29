@@ -26,7 +26,7 @@ export const AUTH_RATE_LIMITS = {
   '/change-password': { window: 15 * MINUTE, max: 10 },
 } as const;
 
-export interface AuthDependencies {
+interface AuthDependencies {
   readonly config: AppConfig;
   readonly db: Database;
   readonly mailer: MailerPort;

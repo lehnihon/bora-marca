@@ -63,6 +63,8 @@ export const weeklyHoursSchema = z.object({
   staffId: uuidSchema.nullable(),
   timezone: z.string(),
   intervals: z.array(weeklyIntervalSchema),
+  /** Só ao salvar: horários já marcados que ficaram fora do expediente e continuam valendo. */
+  outsideAppointments: z.number().int().optional(),
 });
 export type WeeklyHours = z.infer<typeof weeklyHoursSchema>;
 
@@ -96,5 +98,21 @@ export const availabilityExceptionSchema = z.object({
   endsAt: z.iso.datetime(),
   timezone: z.string(),
   reason: z.string().nullable(),
+  /** Só ao bloquear: horários já marcados dentro do período, que continuam valendo. */
+  outsideAppointments: z.number().int().optional(),
 });
 export type AvailabilityException = z.infer<typeof availabilityExceptionSchema>;
+
+export const BOOKING_NOTICE_OPTIONS = [0, 60, 120, 1440] as const;
+
+/** Com quanta antecedência mínima o cliente marca. */
+export const bookingSettingsInputSchema = z.object({
+  minNoticeMinutes: z.union(BOOKING_NOTICE_OPTIONS.map((value) => z.literal(value))),
+});
+export type BookingSettingsInput = z.infer<typeof bookingSettingsInputSchema>;
+
+export const bookingSettingsSchema = bookingSettingsInputSchema.extend({
+  /** O que falta para o negócio receber marcações. */
+  missing: z.array(z.enum(['item', 'hours', 'tool'])),
+});
+export type BookingSettings = z.infer<typeof bookingSettingsSchema>;

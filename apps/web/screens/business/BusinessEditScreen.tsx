@@ -46,7 +46,7 @@ const LINKS = [
   {
     title: 'Cadastro',
     links: [
-      ['Horários e bloqueios', 'hours'],
+      ['Horários e folgas', 'hours'],
       ['Equipe', 'staff'],
       ['Onde você atende', 'location'],
     ],

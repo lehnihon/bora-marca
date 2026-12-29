@@ -71,10 +71,15 @@ async function completed(): Promise<string> {
 }
 const review = (sourceId: string, rating: number, agent = customer) =>
   agent.post('/api/v1/reviews').send({ sourceType: 'service_request', sourceId, rating });
-const profile = async () =>
-  data<{ average: number | null; count: number; items: { id: string; authorName: string }[] }>(
+const profile = async () => {
+  const { reviews } = data<{ reviews: { average: number | null; count: number } }>(
+    await customer.get(`/api/v1/profiles/${slug}/details`),
+  );
+  const items = data<{ id: string; authorName: string }[]>(
     await customer.get(`/api/v1/profiles/${slug}/reviews`),
   );
+  return { ...reviews, items };
+};
 
 beforeAll(async () => {
   database = await createTestDatabase(inject('adminDatabaseUrl'));
@@ -329,5 +334,21 @@ describe('contestação da conclusão', () => {
       .post(`/api/v1/admin/disputes/service_request/${randomUUID()}/resolution`)
       .send({ decision: 'dismiss', reason: 'Conferido com as duas partes.' });
     expect(missing.status).toBe(404);
+  });
+});
+
+describe('paginação das avaliações', () => {
+  it('devolve por cursor, sem repetir, e recusa cursor adulterado', async () => {
+    for (const rating of [5, 4]) await review(await completed(), rating);
+    const page = async (query: string) =>
+      (await customer.get(`/api/v1/profiles/${slug}/reviews?${query}`)).body as {
+        data: { id: string }[];
+        meta: { page: { hasMore: boolean; nextCursor: string | null } };
+      };
+    const first = await page('limit=1');
+    expect(first.meta.page.hasMore).toBe(true);
+    const second = await page(`limit=1&cursor=${String(first.meta.page.nextCursor)}`);
+    expect(second.data[0]?.id).not.toBe(first.data[0]?.id);
+    expect((await customer.get(`/api/v1/profiles/${slug}/reviews?cursor=abc`)).status).toBe(422);
   });
 });

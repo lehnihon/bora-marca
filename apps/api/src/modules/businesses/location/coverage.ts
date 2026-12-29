@@ -5,13 +5,13 @@ export type ServiceArea =
   | { readonly kind: 'radius'; readonly center: GeoPoint; readonly radiusM: number }
   | { readonly kind: 'municipality'; readonly cityId: string };
 
-export interface CoverageTarget {
+interface CoverageTarget {
   readonly cityId: string;
   readonly location: LocatedPoint | null;
 }
 
 /** `uncertain` pede confirmação do endereço após o aceite (BR-LOCATION-001). */
-export type Coverage = 'covered' | 'uncertain' | 'not_covered';
+type Coverage = 'covered' | 'uncertain' | 'not_covered';
 
 export function evaluateCoverage(areas: readonly ServiceArea[], target: CoverageTarget): Coverage {
   let uncertain = false;

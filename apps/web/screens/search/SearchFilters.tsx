@@ -132,11 +132,9 @@ export function SearchFilters({
             optional
             options={[
               { value: ANY, label: 'Qualquer tipo' },
-              { value: 'scheduled_service', label: 'Serviço com horário marcado' },
               { value: 'book', label: 'Marca horário' },
               { value: 'quote', label: 'Pede orçamento' },
               { value: 'order', label: 'Faz pedido' },
-              { value: 'preorder', label: 'Encomenda' },
             ]}
           />
           <SelectField

@@ -6,7 +6,7 @@ import { routes } from '../navigation';
 import { getServerApi } from './server';
 
 /** Rota de cada fila, para o contador aparecer no módulo certo. */
-export const ALERT_ROUTES: Record<AdminAlertModule, string> = {
+const ALERT_ROUTES: Record<AdminAlertModule, string> = {
   claims: routes.claims,
   profile_requests: routes.profileRequests,
   review_reports: routes.reviewReports,

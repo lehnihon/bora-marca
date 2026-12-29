@@ -1,11 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 
 import type { CursorKey } from '../../common/cursor.js';
 import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
-import { availabilityExceptions, availabilityRules } from '../../database/schema/index.js';
+import {
+  appointments,
+  availabilityExceptions,
+  availabilityRules,
+  businesses,
+  items,
+} from '../../database/schema/index.js';
+import { BUSY } from './bookings/lifecycle.js';
 
-export type ExceptionValues = Omit<typeof availabilityExceptions.$inferInsert, 'id' | 'createdAt'>;
+type ExceptionValues = Omit<typeof availabilityExceptions.$inferInsert, 'id' | 'createdAt'>;
 
 const rulesOf = (businessId: string, staffId: string | null) =>
   and(
@@ -21,6 +28,65 @@ export class AvailabilityRepository {
 
   transaction<T>(run: (tx: DbOrTx) => Promise<T>): Promise<T> {
     return this.db.transaction(run);
+  }
+
+  /** Reservas que ainda vão acontecer, para avisar quem muda o expediente. */
+  upcoming(businessId: string, now: Date, db: DbOrTx) {
+    return db
+      .select()
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.businessId, businessId),
+          inArray(appointments.status, [...BUSY]),
+          gt(appointments.endsAt, now),
+        ),
+      );
+  }
+
+  /** Profissionais com horário próprio. */
+  async staffWithRules(businessId: string, db: DbOrTx): Promise<Set<string>> {
+    const rows = await db
+      .selectDistinct({ staffId: availabilityRules.staffMemberId })
+      .from(availabilityRules)
+      .where(eq(availabilityRules.businessId, businessId));
+    return new Set(rows.flatMap((row) => (row.staffId ? [row.staffId] : [])));
+  }
+
+  /** O que o negócio tem para receber marcação. */
+  async readiness(businessId: string) {
+    const [business] = await this.db
+      .select({
+        enabled: businesses.bookingEnabled,
+        minNoticeMinutes: businesses.bookingMinNoticeMinutes,
+      })
+      .from(businesses)
+      .where(eq(businesses.id, businessId));
+    const [item] = await this.db
+      .select({ id: items.id })
+      .from(items)
+      .where(
+        and(
+          eq(items.businessId, businessId),
+          inArray(items.action, ['book', 'order']),
+          eq(items.status, 'published'),
+          isNull(items.deletedAt),
+        ),
+      )
+      .limit(1);
+    const [rule] = await this.db
+      .select({ id: availabilityRules.id })
+      .from(availabilityRules)
+      .where(eq(availabilityRules.businessId, businessId))
+      .limit(1);
+    return { business, hasItem: Boolean(item), hasHours: Boolean(rule) };
+  }
+
+  async setMinNotice(businessId: string, minutes: number, db: DbOrTx): Promise<void> {
+    await db
+      .update(businesses)
+      .set({ bookingMinNoticeMinutes: minutes, updatedAt: new Date() })
+      .where(eq(businesses.id, businessId));
   }
 
   rules(businessId: string, staffId: string | null, db: DbOrTx = this.db) {

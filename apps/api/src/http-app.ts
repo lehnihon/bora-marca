@@ -33,7 +33,7 @@ import {
   type ObjectStoragePort,
 } from './modules/media/storage/object-storage.port.js';
 
-export interface HttpAppOptions extends CoreOverrides {
+interface HttpAppOptions extends CoreOverrides {
   readonly logger?: LoggerService | false;
 }
 

@@ -5,14 +5,17 @@ import type {
   AppealReview,
   CreateReview,
   OwnReview,
-  PublicReviews,
+  CursorPageQuery,
+  PublicReview,
   ReportReview,
   ReviewContent,
   ReviewDecision,
   ReviewSource,
 } from '@bora-marca/contracts';
 
-import { notFound } from '../../common/errors.js';
+import { decodeCursor } from '../../common/cursor.js';
+import { fieldInvalid, notFound } from '../../common/errors.js';
+import { type PageResult, toPage } from '../../common/page.js';
 import type { DbOrTx } from '../../database/client.js';
 import { AuditLogRepository } from '../audit/audit-log.repository.js';
 import type { Actor } from '../authz/actor.js';
@@ -94,24 +97,22 @@ export class ReviewService {
     return { eligible: false, review: this.own(row) };
   }
 
-  async forProfile(slug: string): Promise<PublicReviews> {
+  async forProfile(slug: string, query: CursorPageQuery): Promise<PageResult<PublicReview>> {
     const business = await this.repo.business(slug);
     if (!business) throw notFound();
-    const [summary, rows] = await Promise.all([
-      this.repo.summary(business.id),
-      this.repo.latest(business.id),
-    ]);
-    return {
-      businessName: business.name,
-      average: summary.average,
-      count: summary.count,
-      items: rows.map(({ review, name, displayName }) => ({
-        id: review.id,
-        rating: review.rating,
-        authorName: firstName(displayName ?? name),
-        createdAt: review.submittedAt.toISOString(),
-      })),
-    };
+    const after = query.cursor ? decodeCursor(query.cursor) : null;
+    if (query.cursor && !after) throw fieldInvalid('cursor', 'invalid', 'Cursor inválido.');
+    // Uma a mais diz se há próxima página.
+    const rows = await this.repo.latest(business.id, query.limit + 1, after);
+    return toPage(rows, query.limit, ({ review }) => ({
+      at: review.submittedAt,
+      id: review.id,
+    })).map(({ review, name, displayName }) => ({
+      id: review.id,
+      rating: review.rating,
+      authorName: firstName(displayName ?? name),
+      createdAt: review.submittedAt.toISOString(),
+    }));
   }
 
   async report(actor: Actor, reviewId: string, input: ReportReview): Promise<{ id: string }> {

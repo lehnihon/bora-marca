@@ -4,14 +4,14 @@ export interface GeoPoint {
   readonly longitude: number;
 }
 
-export interface BoundingBox {
+interface BoundingBox {
   readonly minLatitude: number;
   readonly maxLatitude: number;
   readonly minLongitude: number;
   readonly maxLongitude: number;
 }
 
-export const EARTH_RADIUS_M = 6_371_008.8;
+const EARTH_RADIUS_M = 6_371_008.8;
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 const toDegrees = (radians: number) => (radians * 180) / Math.PI;

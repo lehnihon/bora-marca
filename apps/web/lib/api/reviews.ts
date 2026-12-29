@@ -1,13 +1,12 @@
-import 'server-only';
+import { publicReviewSchema } from '@bora-marca/contracts';
 
-import { publicReviewsSchema } from '@bora-marca/contracts';
+import { api } from './client';
 
-import { guarded } from './business';
-import { serverClient } from './server';
-
-export const loadProfileReviews = (slug: string) =>
-  guarded(async () => {
-    const api = await serverClient();
-    const path = `/profiles/${encodeURIComponent(slug)}/reviews`;
-    return { reviews: await api.request(path, publicReviewsSchema) };
-  });
+/** Uma página de avaliações, da mais recente para a mais antiga. */
+export const loadReviewPage = (slug: string, limit: number, cursor?: string) =>
+  api.requestPage(
+    `/profiles/${encodeURIComponent(slug)}/reviews?limit=${String(limit)}${
+      cursor ? `&cursor=${cursor}` : ''
+    }`,
+    publicReviewSchema,
+  );

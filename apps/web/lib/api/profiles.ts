@@ -8,9 +8,11 @@ import {
 
 import { guarded } from './business';
 import { ApiRequestError } from './errors';
+import { originQuery } from '../viewer-origin';
 import { serverClient } from './server';
+import { loadViewerOrigin } from './viewer-origin';
 
-export type ProfileData =
+type ProfileData =
   | { readonly status: 'unavailable' | 'not_found' }
   | { readonly status: 'ok'; readonly profile: UnclaimedProfile };
 
@@ -34,6 +36,7 @@ export async function loadUnclaimedProfile(slug: string): Promise<ProfileData> {
 export const loadBusinessProfile = (slug: string, visitor: boolean) =>
   guarded(async () => {
     const api = await serverClient();
-    const path = `/profiles/${encodeURIComponent(slug)}/${visitor ? 'public' : 'details'}`;
+    const view = visitor ? 'public' : `details${originQuery(await loadViewerOrigin())}`;
+    const path = `/profiles/${encodeURIComponent(slug)}/${view}`;
     return { profile: await api.request(path, businessProfileSchema) };
   });

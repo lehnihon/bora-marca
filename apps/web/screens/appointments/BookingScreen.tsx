@@ -4,6 +4,9 @@ import {
   appointmentSchema,
   availableDaysSchema,
   type BookingOptions,
+  commonStaff,
+  formatCartParam,
+  orderSchema,
   type Slot,
   slotSchema,
 } from '@bora-marca/contracts';
@@ -29,33 +32,56 @@ import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { ApiRequestError } from '../../lib/api/errors';
 import { dayLabel } from '../../lib/calendar';
+import {
+  type CartLine,
+  countLabel,
+  linesOf,
+  needsWhatsapp,
+  type Quantities,
+  quantitiesFrom,
+  summaryOf,
+  toInput,
+  totalLabel,
+  whatsappHref,
+} from '../../lib/cart';
 import { nextDays } from '../../lib/dates';
 import { Skeleton } from '../../components/Skeleton';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
+import { CartBar } from '../booking/CartBar';
+import { ItemList } from '../booking/ItemList';
 import { bookingFormSchema, type BookingFormValues } from './booking-forms';
 import { formatTime, PAYMENT_LABEL } from './labels';
 
-type StepName = 'service' | 'day' | 'time' | 'confirm';
+type StepName = 'items' | 'day' | 'time' | 'confirm';
 
+const STEPS: readonly StepName[] = ['items', 'day', 'time', 'confirm'];
 const TITLES: Record<StepName, string> = {
-  service: 'Qual serviço?',
+  items: 'O que você quer?',
   day: 'Que dia?',
   time: 'Que horário?',
-  confirm: 'Confirme o horário',
+  confirm: 'Confirme',
 };
 
 const primary =
-  'inline-flex min-h-11 w-fit items-center justify-center rounded-md bg-action-primary px-5 font-semibold text-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'inline-flex min-h-11 items-center justify-center rounded-md bg-action-primary px-5 font-semibold text-inverse disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+const textLink =
+  'inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
-/** Escolha já feita em "Marcar": serviço, dia (ISO) e hora local. */
+/** Escolha já feita antes de chegar: itens (`id:quantidade`), dia (ISO) e hora local. */
 export interface BookingPreset {
-  readonly itemId?: string | undefined;
+  readonly items?: string | undefined;
   readonly date?: string | undefined;
   readonly time?: string | undefined;
 }
 
+type Option = BookingOptions['items'][number];
+
+/**
+ * Um fluxo só para qualquer item (ADR 0027). Com algo que tem duração vira horário marcado; só com
+ * produtos vira pedido que o negócio confirma.
+ */
 export function BookingScreen({
   options,
   preset = {},
@@ -65,23 +91,29 @@ export function BookingScreen({
 }) {
   const router = useRouter();
   const [today] = useState(() => nextDays(1, options.timezone)[0]?.value ?? '');
-  const first = options.items.find((item) => item.id === preset.itemId) ?? options.items[0];
-  /** Com um só serviço e sem escolha de profissional, não há o que perguntar. */
-  const asksService = options.items.length > 1 || (first?.staff.length ?? 0) > 1;
-  const steps: readonly StepName[] = asksService
-    ? ['service', 'day', 'time', 'confirm']
-    : ['day', 'time', 'confirm'];
+  const [quantities, setQuantities] = useState<Quantities>(() => {
+    const chosen = quantitiesFrom(preset.items);
+    const only = options.items.length === 1 ? options.items[0] : undefined;
+    // Um item só: já vem escolhido.
+    return only && !chosen[only.id] ? { [only.id]: 1 } : chosen;
+  });
+  const lines = linesOf(options.items, quantities);
+  const timed = lines.some((line) => line.item.durationMinutes > 0);
+  const cart = formatCartParam(toInput(lines));
   const presetDate = preset.date && preset.date >= today ? preset.date : '';
-  const [step, setStep] = useState<StepName>(presetDate ? 'time' : (steps[0] ?? 'day'));
+  const [step, setStep] = useState<StepName>(() => {
+    if (!preset.items || lines.length === 0 || needsWhatsapp(lines)) return 'items';
+    return presetDate ? 'time' : 'day';
+  });
   const [wanted, setWanted] = useState(presetDate ? preset.time : undefined);
   const [notice, setNotice] = useState<string | null>(null);
   const [limitReached, setLimitReached] = useState(false);
-  // Uma chave por escolha: repetir o envio não cria dois pedidos.
+  // Uma chave por conteúdo: repetir o envio não cria dois.
   const [attempts] = useState(() => new Map<string, string>());
+  const [localStart, setLocalStart] = useState('');
   const [store] = useState(() =>
     createBitStore<BookingFormValues>({
       initialValues: {
-        itemId: first?.id ?? '',
         staffId: 'any',
         date: presetDate,
         startsAt: '',
@@ -92,33 +124,50 @@ export function BookingScreen({
     }),
   );
 
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (cart) url.searchParams.set('items', cart);
+    else url.searchParams.delete('items');
+    window.history.replaceState(window.history.state, '', url);
+  }, [cart]);
+
   if (options.items.length === 0) {
     return (
       <div className="flex max-w-xl flex-col gap-4">
-        <PageHeading title={`Agendar com ${options.businessName}`} />
-        <p className="text-ink">Este negócio não está aceitando agendamentos pela Bora Marca.</p>
+        <PageHeading title={options.businessName} />
+        <p className="text-ink">Este negócio não está aceitando pedidos pela Bora Marca.</p>
       </div>
     );
   }
 
   async function submit(values: BookingFormValues) {
-    const id = `${values.startsAt}|${values.paymentMethod}`;
-    const key = attempts.get(id) ?? crypto.randomUUID();
-    attempts.set(id, key);
-    try {
-      const created = await api.request('/appointments', appointmentSchema, {
-        method: 'POST',
-        idempotencyKey: key,
-        body: {
-          businessSlug: options.businessSlug,
-          itemId: values.itemId,
+    const common = {
+      businessSlug: options.businessSlug,
+      items: toInput(lines),
+      paymentMethod: values.paymentMethod,
+      notes: values.notes.trim() || null,
+    };
+    const summary = summaryOf(lines);
+    const body = timed
+      ? {
+          ...common,
           staffId: values.staffId === 'any' ? null : values.staffId,
           startsAt: values.startsAt,
-          paymentMethod: values.paymentMethod,
-          notes: values.notes.trim() || null,
-        },
-      });
-      router.push(`${routes.appointments}/${created.id}`);
+          expectedTotalMinor: summary.priceMinMinor,
+        }
+      : { ...common, requestedAt: localStart, expectedTotalMinor: summary.priceMinMinor ?? 0 };
+    const content = JSON.stringify(body);
+    const key = attempts.get(content) ?? crypto.randomUUID();
+    attempts.set(content, key);
+    try {
+      const init = { method: 'POST', idempotencyKey: key, body } as const;
+      if (timed) {
+        const created = await api.request('/appointments', appointmentSchema, init);
+        router.push(`${routes.appointments}/${created.id}`);
+      } else {
+        const created = await api.request('/orders', orderSchema, init);
+        router.push(`${routes.orders}/${created.id}`);
+      }
       return undefined;
     } catch (error) {
       setLimitReached(error instanceof ApiRequestError && error.code === 'booking_limit_reached');
@@ -136,22 +185,19 @@ export function BookingScreen({
   return (
     <div className="flex max-w-xl flex-col gap-6">
       <PageHeading
-        title={`Agendar com ${options.businessName}`}
-        lead="O horário é confirmado na hora. Valor e pagamento são combinados direto com o profissional."
+        title={options.businessName}
+        lead="Valor e pagamento são combinados direto com o negócio."
       />
       <Form
         store={store}
         onSubmit={submit}
-        successMessage="Horário reservado"
-        submitLabel="Reservar este horário"
+        successMessage={timed ? 'Horário reservado' : 'Pedido registrado'}
+        submitLabel={timed ? 'Reservar este horário' : 'Fazer pedido'}
         pendingLabel="Enviando…"
         noSubmit={step !== 'confirm'}
         footer={
           limitReached ? (
-            <Link
-              href={routes.appointments}
-              className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary"
-            >
+            <Link href={routes.appointments} className={textLink}>
               Ver meus horários para cancelar um
             </Link>
           ) : null
@@ -160,16 +206,25 @@ export function BookingScreen({
         <Wizard
           options={options}
           today={today}
-          steps={steps}
+          lines={lines}
+          quantities={quantities}
           step={step}
           wanted={wanted}
           notice={notice}
+          onQuantity={(itemId, quantity) => {
+            setQuantities((current) => ({ ...current, [itemId]: quantity }));
+            store.write.setValues({ startsAt: '', staffId: 'any' }, { partial: true });
+            setNotice(null);
+          }}
           onWanted={() => {
             setWanted(undefined);
           }}
           onChoice={() => {
             store.write.setField('startsAt', '');
             setNotice(null);
+          }}
+          onSlot={(slot) => {
+            setLocalStart(slot.localStart);
           }}
           onStep={(next) => {
             setLimitReached(false);
@@ -186,41 +241,49 @@ export function BookingScreen({
 function Wizard({
   options,
   today,
-  steps,
+  lines,
+  quantities,
   step,
   wanted,
   notice,
+  onQuantity,
   onWanted,
   onChoice,
+  onSlot,
   onStep,
   onNotice,
 }: {
   readonly options: BookingOptions;
   readonly today: string;
-  readonly steps: readonly StepName[];
+  readonly lines: readonly CartLine<Option>[];
+  readonly quantities: Quantities;
   readonly step: StepName;
   readonly wanted: string | undefined;
   readonly notice: string | null;
+  readonly onQuantity: (itemId: string, quantity: number) => void;
   readonly onWanted: () => void;
   readonly onChoice: () => void;
+  readonly onSlot: (slot: Slot) => void;
   readonly onStep: (step: StepName) => void;
   readonly onNotice: (notice: string | null) => void;
 }) {
-  const itemId = String(useBitField('itemId').value);
   const staffId = String(useBitField('staffId').value);
   const date = String(useBitField('date').value);
   const startsAt = useBitField('startsAt');
-  const service = options.items.find((item) => item.id === itemId);
+  const team = commonStaff(lines.map((line) => line.item));
   const staff = staffId === 'any' ? '' : `&staffId=${encodeURIComponent(staffId)}`;
-  const chosen = `itemId=${encodeURIComponent(itemId)}${staff}`;
+  const chosen = `items=${encodeURIComponent(formatCartParam(toInput(lines)))}${staff}`;
   const base = `/profiles/${options.businessSlug}/booking`;
-  const index = steps.indexOf(step);
-  const previous = steps[index - 1];
+  const index = STEPS.indexOf(step);
+  const previous = STEPS[index - 1];
   const time = typeof startsAt.value === 'string' ? startsAt.value : '';
+  const timed = lines.some((line) => line.item.durationMinutes > 0);
+  const nobody = team?.length === 0;
+  const whatsappOnly = lines.length > 0 && needsWhatsapp(lines);
 
   const summary = [
-    step === 'service' ? null : service?.name,
-    step === 'service' ? null : service?.staff.find((item) => item.id === staffId)?.name,
+    step === 'items' ? null : countLabel(lines),
+    step === 'items' ? null : team?.find((item) => item.id === staffId)?.name,
     step === 'time' || step === 'confirm' ? dayLabel(date) : null,
     step === 'confirm' && time ? formatTime(time, options.timezone) : null,
   ].filter((item): item is string => Boolean(item));
@@ -228,7 +291,7 @@ function Wizard({
   return (
     <Step
       current={index + 1}
-      total={steps.length}
+      total={STEPS.length}
       title={TITLES[step]}
       summary={summary}
       back={
@@ -236,34 +299,79 @@ function Wizard({
           <button
             type="button"
             className={stepBackClass}
+            aria-label="Etapa anterior"
             onClick={() => {
               onNotice(null);
               onStep(previous);
             }}
           >
-            Etapa anterior
+            ‹
           </button>
-        ) : null
+        ) : (
+          <Link
+            href={`/profiles/${options.businessSlug}`}
+            className={stepBackClass}
+            aria-label="Voltar ao perfil"
+          >
+            ‹
+          </Link>
+        )
       }
     >
-      {step === 'service' ? (
+      {step === 'items' ? (
         <>
-          <SelectField
-            name="itemId"
-            label="Serviço"
-            options={options.items.map((item) => ({ value: item.id, label: item.name }))}
+          <ItemList
+            items={options.items.map((item) => ({
+              ...item,
+              photos: item.photoUrl ? [{ url: item.photoUrl, alt: `Foto de ${item.name}` }] : [],
+            }))}
+            quantities={quantities}
+            onChange={onQuantity}
           />
-          <ServiceDetails options={options} />
-          <button
-            type="button"
-            className={primary}
-            onClick={() => {
-              onChoice();
-              onStep('day');
-            }}
-          >
-            Continuar
-          </button>
+          {team && team.length > 1 ? (
+            <SelectField
+              name="staffId"
+              label="Profissional"
+              options={[
+                { value: 'any', label: 'Qualquer um disponível' },
+                ...team.map((item) => ({ value: item.id, label: item.name })),
+              ]}
+            />
+          ) : null}
+          {nobody ? (
+            <p role="alert" className="font-semibold text-error">
+              Ninguém faz todos esses itens juntos. Marque em separado.
+            </p>
+          ) : null}
+          {whatsappOnly ? (
+            <p className="text-ink">
+              Há item sem preço fixo: esse pedido é combinado direto com o negócio.
+            </p>
+          ) : null}
+          <CartBar lines={lines}>
+            {whatsappOnly && options.whatsappUrl ? (
+              <a
+                href={whatsappHref(options.whatsappUrl, options.businessName, lines)}
+                target="_blank"
+                rel="noreferrer"
+                className={`${primary} hover:no-underline`}
+              >
+                Combinar pelo WhatsApp
+              </a>
+            ) : (
+              <button
+                type="button"
+                className={primary}
+                disabled={lines.length === 0 || nobody || whatsappOnly}
+                onClick={() => {
+                  onChoice();
+                  onStep('day');
+                }}
+              >
+                Escolher dia
+              </button>
+            )}
+          </CartBar>
         </>
       ) : step === 'day' ? (
         <CalendarField
@@ -296,20 +404,28 @@ function Wizard({
               onWanted();
               onNotice('O horário escolhido não está mais livre. Escolha outro.');
             }}
-            onPick={(value) => {
+            onPick={(slot) => {
               onWanted();
               onNotice(null);
-              startsAt.setValue(value);
+              onSlot(slot);
+              startsAt.setValue(slot.startsAt);
               onStep('confirm');
             }}
           />
         </>
       ) : (
         <>
+          <Receipt lines={lines} />
+          {timed ? null : (
+            <p className="text-ink-secondary">
+              O negócio confirma o pedido e você é avisado. Os detalhes vocês combinam pelo
+              WhatsApp.
+            </p>
+          )}
           <RadioGroupField
             name="paymentMethod"
             label="Como vai pagar"
-            description="O pagamento é feito direto ao profissional, fora da Bora Marca."
+            description="O pagamento é feito direto ao negócio, fora da Bora Marca."
             options={Object.entries(PAYMENT_LABEL).map(([value, label]) => ({ value, label }))}
           />
           <TextareaField
@@ -317,9 +433,9 @@ function Wizard({
             label="Observações"
             optional
             description={
-              service?.fulfillment === 'at_customer'
+              lines.some((line) => line.item.fulfillment === 'at_customer')
                 ? 'Informe o endereço do atendimento. Só o negócio vê.'
-                : 'Algo que o profissional precisa saber. Não informe dados de saúde.'
+                : 'Algo que o negócio precisa saber. Não informe dados de saúde.'
             }
           />
         </>
@@ -328,11 +444,39 @@ function Wizard({
   );
 }
 
+/** O que será marcado, antes de confirmar. */
+function Receipt({ lines }: { readonly lines: readonly CartLine<Option>[] }) {
+  const policies = [...new Set(lines.flatMap((line) => line.item.cancellationPolicy ?? []))];
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-raised p-4">
+      <ul className="flex flex-col gap-2">
+        {lines.map(({ item, quantity }) => (
+          <li key={item.id} className="flex justify-between gap-3">
+            <span className="break-words">
+              {quantity}x {item.name}
+            </span>
+            <span className="shrink-0 text-ink-secondary">{formatPrice(item)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="flex justify-between gap-3 border-t border-border-subtle pt-2 font-semibold">
+        <span>Total</span>
+        <span>{totalLabel(lines)}</span>
+      </p>
+      {policies.map((policy) => (
+        <p key={policy} className="text-sm text-ink-secondary">
+          {policy}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 interface TimesProps {
   readonly timezone: string;
   readonly value: string;
   readonly wanted: string | undefined;
-  readonly onPick: (startsAt: string) => void;
+  readonly onPick: (slot: Slot) => void;
   readonly onMissed: () => void;
 }
 
@@ -353,7 +497,11 @@ function Times({ path, ...rest }: TimesProps & { readonly path: string }) {
         <p role="alert" className="font-semibold text-error">
           {resource.message}
         </p>
-        <button type="button" onClick={reload} className={stepBackClass}>
+        <button
+          type="button"
+          onClick={reload}
+          className="inline-flex min-h-11 w-fit items-center rounded-md px-2 font-semibold text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        >
           Tentar novamente
         </button>
       </div>
@@ -376,7 +524,7 @@ function SlotList({
     if (!wanted || handled.current) return;
     handled.current = true;
     const found = slots.find((slot) => slot.localStart.endsWith(`T${wanted}`));
-    if (found) onPick(found.startsAt);
+    if (found) onPick(found);
     else onMissed();
   }, [wanted, slots, onPick, onMissed]);
   if (slots.length === 0) {
@@ -390,7 +538,7 @@ function SlotList({
             type="button"
             aria-pressed={slot.startsAt === value}
             onClick={() => {
-              onPick(slot.startsAt);
+              onPick(slot);
             }}
             className="min-h-11 w-full rounded-md border border-border-subtle bg-raised font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-pressed:border-brand-primary aria-pressed:bg-brand-primary aria-pressed:text-inverse"
           >
@@ -399,31 +547,5 @@ function SlotList({
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Acompanha o serviço escolhido dentro do formulário. */
-function ServiceDetails({ options }: { readonly options: BookingOptions }) {
-  const value: unknown = useBitField('itemId').value;
-  const service = options.items.find((item) => item.id === value);
-  if (!service) return null;
-  return (
-    <>
-      <p className="text-ink-secondary">
-        {formatPrice(service)} · {service.durationMinutes} minutos
-        {service.priceNote ? ` · ${service.priceNote}` : ''}
-        {service.cancellationPolicy ? ` · ${service.cancellationPolicy}` : ''}
-      </p>
-      {service.staff.length > 1 ? (
-        <SelectField
-          name="staffId"
-          label="Profissional"
-          options={[
-            { value: 'any', label: 'Qualquer um disponível' },
-            ...service.staff.map((item) => ({ value: item.id, label: item.name })),
-          ]}
-        />
-      ) : null}
-    </>
   );
 }

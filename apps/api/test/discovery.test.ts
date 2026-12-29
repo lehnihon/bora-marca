@@ -111,6 +111,31 @@ describe('GET /api/v1/cities/:citySlug/businesses', () => {
     ]);
   });
 
+  it('a origem do cliente mostra a faixa sem filtrar quem aparece', async () => {
+    const near = await search('?from=centro');
+    expect(near.body.data).toHaveLength(3);
+    expect(near.body.data.find((item) => item.slug === CENTRAL)?.distanceBucket).toBe('under_1km');
+    await expect(slugs('?category=eletrica&from=lavras-de-baixo')).resolves.toEqual([
+      NORTH,
+      CENTRAL,
+    ]);
+    expect(JSON.stringify(near.body)).not.toMatch(/latitude|longitude|-46\.|-22\./);
+  });
+
+  it('o perfil logado mostra a faixa a partir da origem', async () => {
+    const path = `/api/v1/profiles/${CENTRAL}/details`;
+    const near = await agent.get(`${path}?from=centro`).expect(200);
+    expect(near.body).toMatchObject({ data: { distanceBucket: 'under_1km' } });
+    const none = await agent.get(path).expect(200);
+    expect(none.body).toMatchObject({ data: { distanceBucket: null } });
+  });
+
+  it('origem desconhecida é ignorada, sem erro', async () => {
+    const res = await search('?from=nenhum');
+    expect(res.status).toBe(200);
+    expect(res.body.data.every((item) => item.distanceBucket === null)).toBe(true);
+  });
+
   it('sem bairro não inventa distância e não devolve coordenadas', async () => {
     const res = await search();
     expect(res.body.data).toHaveLength(3);

@@ -53,32 +53,29 @@ function Chips({
   );
 }
 
+/** A linha inteira segue a marcação. */
 function Row({
   name,
   url,
   detail,
   href,
-  action,
 }: {
   readonly name: string;
   readonly url: string | null;
   readonly detail: string;
   readonly href: string;
-  readonly action: string;
 }) {
   return (
-    <li className="flex items-center gap-3 border-b border-border-subtle py-3">
-      <BusinessMark name={name} url={url} />
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold break-words text-ink">{name}</p>
-        <p className="text-sm break-words text-ink-secondary">{detail}</p>
-      </div>
+    <li className="border-b border-border-subtle">
       <Link
         href={href}
-        aria-label={`${action}: ${name}`}
-        className={cn(chip, 'border-border-subtle bg-raised text-ink hover:bg-subtle')}
+        className="flex items-center gap-3 py-3 text-ink hover:bg-subtle hover:no-underline focus-visible:outline-2 focus-visible:outline-focus"
       >
-        {action}
+        <BusinessMark name={name} url={url} />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold break-words">{name}</span>
+          <span className="block text-sm break-words text-ink-secondary">{detail}</span>
+        </span>
       </Link>
     </li>
   );
@@ -131,8 +128,13 @@ function ByTime({
       summary={summary}
       back={
         step === 1 ? null : (
-          <Link href={previous} scroll={false} className={stepBackClass}>
-            Etapa anterior
+          <Link
+            href={previous}
+            scroll={false}
+            className={stepBackClass}
+            aria-label="Etapa anterior"
+          >
+            ‹
           </Link>
         )
       }
@@ -174,8 +176,7 @@ function ByTime({
               name={item.businessName}
               url={item.logoUrl}
               detail={`${item.itemName} · ${String(item.durationMinutes)} min · ${formatPrice(item)}`}
-              href={`/profiles/${item.businessSlug}/book?service=${item.itemId}&date=${date}&time=${time}`}
-              action="Escolher"
+              href={`/profiles/${item.businessSlug}/book?items=${item.itemId}:1&date=${date}&time=${time}`}
             />
           ))}
         </ul>
@@ -213,7 +214,6 @@ function ByProfessional({
                   : item.items.map((s) => s.name).join(', ') || 'Agenda aberta'
               }
               href={`/profiles/${item.slug}/book`}
-              action="Escolher"
             />
           ))}
         </ul>

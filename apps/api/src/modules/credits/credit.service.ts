@@ -9,7 +9,7 @@ import { SubscriptionRepository } from '../plans/subscription.repository.js';
 import { balanceFull, insufficientCredits, unknownAccount } from './credit.errors.js';
 import { CreditRepository } from './credit.repository.js';
 
-export type CreditAction =
+type CreditAction =
   | { type: 'quote_request'; serviceRequestId: string }
   | { type: 'promotion_publish'; promotionPostId: string };
 

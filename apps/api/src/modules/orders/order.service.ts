@@ -1,19 +1,28 @@
+import { chatUrl } from '../catalog/discovery/whatsapp.js';
 import { randomBytes } from 'node:crypto';
 
 import { Inject, Injectable } from '@nestjs/common';
-import type { CreateOrder, Order, OrderTransition, Shop } from '@bora-marca/contracts';
+import {
+  BOOKING_HORIZON_DAYS,
+  type CreateOrder,
+  type Order,
+  type OrderTransition,
+} from '@bora-marca/contracts';
 
 import { idempotencyKeyReused, notFound } from '../../common/errors.js';
 import type { DbOrTx } from '../../database/client.js';
 import type { Actor } from '../authz/actor.js';
+import { BusinessImages } from '../businesses/media/business-images.js';
 import { NotificationPipeline } from '../notifications/notification-pipeline.js';
-import { zonedToUtc } from '../scheduling/zoned-time.js';
+import { addDays, BookingAvailability } from '../scheduling/bookings/booking-availability.js';
+import { toLocalDateTime, zonedToUtc } from '../scheduling/zoned-time.js';
 import { orderActions } from './order-lifecycle.js';
 import { OrderNotices } from './order-notices.js';
 import { priceItems } from './order-pricing.js';
 import {
   orderActionNotAllowed,
   orderReasonRequired,
+  outsideHours,
   ownShop,
   priceChanged,
   tooSoon,
@@ -28,39 +37,29 @@ const ANSWER_MINUTES = 24 * 60;
 /** Folga mínima para o negócio responder antes da data pedida. */
 const MARGIN_MINUTES = 60;
 
+function orderChat(row: OrderRow, role: Role, businessPhone: string | null): string | null {
+  if (role === 'customer') {
+    return businessPhone
+      ? chatUrl(businessPhone, `Olá! Sobre o meu pedido ${row.orderNumber} na Bora Marca.`)
+      : null;
+  }
+  return row.confirmedAt !== null && row.customerPhoneSnapshot
+    ? chatUrl(
+        row.customerPhoneSnapshot,
+        `Olá! Aqui é da ${row.businessNameSnapshot}, sobre o seu pedido ${row.orderNumber}.`,
+      )
+    : null;
+}
+
 @Injectable()
 export class OrderService {
   constructor(
     @Inject(OrderRepository) private readonly repo: OrderRepository,
     @Inject(OrderNotices) private readonly notices: OrderNotices,
     @Inject(NotificationPipeline) private readonly pipeline: NotificationPipeline,
+    @Inject(BookingAvailability) private readonly availability: BookingAvailability,
+    @Inject(BusinessImages) private readonly images: BusinessImages,
   ) {}
-
-  async shop(actor: Actor, slug: string): Promise<Shop> {
-    const found = await this.repo.openBusiness(slug);
-    if (!found) throw notFound();
-    const { business, timezone } = found;
-    const catalog = business.catalogVisible ? await this.repo.published(business.id) : [];
-    const hidden = business.publicSourceOptOutAt !== null || !business.whatsappEnabled;
-    const phone = hidden ? null : business.phoneE164;
-    const managers = await this.repo.managerIds(business.id);
-    return {
-      businessName: business.name,
-      businessSlug: business.slug,
-      timezone,
-      whatsappUrl: phone ? `https://wa.me/${phone.replace(/\D/g, '')}` : null,
-      canOrder: !managers.includes(actor.userId),
-      items: catalog.map((item) => ({
-        id: item.id,
-        name: item.name,
-        description: item.description,
-        priceType: item.priceType,
-        priceMinMinor: item.priceMinMinor,
-        priceMaxMinor: item.priceMaxMinor,
-        priceNote: item.priceNote,
-      })),
-    };
-  }
 
   async create(actor: Actor, input: CreateOrder, key: string): Promise<Order> {
     const row = await this.repo.transaction(async (tx) => {
@@ -90,6 +89,7 @@ export class OrderService {
 
       const requested = zonedToUtc(input.requestedAt, timezone);
       const expiresAt = this.deadline(requested);
+      await this.assertOpenTime(business.id, timezone, requested, tx);
 
       const customer = await this.repo.customer(actor.userId, tx);
       const created = await this.repo.insert(
@@ -205,6 +205,20 @@ export class OrderService {
     return new Date(Math.min(now + ANSWER_MINUTES * MINUTE, latestAnswer));
   }
 
+  /** A retirada cai no expediente e respeita a antecedência, como nos horários oferecidos. */
+  private async assertOpenTime(businessId: string, timezone: string, at: Date, tx: DbOrTx) {
+    const date = toLocalDateTime(at, timezone).slice(0, 10);
+    const today = toLocalDateTime(new Date(), timezone).slice(0, 10);
+    if (date > addDays(today, BOOKING_HORIZON_DAYS)) throw outsideHours();
+    const open = await this.availability.slots(
+      { businessId, timezone, staffId: null },
+      date,
+      0,
+      tx,
+    );
+    if (!open.some((slot) => slot.getTime() === at.getTime())) throw outsideHours();
+  }
+
   private async participant(actor: Actor, orderId: string, tx: DbOrTx) {
     const row = await this.repo.lock(orderId, tx);
     if (!row) throw notFound();
@@ -248,16 +262,21 @@ export class OrderService {
 
   private async views(rows: readonly OrderRow[], role: Role): Promise<Order[]> {
     const lines = await this.repo.items(rows.map((row) => row.id));
+    const images = await this.images.urls(rows.map((row) => row.businessId));
+    const contacts = await this.repo.contacts(rows.map((row) => row.businessId));
     return rows.map((row) => ({
       id: row.id,
       number: row.orderNumber,
       role,
       status: row.status,
       businessName: row.businessNameSnapshot,
+      businessSlug: contacts.get(row.businessId)?.slug ?? '',
+      businessImageUrl: images.get(row.businessId) ?? null,
       customerName: row.customerNameSnapshot,
       // O negócio recebe o telefone só depois de confirmar.
       customerPhone:
         role === 'customer' || row.confirmedAt !== null ? row.customerPhoneSnapshot : null,
+      whatsappUrl: orderChat(row, role, contacts.get(row.businessId)?.whatsappPhone ?? null),
       items: lines
         .filter((line) => line.orderId === row.id)
         .map((line) => ({

@@ -35,7 +35,6 @@ describe('catálogo e equipe no app', () => {
     mockRequest.mockResolvedValue({ id: ID });
     await render(<ItemFormScreen businessId={BUSINESS} itemId="new" />);
     await fireEvent.changeText(await screen.findByLabelText('Nome'), 'Bolo de milho');
-    await fireEvent.press(screen.getByTestId('field-categorySlug'));
     await fireEvent.press(await screen.findByRole('radio', { name: 'Alimentos' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Faz um pedido' }));
     expect(screen.queryByLabelText('Duração em minutos')).toBeNull();

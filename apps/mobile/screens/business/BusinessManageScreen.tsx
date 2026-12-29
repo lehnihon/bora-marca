@@ -45,7 +45,7 @@ import { useRouter } from '../../lib/router';
 const LINKS = [
   ['Logo e fotos', '/photos/[businessId]', 'images-outline'],
   ['Horários de atendimento', '/hours/[businessId]', 'time-outline'],
-  ['Bloqueios na agenda', '/blocks/[businessId]', 'ban-outline'],
+  ['Folgas e extras', '/blocks/[businessId]', 'ban-outline'],
   ['Equipe', '/staff/[businessId]', 'people-outline'],
   ['Onde você atende', '/location/[businessId]', 'location-outline'],
   ['Promoções', '/manage-promotions/[businessId]', 'megaphone-outline'],

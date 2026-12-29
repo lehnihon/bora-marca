@@ -28,6 +28,9 @@ const page = (items: unknown[]) =>
 const service = {
   id: 'b0e4c7a2-1111-4a11-8a11-000000000001',
   name: 'Instalação',
+  description: null,
+  photoUrl: null,
+  action: 'book' as const,
   durationMinutes: 60,
   priceType: 'on_request' as const,
   priceMinMinor: null,
@@ -44,6 +47,20 @@ const appointment = {
   businessName: 'Elétrica Exemplo',
   businessSlug: 'eletrica-exemplo',
   itemName: 'Instalação',
+  businessImageUrl: null,
+  items: [
+    {
+      itemId: service.id,
+      name: 'Instalação',
+      quantity: 1,
+      priceType: 'on_request',
+      priceMinMinor: null,
+      priceMaxMinor: null,
+      priceNote: null,
+      currency: 'BRL',
+      durationMinutes: 60,
+    },
+  ],
   staffName: null,
   status: 'confirmed',
   startsAt: '2030-01-10T13:00:00.000Z',
@@ -69,7 +86,7 @@ const appointment = {
 };
 
 beforeEach(() => {
-  (useRouter as jest.Mock).mockReturnValue({ replace, push });
+  (useRouter as jest.Mock).mockReturnValue({ replace, push, setParams: jest.fn() });
   mockRequest.mockReset().mockResolvedValue([]);
   mockRequestPage.mockReset();
   replace.mockReset();
@@ -79,6 +96,8 @@ const today = nextDays(1, 'America/Sao_Paulo')[0]?.value ?? '';
 
 /** O dia é escolhido no calendário; a escolha leva aos horários. */
 async function pickDay() {
+  // Um item só já vem escolhido.
+  await fireEvent.press(await screen.findByRole('button', { name: 'Escolher dia' }));
   await fireEvent.press(await screen.findByRole('button', { name: dayLabel(today) }));
 }
 
@@ -128,7 +147,7 @@ describe('busca no app', () => {
     expect(screen.queryByRole('button', { name: 'Avaliações' })).toBeNull();
   });
 
-  it('perfil sem catálogo atende sob consulta: só WhatsApp, sem agenda, catálogo nem orçamento', async () => {
+  it('a linha do profissional não tem botões e mostra o destaque e o cadastro', async () => {
     mockRequestPage.mockImplementation((path: string) => {
       if (path.startsWith('/cities?')) {
         return page([
@@ -148,8 +167,8 @@ describe('busca no app', () => {
           galleryUrls: [],
           galleryAlts: [],
           unclaimed: false,
-          professional: false,
-          verified: false,
+          professional: true,
+          verified: true,
           hasWhatsapp: true,
           distanceBucket: null,
           bookable: false,
@@ -158,12 +177,12 @@ describe('busca no app', () => {
       ]);
     });
     await render(<SearchScreen />);
-    expect(await screen.findByText('Atende sob consulta')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'WhatsApp' })).toBeOnTheScreen();
+    const row = await screen.findByRole('button', { name: /, Destaque, Cadastro verificado$/ });
+    expect(screen.queryByText('Atende sob consulta')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'WhatsApp' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Marcar horário com/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Ver produtos' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Pedir orçamento' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Ver catálogo' })).toBeNull();
+    await fireEvent.press(row);
+    expect(push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/profiles/[slug]' }));
   });
 });
 
@@ -175,19 +194,21 @@ describe('marcação no app', () => {
           businessSlug: 'eletrica-exemplo',
           businessName: 'Elétrica Exemplo',
           timezone: 'America/Sao_Paulo',
+          whatsappUrl: null,
           items: [service, { ...service, id: `${service.id.slice(0, -1)}2`, name: 'Revisão' }],
         });
       }
       return Promise.resolve([]);
     });
     await render(<BookingScreen slug="eletrica-exemplo" />);
-    expect(await screen.findByText('Etapa 1 de 4')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByLabelText('Etapa 1 de 4')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar Instalação' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Escolher dia' }));
 
     expect(await screen.findByText('Sem horários neste mês')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: `${dayLabel(today)}, sem horários` })).toBeDisabled();
     await fireEvent.press(screen.getByRole('button', { name: 'Etapa anterior' }));
-    expect(screen.getByText('Etapa 1 de 4')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Etapa 1 de 4')).toBeOnTheScreen();
   });
 
   it('pede o horário escolhido com chave de idempotência e abre o detalhe', async () => {
@@ -197,6 +218,7 @@ describe('marcação no app', () => {
           businessSlug: 'eletrica-exemplo',
           businessName: 'Elétrica Exemplo',
           timezone: 'America/Sao_Paulo',
+          whatsappUrl: null,
           items: [service],
         });
       }
@@ -225,11 +247,12 @@ describe('marcação no app', () => {
       idempotencyKey: 'chave-fixa-123',
       body: {
         businessSlug: 'eletrica-exemplo',
-        itemId: service.id,
-        staffId: null,
-        startsAt: '2030-01-10T13:00:00.000Z',
+        items: [{ itemId: service.id, quantity: 1 }],
         paymentMethod: 'pix',
         notes: null,
+        staffId: null,
+        startsAt: '2030-01-10T13:00:00.000Z',
+        expectedTotalMinor: null,
       },
     });
   });
@@ -241,6 +264,7 @@ describe('marcação no app', () => {
           businessSlug: 'eletrica-exemplo',
           businessName: 'Elétrica Exemplo',
           timezone: 'America/Sao_Paulo',
+          whatsappUrl: null,
           items: [service],
         });
       }

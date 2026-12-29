@@ -30,6 +30,7 @@ const profile = {
   acceptsBooking: false,
   professional: false,
   reviews: { average: null, count: 0 },
+  timezone: 'America/Sao_Paulo',
   communityFeatured: false,
 };
 
@@ -49,7 +50,7 @@ function respond(body: unknown) {
 
 describe('perfil do negócio no app', () => {
   it('mostra horários e só oferece o que o perfil permite', async () => {
-    await render(<BusinessProfileScreen slug="eletrica-exemplo" />);
+    await render(<BusinessProfileScreen slug="eletrica-exemplo" tab="about" />);
     expect(await screen.findByText('Segunda: 08:00 às 18:00')).toBeOnTheScreen();
     expect(screen.getByText('Ainda sem avaliações.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Marcar' })).toBeNull();
@@ -68,6 +69,8 @@ describe('perfil do negócio no app', () => {
       galleryAlts: [],
       items: [
         {
+          id: '7f1f2b0a-1111-4222-8333-944455550001',
+          durationMinutes: 60,
           action: 'book',
           name: 'Troca de tomada',
           description: null,
@@ -80,14 +83,46 @@ describe('perfil do negócio no app', () => {
         },
       ],
     });
-    await render(<BusinessProfileScreen slug="eletrica-exemplo" />);
+    await render(<BusinessProfileScreen slug="eletrica-exemplo" tab="items" />);
     expect(await screen.findByLabelText('Capa de Elétrica Exemplo')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Foto 1 de Elétrica Exemplo')).toBeOnTheScreen();
     expect(screen.getByLabelText('Foto 1 de Troca de tomada')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Sobre' }));
+    expect(screen.getByLabelText('Foto 1 de Elétrica Exemplo')).toBeOnTheScreen();
+  });
+
+  it('soma os itens escolhidos e leva o carrinho para dia e hora', async () => {
+    respond({
+      ...profile,
+      items: [
+        {
+          id: '7f1f2b0a-1111-4222-8333-944455550002',
+          durationMinutes: 0,
+          action: 'order',
+          name: 'Bolo de pote',
+          description: null,
+          priceType: 'fixed',
+          priceMinMinor: 1200,
+          priceMaxMinor: null,
+          priceNote: null,
+          photoUrls: [],
+          photoAlts: [],
+        },
+      ],
+    });
+    await render(<BusinessProfileScreen slug="eletrica-exemplo" tab="items" />);
+    const add = await screen.findByRole('button', { name: 'Adicionar Bolo de pote' });
+    await fireEvent.press(add);
+    await fireEvent.press(add);
+    expect(screen.getByText(/R\$\s24,00/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Escolher dia e hora' }));
+    expect(push).toHaveBeenCalledWith({
+      pathname: '/book/[slug]',
+      params: { slug: 'eletrica-exemplo', items: '7f1f2b0a-1111-4222-8333-944455550002:2' },
+    });
   });
 
   it('permite apontar um erro, só como correção', async () => {
-    await render(<BusinessProfileScreen slug="eletrica-exemplo" />);
+    await render(<BusinessProfileScreen slug="eletrica-exemplo" tab="about" />);
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Informar um erro nesta página' }),
     );

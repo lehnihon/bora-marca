@@ -30,7 +30,7 @@ describe('evento do atalho do WhatsApp', () => {
       .set('idempotency-key', randomUUID())
       .send({
         businessSlug: s.slug,
-        itemId: s.itemId,
+        items: [{ itemId: s.itemId, quantity: 1 }],
         staffId: null,
         startsAt: at(dateIn(4), '09:00'),
         paymentMethod: 'pix',

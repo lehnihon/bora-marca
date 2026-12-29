@@ -212,7 +212,7 @@ describe('agendamentos na fila real', () => {
       .set('Idempotency-Key', randomUUID())
       .send({
         businessSlug: shop.slug,
-        itemId: shop.itemId,
+        items: [{ itemId: shop.itemId, quantity: 1 }],
         staffId: null,
         startsAt: at(dateIn(startsInDays), '10:00'),
         paymentMethod: 'pix',
@@ -428,7 +428,7 @@ describe('agendamentos na fila real', () => {
       .set('Idempotency-Key', randomUUID())
       .send({
         businessSlug: shop.slug,
-        itemId: shop.itemId,
+        items: [{ itemId: shop.itemId, quantity: 1 }],
         staffId: shop.staffIds[0],
         startsAt: at(dateIn(9), '10:00'),
         paymentMethod: 'pix',

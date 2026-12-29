@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Heading } from '../../components/Heading';
+import { ViewerLocation } from '../../components/ViewerLocation';
 import { Button } from '../../components/Button';
 import { ComboboxField, Form, SelectField } from '../../components/form';
 import { Icon } from '../../components/Icon';
@@ -29,6 +30,7 @@ import { describeApiError } from '../../lib/api/errors';
 import { readTerm } from '../../lib/category-options';
 import { neighborhoodFilterEnabled } from '../../lib/features';
 import { text, theme } from '../../lib/theme';
+import { withOrigin } from '../../lib/viewer-origin';
 import { BusinessList } from './BusinessList';
 import { UseMyLocation } from './UseMyLocation';
 import {
@@ -52,7 +54,7 @@ async function loadDirectory() {
   return { cities, categories };
 }
 
-export function SearchScreen() {
+export function SearchScreen({ category }: { readonly category?: string | undefined }) {
   const { resource, reload } = useResource('directory', loadDirectory);
   return (
     <Screen>
@@ -60,7 +62,12 @@ export function SearchScreen() {
       <ResourceView shape="form" resource={resource} loading="Carregando a busca…" onRetry={reload}>
         {({ cities, categories }) =>
           cities[0] ? (
-            <CitySearch cities={cities} initialCity={cities[0]} categories={categories} />
+            <CitySearch
+              cities={cities}
+              initialCity={cities[0]}
+              categories={categories}
+              category={category}
+            />
           ) : (
             <Notice tone="info" title="Ainda não há cidade ativa">
               A busca abre quando a primeira cidade for ativada.
@@ -76,7 +83,9 @@ function CitySearch({
   cities,
   initialCity,
   categories,
+  category,
 }: {
+  readonly category?: string | undefined;
   readonly cities: readonly City[];
   readonly initialCity: City;
   readonly categories: readonly ServiceCategory[];
@@ -104,7 +113,7 @@ function CitySearch({
         </View>
       ) : null}
       {/* Trocar de cidade recomeça os filtros: bairro e resultados são dela. */}
-      <CityResults key={city.id} city={city} categories={categories} />
+      <CityResults key={city.id} city={city} categories={categories} category={category} />
     </View>
   );
 }
@@ -112,7 +121,9 @@ function CitySearch({
 function CityResults({
   city,
   categories,
+  category,
 }: {
+  readonly category?: string | undefined;
   readonly city: City;
   readonly categories: readonly ServiceCategory[];
 }) {
@@ -124,11 +135,17 @@ function CityResults({
     );
     return page.items;
   });
-  const [filters, setFilters] = useState<SearchFormValues>(() => initialSearch(city.slug));
+  // Categoria escolhida no Início já chega aplicada.
+  const [start] = useState<SearchFormValues>(() => {
+    const chosen = categoryOptions(categories).find((item) => item.value === category);
+    const empty = initialSearch(city.slug);
+    return chosen ? { ...empty, term: chosen.label, category: chosen.value } : empty;
+  });
+  const [filters, setFilters] = useState<SearchFormValues>(start);
   const [showFilters, setShowFilters] = useState(false);
   const [store] = useState(() =>
     createBitStore<SearchFormValues>({
-      initialValues: initialSearch(city.slug),
+      initialValues: start,
       validation: { resolver: zodResolver(searchFormSchema) },
     }),
   );
@@ -257,9 +274,9 @@ function Results({
   readonly citySlug: string;
   readonly filters: SearchFormValues;
 }) {
-  const fetchPage = (cursor?: string) =>
+  const fetchPage = async (cursor?: string) =>
     api.requestPage(
-      `/cities/${citySlug}/businesses?${searchQuery(filters, cursor)}`,
+      await withOrigin(`/cities/${citySlug}/businesses?${searchQuery(filters, cursor)}`),
       businessSummarySchema,
     );
   const first = useResource(searchQuery(filters), () => fetchPage());
@@ -286,8 +303,15 @@ function Results({
   return (
     <View style={{ gap: theme.space[3] }}>
       <Text style={text.heading} accessibilityRole="header">
-        Quem atende
+        Profissionais
       </Text>
+      <ViewerLocation
+        city={citySlug}
+        onChange={() => {
+          setMore(null);
+          first.reload();
+        }}
+      />
       <ResourceView
         shape="rows"
         resource={first.resource}
@@ -303,6 +327,12 @@ function Results({
             </Notice>
           ) : (
             <View style={{ gap: theme.space[3] }}>
+              {items.some((item) => item.professional) ? (
+                <Text style={text.small}>
+                  “Destaque” é um benefício do plano Profissional Plus, com mais peso na ordem. Não
+                  é verificação.
+                </Text>
+              ) : null}
               <BusinessList
                 items={items}
                 favorites={

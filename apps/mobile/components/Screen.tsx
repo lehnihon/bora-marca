@@ -6,7 +6,14 @@ import { theme } from '../lib/theme';
 import { ScrollContext } from './scroll-context';
 
 /** Tela rolável com área segura e teclado; em tablet limita a medida de leitura. */
-export function Screen({ children }: { readonly children: ReactNode }) {
+export function Screen({
+  children,
+  footer,
+}: {
+  readonly children: ReactNode;
+  /** Fica parado embaixo enquanto o conteúdo rola. */
+  readonly footer?: ReactNode;
+}) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const reveal = useCallback((target: ComponentRef<typeof View>) => {
     const inner = scroll.current?.getInnerViewRef();
@@ -36,6 +43,7 @@ export function Screen({ children }: { readonly children: ReactNode }) {
           >
             <ScrollContext.Provider value={reveal}>{children}</ScrollContext.Provider>
           </ScrollView>
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
         </KeyboardAvoidingView>
       </View>
     </SafeAreaView>
@@ -44,6 +52,7 @@ export function Screen({ children }: { readonly children: ReactNode }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.color.canvas },
+  footer: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: theme.space[3] },
   content: {
     width: '100%',
     maxWidth: 640,

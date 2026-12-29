@@ -1,5 +1,5 @@
 import { useBitField } from '@lehnihon/bit-form/react-native';
-import { useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
   Modal,
@@ -29,15 +29,24 @@ interface ListProps extends ChoiceProps {
   readonly placeholder?: string | undefined;
 }
 
-/** Lista curta: abre folha modal com opções de escolha única (radio), fechável por "Cancelar". */
-export function SelectField({
-  name,
-  label,
-  description,
-  optional,
-  options,
-  placeholder,
-}: ListProps) {
+/** Até esta quantidade as opções aparecem todas, como rádio. */
+const RADIO_MAX = 3;
+
+/** Lista fechada: poucas opções viram rádio; mais que isso abre folha modal, fechável por "Cancelar". */
+export function SelectField(props: ListProps) {
+  const count = props.options.length;
+  if (count === 0 || count > RADIO_MAX) return <ListSelect {...props} />;
+  return (
+    <RadioGroupField
+      name={props.name}
+      label={props.label}
+      options={props.options}
+      {...(props.description ? { description: props.description } : {})}
+    />
+  );
+}
+
+function ListSelect({ name, label, description, optional, options, placeholder }: ListProps) {
   return (
     <PickerField
       name={name}
@@ -227,6 +236,8 @@ interface RadioGroupProps extends ChoiceProps {
   readonly options: readonly FieldOption[];
   /** `chips`: opções curtas lado a lado (horários). */
   readonly layout?: 'list' | 'chips';
+  /** Desenho ao lado do texto (estrelas); o nome acessível continua sendo o rótulo. */
+  readonly renderAdornment?: ((value: string) => ReactNode) | undefined;
 }
 
 export function RadioGroupField({
@@ -235,6 +246,7 @@ export function RadioGroupField({
   description,
   options,
   layout = 'list',
+  renderAdornment,
 }: RadioGroupProps) {
   const chips = layout === 'chips';
   const field = useBitField(name);
@@ -285,6 +297,7 @@ export function RadioGroupField({
                 >
                   {option.label}
                 </Text>
+                {renderAdornment?.(option.value)}
               </Pressable>
             );
           })}

@@ -8,6 +8,8 @@ import {
   slugSchema,
   type UnclaimedProfile,
   unclaimedProfileSchema,
+  type ViewerOriginQuery,
+  viewerOriginQuerySchema,
   type WhatsappLink,
   type WhatsappLinkQuery,
   whatsappLinkQuerySchema,
@@ -57,8 +59,11 @@ export class ProfilesController {
   @ApiOperation({ summary: 'Página de um negócio com responsável.' })
   @ApiJsonResponse(200, businessProfileSchema)
   @ApiErrors(401, 404, 422)
-  details(@Param('slug', new ZodPipe(slugSchema)) slug: string): Promise<BusinessProfile> {
-    return this.service.profile(slug, { visitor: false });
+  details(
+    @Param('slug', new ZodPipe(slugSchema)) slug: string,
+    @Query(new ZodPipe(viewerOriginQuerySchema)) query: ViewerOriginQuery,
+  ): Promise<BusinessProfile> {
+    return this.service.profile(slug, { visitor: false, from: query.from });
   }
 
   /** Exige sessão: contato de perfil não é exposto a visitante. */

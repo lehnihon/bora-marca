@@ -1,7 +1,7 @@
 import { ListGroup } from '../../components/ListGroup';
 import { ListRow } from '../../components/ListRow';
 
-export interface ListItem {
+interface ListItem {
   readonly id: string;
   readonly name: string;
   readonly detail: string;

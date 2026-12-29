@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Resource } from '../hooks/useResource';
-import { text, theme } from '../lib/theme';
+import { theme } from '../lib/theme';
 import { Button } from './Button';
 import { Notice } from './Notice';
 import { Skeleton, type SkeletonShape } from './Skeleton';
@@ -23,8 +23,8 @@ export function ResourceView<T>({
 }) {
   if (resource.status === 'loading') {
     return (
-      <View accessibilityLiveRegion="polite" style={styles.gap}>
-        <Text style={text.small}>{loading}</Text>
+      // Na tela vai só o esqueleto; o texto é anunciado ao leitor de tela.
+      <View accessible accessibilityLabel={loading} accessibilityLiveRegion="polite">
         <Skeleton shape={shape} />
       </View>
     );

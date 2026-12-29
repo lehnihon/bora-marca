@@ -18,13 +18,13 @@ import {
 
 const BATCH = 100;
 
-export interface ExpiredEvidence {
+interface ExpiredEvidence {
   readonly verificationId: string;
   readonly claimId: string;
   readonly mediaId: string | null;
 }
 
-export interface ExpiredRequestPhoto {
+interface ExpiredRequestPhoto {
   readonly attachmentId: string;
   readonly requestId: string;
   readonly mediaId: string;

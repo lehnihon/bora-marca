@@ -33,8 +33,7 @@ const GROUPS = [
     [
       ['Favoritos', 'heart-outline', routes.favorites],
       ['Minhas propostas', 'chatbubbles-outline', routes.requests],
-      ['Meus horários e encomendas', 'calendar-outline', routes.appointments],
-      ['Meus pedidos de produtos', 'bag-handle-outline', routes.orders],
+      ['Minha agenda', 'calendar-outline', routes.appointments],
     ],
   ],
   [

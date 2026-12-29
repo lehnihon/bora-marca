@@ -10,7 +10,7 @@ const DAY = 86_400_000;
 const INTERVAL_MS = 3_600_000;
 
 /** Prazos de DATABASE_SCHEMA §9.2, em dias. */
-export const RETENTION_DAYS = {
+const RETENTION_DAYS = {
   otp: 30,
   claimEvidence: 180,
   requestAttachment: 90,

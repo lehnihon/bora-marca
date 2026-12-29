@@ -19,8 +19,8 @@ import { BusinessLogoService } from '../../businesses/media/business-logo.servic
 import { PublicMediaPublisher } from '../../media/public/public-media.publisher.js';
 import { CatalogPhotosService } from '../photos/catalog-photos.service.js';
 import { evaluateCoverage, type ServiceArea } from '../../businesses/location/coverage.js';
-import { distanceBucket, type LocatedPoint } from '../../businesses/location/distance.js';
-import { haversineDistanceM } from '../../businesses/location/geo.js';
+import type { LocatedPoint } from '../../businesses/location/distance.js';
+import { distanceTo, locatedPoints } from './viewer-distance.js';
 import { cityNotFound, invalidCursor } from '../../businesses/location/neighborhoods.errors.js';
 import { NeighborhoodsRepository } from '../../businesses/location/neighborhoods.repository.js';
 import { unknownCategory, unknownNeighborhood } from './discovery.errors.js';
@@ -46,7 +46,10 @@ type Category = Awaited<ReturnType<DiscoveryRepository['activeCategories']>>[num
 interface Filters {
   readonly reputations: Awaited<ReturnType<ReviewRepository['summaries']>>;
   readonly cityId: string;
+  /** De onde se mede a distância: o bairro escolhido ou o de onde o cliente está. */
   readonly origin: LocatedPoint | null;
+  /** Só o bairro escolhido filtra pela área atendida. */
+  readonly areaOrigin: LocatedPoint | null;
   readonly wanted: ReadonlySet<string> | null;
   readonly terms: readonly string[] | null;
   readonly offer: OfferKind | undefined;
@@ -146,15 +149,19 @@ export class DiscoveryService {
   }
 
   /** Visitante só vê a página de quem tem plano profissional vigente (ADR 0009). */
-  async profile(slug: string, { visitor }: { visitor: boolean }): Promise<BusinessProfile> {
+  async profile(
+    slug: string,
+    { visitor, from }: { visitor: boolean; from?: string | undefined },
+  ): Promise<BusinessProfile> {
     const found = await this.repo.findProfile(slug);
     if (!found) throw notFound();
-    const { business, cityName } = found;
+    const { business, cityName, timezone } = found;
     const professional = await this.entitlements.isProfessional(business.id);
     if (visitor && !professional) throw notFound();
     const cdn = professional
       ? await this.publicMedia.cdnUrls(business.id)
       : new Map<string, string>();
+    const origin = await this.viewerOrigin(business.cityId, from);
     const [details, categories, logos, reviews, hours, scheduling, photos, itemPhotos] =
       await Promise.all([
         this.repo.details([business.id]),
@@ -167,6 +174,8 @@ export class DiscoveryService {
         this.itemPhotos.forProfile(business.id, cdn),
       ]);
     const offer = (item: Item) => ({
+      id: item.id,
+      durationMinutes: item.action === 'book' ? (item.durationMinutes ?? 0) : 0,
       name: item.name,
       action: item.action,
       description: item.description,
@@ -191,7 +200,9 @@ export class DiscoveryService {
       galleryUrls: photos.gallery,
       galleryAlts: photos.galleryAlts,
       cityName,
+      timezone,
       neighborhood: details.locations.find((item) => item.district)?.district ?? null,
+      distanceBucket: distanceTo(origin, details, business.id),
       categories: categories.filter((item) => used.has(item.id)).map((item) => item.name),
       items: business.catalogVisible ? details.items.map(offer) : [],
       hasWhatsapp: business.whatsappEnabled && business.phoneE164 !== null,
@@ -245,7 +256,8 @@ export class DiscoveryService {
     const cityId = await this.neighborhoods.findActiveCityId(citySlug);
     if (!cityId) throw cityNotFound();
 
-    const origin = await this.originOf(cityId, query.neighborhood);
+    const areaOrigin = await this.originOf(cityId, query.neighborhood);
+    const origin = areaOrigin ?? (await this.viewerOrigin(cityId, query.from));
     const terms = query.q === undefined ? null : searchTerms(query.q);
     const nameTerms = query.name === undefined ? null : searchTerms(query.name);
     const all = query.category || terms ? await this.repo.activeCategories() : [];
@@ -264,6 +276,7 @@ export class DiscoveryService {
         this.candidate(row, details, {
           cityId,
           origin,
+          areaOrigin,
           wanted,
           terms,
           categories: all,
@@ -345,6 +358,20 @@ export class DiscoveryService {
     };
   }
 
+  /** Bairro que já não existe não quebra a tela: só fica sem distância. */
+  private async viewerOrigin(
+    cityId: string,
+    slug: string | undefined,
+  ): Promise<LocatedPoint | null> {
+    if (!slug) return null;
+    const row = await this.neighborhoods.findActive(cityId, slug);
+    if (!row) return null;
+    return {
+      point: { latitude: row.centroidLatitude, longitude: row.centroidLongitude },
+      precision: row.precision,
+    };
+  }
+
   private categoryTree(all: readonly Category[], slug: string): ReadonlySet<string> {
     const root = all.find((category) => category.kind === 'item' && category.slug === slug);
     if (!root) throw unknownCategory();
@@ -361,7 +388,7 @@ export class DiscoveryService {
   private candidate(
     row: BusinessRow,
     details: Details,
-    { cityId, origin, wanted, terms, categories, reputations, offer, price }: Filters,
+    { cityId, origin, areaOrigin, wanted, terms, categories, reputations, offer, price }: Filters,
   ): Candidate | null {
     const unclaimed = row.claimState !== 'claimed';
     // Sem responsável só aparece a quem procura uma categoria ou um nome, e sem catálogo (FR-PROFILE-001).
@@ -401,31 +428,14 @@ export class DiscoveryService {
     });
     // Quem não declarou área atende no próprio local e não é filtrado.
     if (
-      origin &&
+      areaOrigin &&
       areas.length > 0 &&
-      evaluateCoverage(areas, { cityId, location: origin }) === 'not_covered'
+      evaluateCoverage(areas, { cityId, location: areaOrigin }) === 'not_covered'
     ) {
       return null;
     }
 
-    const points: LocatedPoint[] = details.locations.flatMap((location) =>
-      location.businessId === row.id && location.latitude !== null && location.longitude !== null
-        ? [
-            {
-              point: { latitude: location.latitude, longitude: location.longitude },
-              precision: location.locationPrecision,
-            },
-          ]
-        : [],
-    );
-    const nearest = origin
-      ? (points
-          .filter((target) => target.precision !== 'city')
-          .sort(
-            (a, b) =>
-              haversineDistanceM(origin.point, a.point) - haversineDistanceM(origin.point, b.point),
-          )[0] ?? null)
-      : null;
+    const points = locatedPoints(details, row.id);
     const filled = [
       unclaimed ? null : row.description,
       unclaimed ? null : row.phoneE164,
@@ -459,7 +469,7 @@ export class DiscoveryService {
         professional: false,
         verified: false,
         bookable: false,
-        distanceBucket: distanceBucket(origin, nearest),
+        distanceBucket: distanceTo(origin, details, row.id),
         // A amostra mostra primeiro o que foi procurado.
         // A busca ainda encontra pelo que ele faz; só a lista deixa de aparecer.
         items: highlights(

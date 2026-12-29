@@ -197,7 +197,7 @@ function Free({
                   logoUrl={item.logoUrl}
                   detail={`${item.itemName} · ${String(item.durationMinutes)} min · ${formatPrice(item)}`}
                   slug={item.businessSlug}
-                  preset={{ service: item.itemId, date, time }}
+                  preset={{ items: `${item.itemId}:1`, date, time }}
                 />
               ))}
           </View>

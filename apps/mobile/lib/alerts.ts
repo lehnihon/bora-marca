@@ -43,7 +43,8 @@ export function destinationOf(route: string | null) {
   if (claim) return { pathname: '/claims/[claimId]', params: { claimId: claim } } as const;
   if (route === '/account/plan') return { pathname: '/plan' } as const;
   const reviewed = REVIEWS.exec(route)?.[1];
-  if (reviewed) return { pathname: '/reviews/[slug]', params: { slug: reviewed } } as const;
+  if (reviewed)
+    return { pathname: '/profiles/[slug]', params: { slug: reviewed, tab: 'reviews' } } as const;
   return null;
 }
 

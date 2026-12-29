@@ -1,2 +1,3 @@
+/** O voltar etapa é só a seta, com o nome em `aria-label`, à esquerda do orientador. */
 export const stepBackClass =
-  'inline-flex min-h-11 w-fit items-center rounded-md px-2 font-semibold text-brand-primary hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+  'inline-flex size-11 cursor-pointer items-center justify-center rounded-md border border-border-subtle text-2xl leading-none text-brand-primary no-underline hover:bg-subtle hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';

@@ -1,8 +1,13 @@
 import { z } from 'zod';
 
+import { distanceBucketSchema } from './location.js';
+
 import { itemActionSchema } from './item.js';
 
 const offerSchema = z.object({
+  id: z.uuid(),
+  /** Zero para o que não ocupa agenda. */
+  durationMinutes: z.number().int().min(0),
   name: z.string(),
   action: itemActionSchema,
   description: z.string().nullable(),
@@ -17,6 +22,8 @@ const offerSchema = z.object({
 
 /** Página de um negócio com responsável. Nunca leva endereço, coordenadas ou telefone. */
 export const businessProfileSchema = z.object({
+  /** Fuso da cidade, para dizer se atende hoje. */
+  timezone: z.string(),
   /** Identificador do negócio, usado para favoritar. */
   id: z.uuid(),
   slug: z.string(),
@@ -30,6 +37,8 @@ export const businessProfileSchema = z.object({
   galleryAlts: z.array(z.string().nullable()),
   cityName: z.string(),
   neighborhood: z.string().nullable(),
+  /** Só para quem está logado e informou de onde está; nunca há coordenada. */
+  distanceBucket: distanceBucketSchema.nullable(),
   categories: z.array(z.string()),
   items: z.array(offerSchema),
   hasWhatsapp: z.boolean(),

@@ -1,15 +1,13 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Heading } from '../../components/Heading';
-import { Avatar } from '../../components/Avatar';
-import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { FavoriteButton } from '../../components/FavoriteButton';
+import { ProfessionalRow } from '../../components/ProfessionalRow';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { loadFavorites } from '../../lib/api/client-app';
-import { text, theme } from '../../lib/theme';
 import { useRouter } from '../../lib/router';
 
 export function FavoritesScreen() {
@@ -32,25 +30,18 @@ export function FavoritesScreen() {
           ) : (
             <View>
               {items.map((item) => (
-                <View key={item.businessId} style={styles.row}>
-                  <Avatar name={item.name} uri={item.logoUrl} />
-                  <View style={styles.main}>
-                    <Text style={text.label}>{item.name}</Text>
-                    <Button
-                      label={item.bookable ? 'Marcar horário' : 'Ver perfil'}
-                      variant="text"
-                      compact
-                      accessibilityLabel={`${item.bookable ? 'Marcar horário com' : 'Ver perfil de'} ${item.name}`}
-                      onPress={() => {
-                        router.push({
-                          pathname: item.bookable ? '/book/[slug]' : '/profiles/[slug]',
-                          params: { slug: item.slug },
-                        });
-                      }}
-                    />
-                  </View>
-                  <FavoriteButton businessId={item.businessId} name={item.name} initial />
-                </View>
+                <ProfessionalRow
+                  key={item.businessId}
+                  name={item.name}
+                  logoUrl={item.logoUrl}
+                  verified={item.verified}
+                  professional={item.professional}
+                  distanceBucket={item.distanceBucket}
+                  onOpen={() => {
+                    router.push({ pathname: '/profiles/[slug]', params: { slug: item.slug } });
+                  }}
+                  action={<FavoriteButton businessId={item.businessId} name={item.name} initial />}
+                />
               ))}
             </View>
           )
@@ -59,15 +50,3 @@ export function FavoritesScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.space[3],
-    paddingVertical: theme.space[3],
-    borderBottomWidth: 1,
-    borderBottomColor: theme.color.borderSubtle,
-  },
-  main: { flex: 1 },
-});

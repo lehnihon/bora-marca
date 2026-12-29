@@ -77,9 +77,7 @@ describe('pedir orçamentos no app', () => {
       return Promise.resolve({ id: ID });
     });
     await render(<NewRequestScreen />);
-    await fireEvent.press(await screen.findByTestId('field-categorySlug'));
     await fireEvent.press(await screen.findByRole('radio', { name: 'Elétrica' }));
-    await fireEvent.press(screen.getByTestId('field-neighborhoodSlug'));
     await fireEvent.press(await screen.findByRole('radio', { name: 'Centro' }));
     await fireEvent.changeText(
       screen.getByLabelText('O que você precisa'),

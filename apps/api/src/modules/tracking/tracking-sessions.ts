@@ -7,7 +7,7 @@ import { TrackingRepository, type TrackingSource } from './tracking.repository.j
 export type TrackingEnd = 'arrived' | 'completed' | 'cancelled' | 'expired';
 
 const HOUR = 3_600_000;
-export const MAX_SESSION_MS = 12 * HOUR;
+const MAX_SESSION_MS = 12 * HOUR;
 
 /** Depois do fim: leitura por 15 min; os pontos saem antes das 24 h, com folga para a varredura. */
 export const endedValues = (status: TrackingEnd, at: Date) => ({

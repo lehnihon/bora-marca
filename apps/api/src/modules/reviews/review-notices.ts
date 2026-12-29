@@ -27,7 +27,7 @@ export class ReviewNotices {
         {
           type: 'review.received',
           reviewId: review.id,
-          route: `/profiles/${facts.slug}/reviews`,
+          route: `/profiles/${facts.slug}?tab=reviews`,
           recipientUserId,
           businessName: facts.name,
           cityId: facts.cityId,

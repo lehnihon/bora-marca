@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
+import { StarRow, Stars } from '../../components/Stars';
 import { Form, RadioGroupField, TextareaField } from '../../components/form';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
@@ -55,10 +56,12 @@ function Loaded({ sourceType, sourceId, initial }: Props & { readonly initial: O
         Sua avaliação
       </Text>
       {review ? (
-        <Text style={text.body} accessibilityLiveRegion="polite">
-          Nota {String(review.rating)} de 5
-          {review.status !== 'published' ? ' (ocultada pela moderação)' : ''}
-        </Text>
+        <View accessibilityLiveRegion="polite" style={{ gap: theme.space[1] }}>
+          <Stars value={review.rating} />
+          {review.status !== 'published' ? (
+            <Text style={text.body}>Ocultada pela moderação.</Text>
+          ) : null}
+        </View>
       ) : null}
       {review?.moderation ? (
         <Moderation reviewId={review.id} moderation={review.moderation} onDone={setData} />
@@ -194,7 +197,12 @@ function ReviewForm({
       submitLabel={review ? 'Salvar avaliação' : 'Publicar avaliação'}
       pendingLabel="Salvando…"
     >
-      <RadioGroupField name="rating" label="Nota" options={RATINGS} />
+      <RadioGroupField
+        name="rating"
+        label="Nota"
+        options={RATINGS}
+        renderAdornment={(value) => <StarRow value={Number(value)} />}
+      />
     </Form>
   );
 }

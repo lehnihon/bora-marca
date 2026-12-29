@@ -5,6 +5,10 @@ import {
   type AvailabilityExceptionInput,
   availabilityExceptionInputSchema,
   availabilityExceptionSchema,
+  type BookingSettings,
+  type BookingSettingsInput,
+  bookingSettingsInputSchema,
+  bookingSettingsSchema,
   type CursorPageQuery,
   cursorPageQuerySchema,
   uuidSchema,
@@ -53,6 +57,29 @@ export class AvailabilityController {
     @Body(new ZodPipe(weeklyHoursInputSchema)) body: WeeklyHoursInput,
   ): Promise<WeeklyHours> {
     return this.service.replaceHours(actor, businessId, body);
+  }
+
+  @Get('settings')
+  @ApiOperation({ summary: 'Antecedência mínima e o que falta para receber marcações.' })
+  @ApiJsonResponse(200, bookingSettingsSchema)
+  settings(
+    @CurrentActor() actor: Actor,
+    @Param('businessId', id) businessId: string,
+  ): Promise<BookingSettings> {
+    return this.service.settings(actor, businessId);
+  }
+
+  @Put('settings')
+  @ApiOperation({ summary: 'Muda a antecedência mínima das marcações.' })
+  @ApiJsonBody(bookingSettingsInputSchema)
+  @ApiJsonResponse(200, bookingSettingsSchema)
+  @ApiErrors(403, 422)
+  saveSettings(
+    @CurrentActor() actor: Actor,
+    @Param('businessId', id) businessId: string,
+    @Body(new ZodPipe(bookingSettingsInputSchema)) body: BookingSettingsInput,
+  ): Promise<BookingSettings> {
+    return this.service.saveSettings(actor, businessId, body);
   }
 
   @Get('exceptions')

@@ -85,7 +85,7 @@ export class DayAvailabilityService {
   /** Um cálculo por profissional do item; sem profissional, a capacidade geral do negócio. */
   private calculators(schedules: Schedules, offer: Offer) {
     const { business, service, timezone, staffIds } = offer;
-    const length = (service.durationMinutes ?? 0) + service.bufferMinutes;
+    const length = service.durationMinutes ? service.durationMinutes + service.bufferMinutes : 0;
     return staffIds.map((staffId) =>
       dayCalculator(schedules, { businessId: business.id, timezone, staffId }, length),
     );
@@ -117,9 +117,11 @@ export class DayAvailabilityService {
       const dates = datesBetween(first > today ? first : today, last < horizon ? last : horizon);
       for (const service of offered.services) {
         if (service.businessId !== business.id || !categories.has(service.categoryId)) continue;
-        const staffIds = offered.staff
-          .filter((member) => member.itemId === service.id)
-          .map((member) => member.id);
+        const linked = service.durationMinutes
+          ? offered.staff.filter((member) => member.itemId === service.id)
+          : [];
+        const staffIds = linked.filter((member) => member.active).map((member) => member.id);
+        if (linked.length > 0 && staffIds.length === 0) continue;
         list.push({
           business,
           service,

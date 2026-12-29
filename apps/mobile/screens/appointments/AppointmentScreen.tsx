@@ -3,6 +3,7 @@ import {
   type AppointmentAction,
   appointmentSchema,
   bookingOptionsSchema,
+  commonStaff,
 } from '@bora-marca/contracts';
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
@@ -10,15 +11,19 @@ import { Linking, Text, View } from 'react-native';
 import { StatusBadge } from '../../components/StatusBadge';
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
-import { Heading } from '../../components/Heading';
+import { BackButton } from '../../components/BackBar';
+import { ActionRow, DetailHero, DetailRows, ItemLine, TotalLine } from '../../components/Detail';
+import { ListGroup } from '../../components/ListGroup';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
+import { Section } from '../../components/Section';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { recordShortcutOpened } from '../../lib/api/events';
 import { formatWhen, PAYMENT_LABEL, shareUrl, statusText } from '../../lib/appointments';
 import { formatPrice } from '../../lib/price';
+import { useRouter } from '../../lib/router';
 import { appointmentTone } from '../../lib/status-tones';
 import { text, theme } from '../../lib/theme';
 import { ReviewSection } from '../reviews/ReviewSection';
@@ -38,9 +43,11 @@ const SECTIONS: Partial<Record<AppointmentAction, string>> = {
   reschedule: 'Propor outro horário',
   reassign: 'Trocar profissional',
   reject: 'Recusar',
-  cancel: 'Cancelar',
   dispute: 'Contestar',
+  cancel: 'Cancelar',
 };
+/** Ordem da lista: o que desfaz o horário fica por último. */
+const SECTION_ORDER = ['reschedule', 'reassign', 'dispute', 'reject', 'cancel'] as const;
 
 export function AppointmentScreen({ appointmentId }: { readonly appointmentId: string }) {
   const { resource, reload } = useResource(appointmentId, () =>
@@ -48,6 +55,7 @@ export function AppointmentScreen({ appointmentId }: { readonly appointmentId: s
   );
   return (
     <Screen>
+      {resource.status === 'ready' ? null : <BackButton />}
       <ResourceView
         shape="detail"
         resource={resource}
@@ -61,6 +69,7 @@ export function AppointmentScreen({ appointmentId }: { readonly appointmentId: s
 }
 
 function Details({ initial }: { readonly initial: Appointment }) {
+  const router = useRouter();
   const [item, setItem] = useState(initial);
   const [open, setOpen] = useState<AppointmentAction | null>(null);
   const [pending, setPending] = useState(false);
@@ -85,59 +94,45 @@ function Details({ initial }: { readonly initial: Appointment }) {
     }
   }
 
-  const rows: [string, string | null][] = [
-    [
-      item.role === 'provider' ? 'Cliente' : 'Negócio',
-      item.role === 'provider'
-        ? [item.customerName, item.customerPhone].filter(Boolean).join(' · ')
-        : item.businessName,
-    ],
-    ['Profissional', item.staffName],
-    ['Duração', `${String(item.durationMinutes)} minutos`],
-    ['Valor de referência', formatPrice(item)],
-    [
-      'Pagamento direto',
-      item.paymentStatus === 'reported_paid'
-        ? `${PAYMENT_LABEL[item.paymentMethod]} · declarado como pago (sem verificação)`
-        : PAYMENT_LABEL[item.paymentMethod],
-    ],
-    ['Endereço', item.address],
-    ['Observações', item.notes],
-    ['Cancelamento', item.cancellationPolicy],
-    ['Motivo', item.statusReason],
-  ];
+  const provider = item.role === 'provider';
+  const other = provider ? (item.customerName ?? 'Cliente') : item.businessName;
+  const sections = SECTION_ORDER.filter(
+    (action) => item.actions.includes(action) && (action !== 'reassign' || staff.length > 1),
+  );
+  const form = (action: (typeof SECTION_ORDER)[number]) => {
+    switch (action) {
+      case 'cancel':
+      case 'reject':
+      case 'dispute':
+        return <ReasonForm key={action} action={action} appointmentId={item.id} onDone={done} />;
+      case 'reassign':
+        return <ReassignForm appointmentId={item.id} staff={staff} onDone={done} />;
+      case 'reschedule':
+        return <RescheduleForm appointmentId={item.id} onDone={done} />;
+    }
+  };
 
   return (
     <View style={{ gap: theme.space[5] }}>
-      <Heading title={item.itemName} lead={formatWhen(item.startsAt, item.timezone)} />
-      <View accessibilityLiveRegion="polite">
-        <StatusBadge tone={appointmentTone(item.status)} label={statusText(item)} />
-      </View>
-      <Card>
-        {rows.map(([term, value]) =>
-          value ? (
-            <View key={term} accessible>
-              <Text style={text.small}>{term}</Text>
-              <Text style={text.body}>{value}</Text>
-            </View>
-          ) : null,
-        )}
-      </Card>
-      {item.status === 'completed' && item.role === 'customer' ? (
-        <ReviewSection sourceType="appointment" sourceId={item.id} />
-      ) : null}
-      {item.status === 'confirmed' && item.role === 'customer' ? (
-        <Button
-          label="Compartilhar no WhatsApp"
-          variant="secondary"
-          onPress={() => {
-            recordShortcutOpened('appointment', item.id);
-            void Linking.openURL(shareUrl(item));
-          }}
-        />
-      ) : null}
+      <DetailHero
+        name={other}
+        imageUrl={provider ? item.customerPhotoUrl : item.businessImageUrl}
+        status={
+          <StatusBadge
+            tone={item.awaitingUpdate ? 'warning' : appointmentTone(item.status)}
+            label={statusText(item)}
+          />
+        }
+        title={formatWhen(item.startsAt, item.timezone)}
+      >
+        <Text style={text.label}>{other}</Text>
+        {provider && item.customerPhone ? (
+          <Text style={text.body}>{item.customerPhone}</Text>
+        ) : null}
+        {item.staffName ? <Text style={text.body}>Com {item.staffName}</Text> : null}
+      </DetailHero>
       {item.proposal ? (
-        <View style={{ gap: theme.space[3] }}>
+        <Card>
           <Text style={text.body}>
             {item.proposal.byMe ? 'Você propôs' : 'Foi proposto'} o horário{' '}
             {formatWhen(item.proposal.startsAt, item.timezone)}. O horário atual continua valendo
@@ -151,12 +146,12 @@ function Details({ initial }: { readonly initial: Appointment }) {
               />
               <Button
                 label="Manter o atual"
-                variant="secondary"
+                variant="text"
                 onPress={() => run('reschedule/decision', { decision: 'reject' })}
               />
             </>
           ) : null}
-        </View>
+        </Card>
       ) : null}
       <TrackingSection
         key={item.status}
@@ -173,33 +168,90 @@ function Details({ initial }: { readonly initial: Appointment }) {
             key={action}
             label={BUTTONS[action]}
             onPress={() =>
-              void (action === 'report_paid'
+              action === 'report_paid'
                 ? run('payment-report')
-                : run('transitions', { action, reason: null }))
+                : run('transitions', { action, reason: null })
             }
           />
         ) : null,
       )}
-      {item.actions.map((action) =>
-        SECTIONS[action] && (action !== 'reassign' || staff.length > 1) ? (
-          <Button
-            key={action}
-            variant={action === 'cancel' || action === 'reject' ? 'danger' : 'secondary'}
-            label={SECTIONS[action]}
-            hint={open === action ? 'Fecha o formulário' : 'Abre o formulário'}
-            onPress={() => {
-              setOpen(open === action ? null : action);
-            }}
+      <Section title="O que foi marcado">
+        <Card>
+          {item.items.map((line) => (
+            <ItemLine
+              key={line.itemId}
+              label={`${String(line.quantity)}x ${line.name}`}
+              price={formatPrice(line)}
+            />
+          ))}
+          <TotalLine value={item.priceType === 'on_request' ? 'a combinar' : formatPrice(item)} />
+          {item.priceNote ? <Text style={text.small}>{item.priceNote}</Text> : null}
+        </Card>
+      </Section>
+      <Section title="Detalhes">
+        <Card>
+          <DetailRows
+            rows={[
+              ['Duração', `${String(item.durationMinutes)} minutos`],
+              [
+                'Pagamento direto',
+                item.paymentStatus === 'reported_paid'
+                  ? `${PAYMENT_LABEL[item.paymentMethod]} · declarado como pago (sem verificação)`
+                  : PAYMENT_LABEL[item.paymentMethod],
+              ],
+              ['Endereço', item.address],
+              ['Observações', item.notes],
+              ['Cancelamento', item.cancellationPolicy],
+              ['Motivo', item.statusReason],
+            ]}
           />
-        ) : null,
+        </Card>
+      </Section>
+      {item.status === 'completed' && !provider ? (
+        <ReviewSection sourceType="appointment" sourceId={item.id} />
+      ) : null}
+      {provider && sections.length === 0 && !item.whatsappUrl ? null : (
+        <ListGroup>
+          {item.whatsappUrl ? (
+            <ActionRow
+              label="Conversar no WhatsApp"
+              onPress={() => {
+                void Linking.openURL(item.whatsappUrl ?? '');
+              }}
+            />
+          ) : null}
+          {item.status === 'confirmed' && !provider ? (
+            <ActionRow
+              label="Compartilhar no WhatsApp"
+              onPress={() => {
+                recordShortcutOpened('appointment', item.id);
+                void Linking.openURL(shareUrl(item));
+              }}
+            />
+          ) : null}
+          {provider ? null : (
+            <ActionRow
+              label="Ver o perfil"
+              onPress={() => {
+                router.push({ pathname: '/profiles/[slug]', params: { slug: item.businessSlug } });
+              }}
+            />
+          )}
+          {sections.map((action) => (
+            <ActionRow
+              key={action}
+              label={SECTIONS[action] ?? ''}
+              danger={action === 'cancel' || action === 'reject'}
+              open={open === action}
+              onPress={() => {
+                setOpen(open === action ? null : action);
+              }}
+            >
+              {form(action)}
+            </ActionRow>
+          ))}
+        </ListGroup>
       )}
-      {open === 'cancel' || open === 'reject' || open === 'dispute' ? (
-        <ReasonForm key={open} action={open} appointmentId={item.id} onDone={done} />
-      ) : null}
-      {open === 'reassign' ? (
-        <ReassignForm appointmentId={item.id} staff={staff} onDone={done} />
-      ) : null}
-      {open === 'reschedule' ? <RescheduleForm appointmentId={item.id} onDone={done} /> : null}
     </View>
   );
 }
@@ -215,5 +267,6 @@ function useStaff(item: Appointment) {
       : null,
   );
   if (resource.status !== 'ready' || !resource.data) return [];
-  return resource.data.items.find((service) => service.id === item.itemId)?.staff ?? [];
+  const booked = new Set(item.items.map((line) => line.itemId));
+  return commonStaff(resource.data.items.filter((service) => booked.has(service.id))) ?? [];
 }

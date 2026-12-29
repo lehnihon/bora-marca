@@ -8,7 +8,7 @@ import { FieldShell, controlClass } from './FieldShell';
 import { fieldId } from './form-context';
 import type { FieldOption } from './options';
 
-export interface AutocompleteFieldProps {
+interface AutocompleteFieldProps {
   readonly name: string;
   readonly label: string;
   readonly options: readonly FieldOption[];

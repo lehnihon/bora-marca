@@ -8,7 +8,6 @@ const validDate = z
   .refine((value) => toIsoDate(value) !== null, 'Informe uma data válida (DD/MM/AAAA).');
 
 export const searchFormSchema = z.object({
-  itemId: z.string().min(1, 'Escolha o serviço.'),
   staffId: z.string(),
   date: z.iso.date('Escolha o dia.'),
 });

@@ -16,6 +16,8 @@ import {
   categories,
   cities,
   items,
+  itemStaff,
+  staffMembers,
 } from '../../../database/schema/index.js';
 
 export type BusinessRow = typeof businesses.$inferSelect;
@@ -121,7 +123,7 @@ export class DiscoveryRepository {
   /** Perfil aprovado e com responsável, com o nome da cidade. */
   async findProfile(slug: string) {
     const [row] = await this.db
-      .select({ business: businesses, cityName: cities.name })
+      .select({ business: businesses, cityName: cities.name, timezone: cities.timezone })
       .from(businesses)
       .innerJoin(cities, eq(cities.id, businesses.cityId))
       .where(
@@ -152,29 +154,43 @@ export class DiscoveryRepository {
     return new Set(rows.map((row) => row.businessId));
   }
 
-  /** Agenda ligada e pelo menos um item de horário marcado publicado. */
+  /**
+   * Expediente cadastrado e algo para marcar: serviço com quem atenda e agenda ligada, ou item de preço
+   * fixo para retirar, com o catálogo à mostra.
+   */
   async bookableAmong(businessIds: readonly string[]): Promise<Set<string>> {
     if (businessIds.length === 0) return new Set();
+    const service = and(
+      eq(items.action, 'book'),
+      eq(businesses.bookingEnabled, true),
+      sql`exists (select 1 from ${businessCapabilities}
+        where ${businessCapabilities.businessId} = ${items.businessId}
+        and ${businessCapabilities.capability} = 'scheduled_services')`,
+      sql`(exists (select 1 from ${itemStaff} join ${staffMembers}
+          on ${staffMembers.id} = ${itemStaff.staffMemberId}
+          where ${itemStaff.itemId} = ${items.id} and ${staffMembers.isActive}
+          and ${staffMembers.deletedAt} is null)
+        or not exists (select 1 from ${itemStaff} join ${staffMembers}
+          on ${staffMembers.id} = ${itemStaff.staffMemberId}
+          where ${itemStaff.itemId} = ${items.id} and ${staffMembers.deletedAt} is null))`,
+    );
+    const pickup = and(
+      eq(items.action, 'order'),
+      eq(items.priceType, 'fixed'),
+      eq(businesses.catalogVisible, true),
+    );
     const rows = await this.db
       .selectDistinct({ businessId: items.businessId })
       .from(items)
-      .innerJoin(
-        businessCapabilities,
-        and(
-          eq(businessCapabilities.businessId, items.businessId),
-          eq(businessCapabilities.capability, 'scheduled_services'),
-        ),
-      )
-      .innerJoin(
-        businesses,
-        and(eq(businesses.id, items.businessId), eq(businesses.bookingEnabled, true)),
-      )
+      .innerJoin(businesses, eq(businesses.id, items.businessId))
       .where(
         and(
           inArray(items.businessId, [...businessIds]),
-          eq(items.action, 'book'),
           eq(items.status, 'published'),
           isNull(items.deletedAt),
+          sql`exists (select 1 from ${availabilityRules}
+            where ${availabilityRules.businessId} = ${items.businessId})`,
+          or(service, pickup),
         ),
       );
     return new Set(rows.map((row) => row.businessId));

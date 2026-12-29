@@ -36,6 +36,8 @@ beforeEach(() => {
 describe('bloqueios no app', () => {
   it('manda o período no formato da API e recusa fim antes do início', () => {
     const values = {
+      kind: 'closed' as const,
+      allDay: false,
       staffId: EVERYONE,
       date: '10/01/2030',
       start: '10:00',
@@ -76,6 +78,21 @@ const appointment = {
   businessSlug: 'eletrica-exemplo',
   itemId: SERVICE,
   itemName: 'Instalação',
+  businessImageUrl: null,
+  customerPhotoUrl: null,
+  items: [
+    {
+      itemId: SERVICE,
+      name: 'Instalação',
+      quantity: 1,
+      priceType: 'on_request',
+      priceMinMinor: null,
+      priceMaxMinor: null,
+      priceNote: null,
+      currency: 'BRL',
+      durationMinutes: 60,
+    },
+  ],
   staffName: 'Ana',
   status: 'confirmed',
   startsAt: '2030-01-10T13:00:00.000Z',
@@ -122,9 +139,6 @@ describe('troca de profissional no app', () => {
     );
     await render(<AppointmentScreen appointmentId="a1" />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Trocar profissional' }));
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Quem vai atender: nenhuma opção escolhida' }),
-    );
     await fireEvent.press(screen.getByRole('radio', { name: 'Bia' }));
     await fireEvent.press(
       screen.getAllByRole('button', { name: 'Trocar profissional' }).at(-1) as never,

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { TRACKING_CONSENT_VERSION } from './tracking.js';
 
+import { cartParamSchema, cartSchema } from './cart.js';
 import { slugSchema } from './location.js';
 import { uuidSchema } from './primitives.js';
 import { localDateTimeSchema } from './scheduling.js';
@@ -36,15 +37,22 @@ const referencePrice = {
   currency: z.string(),
 };
 
+/** Tudo o que o cliente pode pôr no carrinho deste negócio (ADR 0027). */
 export const bookingOptionsSchema = z.object({
   businessSlug: slugSchema,
   businessName: z.string(),
   timezone: z.string(),
+  /** Para combinar o que não tem preço fixo; nulo sem WhatsApp publicado. */
+  whatsappUrl: z.url().nullable(),
   items: z.array(
     z.object({
       id: uuidSchema,
       name: z.string(),
-      durationMinutes: z.number().int(),
+      description: z.string().nullable(),
+      photoUrl: z.url().nullable(),
+      action: z.enum(['book', 'order']),
+      /** Zero para o que não ocupa agenda. */
+      durationMinutes: z.number().int().min(0),
       ...referencePrice,
       cancellationPolicy: z.string().nullable(),
       fulfillment: z.enum(['at_business', 'at_customer', 'online']),
@@ -56,7 +64,7 @@ export const bookingOptionsSchema = z.object({
 export type BookingOptions = z.infer<typeof bookingOptionsSchema>;
 
 export const slotQuerySchema = z.object({
-  itemId: uuidSchema,
+  items: cartParamSchema,
   staffId: uuidSchema.optional(),
   date: z.iso.date(),
 });
@@ -78,7 +86,7 @@ export function refineDateRange(value: { from: string; to: string }, ctx: z.Refi
 }
 
 export const bookingDaysQuerySchema = z
-  .object({ itemId: uuidSchema, staffId: uuidSchema.optional(), ...dateRangeShape })
+  .object({ items: cartParamSchema, staffId: uuidSchema.optional(), ...dateRangeShape })
   .superRefine(refineDateRange);
 export type BookingDaysQuery = z.infer<typeof bookingDaysQuerySchema>;
 
@@ -93,11 +101,13 @@ export type Slot = z.infer<typeof slotSchema>;
 
 export const createAppointmentSchema = z.object({
   businessSlug: slugSchema,
-  itemId: uuidSchema,
+  items: cartSchema,
   staffId: uuidSchema.nullable(),
   startsAt: z.iso.datetime(),
   paymentMethod: directPaymentMethodSchema,
   notes: z.string().trim().min(1).max(300).nullable(),
+  /** Total que o cliente viu (nulo: a combinar); preço que mudou no caminho vira conflito. */
+  expectedTotalMinor: z.number().int().min(0).nullable().optional(),
 });
 export type CreateAppointment = z.infer<typeof createAppointmentSchema>;
 
@@ -122,8 +132,22 @@ export const appointmentSchema = z.object({
   businessId: uuidSchema,
   businessSlug: slugSchema,
   businessName: z.string(),
+  /** Logo ou capa do negócio; nunca foto da equipe. */
+  businessImageUrl: z.url().nullable(),
+  /** Conversa com o outro lado sobre este horário; nulo sem telefone visível. */
+  whatsappUrl: z.url().nullable(),
+  /** Primeiro item com duração; `itemName` resume o carrinho. */
   itemId: uuidSchema,
   itemName: z.string(),
+  items: z.array(
+    z.object({
+      itemId: uuidSchema,
+      name: z.string(),
+      quantity: z.number().int(),
+      ...referencePrice,
+      durationMinutes: z.number().int(),
+    }),
+  ),
   staffId: uuidSchema.nullable(),
   staffName: z.string().nullable(),
   status: appointmentStatusSchema,

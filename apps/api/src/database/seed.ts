@@ -15,7 +15,8 @@ import { UserProfilesRepository } from '../modules/users/user-profiles.repositor
 import { createDatabase, createPool } from './client.js';
 import { businessMembers, user, userProfiles } from './schema/index.js';
 import { SEED_OWNER_EMAIL, SEED_USERS } from './seed-data.js';
-import { seedDirectory } from './seed-directory.js';
+import { seedDirectory, seedFood, seedPhones, seedSchedules } from './seed-directory.js';
+import { seedImages } from './seed-media.js';
 
 const config = loadConfig();
 const host = new URL(config.databaseUrl).hostname;
@@ -98,6 +99,10 @@ try {
       .where(eq(businessMembers.userId, former.id));
   }
   await seedDirectory(db, owner.id);
+  await seedSchedules(db);
+  await seedFood(db, owner.id);
+  await seedPhones(db);
+  await seedImages(db, config, owner.id);
 
   console.log(
     `Seed concluído: ${String(SEED_USERS.length)} usuários sintéticos (${String(created)} novos). Senha: SEED_USER_PASSWORD do .env.`,

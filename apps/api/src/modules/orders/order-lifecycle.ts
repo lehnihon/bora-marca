@@ -1,6 +1,6 @@
 import type { OrderAction, OrderStatus } from '@bora-marca/contracts';
 
-export interface OrderFacts {
+interface OrderFacts {
   readonly status: OrderStatus;
   readonly paymentPending: boolean;
   readonly disputed: boolean;

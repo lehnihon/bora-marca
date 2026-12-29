@@ -11,7 +11,7 @@ const TABLES = {
   order: orders,
 } as const;
 
-export interface DisputeRow {
+interface DisputeRow {
   readonly sourceType: DisputeSource;
   readonly sourceId: string;
   readonly businessId: string | null;

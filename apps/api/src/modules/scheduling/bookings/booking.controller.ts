@@ -56,9 +56,8 @@ const slug = new ZodPipe(slugSchema);
 export class BookingController {
   constructor(@Inject(BookingService) private readonly service: BookingService) {}
 
-  @Public()
   @Get('profiles/:slug/booking')
-  @ApiOperation({ summary: 'Serviços agendáveis de um negócio.' })
+  @ApiOperation({ summary: 'Itens que podem ser marcados ou pedidos num negócio.' })
   @ApiJsonResponse(200, bookingOptionsSchema)
   options(@Param('slug', slug) value: string): Promise<BookingOptions> {
     return this.service.options(value);

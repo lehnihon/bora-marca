@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fonts, text, theme } from '../lib/theme';
 import { Icon } from './Icon';
+import { type BadgeTone, StatusBadge } from './StatusBadge';
 
 /** Linha da agenda: dia em destaque, o que é e a seta. */
 export function DateRow({
@@ -10,6 +11,7 @@ export function DateRow({
   title,
   detail,
   status,
+  tone,
   accessibilityLabel,
   onPress,
 }: {
@@ -18,6 +20,7 @@ export function DateRow({
   readonly title: string;
   readonly detail: string;
   readonly status: string;
+  readonly tone: BadgeTone;
   readonly accessibilityLabel: string;
   readonly onPress: () => void;
 }) {
@@ -36,7 +39,7 @@ export function DateRow({
       <View style={styles.body}>
         <Text style={text.label}>{title}</Text>
         <Text style={text.body}>{detail}</Text>
-        <Text style={text.small}>{status}</Text>
+        <StatusBadge tone={tone} label={status} />
       </View>
       <Icon name="chevron-forward" size={18} color={theme.color.inkSecondary} />
     </Pressable>

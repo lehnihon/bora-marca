@@ -1,6 +1,12 @@
-import { Controller, Delete, Get, Inject, Param, Put } from '@nestjs/common';
+import { Controller, Delete, Get, Inject, Param, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { type FavoriteBusiness, favoriteBusinessSchema, uuidSchema } from '@bora-marca/contracts';
+import {
+  type FavoriteBusiness,
+  favoriteBusinessSchema,
+  uuidSchema,
+  type ViewerOriginQuery,
+  viewerOriginQuerySchema,
+} from '@bora-marca/contracts';
 import { z } from 'zod';
 
 import { ApiErrors, ApiJsonResponse } from '../../../common/openapi.js';
@@ -20,8 +26,11 @@ export class FavoritesController {
   @Get()
   @ApiOperation({ summary: 'Negócios favoritos do próprio usuário.' })
   @ApiJsonResponse(200, z.array(favoriteBusinessSchema))
-  list(@CurrentActor() actor: Actor): Promise<FavoriteBusiness[]> {
-    return this.service.list(actor);
+  list(
+    @CurrentActor() actor: Actor,
+    @Query(new ZodPipe(viewerOriginQuerySchema)) query: ViewerOriginQuery,
+  ): Promise<FavoriteBusiness[]> {
+    return this.service.list(actor, query.from);
   }
 
   @RequireAccountType('customer')

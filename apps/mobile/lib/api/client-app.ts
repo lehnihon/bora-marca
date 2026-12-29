@@ -8,11 +8,13 @@ import {
   serviceCategorySchema,
 } from '@bora-marca/contracts';
 
+import { withOrigin } from '../viewer-origin';
 import { api } from './client';
 
 const all = `?limit=${String(PAGE_LIMIT_MAX)}`;
 
-export const loadFavorites = () => api.request('/me/favorites', favoriteListSchema);
+export const loadFavorites = async () =>
+  api.request(await withOrigin('/me/favorites'), favoriteListSchema);
 
 /** Cidade inicial e categorias; `null` sem cidade ativa. */
 export async function loadDirectory() {
@@ -25,7 +27,8 @@ export async function loadDirectory() {
 }
 
 export async function loadBusinesses(citySlug: string) {
-  const page = await api.requestPage(`/cities/${citySlug}/businesses${all}`, businessSummarySchema);
+  const path = await withOrigin(`/cities/${citySlug}/businesses${all}`);
+  const page = await api.requestPage(path, businessSummarySchema);
   return page.items;
 }
 

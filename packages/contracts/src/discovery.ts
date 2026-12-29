@@ -19,6 +19,8 @@ export const businessSearchQuerySchema = cursorPageQuerySchema.extend({
   category: slugSchema.optional(),
   /** Bairro escolhido pelo cliente: pesa na distância (ADR 0016) e filtra a área atendida. */
   neighborhood: slugSchema.optional(),
+  /** Bairro de onde o cliente está: só mede a distância, sem filtrar quem aparece. */
+  from: slugSchema.optional(),
   /** Texto livre: nome, itens publicados, categorias e descrição. */
   q: z.string().trim().min(2).max(80).optional(),
   offer: offerKindSchema.optional(),
@@ -27,6 +29,10 @@ export const businessSearchQuerySchema = cursorPageQuerySchema.extend({
   name: z.string().trim().min(2).max(80).optional(),
 });
 export type BusinessSearchQuery = z.infer<typeof businessSearchQuerySchema>;
+
+/** Origem da distância aproximada (bairro mais próximo do aparelho); desconhecida é ignorada. */
+export const viewerOriginQuerySchema = z.object({ from: slugSchema.optional() });
+export type ViewerOriginQuery = z.infer<typeof viewerOriginQuerySchema>;
 
 export const categoryListQuerySchema = cursorPageQuerySchema;
 export type CategoryListQuery = z.infer<typeof categoryListQuerySchema>;
@@ -72,6 +78,9 @@ export const favoriteBusinessSchema = z.object({
   bookable: z.boolean(),
   hasCatalog: z.boolean(),
   hasWhatsapp: z.boolean(),
+  professional: z.boolean(),
+  verified: z.boolean(),
+  distanceBucket: distanceBucketSchema.nullable(),
 });
 export type FavoriteBusiness = z.infer<typeof favoriteBusinessSchema>;
 export const favoriteListSchema = z.array(favoriteBusinessSchema);

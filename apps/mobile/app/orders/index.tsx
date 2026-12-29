@@ -1,11 +1,8 @@
-import { RequireSession } from '../../components/RequireSession';
-import { routes } from '../../lib/navigation';
-import { OrdersScreen } from '../../screens/orders/OrdersScreen';
+import { Redirect } from 'expo-router';
 
+import { routes } from '../../lib/navigation';
+
+/** Os pedidos de quem compra ficam na Agenda. */
 export default function MyOrdersRoute() {
-  return (
-    <RequireSession next={routes.orders}>
-      <OrdersScreen />
-    </RequireSession>
-  );
+  return <Redirect href={routes.appointments} />;
 }

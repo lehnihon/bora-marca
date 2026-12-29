@@ -14,7 +14,7 @@ import {
 } from '../../database/schema/index.js';
 
 export type ClaimRow = typeof businessClaims.$inferSelect;
-export type VerificationRow = typeof claimVerifications.$inferSelect;
+type VerificationRow = typeof claimVerifications.$inferSelect;
 
 export const ACTIVE_STATUSES = [
   'started',

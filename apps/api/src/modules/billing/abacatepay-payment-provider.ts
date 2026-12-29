@@ -28,7 +28,7 @@ function equalText(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-export interface AbacatePaySettings {
+interface AbacatePaySettings {
   readonly apiKey: string;
   readonly webhookSecret: string;
   /** Chave pública publicada pela AbacatePay (usada como segredo do HMAC); sem ela só o segredo é conferido. */

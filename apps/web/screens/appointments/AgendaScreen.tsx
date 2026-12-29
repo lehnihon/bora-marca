@@ -12,7 +12,7 @@ import { OperationalAlertsForm } from './OperationalAlertsForm';
 
 const VIEWS: Record<AgendaView, string> = { day: 'Dia', week: 'Semana', month: 'Mês' };
 
-export interface AgendaScreenProps {
+interface AgendaScreenProps {
   readonly businessId: string;
   readonly agenda: Agenda;
   readonly view: AgendaView;

@@ -39,6 +39,8 @@ async function renderForm(onSubmit = jest.fn().mockResolvedValue(undefined)) {
         options={[
           { value: 'mogi-guacu', label: 'Mogi Guaçu' },
           { value: 'mogi-mirim', label: 'Mogi Mirim' },
+          { value: 'socorro', label: 'Socorro' },
+          { value: 'amparo', label: 'Amparo' },
         ]}
       />
       <CheckboxField name="accept" label="Aceito os termos" />
@@ -75,6 +77,26 @@ describe('kit de formulário nativo (Bit Form)', () => {
       expect(store.read.getState().values.city).toBe('mogi-mirim');
     });
     expect(screen.getByRole('button', { name: /Cidade: Mogi Mirim/ })).toBeOnTheScreen();
+  });
+
+  it('select com até 3 opções mostra todas como rádio', async () => {
+    const store = createBitStore<{ city: string }>({ initialValues: { city: '' } });
+    await render(
+      <Form store={store} onSubmit={jest.fn()} submitLabel="Enviar" pendingLabel="Enviando…">
+        <SelectField
+          name="city"
+          label="Cidade"
+          options={[
+            { value: 'mogi-guacu', label: 'Mogi Guaçu' },
+            { value: 'mogi-mirim', label: 'Mogi Mirim' },
+          ]}
+        />
+      </Form>,
+    );
+    await fireEvent.press(screen.getByRole('radio', { name: 'Mogi Mirim' }));
+    await waitFor(() => {
+      expect(store.read.getState().values.city).toBe('mogi-mirim');
+    });
   });
 
   it('checkbox e switch expõem estado ao leitor de tela', async () => {

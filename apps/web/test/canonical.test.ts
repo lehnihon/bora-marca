@@ -80,7 +80,7 @@ describe('navegação e ambiente', () => {
       '',
       undefined,
     ]) {
-      expect(safeNextPath(value)).toBe('/account');
+      expect(safeNextPath(value)).toBe('/');
     }
   });
 

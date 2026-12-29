@@ -1,7 +1,7 @@
 import type { MediaPurpose } from '@bora-marca/contracts';
 
 /** Derivado WebP limitado pelo maior lado, sem upscale (FR-MEDIA-004/005). */
-export interface VariantSpec {
+interface VariantSpec {
   readonly key: string;
   readonly maxSide: number;
 }

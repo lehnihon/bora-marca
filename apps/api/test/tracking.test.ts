@@ -338,7 +338,7 @@ describe('rastreamento de agendamento', () => {
       .set('idempotency-key', randomUUID())
       .send({
         businessSlug: shop.slug,
-        itemId: shop.itemId,
+        items: [{ itemId: shop.itemId, quantity: 1 }],
         staffId: null,
         startsAt: at(dateIn(3), '10:00'),
         paymentMethod: 'pix',

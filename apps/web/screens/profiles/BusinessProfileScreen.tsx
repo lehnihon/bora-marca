@@ -3,10 +3,17 @@ import Link from 'next/link';
 
 import { BackButton } from '../../components/BackButton';
 import { ButtonLink } from '../../components/ButtonLink';
+import { BusinessMark } from '../../components/BusinessMark';
 import { FavoriteButton } from '../../components/FavoriteButton';
-import { PageHeading } from '../../components/PageHeading';
-import { formatPrice } from '../../lib/price';
+import { WhatsappIcon } from '../../components/icons';
+import { ShareButton } from '../../components/ShareButton';
+import { Stars } from '../../components/Stars';
+import { DISTANCE_LABEL } from '../../lib/distance';
+import { openingLabel } from '../../lib/open-hours';
+import { ReviewList } from '../reviews/ReviewList';
+import { ProfileItems } from './ProfileItems';
 import { profileJsonLd, serializeJsonLd } from './profile-jsonld';
+import { ProfileTabs } from './ProfileTabs';
 
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'] as const;
 
@@ -33,16 +40,13 @@ function Photos({
   urls,
   alts,
   of,
-  className,
 }: {
   readonly urls: readonly string[];
   readonly alts: readonly (string | null)[];
   readonly of: string;
-  readonly className: string;
 }) {
-  if (urls.length === 0) return null;
   return (
-    <ul className="flex flex-wrap gap-2">
+    <ul className="grid grid-cols-3 gap-2">
       {urls.map((url, index) => (
         <li key={url}>
           {/* URL assinada e curta: não passa pelo otimizador. */}
@@ -51,57 +55,11 @@ function Photos({
             src={url}
             alt={alts[index] ?? `Foto ${String(index + 1)} de ${of}`}
             loading="lazy"
-            className={`${className} rounded-md object-cover`}
+            className="aspect-square w-full rounded-md object-cover"
           />
         </li>
       ))}
     </ul>
-  );
-}
-
-function Offers({
-  title,
-  items,
-  consultHref,
-}: {
-  readonly title: string;
-  readonly items: BusinessProfile['items'];
-  /** Ausente quando não há como consultar (visitante ou sem WhatsApp). */
-  readonly consultHref?: string | undefined;
-}) {
-  if (items.length === 0) return null;
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="font-brand text-xl font-semibold text-ink">{title}</h2>
-      <ul className="flex flex-col divide-y divide-border-subtle">
-        {items.map((item) => (
-          <li key={item.name} className="py-3">
-            <p className="font-semibold break-words text-ink">
-              {item.name}: {formatPrice(item)}
-              {item.priceNote ? ` (${item.priceNote})` : null}
-            </p>
-            {item.description ? (
-              <p className="break-words text-ink-secondary">{item.description}</p>
-            ) : null}
-            <Photos
-              urls={item.photoUrls}
-              alts={item.photoAlts}
-              of={item.name}
-              className="size-24"
-            />
-            {consultHref ? (
-              <Link
-                href={`${consultHref}?item=${encodeURIComponent(item.name)}`}
-                aria-label={`Consultar preço de ${item.name}`}
-                className="mt-2 inline-flex min-h-11 items-center rounded-md border border-border-subtle bg-raised px-3 font-semibold text-ink hover:bg-subtle hover:no-underline"
-              >
-                Consultar preço
-              </Link>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -111,6 +69,8 @@ export function BusinessProfileScreen({
   canonicalUrl,
   favorite = false,
   canHire = true,
+  tab = 'about',
+  chosen,
 }: {
   readonly favorite?: boolean;
   /** Quem atende vê a página, mas não contrata (ADR 0026). */
@@ -119,22 +79,18 @@ export function BusinessProfileScreen({
   readonly visitor: boolean;
   /** Endereço absoluto da página, para os dados estruturados. Ausente fora de produção. */
   readonly canonicalUrl?: string | undefined;
+  readonly tab?: 'items' | 'reviews' | 'about' | undefined;
+  /** Carrinho já começado (`id:quantidade`). */
+  readonly chosen?: string | undefined;
 }) {
   const base = `/profiles/${profile.slug}`;
   const { average, count } = profile.reviews;
-  const actions = [
-    { href: `${base}/book`, label: 'Marcar', show: canHire && profile.acceptsBooking },
-    {
-      href: `${base}/order`,
-      label: 'Montar pedido',
-      show: canHire && profile.items.some((item) => item.action === 'order'),
-    },
-    { href: `${base}/contact`, label: 'WhatsApp', show: profile.hasWhatsapp },
-  ];
+  const hero = profile.coverUrl ?? profile.logoUrl;
+  const opening = openingLabel(profile.hours, profile.timezone);
   const consultHref = !visitor && profile.hasWhatsapp ? `${base}/contact` : undefined;
+  const reviewsLabel = `${String(count)} ${count === 1 ? 'avaliação' : 'avaliações'}`;
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <BackButton />
+    <div className="mx-auto flex w-full max-w-xl flex-col">
       {visitor && profile.professional && canonicalUrl ? (
         <script
           type="application/ld+json"
@@ -144,110 +100,139 @@ export function BusinessProfileScreen({
           }}
         />
       ) : null}
-      {profile.coverUrl ? (
-        // URL assinada e curta: não passa pelo otimizador.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={profile.coverUrl}
-          alt={profile.coverAlt ?? `Capa de ${profile.name}`}
-          className="aspect-video w-full rounded-md object-cover"
-        />
-      ) : null}
-      {profile.logoUrl ? (
-        // URL assinada e curta: não passa pelo otimizador. O nome vem logo abaixo.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={profile.logoUrl}
-          alt=""
-          width={96}
-          height={96}
-          className="size-24 rounded-md object-cover"
-        />
-      ) : null}
-      <div className="flex items-start justify-between gap-3">
-        <PageHeading
-          title={profile.name}
-          lead={[...profile.categories, profile.neighborhood, profile.cityName]
-            .filter(Boolean)
-            .join(' · ')}
-        />
-        {visitor || !canHire ? null : (
-          <FavoriteButton businessId={profile.id} name={profile.name} initial={favorite} />
-        )}
-      </div>
-      {visitor ? null : (
-        <div className="flex flex-wrap items-center gap-2">
-          <ul className="flex flex-wrap gap-2">
-            {actions
-              .filter((action) => action.show)
-              .map((action, index) => (
-                <li key={action.href}>
-                  <ButtonLink href={action.href} variant={index === 0 ? 'primary' : 'secondary'}>
-                    {action.label}
-                  </ButtonLink>
-                </li>
-              ))}
-          </ul>
-        </div>
-      )}
-      {profile.verified ? (
-        <p className="text-ink-secondary">
-          Cadastro verificado: o responsável comprovou o vínculo com o negócio.
-        </p>
-      ) : null}
-      {profile.professional ? (
-        <p className="text-ink-secondary">
-          Destaque do plano Profissional Plus. Não é uma verificação.
-        </p>
-      ) : null}
-      {profile.communityFeatured ? (
-        <p className="text-ink-secondary">
-          Destaque da comunidade: muitos atendimentos recentes e boas avaliações. Não é uma
-          verificação nem um anúncio.
-        </p>
-      ) : null}
-      {profile.description ? <p className="break-words">{profile.description}</p> : null}
-      <p className="text-ink">
-        {average === null ? (
-          'Ainda sem avaliações.'
-        ) : (
-          <>
-            Média {average.toLocaleString('pt-BR')} de 5 ·{' '}
-            {visitor ? (
-              `${String(count)} ${count === 1 ? 'avaliação' : 'avaliações'}`
-            ) : (
-              <Link href={`${base}/reviews`} className="text-brand-primary font-semibold">
-                {String(count)} {count === 1 ? 'avaliação' : 'avaliações'}
-              </Link>
-            )}
-          </>
-        )}
-      </p>
-      {visitor && profile.acceptsBooking ? (
-        <p className="text-ink">Aceita reserva de horário. Entre na conta para escolher o seu.</p>
-      ) : null}
-      <Hours hours={profile.hours} />
-      <Offers title="Catálogo" items={profile.items} consultHref={consultHref} />
-      {profile.galleryUrls.length > 0 ? (
-        <section className="flex flex-col gap-2">
-          <h2 className="font-brand text-xl font-semibold text-ink">Fotos</h2>
-          <Photos
-            urls={profile.galleryUrls}
-            alts={profile.galleryAlts}
-            of={profile.name}
-            className="size-32"
+      <div className="relative -mx-4 -mt-6 sm:mx-0 md:mt-0">
+        {hero ? (
+          // URL assinada e curta: não passa pelo otimizador.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={hero}
+            alt={
+              profile.coverUrl
+                ? (profile.coverAlt ?? `Capa de ${profile.name}`)
+                : `Imagem de ${profile.name}`
+            }
+            className="h-64 w-full object-cover sm:rounded-lg md:h-80"
           />
-        </section>
-      ) : null}
-      {visitor ? (
-        <div className="flex flex-col gap-2">
-          <p>Entre na sua conta para marcar horário ou falar com o negócio.</p>
-          <ButtonLink href={`/sign-in?next=${encodeURIComponent(base)}`}>Entrar</ButtonLink>
+        ) : (
+          <BusinessMark
+            name={profile.name}
+            url={null}
+            className="h-40 w-full text-5xl sm:rounded-lg"
+          />
+        )}
+        <div className="absolute inset-x-3 top-3 flex items-start justify-between">
+          <BackButton className="mb-0 rounded-full bg-raised px-4" />
+          <div className="ml-auto flex gap-2">
+            {!visitor && profile.hasWhatsapp ? (
+              <Link
+                href={`${base}/contact`}
+                aria-label="Conversar no WhatsApp"
+                className="flex size-11 items-center justify-center rounded-full bg-raised text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              >
+                <WhatsappIcon />
+              </Link>
+            ) : null}
+            <ShareButton title={profile.name} className="bg-raised text-ink" />
+            {visitor || !canHire ? null : (
+              <span className="rounded-full bg-raised">
+                <FavoriteButton businessId={profile.id} name={profile.name} initial={favorite} />
+              </span>
+            )}
+          </div>
         </div>
-      ) : null}
-      <Link href={`${base}/request`} className="inline-flex min-h-11 items-center font-semibold">
-        Informar um erro nesta página
-      </Link>
+      </div>
+      <div className="relative -mx-4 -mt-6 flex flex-col gap-4 rounded-t-2xl bg-canvas px-4 pt-5 sm:mx-0 sm:px-0">
+        <header className="flex items-start gap-3">
+          {profile.coverUrl && profile.logoUrl ? (
+            <BusinessMark name={profile.name} url={profile.logoUrl} />
+          ) : null}
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="font-brand text-2xl font-bold break-words text-ink">{profile.name}</h1>
+            {average === null ? (
+              <p className="text-ink-secondary">Ainda sem avaliações.</p>
+            ) : (
+              <p className="flex flex-wrap items-center gap-2 text-ink">
+                <span aria-hidden="true" className="font-semibold">
+                  {average.toLocaleString('pt-BR')}
+                </span>
+                <Stars value={average} />
+                <span className="text-ink-secondary">({reviewsLabel})</span>
+              </p>
+            )}
+            <p className="break-words text-ink-secondary">
+              {[
+                ...profile.categories,
+                profile.neighborhood,
+                profile.cityName,
+                profile.distanceBucket ? DISTANCE_LABEL[profile.distanceBucket] : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+            {opening ? <p className="font-semibold text-ink">{opening}</p> : null}
+            {profile.professional ? (
+              <p className="text-sm text-ink-secondary">
+                Destaque do plano Profissional Plus. Não é uma verificação.
+              </p>
+            ) : null}
+          </div>
+        </header>
+        {visitor ? (
+          <div className="flex flex-col gap-2">
+            <p>Entre na sua conta para marcar horário ou falar com o negócio.</p>
+            <ButtonLink href={`/sign-in?next=${encodeURIComponent(base)}`}>Entrar</ButtonLink>
+          </div>
+        ) : null}
+        <ProfileTabs
+          initial={tab}
+          items={
+            profile.items.length === 0 ? null : (
+              <ProfileItems
+                profile={profile}
+                hire={!visitor && canHire}
+                consultHref={consultHref}
+                chosen={chosen}
+              />
+            )
+          }
+          reviews={
+            visitor ? (
+              <p className="text-ink-secondary">Entre na sua conta para ler as avaliações.</p>
+            ) : (
+              <ReviewList slug={profile.slug} />
+            )
+          }
+          about={
+            <div className="flex flex-col gap-5">
+              {profile.description ? <p className="break-words">{profile.description}</p> : null}
+              {profile.verified ? (
+                <p className="text-ink-secondary">
+                  Cadastro verificado: o responsável comprovou o vínculo com o negócio.
+                </p>
+              ) : null}
+              {profile.communityFeatured ? (
+                <p className="text-ink-secondary">
+                  Destaque da comunidade: muitos atendimentos recentes e boas avaliações. Não é uma
+                  verificação nem um anúncio.
+                </p>
+              ) : null}
+              <Hours hours={profile.hours} />
+              {profile.galleryUrls.length > 0 ? (
+                <section className="flex flex-col gap-2">
+                  <h2 className="font-brand text-xl font-semibold text-ink">Fotos</h2>
+                  <Photos urls={profile.galleryUrls} alts={profile.galleryAlts} of={profile.name} />
+                </section>
+              ) : null}
+              <Link
+                href={`${base}/request`}
+                className="inline-flex min-h-11 items-center font-semibold"
+              >
+                Informar um erro nesta página
+              </Link>
+            </div>
+          }
+        />
+      </div>
     </div>
   );
 }

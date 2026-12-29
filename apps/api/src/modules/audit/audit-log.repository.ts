@@ -21,7 +21,7 @@ export function redact(value: unknown): unknown {
   return value;
 }
 
-export interface AuditEntry {
+interface AuditEntry {
   readonly actorUserId: string | null;
   readonly actorType: 'user' | 'admin' | 'system';
   readonly action: string;

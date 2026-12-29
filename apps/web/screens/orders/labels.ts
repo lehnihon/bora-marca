@@ -4,7 +4,7 @@ export const ORDER_STATUS: Record<OrderStatus, string> = {
   pending_provider: 'Aguardando confirmação',
   confirmed: 'Confirmado',
   preparing: 'Em preparo',
-  ready_for_pickup: 'Pronto para retirada',
+  ready_for_pickup: 'Pedido pronto',
   ready_for_delivery: 'Pronto para entrega',
   out_for_delivery: 'Saiu para entrega',
   completed: 'Concluído',
@@ -17,7 +17,7 @@ export const ORDER_BUTTONS: Partial<Record<OrderAction, string>> = {
   confirm: 'Confirmar pedido',
   prepare: 'Iniciar preparo',
   ready: 'Marcar como pronto',
-  complete: 'Registrar retirada',
+  complete: 'Concluir pedido',
   report_paid: 'Declarar pagamento feito',
 };
 

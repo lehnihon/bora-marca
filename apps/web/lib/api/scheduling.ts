@@ -2,6 +2,7 @@ import 'server-only';
 
 import {
   availabilityExceptionSchema,
+  bookingSettingsSchema,
   managedItemSchema,
   managedStaffSchema,
   PAGE_LIMIT_MAX,
@@ -47,14 +48,26 @@ export function loadHours(businessId: string, staffId: string | null) {
   return guarded(async () => {
     const api = await serverClient();
     const query = staffId ? `?staffId=${encodeURIComponent(staffId)}` : '';
-    const [hours, { items: staff }, { items: blocks }] = await Promise.all([
+    const [hours, { items: staff }, { items: blocks }, settings] = await Promise.all([
       api.request(`${business(businessId)}/availability/hours${query}`, weeklyHoursSchema),
       api.requestPage(`${business(businessId)}/staff${all}`, managedStaffSchema),
       api.requestPage(
         `${business(businessId)}/availability/exceptions${all}`,
         availabilityExceptionSchema,
       ),
+      api.request(`${business(businessId)}/availability/settings`, bookingSettingsSchema),
     ]);
-    return { hours, staff, blocks };
+    return { hours, staff, blocks, settings };
+  });
+}
+
+export function loadBookingSettings(businessId: string) {
+  return guarded(async () => {
+    const api = await serverClient();
+    const settings = await api.request(
+      `${business(businessId)}/availability/settings`,
+      bookingSettingsSchema,
+    );
+    return { settings };
   });
 }

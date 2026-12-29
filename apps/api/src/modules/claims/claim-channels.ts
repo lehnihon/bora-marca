@@ -18,7 +18,7 @@ const FREE_DOMAINS = new Set([
   'protonmail.com',
 ]);
 
-export interface ContactChannel {
+interface ContactChannel {
   readonly channel: VerificationChannel;
   readonly destination: string;
   readonly destinationMasked: string;

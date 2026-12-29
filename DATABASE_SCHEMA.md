@@ -211,6 +211,7 @@ Possui `id`, `city_id`, `name`, `slug`, `centroid_latitude`, `centroid_longitude
 | `description` | Texto público opcional. |
 | `phone_e164`, `email`, `website_url` | Contatos públicos opcionais e validados. |
 | `booking_enabled`, `catalog_visible`, `whatsapp_enabled` | `boolean not null default true`; chaves do responsável (`FR-CATALOG-015`, migration `0045`). |
+| `booking_min_notice_minutes` | `integer not null default 120`, `check in (0, 60, 120, 1440)`; antecedência mínima (`FR-BOOKING-020`, migration `0049`). |
 | `default_timezone` | Nome IANA obrigatório, fallback da unidade. |
 | `claim_state` | Enum `business_claim_state`: `unclaimed`, `pending`, `claimed`; default `unclaimed`. |
 | `moderation_status` | Enum `business_moderation_status`: `pending`, `approved`, `rejected`, `suspended`; default `pending`. |
@@ -461,6 +462,17 @@ Possui `id`, `business_id`, `staff_member_id` nullable, `location_id` nullable, 
 
 Criar, editar ou remover regras e exceções `closed` exige `owner`/`manager`, ou `staff` somente no próprio escopo quando houver permissão explícita, e gera auditoria. Um bloqueio impede novas reservas no intervalo, mas **não cancela, remove nem oculta appointments existentes**. Reservas coincidentes continuam nas consultas da agenda com indicador de conflito e exigem resolução explícita por reagendamento ou cancelamento autorizado, com ator, motivo e notificações às partes afetadas. Remover o bloqueio também não reescreve o histórico.
 
+#### `appointment_items`
+
+Uma linha por item do horário ([ADR 0027](docs/adr/0027-one-booking-flow-for-any-item.md)), criada na mesma transação; a migration `0050` gerou a linha dos horários anteriores.
+
+| Coluna | Tipo lógico e regras |
+|---|---|
+| `id`, `appointment_id`, `item_id` | PK e FKs obrigatórias; um item aparece uma vez por horário. |
+| `quantity` | Inteiro de 1 a 99. |
+| `item_name_snapshot`, `duration_minutes_snapshot` | Nome e duração unitária na reserva; `0` para produto. |
+| `price_type_snapshot`, `price_min_minor_snapshot`, `price_max_minor_snapshot`, `price_note_snapshot`, `currency` | Preço unitário de referência; `on_request` mantém nulos. |
+
 #### `appointments`
 
 | Coluna | Tipo lógico e regras |
@@ -484,7 +496,7 @@ Criar, editar ou remover regras e exceções `closed` exige `owner`/`manager`, o
 | `idempotency_key` | Unique por cliente quando presente; retry não duplica reserva. |
 | `version` | Concorrência otimista. |
 
-Não há itens de appointment. `pending_provider`, `confirmed`, `on_the_way` e `in_progress` são os estados de execução possíveis; somente `completed` sem disputa invalidante gera elegibilidade.
+O que foi marcado fica em `appointment_items` (abaixo); as colunas de item acima guardam o resumo do carrinho (primeiro item, total e duração somados). `pending_provider`, `confirmed`, `on_the_way` e `in_progress` são os estados de execução possíveis; somente `completed` sem disputa invalidante gera elegibilidade.
 
 `appointments`, `service_requests` e `orders` compartilham o grupo lógico declarativo `payment_method`, `payment_status`, `payment_reported_by_user_id` e `payment_reported_at`. Enum `direct_payment_status`: `pending`, `reported_paid`, `reported_refunded`. O método segue `direct_payment_method` definido em `orders`; quem informou e quando são obrigatórios para declaração paga/estornada. Esses campos não verificam pagamento, não alteram execução automaticamente e nunca guardam chave Pix, QR, comprovante, cartão ou credencial.
 

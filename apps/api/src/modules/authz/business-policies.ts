@@ -7,8 +7,8 @@
  * - membership `staff` ativo            -> capacidade `business_staff` (PRD: `provider_staff`);
  * - papéis administrativos (`admin_role_assignments`) não dão acesso implícito a negócio algum.
  */
-export type BusinessMemberRole = 'owner' | 'manager' | 'staff';
-export type BusinessMembershipStatus = 'invited' | 'active' | 'suspended';
+type BusinessMemberRole = 'owner' | 'manager' | 'staff';
+type BusinessMembershipStatus = 'invited' | 'active' | 'suspended';
 
 export interface BusinessMembership {
   businessId: string;
@@ -16,7 +16,7 @@ export interface BusinessMembership {
   status: BusinessMembershipStatus;
 }
 
-export type BusinessAction =
+type BusinessAction =
   'view_operations' | 'manage_business' | 'manage_team' | 'manage_catalog' | 'respond_quotes';
 
 const ACTION_ROLES: Readonly<Record<BusinessAction, readonly BusinessMemberRole[]>> = {

@@ -6,7 +6,7 @@ import { DeliveryError } from '../../common/delivery-error.js';
 
 export { DeliveryError };
 
-export interface PushMessage {
+interface PushMessage {
   /** Aviso da caixa interna: o app marca como lido quando a pessoa toca no push. */
   readonly notificationId: string;
   readonly token: string;

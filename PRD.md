@@ -33,7 +33,7 @@ Documentos de planejamento relacionados:
 
 ### 2.1 Visão
 
-Ser a porta de entrada digital do comércio local: permitir que moradores descubram profissionais e produtos da própria cidade, agendem serviços, solicitem orçamentos ou comprem para retirada e entrega, enquanto pequenos negócios ganham presença digital sem comissão por transação.
+Ser a porta de entrada digital do comércio local: permitir que moradores descubram profissionais e produtos da própria cidade, agendem serviços, solicitem orçamentos ou façam pedidos, enquanto pequenos negócios ganham presença digital sem comissão por transação.
 
 A operação começará em **Socorro-SP**, com configuração e isolamento por cidade desde o modelo conceitual. Novas cidades deverão ser ativadas na mesma aplicação, sem duplicação por localidade e sem pressupor que regras de Socorro sejam universais.
 
@@ -120,7 +120,7 @@ A métrica principal é `completed_engagements` por cidade e mês, segmentada po
 |---|---|---|
 | Cliente residente | Encontrar, comparar e contratar pelo celular em poucos passos | Conexão variável; uma só conta para comprar e oferecer serviços |
 | Profissional autônomo | Receber solicitações, organizar agenda ou deslocamentos e construir reputação | Sem comissão e sem ferramenta empresarial complexa |
-| Pequeno comércio ou produtor | Publicar itens, controlar antecedência e oferecer retirada ou entrega | Preço, disponibilidade e contato fáceis de atualizar |
+| Pequeno comércio ou produtor | Publicar itens, controlar antecedência e combinar direto como o cliente recebe | Preço, disponibilidade e contato fáceis de atualizar |
 | Responsável por perfil pré-cadastrado | Corrigir, reivindicar ou remover seus dados comerciais | Origem visível, verificação segura e oposição simples |
 | Suporte e moderação | Resolver reivindicações, denúncias e inconsistências | Menor privilégio, sobretudo para localização e dados pessoais |
 
@@ -206,7 +206,7 @@ Rastreabilidade: `FR-CATALOG-001` a `FR-CATALOG-008`.
 4. Para outro horário com o mesmo profissional, cliente cancela o ativo e reserva novamente; proposta de troca assistida permanece exceção.
 5. O atendimento chega a `completed` ou termina em estado não concluído; só conclusão válida habilita avaliação e recorrência. Agendamento passado sem baixa não bloqueia novo booking nem vira `completed` automaticamente.
 
-Rastreabilidade: `FR-BOOKING-001` a `FR-BOOKING-019`, `FR-CONTACT-007`, `FR-NOTIFICATION-009` a `FR-NOTIFICATION-015`, `FR-PAYMENT-001` a `FR-PAYMENT-004`.
+Rastreabilidade: `FR-BOOKING-001` a `FR-BOOKING-023`, `FR-CONTACT-007`, `FR-NOTIFICATION-009` a `FR-NOTIFICATION-015`, `FR-PAYMENT-001` a `FR-PAYMENT-004`.
 
 ### `JOURNEY-REQUEST-001` — Descrição e orçamento
 
@@ -229,9 +229,9 @@ Rastreabilidade: `FR-REQUEST-007` a `FR-REQUEST-013`, `FR-CONTACT-005`, `FR-TRAC
 
 ### `JOURNEY-ORDER-001` — Pedido de itens
 
-1. Montar carrinho de um único fornecedor e escolher quantidades e observações.
-2. Escolher `pickup` ou `delivery` na mensagem; preços conhecidos aparecem como referência e itens sob consulta permanecem “a confirmar”.
-3. Finalizar preferencialmente por **WhatsApp**, gerando mensagem com itens e quantidades; a abertura do atalho não cria pedido, reserva, envio confirmado ou leitura.
+1. Escolher itens e quantidades de um único fornecedor, depois dia e horário, no mesmo fluxo da marcação.
+2. A plataforma registra o que foi pedido e para quando; como receber é combinado direto, pelo WhatsApp. Preços conhecidos aparecem como referência e itens sob consulta permanecem “a confirmar”.
+3. Item sem preço fixo leva a combinar por **WhatsApp**, com mensagem pronta; a abertura do atalho não cria pedido, reserva, envio confirmado ou leitura.
 4. Quando todos os itens tiverem preço efetivo calculável, oferecer também o pedido interno: fornecedor confirma/rejeita, atualiza preparo e fulfillment, e conclusão válida habilita avaliação/recorrência.
 5. Pagamento e devolução ocorrem sempre fora da plataforma; o handoff por WhatsApp não gera avaliação ou pontos automaticamente.
 
@@ -315,7 +315,7 @@ Rastreabilidade: `FR-PROMOTION-001` a `FR-PROMOTION-008`, `FR-REQUEST-014`/`015`
 | `FR-CATALOG-011` | Representar preço de referência como `fixed`, `from`, `range` ou `on_request`, com valor mínimo/máximo e observação quando aplicáveis. Preço é informativo, não processa pagamento nem garante execução; `on_request` exibe “sob consulta” e não pode ser convertido em valor zero ou receita presumida. | `MVP` |
 | `FR-CATALOG-012` | Permitir ao usuário autenticado favoritar e desfavoritar negócio reivindicado e aprovado; a lista é privada, não altera ranking e não revela quem favoritou ao negócio. | `MVP` |
 | `FR-CATALOG-013` | Permitir buscar profissional somente pelo nome, como atalho para marcar horário; perfil `unclaimed` não entra. | `MVP` |
-| `FR-CATALOG-014` | Cada cartão de negócio mostra apenas as ferramentas que ele usa: marcar (agenda ativa), ver catálogo (itens publicados) e WhatsApp. O negócio não é classificado por “tipo de atendimento”. No catálogo, “Consultar preço” abre o WhatsApp com o item na mensagem, sem consumir crédito nem criar pedido. | `MVP` |
+| `FR-CATALOG-014` | A linha de um profissional nas listas mostra foto, nome, cadastro verificado, distância aproximada quando houver, destaque do plano e favorito, sem botões nem preços, e abre o perfil. O perfil mostra apenas as ferramentas que o negócio usa: marcar (agenda ativa), catálogo (itens publicados) e WhatsApp. O negócio não é classificado por “tipo de atendimento”. No catálogo, “Consultar preço” abre o WhatsApp com o item na mensagem, sem consumir crédito nem criar pedido. | `MVP` |
 | `FR-CATALOG-015` | O responsável liga e desliga, no próprio negócio, marcar horário, mostrar catálogo e falar no WhatsApp. Desligado, a ferramenta some das telas e a API a recusa; horários e pedidos já feitos não mudam. A mudança é auditada e não altera ranking. | `MVP` |
 
 ### 9.3 Agendamentos
@@ -341,6 +341,10 @@ Rastreabilidade: `FR-PROMOTION-001` a `FR-PROMOTION-008`, `FR-REQUEST-014`/`015`
 | `FR-BOOKING-017` | Agendamento passado com `ends_at <= now()` sem baixa do profissional não conta no limite, não é marcado `completed` automaticamente e aparece como “Aguardando atualização do profissional”; somente conclusão real libera review/pontos. | `MVP` |
 | `FR-BOOKING-018` | Permitir ao cliente autenticado marcar por horário: escolher categoria e dia, ver os horários livres e os negócios disponíveis em cada um, na ordem orgânica da busca; a confirmação segue o booking do negócio escolhido. | `MVP` |
 | `FR-BOOKING-019` | Agendar em etapas, com o dia escolhido num calendário que desabilita, antes do toque e sem depender só de cor, os dias passados, além do horizonte ou sem horário livre. Vale para o booking por horário e pelo profissional. | `MVP` |
+| `FR-BOOKING-020` | Cada negócio escolhe a antecedência mínima da marcação (nenhuma, 1h, 2h ou 1 dia; padrão 2h). Vale para listar, marcar e propor remarcação pelo cliente; quem atende propondo, ou o aceite de uma proposta, não depende dela. | `MVP` |
+| `FR-BOOKING-021` | O expediente é ajustado com os dias atendidos e um horário (com almoço opcional), com ajuste dia a dia quando necessário; folgas e aberturas extras são lançadas à parte, inclusive de dia inteiro. O negócio vê o que falta para receber marcações e quantos horários já marcados ficaram fora de uma mudança. Quem trabalha sozinho tem uma agenda única; item cuja equipe está toda fora da agenda não oferece horário. | `MVP` |
+| `FR-BOOKING-022` | Marcar e pedir usam um fluxo só: o cliente escolhe um ou mais itens `book` ou `order` do mesmo negócio, com quantidade (até 30 itens e 99 unidades de cada). Havendo item com duração, o resultado é um horário com todos os itens, confirmado na hora. | `MVP` |
+| `FR-BOOKING-023` | A duração do horário é a soma das durações pelas quantidades, e o profissional escolhido faz todos os itens com duração. Total com item sem preço definido aparece como “a combinar”, nunca zero; preço alterado entre a escolha e o envio é recusado. | `MVP` |
 
 ### 9.4 Solicitações e orçamentos
 
@@ -370,14 +374,15 @@ Nas telas, o pedido aberto por categoria chama-se **Propostas** (função do cli
 |---|---|---|
 | `FR-ORDER-001` | Manter carrinho simples de um único `provider_id`; trocar de fornecedor exige decisão explícita sobre o carrinho atual. | `MVP` |
 | `FR-ORDER-002` | No caminho de pedido interno, recalcular preço, quantidade e total no servidor, guardando instantâneo dos itens; o caminho só é oferecido quando todos os itens têm preço fixo. | `MVP` |
-| `FR-ORDER-003` | Exigir data e horário pedidos no futuro. | `MVP` |
-| `FR-ORDER-004` | O pedido interno é para retirada; entrega é combinada direto com o fornecedor pelo WhatsApp. | `MVP` |
+| `FR-ORDER-003` | Exigir data e horário pedidos no futuro, dentro do expediente do negócio e da antecedência mínima. | `MVP` |
+| `FR-ORDER-004` | O pedido interno não define forma de entrega; os detalhes são combinados direto com o fornecedor pelo WhatsApp, com atalho no pedido. | `MVP` |
 | `FR-ORDER-005` | Exigir confirmação ou rejeição até `expires_at`, de no máximo 24 horas e nunca depois da data pedida, exibido ao cliente. | `MVP` |
-| `FR-ORDER-006` | Disponibilizar estados distintos de preparo, retirada e entrega, sem exigir `out_for_delivery` na retirada. | `MVP` |
+| `FR-ORDER-006` | Disponibilizar estados de preparo, pedido pronto e conclusão; a plataforma não acompanha entrega. | `MVP` |
 | `FR-ORDER-007` | Permitir cancelamento pelo cliente até `preparing`; depois, exigir ciência do fornecedor ou suporte. Devoluções ocorrem fora da plataforma. | `MVP` |
 | `FR-ORDER-008` | Registrar conclusão e contestação com ator e data; pedido rejeitado, expirado ou cancelado não é concluído. | `MVP` |
 | `FR-ORDER-009` | Tornar o WhatsApp o caminho principal de finalização do carrinho: montar mensagem com nome do negócio, itens, quantidades, observações, `pickup`/`delivery`, bairro quando necessário e preços somente quando conhecidos, usando “valor a confirmar” para `from`/`range`/`on_request`; se a URL exceder o limite, oferecer cópia do pedido. | `MVP` |
 | `FR-ORDER-010` | Oferecer pedido interno como ação secundária somente quando todos os itens tiverem preço efetivo calculável. O pedido interno preserva estados, snapshots, confirmação do fornecedor e elegibilidade de review/pontos; o `cart_handoff` por WhatsApp não cria pedido, reserva estoque/capacidade, nem gera review ou pontos. | `MVP` |
+| `FR-ORDER-011` | Carrinho só com itens sem duração segue o mesmo fluxo de marcação (itens, dia, horário, confirmação) e vira pedido a confirmar pelo negócio. | `MVP` |
 
 O `cart_handoff` não entra na máquina de estados de `orders`, não reserva estoque/capacidade e não gera review/pontos. Somente o pedido interno, quando todos os itens possuem total calculável, segue estados e snapshots.
 
@@ -466,6 +471,7 @@ O `cart_handoff` não entra na máquina de estados de `orders`, não reserva est
 | `FR-REVIEW-006` | Permitir ocultação durante moderação, decisão fundamentada, recurso e restauração; nota negativa isolada não justifica remoção. | `MVP` |
 | `FR-REVIEW-007` | Calcular média e quantidade só com avaliações elegíveis publicadas, exibindo sempre a quantidade junto à média. | `MVP` |
 | `FR-REVIEW-008` | Não condicionar pontos ou créditos de ação a nota positiva e não permitir avaliação pelo fornecedor em nome do cliente. | `MVP` |
+| `FR-REVIEW-009` | As avaliações são lidas na própria página do negócio, com estrelas acompanhadas de texto, poucas de início e mais a pedido. | `MVP` |
 
 ### 9.12 Gamificação
 
@@ -566,7 +572,7 @@ O backoffice fica exclusivamente em `apps/admin` e não integra as superfícies 
 | `FR-PROFILE-005` | Vincular `professional_plus` ao `business_id` concedido (manual/promocional no MVP). Na expiração, desativar página/link/SEO, peso e derivados públicos, preservar perfil/logado, catálogo, histórico e permitir republicação ao renovar. | `MVP` |
 | `FR-SEARCH-001` | Aplicar antes do score filtros obrigatórios de cidade, categoria/serviço, área, moderação, disponibilidade, visibilidade e opt-out; bônus nunca inclui perfil fora de filtro. | `MVP` |
 | `FR-SEARCH-002` | Calcular score orgânico 0–100 com correspondência 30%, distância aproximada 25%, disponibilidade 15%, avaliações 15%, confiabilidade operacional 10% e completude 5%; dados ausentes usam valor neutro e distância aproximada nunca expõe localização exata. | `MVP` |
-| `FR-SEARCH-003` | Aplicar `search_ranking_weight = 0,25` multiplicativo a `professional_plus` ativo após o score orgânico; não garantir primeiro lugar, não dar peso a `unclaimed`/suspenso e exibir selo e explicação da regra. | `MVP` |
+| `FR-SEARCH-003` | Aplicar `search_ranking_weight = 0,25` multiplicativo a `professional_plus` ativo após o score orgânico; não garantir primeiro lugar, não dar peso a `unclaimed`/suspenso, marcar “Destaque” na linha e explicar a regra uma vez por lista e no perfil. | `MVP` |
 | `FR-SEARCH-004` | Tratar avaliações como apenas 15% do score orgânico via média bayesiana com volume, neutralidade para perfis sem histórico e somente reviews de contratações concluídas; gamificação não soma percentual oculto e pode ser selo/desempate. | `MVP` |
 
 ### 9.19 Localização, geocoding e distância
@@ -578,7 +584,7 @@ O backoffice fica exclusivamente em `apps/admin` e não integra as superfícies 
 | `FR-LOCATION-003` | Permitir `location_visibility` `exact` ou `neighborhood_only`: profissional que atende em casa guarda pin privado e exibe apenas bairro/área; cliente usa bairro/GPS efêmero na busca e endereço protegido no pedido. | `MVP` |
 | `FR-LOCATION-004` | Validar cobertura por raio (`radius_m`) ou município e calcular proximidade aproximada por bounding box/Haversine/PostGIS opcional, sem API paga em runtime; dados ausentes/baixa precisão recebem tratamento neutro. | `MVP` |
 | `FR-LOCATION-005` | Nunca expor coordenadas exatas do cliente ou profissional `neighborhood_only` publicamente, em notificações, logs ou analytics; endereço completo só é liberado ao profissional escolhido após aceite onde exigido. | `MVP` |
-| `FR-LOCATION-006` | Usar distância aproximada por bairro/GPS consentido no critério de proximidade, com faixas/buckets na UI e revalidação após endereço exato; `unclaimed` não exibe mapa/pin. | `MVP` |
+| `FR-LOCATION-006` | Usar distância aproximada por bairro/GPS consentido no critério de proximidade, com faixas/buckets na UI e revalidação após endereço exato. A origem é o bairro escolhido ou, a pedido do cliente logado, o bairro mais próximo da posição, guardado só no aparelho e apagável, que mede sem filtrar; `unclaimed` não exibe mapa/pin. | `MVP` |
 
 ### 9.20 Créditos unificados e promoções de profissionais
 
@@ -746,7 +752,7 @@ stateDiagram-v2
 | `pending_provider` | Aguardando decisão até `expires_at`. |
 | `confirmed` | Pedido aceito, sem preparo iniciado. |
 | `preparing` | Produção ou separação em andamento. |
-| `ready_for_pickup` | Disponível para retirada; conclusão registra entrega ao cliente. |
+| `ready_for_pickup` | Pedido pronto; a conclusão registra que o cliente recebeu. |
 | `ready_for_delivery` | Preparado para saída, ainda sem deslocamento. |
 | `out_for_delivery` | Saiu para entrega; pode haver `tracking_session` autorizada. |
 | `completed` | Produto entregue ou retirado, sem reversão. |
@@ -1203,7 +1209,7 @@ Estes critérios são **condições futuras de aceite**, não uma declaração d
 | Jornada ou objetivo | Requisitos | Aceite principal |
 |---|---|---|
 | Descoberta e catálogo híbrido | `FR-CATALOG-001` a `FR-CATALOG-011` | `AC-MVP-001` a `AC-MVP-004`, `AC-MVP-031`, `AC-MVP-032` |
-| Serviço agendado e agenda profissional | `FR-BOOKING-001` a `FR-BOOKING-019`, `FR-CONTACT-007` | `AC-MVP-002`, `AC-MVP-010`, `AC-MVP-025`, `AC-MVP-026`, `AC-MVP-032`, `AC-MVP-037` |
+| Serviço agendado e agenda profissional | `FR-BOOKING-001` a `FR-BOOKING-023`, `FR-CONTACT-007` | `AC-MVP-002`, `AC-MVP-010`, `AC-MVP-025`, `AC-MVP-026`, `AC-MVP-032`, `AC-MVP-037` |
 | Mídia e armazenamento | `FR-MEDIA-001` a `FR-MEDIA-008`, `BR-MEDIA-001`/`002` | `AC-MVP-034` |
 | Perfil público, visibilidade e busca | `FR-PROFILE-001` a `FR-PROFILE-005`, `FR-SEARCH-001` a `FR-SEARCH-004`, `FR-PROMOTION-005`, `BR-PROFILE-001`, `BR-RANKING-001`, `BR-PROMOTION-001` | `AC-MVP-035`, `AC-MVP-036`, `AC-MVP-040` |
 | Promoções profissionais e home pública | `FR-PROMOTION-001` a `FR-PROMOTION-008`, `FR-ADMIN-011`, `BR-PROMOTION-001` | `AC-MVP-040` |

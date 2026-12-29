@@ -105,6 +105,7 @@ export const businesses = pgTable(
     moderationStatus: moderationStatus('moderation_status').notNull().default('pending'),
     publicSourceOptOutAt: timestamptz('public_source_opt_out_at'),
     bookingEnabled: boolean('booking_enabled').notNull().default(true),
+    bookingMinNoticeMinutes: integer('booking_min_notice_minutes').notNull().default(120),
     catalogVisible: boolean('catalog_visible').notNull().default(true),
     whatsappEnabled: boolean('whatsapp_enabled').notNull().default(true),
     version: integer('version').notNull().default(1),
@@ -118,6 +119,10 @@ export const businesses = pgTable(
     index('businesses_city_moderation_idx').on(t.cityId, t.moderationStatus, t.id),
     check('businesses_slug_check', sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
     check('businesses_name_check', sql`length(btrim(${t.name})) > 0`),
+    check(
+      'businesses_booking_min_notice_check',
+      sql`${t.bookingMinNoticeMinutes} IN (0, 60, 120, 1440)`,
+    ),
     check(
       'businesses_phone_e164_check',
       sql`${t.phoneE164} IS NULL OR ${t.phoneE164} ~ '^\\+[1-9][0-9]{7,14}$'`,

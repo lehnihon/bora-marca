@@ -18,6 +18,7 @@ import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { ResourceView } from '../components/ResourceView';
 import { Screen } from '../components/Screen';
+import { ViewerLocation } from '../components/ViewerLocation';
 import { Section } from '../components/Section';
 import { useResource } from '../hooks/useResource';
 import { api } from '../lib/api/client';
@@ -53,11 +54,12 @@ async function loadMember() {
     next,
     favorites,
     businesses,
+    citySlug: directory?.city.slug ?? null,
     categories: (directory?.categories ?? []).filter((item) => item.parentSlug),
   };
 }
 
-/** Início: atalho por profissional, próximo horário, favoritos, promoções e quem atende. */
+/** Início: atalho por profissional, próximo horário, favoritos, promoções e profissionais. */
 export function HomeScreen() {
   const session = authClient.useSession();
   return session.data ? <Member /> : <Visitor />;
@@ -152,11 +154,13 @@ function Member() {
       <ResourceView
         shape="home"
         resource={resource}
-        loading="Carregando quem atende…"
+        loading="Carregando profissionais…"
         onRetry={reload}
       >
-        {({ categories, businesses, favorites }) => (
+        {({ categories, businesses, favorites, citySlug }) => (
           <Directory
+            citySlug={citySlug}
+            onOriginChange={reload}
             categories={categories}
             businesses={businesses}
             favorites={favorites.map((item) => item.businessId)}
@@ -189,11 +193,11 @@ function Favorites({ items }: { readonly items: readonly FavoriteBusiness[] }) {
             <Pressable
               key={item.businessId}
               accessibilityRole="button"
-              accessibilityLabel={`${item.bookable ? 'Marcar com' : 'Ver perfil de'} ${item.name}`}
+              accessibilityLabel={`Ver perfil de ${item.name}`}
               style={styles.favorite}
               onPress={() => {
                 router.push({
-                  pathname: item.bookable ? '/book/[slug]' : '/profiles/[slug]',
+                  pathname: '/profiles/[slug]',
                   params: { slug: item.slug },
                 });
               }}
@@ -224,10 +228,14 @@ function Favorites({ items }: { readonly items: readonly FavoriteBusiness[] }) {
 }
 
 function Directory({
+  citySlug,
+  onOriginChange,
   categories,
   businesses,
   favorites,
 }: {
+  readonly citySlug: string | null;
+  readonly onOriginChange: () => void;
   readonly categories: readonly ServiceCategory[];
   readonly businesses: readonly BusinessSummary[];
   readonly favorites: readonly string[];
@@ -240,13 +248,14 @@ function Directory({
           <CategoryTiles
             label="Categorias"
             options={categories.map((item) => ({ value: item.slug, label: item.name }))}
-            onChange={() => {
-              router.push(routes.search);
+            onChange={(category) => {
+              router.push({ pathname: routes.search, params: { category } });
             }}
           />
         </Section>
       ) : null}
-      <Section title="Quem atende">
+      <Section title="Profissionais">
+        {citySlug ? <ViewerLocation city={citySlug} onChange={onOriginChange} /> : null}
         <BusinessList items={businesses.slice(0, SHOWN)} favorites={favorites} />
         <Button
           label="Ver tudo"

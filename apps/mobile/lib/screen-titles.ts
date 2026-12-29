@@ -4,7 +4,6 @@ export const SCREEN_TITLES: readonly (readonly [string, string])[] = [
   ['sign-up', 'Criar conta'],
   ['appointments/[appointmentId]', 'Horário'],
   ['search', 'Buscar profissionais'],
-  ['orders/index', 'Meus pedidos'],
   ['favorites', 'Favoritos'],
   ['account-edit', 'Editar dados'],
   ['requests/new', 'Pedir propostas'],
@@ -16,9 +15,7 @@ export const SCREEN_TITLES: readonly (readonly [string, string])[] = [
   ['notifications', 'Alertas'],
   ['manage-promotions/[businessId]', 'Promoções'],
   ['book/[slug]', 'Agendar'],
-  ['shop/[slug]', 'Produtos'],
   ['quote/[slug]', 'Pedir orçamento'],
-  ['reviews/[slug]', 'Avaliações'],
   ['points/index', 'Pontos e nível'],
   ['unclaimed/[slug]', 'Perfil não verificado'],
   ['claims/index', 'Reivindicações'],
@@ -40,3 +37,10 @@ export const SCREEN_TITLES: readonly (readonly [string, string])[] = [
   ['business-orders/[businessId]', 'Pedidos'],
   ['+not-found', 'Página não encontrada'],
 ];
+
+/** Começam por uma imagem que traz o próprio "Voltar". */
+export const IMAGE_TOP = new Set([
+  'profiles/[slug]',
+  'appointments/[appointmentId]',
+  'orders/[orderId]',
+]);

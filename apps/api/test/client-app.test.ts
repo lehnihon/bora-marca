@@ -111,7 +111,7 @@ describe('GET /api/v1/cities/:citySlug/availability', () => {
       .set('Idempotency-Key', randomUUID())
       .send({
         businessSlug: shop.slug,
-        itemId: shop.itemId,
+        items: [{ itemId: shop.itemId, quantity: 1 }],
         staffId: null,
         startsAt,
         paymentMethod: 'pix',
@@ -153,7 +153,7 @@ describe('GET /api/v1/cities/:citySlug/availability', () => {
       .set('Idempotency-Key', randomUUID())
       .send({
         businessSlug: team.slug,
-        itemId: team.itemId,
+        items: [{ itemId: team.itemId, quantity: 1 }],
         staffId: first,
         startsAt: at(date, '10:00'),
         paymentMethod: 'pix',
@@ -165,13 +165,13 @@ describe('GET /api/v1/cities/:citySlug/availability', () => {
     for (const day of [blocked, partial, date]) {
       const city = dataOf<DayAvailability[]>(await customer.agent.get(path(day)));
       const own = dataOf<Slot[]>(
-        await customer.agent.get(`${profile}/slots?itemId=${team.itemId}&date=${day}`),
+        await customer.agent.get(`${profile}/slots?items=${team.itemId}:1&date=${day}`),
       );
       expect(city.find((item) => item.businessSlug === team.slug)?.slots ?? []).toEqual(own);
     }
     const range = `from=${dateIn(5)}&to=${dateIn(7)}`;
     expect(
-      dataOf<string[]>(await customer.agent.get(`${profile}/days?itemId=${team.itemId}&${range}`)),
+      dataOf<string[]>(await customer.agent.get(`${profile}/days?items=${team.itemId}:1&${range}`)),
     ).toEqual([partial, date]);
     // Sai da busca: os demais testes contam só com o primeiro negócio.
     await t.db
@@ -210,6 +210,11 @@ describe('favoritos', () => {
       { slug: shop.slug, bookable: true, hasCatalog: true, hasWhatsapp: false },
     ]);
     expect(await list(other)).toEqual([]);
+    // Sem origem não há distância; a origem desconhecida é ignorada.
+    expect(await list(customer)).toMatchObject([
+      { verified: false, professional: false, distanceBucket: null },
+    ]);
+    await customer.agent.get('/api/v1/me/favorites?from=nenhum').expect(200);
     await other.agent.delete(path).expect(200);
     expect(await list(customer)).toHaveLength(1);
     await customer.agent.delete(path).expect(200);
@@ -296,7 +301,7 @@ describe('foto do usuário', () => {
         .set('Idempotency-Key', randomUUID())
         .send({
           businessSlug: shop.slug,
-          itemId: shop.itemId,
+          items: [{ itemId: shop.itemId, quantity: 1 }],
           staffId: null,
           startsAt: at(dateIn(3), '09:00'),
           paymentMethod: 'pix',
@@ -352,7 +357,7 @@ describe('ferramentas do negócio', () => {
       .set('Idempotency-Key', randomUUID())
       .send({
         businessSlug: shop.slug,
-        itemId: shop.itemId,
+        items: [{ itemId: shop.itemId, quantity: 1 }],
         staffId: null,
         startsAt: at(dateIn(3), '11:00'),
         paymentMethod: 'pix',

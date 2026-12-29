@@ -21,7 +21,7 @@ export const routes = {
   signIn: '/sign-in',
 } as const;
 
-export interface AdminModule {
+interface AdminModule {
   readonly href: string;
   readonly label: string;
   /** Papéis que enxergam o módulo; a API revalida em toda chamada. */
@@ -29,7 +29,7 @@ export interface AdminModule {
 }
 
 /** Módulos existentes. As filas de moderação e de dados pessoais entram com suas tasks. */
-export const adminModules: readonly AdminModule[] = [
+const adminModules: readonly AdminModule[] = [
   { href: routes.overview, label: 'Visão geral', roles: ['support_agent', 'moderator', 'admin'] },
   { href: routes.claims, label: 'Reivindicações', roles: ['moderator', 'admin'] },
   { href: routes.businesses, label: 'Perfis novos', roles: ['moderator', 'admin'] },

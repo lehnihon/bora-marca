@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, Put } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   type AdminReviewAppeal,
@@ -11,8 +11,10 @@ import {
   createReviewSchema,
   type OwnReview,
   ownReviewSchema,
-  type PublicReviews,
-  publicReviewsSchema,
+  type PublicReview,
+  cursorPageQuerySchema,
+  type CursorPageQuery,
+  publicReviewSchema,
   type ReportReview,
   reportReviewSchema,
   affectedIdSchema,
@@ -27,7 +29,8 @@ import {
 } from '@bora-marca/contracts';
 import { z } from 'zod';
 
-import { ApiErrors, ApiJsonBody, ApiJsonResponse } from '../../common/openapi.js';
+import { ApiErrors, ApiJsonBody, ApiJsonResponse, ApiPageResponse } from '../../common/openapi.js';
+import type { PageResult } from '../../common/page.js';
 import { ZodPipe } from '../../common/zod.pipe.js';
 import { CurrentActor, RequireAccountType, RequireAdminRoles } from '../auth/auth.decorators.js';
 import type { Actor } from '../authz/actor.js';
@@ -94,10 +97,14 @@ export class ReviewController {
   }
 
   @Get('profiles/:slug/reviews')
-  @ApiOperation({ summary: 'Média, quantidade e as 50 avaliações mais recentes.' })
-  @ApiJsonResponse(200, publicReviewsSchema)
-  forProfile(@Param('slug', new ZodPipe(slugSchema)) slug: string): Promise<PublicReviews> {
-    return this.service.forProfile(slug);
+  @ApiOperation({ summary: 'Avaliações do negócio, da mais recente para a mais antiga.' })
+  @ApiPageResponse(publicReviewSchema)
+  @ApiErrors(422)
+  forProfile(
+    @Param('slug', new ZodPipe(slugSchema)) slug: string,
+    @Query(new ZodPipe(cursorPageQuerySchema)) query: CursorPageQuery,
+  ): Promise<PageResult<PublicReview>> {
+    return this.service.forProfile(slug, query);
   }
 
   @Post('reviews/:reviewId/reports')

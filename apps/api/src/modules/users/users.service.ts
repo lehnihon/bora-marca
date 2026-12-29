@@ -22,7 +22,7 @@ import {
 import { assertValidQuietHours } from './user-profile.rules.js';
 import { toUserProfile, UserProfilesRepository } from './user-profiles.repository.js';
 
-export interface RecordConsentOutcome {
+interface RecordConsentOutcome {
   readonly event: ConsentEventResponse;
   /** `true` quando a mesma chave e conteúdo já tinham sido registrados (resposta 200 em vez de 201). */
   readonly replayed: boolean;

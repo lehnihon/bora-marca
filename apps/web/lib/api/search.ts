@@ -16,6 +16,7 @@ import type { SearchParams } from '../../screens/search/search-params';
 import type { Page } from './client';
 import { ApiRequestError } from './errors';
 import { serverClient } from './server';
+import { loadViewerOrigin } from './viewer-origin';
 
 export type SearchData =
   | { readonly status: 'unavailable' }
@@ -53,6 +54,8 @@ export async function loadSearch(params: SearchParams): Promise<SearchData> {
       const value = params[key];
       if (value) query.set(key, value);
     }
+    const from = await loadViewerOrigin();
+    if (from) query.set('from', from);
     try {
       const results = await api.requestPage(
         `/cities/${city.slug}/businesses?${query.toString()}`,

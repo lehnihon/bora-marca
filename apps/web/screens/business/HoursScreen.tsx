@@ -1,4 +1,9 @@
-import type { AvailabilityException, ManagedStaff, WeeklyHours } from '@bora-marca/contracts';
+import type {
+  AvailabilityException,
+  BookingSettings,
+  ManagedStaff,
+  WeeklyHours,
+} from '@bora-marca/contracts';
 import Link from 'next/link';
 
 import { PageHeading } from '../../components/PageHeading';
@@ -6,6 +11,8 @@ import { cn } from '../../lib/cn';
 import { routes } from '../../lib/navigation';
 import { BackLink } from './BackLink';
 import { Blocks } from './Blocks';
+import { BookingReadiness } from './BookingReadiness';
+import { NoticeForm } from './NoticeForm';
 import { WeekHoursForm } from './WeekHoursForm';
 
 export function HoursScreen({
@@ -13,11 +20,13 @@ export function HoursScreen({
   hours,
   staff,
   blocks,
+  settings,
 }: {
   readonly businessId: string;
   readonly hours: WeeklyHours;
   readonly staff: readonly ManagedStaff[];
   readonly blocks: readonly AvailabilityException[];
+  readonly settings: BookingSettings;
 }) {
   const base = `${routes.business}/${businessId}`;
   const choices = [
@@ -35,6 +44,7 @@ export function HoursScreen({
         title="Horários"
         info="Quem não tem horário próprio segue o padrão do negócio."
       />
+      <BookingReadiness businessId={businessId} missing={settings.missing} />
       {staff.length > 0 ? (
         <nav aria-label="Horário de quem">
           <ul className="flex flex-wrap gap-x-4">
@@ -59,6 +69,7 @@ export function HoursScreen({
         Semana
       </h2>
       <WeekHoursForm key={hours.staffId ?? 'business'} businessId={businessId} hours={hours} />
+      <NoticeForm businessId={businessId} initial={settings.minNoticeMinutes} />
       <Blocks businessId={businessId} staff={staff} blocks={blocks} />
     </div>
   );

@@ -5,7 +5,7 @@ export interface Range {
   readonly end: Date;
 }
 
-export interface WeeklyRule {
+interface WeeklyRule {
   readonly weekday: number;
   readonly startLocalTime: string;
   readonly endLocalTime: string;

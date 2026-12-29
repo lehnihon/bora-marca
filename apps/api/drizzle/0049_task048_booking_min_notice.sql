@@ -1,0 +1,2 @@
+ALTER TABLE "businesses" ADD COLUMN "booking_min_notice_minutes" integer DEFAULT 120 NOT NULL;--> statement-breakpoint
+ALTER TABLE "businesses" ADD CONSTRAINT "businesses_booking_min_notice_check" CHECK ("businesses"."booking_min_notice_minutes" IN (0, 60, 120, 1440));

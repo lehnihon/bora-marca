@@ -11,7 +11,7 @@ import { OBJECT_STORAGE, type ObjectStoragePort } from '../../media/storage/obje
 import { CatalogPhotosRepository } from './catalog-photos.repository.js';
 
 /** Até 5 imagens por item (FR-MEDIA-005). */
-export const CATALOG_PHOTO_LIMIT = 5;
+const CATALOG_PHOTO_LIMIT = 5;
 const URL_TTL_SECONDS = 900;
 
 @Injectable()

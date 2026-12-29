@@ -8,9 +8,6 @@ import {
   orderSchema,
   type OrderTransition,
   orderTransitionSchema,
-  type Shop,
-  shopSchema,
-  slugSchema,
   uuidSchema,
 } from '@bora-marca/contracts';
 import { z } from 'zod';
@@ -35,20 +32,10 @@ const id = new ZodPipe(uuidSchema);
 export class OrderController {
   constructor(@Inject(OrderService) private readonly service: OrderService) {}
 
-  @Get('profiles/:slug/shop')
-  @ApiOperation({ summary: 'Produtos de um negócio para montar o carrinho.' })
-  @ApiJsonResponse(200, shopSchema)
-  shop(
-    @CurrentActor() actor: Actor,
-    @Param('slug', new ZodPipe(slugSchema)) slug: string,
-  ): Promise<Shop> {
-    return this.service.shop(actor, slug);
-  }
-
   @RequireAccountType('customer')
   @Post('orders')
   @HttpCode(201)
-  @ApiOperation({ summary: 'Registra um pedido para retirada, com total recalculado.' })
+  @ApiOperation({ summary: 'Registra um pedido, com total recalculado.' })
   @ApiIdempotencyKey()
   @ApiJsonBody(createOrderSchema)
   @ApiJsonResponse(201, orderSchema)

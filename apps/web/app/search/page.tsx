@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { loadFavorites } from '../../lib/api/client-app';
 import { loadSearch } from '../../lib/api/search';
 import { getSession } from '../../lib/api/server';
+import { loadViewerOrigin } from '../../lib/api/viewer-origin';
 import { routes } from '../../lib/navigation';
 import { parseSearchParams, searchHref } from '../../screens/search/search-params';
 import { SearchScreen } from '../../screens/search/SearchScreen';
@@ -25,6 +26,7 @@ export default async function SearchPage({ searchParams }: PageProps<'/search'>)
     <SearchScreen
       favorites={(await loadFavorites()).map((item) => item.businessId)}
       data={data}
+      located={(await loadViewerOrigin()) !== undefined}
       params={params}
     />
   );

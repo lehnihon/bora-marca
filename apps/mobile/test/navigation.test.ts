@@ -20,6 +20,6 @@ describe('destino após login (deep link não confiável)', () => {
     undefined,
     null,
   ])('recusa %p e cai na conta', (value) => {
-    expect(safeNextPath(value)).toBe(routes.account);
+    expect(safeNextPath(value)).toBe(routes.home);
   });
 });

@@ -8,12 +8,10 @@ const validDate = z
   .refine((value) => toIsoDate(value) !== null, 'Informe uma data válida (DD/MM/AAAA).')
   .refine((value) => !isPastDate(value), 'Escolha uma data de hoje em diante.');
 
-export const slotFormSchema = z.object({
-  itemId: z.string().min(1, 'Escolha o serviço.'),
+const slotFormSchema = z.object({
   staffId: z.string(),
   date: z.iso.date('Escolha o dia.'),
 });
-export type SlotFormValues = z.infer<typeof slotFormSchema>;
 
 export const confirmFormSchema = z.object({
   startsAt: z.string().min(1, 'Escolha um horário.'),

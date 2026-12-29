@@ -1,14 +1,28 @@
 'use client';
 
-import type { Appointment, AppointmentAction, BookingOptions } from '@bora-marca/contracts';
+import {
+  type Appointment,
+  type AppointmentAction,
+  type BookingOptions,
+  commonStaff,
+} from '@bora-marca/contracts';
 import Link from 'next/link';
 import { useState } from 'react';
 
-import { PageHeading } from '../../components/PageHeading';
+import {
+  ActionLink,
+  ActionList,
+  ActionToggle,
+  DetailCard,
+  DetailHero,
+  DetailRows,
+  primaryAction,
+} from '../../components/Detail';
 import { describeApiError } from '../../lib/api/errors';
 import { recordShortcutOpened } from '../../lib/api/events';
 import { routes } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
+import { appointmentTone } from '../../lib/status-tones';
 import { ReviewSection } from '../reviews/ReviewSection';
 import { DisputeForm, ReasonForm, ReassignForm, RescheduleForm, sender } from './ActionForms';
 import { TrackingSection } from '../tracking/TrackingSection';
@@ -27,13 +41,12 @@ const BUTTONS: Partial<Record<AppointmentAction, string>> = {
 const SECTIONS: Partial<Record<AppointmentAction, string>> = {
   reschedule: 'Propor outro horário',
   reassign: 'Trocar profissional',
+  dispute: 'Contestar',
   reject: 'Recusar',
   cancel: 'Cancelar',
-  dispute: 'Contestar',
 };
-
-const primary =
-  'inline-flex min-h-11 w-fit items-center rounded-md bg-action-primary px-5 font-semibold text-inverse hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60';
+/** Ordem da lista: o que desfaz o horário fica por último. */
+const SECTION_ORDER = ['reschedule', 'reassign', 'dispute', 'reject', 'cancel'] as const;
 
 export function AppointmentScreen({
   initial,
@@ -46,7 +59,10 @@ export function AppointmentScreen({
   const [open, setOpen] = useState<AppointmentAction | null>(null);
   const [pending, setPending] = useState(false);
   const send = sender(item.id);
-  const staff = options?.items.find((service) => service.id === item.itemId)?.staff ?? [];
+  const booked = new Set(item.items.map((line) => line.itemId));
+  const staff = commonStaff(options?.items.filter((service) => booked.has(service.id)) ?? []) ?? [];
+  const provider = item.role === 'provider';
+  const other = provider ? (item.customerName ?? 'Cliente') : item.businessName;
 
   function done(next: Appointment) {
     setItem(next);
@@ -68,63 +84,48 @@ export function AppointmentScreen({
   const act = (action: AppointmentAction) =>
     action === 'report_paid' ? run('payment-report') : run('transitions', { action, reason: null });
 
+  const form = (action: (typeof SECTION_ORDER)[number]) => {
+    switch (action) {
+      case 'cancel':
+      case 'reject':
+        return <ReasonForm action={action} send={send} onDone={done} />;
+      case 'reschedule':
+        return <RescheduleForm send={send} onDone={done} />;
+      case 'reassign':
+        return <ReassignForm send={send} onDone={done} staff={staff} />;
+      case 'dispute':
+        return <DisputeForm send={send} onDone={done} />;
+    }
+  };
+
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <PageHeading title={item.itemName} lead={formatWhen(item.startsAt, item.timezone)} />
-      <p role="status" className="font-semibold text-ink">
-        {statusText(item)}
-      </p>
-      <dl className="flex flex-col gap-2 text-ink">
-        <Row term={item.role === 'provider' ? 'Cliente' : 'Negócio'}>
-          {item.role === 'provider'
-            ? [item.customerName, item.customerPhone].filter(Boolean).join(' · ')
-            : item.businessName}
-        </Row>
-        {item.staffName ? <Row term="Profissional">{item.staffName}</Row> : null}
-        <Row term="Duração">{item.durationMinutes} minutos</Row>
-        <Row term="Valor de referência">
-          {formatPrice(item)}
-          {item.priceNote ? ` (${item.priceNote})` : ''}
-        </Row>
-        <Row term="Pagamento direto">
-          {PAYMENT_LABEL[item.paymentMethod]}
-          {item.paymentStatus === 'reported_paid'
-            ? ` · declarado como pago ${item.paymentReportedBy === 'customer' ? 'pelo cliente' : 'por quem atende'} (sem verificação)`
-            : ''}
-        </Row>
-        {item.address ? <Row term="Endereço">{item.address}</Row> : null}
-        {item.notes ? <Row term="Observações">{item.notes}</Row> : null}
-        {item.cancellationPolicy ? <Row term="Cancelamento">{item.cancellationPolicy}</Row> : null}
-        {item.statusReason ? <Row term="Motivo">{item.statusReason}</Row> : null}
-      </dl>
-      {item.status === 'completed' && item.role === 'customer' ? (
-        <ReviewSection sourceType="appointment" sourceId={item.id} />
-      ) : null}
-      {item.status === 'confirmed' && item.role === 'customer' ? (
-        <a
-          href={shareUrl(item)}
-          onClick={() => {
-            recordShortcutOpened('appointment', item.id);
-          }}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex min-h-11 w-fit items-center text-brand-primary font-semibold"
-        >
-          Compartilhar no WhatsApp
-        </a>
-      ) : null}
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+      <DetailHero
+        name={other}
+        imageUrl={provider ? item.customerPhotoUrl : item.businessImageUrl}
+        status={statusText(item)}
+        tone={item.awaitingUpdate ? 'warning' : appointmentTone(item.status)}
+        title={formatWhen(item.startsAt, item.timezone)}
+        subtitle={
+          <>
+            <p className="font-semibold text-ink">{other}</p>
+            {provider && item.customerPhone ? <p>{item.customerPhone}</p> : null}
+            {item.staffName ? <p>Com {item.staffName}</p> : null}
+          </>
+        }
+      />
       {item.proposal ? (
-        <section className="flex flex-col gap-3 rounded-md border border-border-subtle p-4">
+        <section className="flex flex-col gap-3 rounded-lg border-2 border-brand-primary p-4">
           <p className="text-ink">
             {item.proposal.byMe ? 'Você propôs' : 'Foi proposto'} o horário{' '}
             {formatWhen(item.proposal.startsAt, item.timezone)}. O horário atual continua valendo
             até a resposta.
           </p>
           {item.actions.includes('decide_reschedule') ? (
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-col gap-2">
               <ActionButton
                 disabled={pending}
-                className={primary}
+                className={primaryAction}
                 onClick={() => run('reschedule/decision', { decision: 'accept' })}
               >
                 Aceitar novo horário
@@ -150,62 +151,94 @@ export function AppointmentScreen({
           void run('transitions', { action: 'on_the_way', reason: null, trackingConsentVersion })
         }
       />
-      <div className="flex flex-wrap gap-3">
-        {item.actions.map((action) =>
-          action !== 'on_the_way' && BUTTONS[action] ? (
-            <ActionButton
-              key={action}
-              disabled={pending}
-              className={primary}
-              onClick={() => act(action)}
-            >
-              {BUTTONS[action]}
-            </ActionButton>
-          ) : null,
+      {item.actions.map((action) =>
+        action !== 'on_the_way' && BUTTONS[action] ? (
+          <ActionButton
+            key={action}
+            disabled={pending}
+            className={primaryAction}
+            onClick={() => act(action)}
+          >
+            {BUTTONS[action]}
+          </ActionButton>
+        ) : null,
+      )}
+      <DetailCard title="O que foi marcado">
+        <ul className="flex flex-col gap-2 text-ink">
+          {item.items.map((line) => (
+            <li key={line.itemId} className="flex justify-between gap-3">
+              <span className="break-words">
+                {line.quantity}x {line.name}
+              </span>
+              <span className="shrink-0 text-ink-secondary">{formatPrice(line)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="flex justify-between gap-3 border-t border-border-subtle pt-2 font-semibold text-ink">
+          <span>Total</span>
+          <span>{item.priceType === 'on_request' ? 'a combinar' : formatPrice(item)}</span>
+        </p>
+        {item.priceNote ? <p className="text-sm text-ink-secondary">{item.priceNote}</p> : null}
+      </DetailCard>
+      <DetailCard title="Detalhes">
+        <DetailRows
+          rows={[
+            ['Duração', `${String(item.durationMinutes)} minutos`],
+            [
+              'Pagamento direto',
+              item.paymentStatus === 'reported_paid'
+                ? `${PAYMENT_LABEL[item.paymentMethod]} · declarado como pago ${item.paymentReportedBy === 'customer' ? 'pelo cliente' : 'por quem atende'} (sem verificação)`
+                : PAYMENT_LABEL[item.paymentMethod],
+            ],
+            ['Endereço', item.address],
+            ['Observações', item.notes],
+            ['Cancelamento', item.cancellationPolicy],
+            ['Motivo', item.statusReason],
+          ]}
+        />
+      </DetailCard>
+      {item.status === 'completed' && !provider ? (
+        <ReviewSection sourceType="appointment" sourceId={item.id} />
+      ) : null}
+      <ActionList>
+        {item.whatsappUrl ? (
+          <ActionLink external href={item.whatsappUrl} label="Conversar no WhatsApp" />
+        ) : null}
+        {item.status === 'confirmed' && !provider ? (
+          <ActionLink
+            external
+            href={shareUrl(item)}
+            label="Compartilhar no WhatsApp"
+            onClick={() => {
+              recordShortcutOpened('appointment', item.id);
+            }}
+          />
+        ) : null}
+        {provider ? null : (
+          <ActionLink href={`/profiles/${item.businessSlug}`} label="Ver o perfil" />
         )}
-      </div>
-      <div className="flex flex-wrap gap-4">
-        {item.actions.map((action) =>
-          SECTIONS[action] && (action !== 'reassign' || staff.length > 1) ? (
-            <button
+        {SECTION_ORDER.map((action) =>
+          item.actions.includes(action) && (action !== 'reassign' || staff.length > 1) ? (
+            <ActionToggle
               key={action}
-              type="button"
-              aria-expanded={open === action}
-              className="min-h-11 font-semibold text-brand-primary"
-              onClick={() => {
+              label={SECTIONS[action] ?? ''}
+              danger={action === 'cancel' || action === 'reject'}
+              open={open === action}
+              onToggle={() => {
                 setOpen(open === action ? null : action);
               }}
             >
-              {SECTIONS[action]}
-            </button>
+              {form(action)}
+            </ActionToggle>
           ) : null,
         )}
-      </div>
-      {open === 'cancel' || open === 'reject' ? (
-        <ReasonForm key={open} action={open} send={send} onDone={done} />
-      ) : null}
-      {open === 'reschedule' ? <RescheduleForm send={send} onDone={done} /> : null}
-      {open === 'reassign' ? <ReassignForm send={send} onDone={done} staff={staff} /> : null}
-      {open === 'dispute' ? <DisputeForm send={send} onDone={done} /> : null}
+      </ActionList>
       <Link
-        href={
-          item.role === 'provider'
-            ? `${routes.business}/${item.businessId}/agenda`
-            : routes.appointments
-        }
+        href={provider ? `${routes.business}/${item.businessId}/agenda` : routes.appointments}
         className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary"
       >
-        {item.role === 'provider' ? 'Voltar à agenda' : 'Ver meus horários'}
+        {provider ? 'Voltar à agenda' : 'Ver meus horários'}
       </Link>
-    </div>
-  );
-}
-
-function Row({ term, children }: { readonly term: string; readonly children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col">
-      <dt className="text-sm text-ink-secondary">{term}</dt>
-      <dd className="break-words">{children}</dd>
     </div>
   );
 }

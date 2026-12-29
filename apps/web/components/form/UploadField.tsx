@@ -9,7 +9,7 @@ import { uploadMedia } from '../../lib/api/media';
 import { FieldShell } from './FieldShell';
 import { fieldId } from './form-context';
 
-export interface UploadFieldProps {
+interface UploadFieldProps {
   readonly name: string;
   readonly label: string;
   readonly description: string;

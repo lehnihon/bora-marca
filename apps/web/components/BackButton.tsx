@@ -2,8 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 
+import { cn } from '../lib/cn';
+
 /** Volta para a tela anterior nas telas internas do celular, onde não há barra de topo. */
-export function BackButton() {
+export function BackButton({ className }: { readonly className?: string }) {
   const router = useRouter();
   return (
     <button
@@ -11,7 +13,10 @@ export function BackButton() {
       onClick={() => {
         router.back();
       }}
-      className="-mb-2 inline-flex min-h-11 w-fit cursor-pointer items-center font-semibold text-brand-primary md:hidden"
+      className={cn(
+        '-mb-2 inline-flex min-h-11 w-fit cursor-pointer items-center font-semibold text-brand-primary md:hidden',
+        className,
+      )}
     >
       ‹ Voltar
     </button>

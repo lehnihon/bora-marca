@@ -1,11 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-import { ProfileReviewsScreen } from '../screens/reviews/ProfileReviewsScreen';
+import { ReviewList } from '../screens/reviews/ReviewList';
 import { ReviewSection } from '../screens/reviews/ReviewSection';
 
 const mockRequest = jest.fn();
+const mockRequestPage = jest.fn();
 jest.mock('../lib/api/client', () => ({
-  api: { request: (...args: unknown[]): unknown => mockRequest(...args) },
+  api: {
+    request: (...args: unknown[]): unknown => mockRequest(...args),
+    requestPage: (...args: unknown[]): unknown => mockRequestPage(...args),
+  },
 }));
 
 const ID = 'b0e4c7a2-1111-4a11-8a11-0000000000d1';
@@ -37,7 +41,7 @@ describe('avaliar uma contratação no app', () => {
 
     await fireEvent.press(screen.getByRole('radio', { name: '5 · Ótimo' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar avaliação' }));
-    expect(await screen.findByText('Nota 5 de 5')).toBeOnTheScreen();
+    expect(await screen.findByRole('image', { name: '5 de 5 estrelas' })).toBeOnTheScreen();
     expect(mockRequest).toHaveBeenCalledWith('/reviews', expect.anything(), {
       method: 'POST',
       body: { sourceType: 'appointment', sourceId: ID, rating: 5 },
@@ -83,24 +87,30 @@ describe('avaliar uma contratação no app', () => {
 });
 
 describe('avaliações de um negócio no app', () => {
-  it('mostra média com quantidade e envia a denúncia', async () => {
-    mockRequest.mockImplementation((path: string) =>
+  const review = (id: string, authorName: string) => ({
+    id,
+    rating: 4,
+    authorName,
+    createdAt: '2026-12-01T12:00:00.000Z',
+  });
+
+  it('mostra poucas, traz mais a pedido e envia a denúncia', async () => {
+    const second = 'b0e4c7a2-1111-4a11-8a11-0000000000d2';
+    mockRequestPage.mockImplementation((path: string) =>
       Promise.resolve(
-        path.endsWith('/reports')
-          ? { id: ID }
-          : {
-              businessName: 'Elétrica Exemplo',
-              average: 4.5,
-              count: 1,
-              items: [
-                { id: ID, rating: 4, authorName: 'A. B.', createdAt: '2026-12-01T12:00:00.000Z' },
-              ],
-            },
+        path.includes('cursor=')
+          ? { items: [review(second, 'C. D.')], page: { limit: 5, nextCursor: null } }
+          : { items: [review(ID, 'A. B.')], page: { limit: 3, nextCursor: 'abc' } },
       ),
     );
-    await render(<ProfileReviewsScreen slug="eletrica-exemplo" />);
-    expect(await screen.findByText('Média 4,5 de 5, em 1 avaliação.')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Denunciar' }));
+    mockRequest.mockResolvedValue({ id: ID });
+    await render(<ReviewList slug="eletrica-exemplo" />);
+    expect(await screen.findByRole('image', { name: '4 de 5 estrelas' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver mais avaliações' }));
+    expect(await screen.findByText('C. D.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Ver mais avaliações' })).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Denunciar avaliação de A. B.' }));
     await fireEvent.press(screen.getByTestId('field-reason'));
     await fireEvent.press(await screen.findByRole('radio', { name: 'Linguagem ofensiva' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar denúncia' }));

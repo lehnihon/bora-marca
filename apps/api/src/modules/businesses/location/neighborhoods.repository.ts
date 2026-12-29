@@ -6,7 +6,7 @@ import { DATABASE, type Database } from '../../../database/client.js';
 import { cities, neighborhoods } from '../../../database/schema/index.js';
 
 export type NeighborhoodRow = typeof neighborhoods.$inferSelect;
-export type NeighborhoodInput = Pick<
+type NeighborhoodInput = Pick<
   typeof neighborhoods.$inferInsert,
   'name' | 'slug' | 'centroidLatitude' | 'centroidLongitude' | 'source' | 'sourceReference'
 >;

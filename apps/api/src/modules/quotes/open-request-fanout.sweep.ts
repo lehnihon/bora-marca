@@ -8,7 +8,7 @@ import { coveredBy } from './neighborhood-coverage.js';
 import { RequestNotices } from './request-notices.js';
 import { RequestRepository } from './request.repository.js';
 
-export const FANOUT_BATCH = 100;
+const FANOUT_BATCH = 100;
 
 /**
  * Convida todos os elegíveis de um pedido aberto, um lote por transação. Retomar depois de uma falha só convida

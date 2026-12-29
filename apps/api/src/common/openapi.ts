@@ -7,7 +7,7 @@ import { z } from 'zod';
  * Converte o schema Zod do contrato em JSON Schema para o Swagger. Swagger e validação vêm da mesma fonte
  * (ARCHITECTURE §11.3): não há DTO paralelo com decorators.
  */
-export function openApiSchema(schema: z.ZodType, io: 'input' | 'output' = 'output'): SchemaObject {
+function openApiSchema(schema: z.ZodType, io: 'input' | 'output' = 'output'): SchemaObject {
   const json = z.toJSONSchema(schema, {
     io,
     unrepresentable: 'any',

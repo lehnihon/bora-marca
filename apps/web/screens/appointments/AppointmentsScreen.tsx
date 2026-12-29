@@ -1,16 +1,33 @@
 import type { Appointment, Order } from '@bora-marca/contracts';
 import Link from 'next/link';
 
+import { type AgendaRow, AgendaRows } from '../../components/AgendaRows';
+import { ButtonLink } from '../../components/ButtonLink';
 import { PageHeading } from '../../components/PageHeading';
 import { cn } from '../../lib/cn';
 import { routes } from '../../lib/navigation';
-import { OrdersScreen } from '../orders/OrdersScreen';
-import { AppointmentList } from './AppointmentList';
+import { orderTone } from '../../lib/status-tones';
+import { formatWhen, ORDER_STATUS } from '../orders/labels';
+import { appointmentRow } from './AppointmentList';
 
 const OPEN = new Set(['pending_provider', 'confirmed', 'on_the_way', 'in_progress']);
-const CLOSED_ORDERS = new Set(['picked_up', 'delivered', 'cancelled', 'rejected', 'expired']);
+const CLOSED_ORDERS = new Set(['completed', 'cancelled', 'rejected', 'expired']);
 
-/** Horários e encomendas do cliente, separados entre o que vem e o que passou. */
+function orderRow(order: Order): AgendaRow {
+  const count = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  return {
+    id: order.id,
+    href: `${routes.orders}/${order.id}`,
+    at: order.requestedAt,
+    timeZone: order.timezone,
+    title: formatWhen(order.requestedAt, order.timezone),
+    detail: `Pedido · ${String(count)} ${count === 1 ? 'item' : 'itens'} · ${order.businessName}`,
+    status: ORDER_STATUS[order.status],
+    tone: orderTone(order.status),
+  };
+}
+
+/** Tudo que o cliente marcou, por data, separado entre o que vem e o que passou. */
 export function AppointmentsScreen({
   items,
   orders = [],
@@ -23,12 +40,16 @@ export function AppointmentsScreen({
   readonly now?: Date;
 }) {
   const upcoming = (item: Appointment) => OPEN.has(item.status) && new Date(item.endsAt) > now;
-  const appointments = items
-    .filter((item) => upcoming(item) !== past)
-    .sort((a, b) => (past ? -1 : 1) * a.startsAt.localeCompare(b.startsAt));
-  const mine = orders.filter(
-    (order) => order.role === 'customer' && CLOSED_ORDERS.has(order.status) === past,
-  );
+  const rows = [
+    ...items
+      .filter((item) => upcoming(item) !== past)
+      .map((item) => ({ at: item.startsAt, row: appointmentRow(item) })),
+    ...orders
+      .filter((order) => order.role === 'customer' && CLOSED_ORDERS.has(order.status) === past)
+      .map((order) => ({ at: order.requestedAt, row: orderRow(order) })),
+  ]
+    .sort((a, b) => (past ? -1 : 1) * a.at.localeCompare(b.at))
+    .map((entry) => entry.row);
   const tabs = [
     { href: routes.appointments, label: 'Próximos', current: !past },
     { href: `${routes.appointments}?when=past`, label: 'Anteriores', current: past },
@@ -54,17 +75,16 @@ export function AppointmentsScreen({
           ))}
         </ul>
       </nav>
-      <section aria-label="Horários" className="flex flex-col gap-3">
-        <h2 className="font-brand text-xl font-semibold text-ink">Horários</h2>
-        {appointments.length === 0 ? (
+      {rows.length > 0 ? (
+        <AgendaRows rows={rows} />
+      ) : (
+        <div className="flex flex-col gap-3">
           <p className="text-ink-secondary">
-            {past ? 'Nenhum horário anterior.' : 'Nenhum horário marcado.'}
+            {past ? 'Nada anterior por aqui.' : 'Nada marcado ainda.'}
           </p>
-        ) : (
-          <AppointmentList items={appointments} />
-        )}
-      </section>
-      {mine.length > 0 ? <OrdersScreen title="Encomendas" items={mine} empty="" nested /> : null}
+          {past ? null : <ButtonLink href={routes.book}>Marcar</ButtonLink>}
+        </div>
+      )}
     </div>
   );
 }

@@ -23,7 +23,7 @@ import {
 } from './storage/object-storage.port.js';
 
 /** Motivos de rejeição expostos ao cliente (`failureReason`): códigos estáveis, sem detalhe interno. */
-export type MediaRejection =
+type MediaRejection =
   | 'object_missing'
   | 'too_large'
   | 'unsupported_format'

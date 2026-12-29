@@ -1,7 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '../../components/Avatar';
-import { Button } from '../../components/Button';
 import { text, theme } from '../../lib/theme';
 import { useRouter } from '../../lib/router';
 
@@ -16,26 +15,24 @@ export function BusinessRow({
   readonly logoUrl: string | null;
   readonly detail: string;
   readonly slug: string;
-  readonly preset?: { readonly service?: string; readonly date?: string; readonly time?: string };
+  readonly preset?: { readonly items?: string; readonly date?: string; readonly time?: string };
 }) {
   const router = useRouter();
   return (
-    <View style={styles.row}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${name}, ${detail}`}
+      style={styles.row}
+      onPress={() => {
+        router.push({ pathname: '/book/[slug]', params: { slug, ...preset } });
+      }}
+    >
       <Avatar name={name} uri={logoUrl} />
       <View style={styles.main}>
         <Text style={text.label}>{name}</Text>
         <Text style={text.small}>{detail}</Text>
       </View>
-      <Button
-        label="Escolher"
-        variant="secondary"
-        compact
-        accessibilityLabel={`Escolher ${name}`}
-        onPress={() => {
-          router.push({ pathname: '/book/[slug]', params: { slug, ...preset } });
-        }}
-      />
-    </View>
+    </Pressable>
   );
 }
 

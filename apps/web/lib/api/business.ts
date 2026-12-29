@@ -34,7 +34,7 @@ export async function loadManagedBusinesses(): Promise<readonly ManagedBusinessS
   }
 }
 
-export type BusinessEditData =
+type BusinessEditData =
   | { readonly status: 'unavailable' | 'not_found' }
   | {
       readonly status: 'ok';
@@ -65,7 +65,7 @@ export async function loadBusinessEdit(businessId: string): Promise<BusinessEdit
   }
 }
 
-export type ServiceData<T> =
+type ServiceData<T> =
   { readonly status: 'unavailable' | 'not_found' } | ({ readonly status: 'ok' } & T);
 
 export async function guarded<T>(load: () => Promise<T>): Promise<ServiceData<T>> {

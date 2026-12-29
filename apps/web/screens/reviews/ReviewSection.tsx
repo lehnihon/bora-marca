@@ -5,6 +5,7 @@ import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useEffect, useState } from 'react';
 
+import { StarRow, Stars } from '../../components/Stars';
 import { Form, RadioGroupField, TextareaField } from '../../components/form';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
@@ -57,7 +58,7 @@ export function ReviewSection({ sourceType, sourceId }: Props) {
       </h2>
       {review ? (
         <p role="status" className="break-words">
-          Nota {String(review.rating)} de 5
+          <Stars value={review.rating} />
           {review.status !== 'published' ? ' (ocultada pela moderação)' : ''}
         </p>
       ) : null}
@@ -193,7 +194,12 @@ function ReviewForm({
       submitLabel={review ? 'Salvar avaliação' : 'Publicar avaliação'}
       pendingLabel="Salvando…"
     >
-      <RadioGroupField name="rating" label="Nota" options={RATINGS} />
+      <RadioGroupField
+        name="rating"
+        label="Nota"
+        options={RATINGS}
+        renderAdornment={(value) => <StarRow value={Number(value)} />}
+      />
     </Form>
   );
 }

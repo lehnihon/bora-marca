@@ -125,8 +125,10 @@ export {
   businessSummarySchema,
   serviceCategorySchema,
   categoryListQuerySchema,
+  viewerOriginQuerySchema,
 } from './discovery.js';
 export type {
+  ViewerOriginQuery,
   OfferKind,
   PriceFilter,
   BusinessSearchQuery,
@@ -206,6 +208,9 @@ export {
   weeklyHoursInputSchema,
   weeklyHoursSchema,
   weeklyIntervalSchema,
+  BOOKING_NOTICE_OPTIONS,
+  bookingSettingsInputSchema,
+  bookingSettingsSchema,
 } from './scheduling.js';
 export type {
   AvailabilityException,
@@ -216,6 +221,8 @@ export type {
   WeeklyHours,
   WeeklyHoursInput,
   WeeklyInterval,
+  BookingSettings,
+  BookingSettingsInput,
 } from './scheduling.js';
 
 export { unclaimedProfileSchema } from './profile-page.js';
@@ -328,6 +335,20 @@ export type {
 } from './booking.js';
 
 export {
+  CART_MAX_LINES,
+  CART_MAX_QUANTITY,
+  cartLabel,
+  cartLineSchema,
+  cartParamSchema,
+  cartSchema,
+  commonStaff,
+  formatCartParam,
+  parseCartParam,
+  summarizeCart,
+} from './cart.js';
+export type { CartEntry, CartLineInput } from './cart.js';
+
+export {
   serviceRequestStatusSchema,
   requestUrgencySchema,
   requestContextSchema,
@@ -366,17 +387,8 @@ export {
   orderTransitionSchema,
   orderDisputeSchema,
   orderSchema,
-  shopSchema,
 } from './orders.js';
-export type {
-  OrderStatus,
-  CreateOrder,
-  OrderAction,
-  OrderTransition,
-  Order,
-  Shop,
-  ShopItem,
-} from './orders.js';
+export type { OrderStatus, CreateOrder, OrderAction, OrderTransition, Order } from './orders.js';
 
 export {
   reviewSourceSchema,
@@ -384,7 +396,7 @@ export {
   reviewContentSchema,
   createReviewSchema,
   ownReviewSchema,
-  publicReviewsSchema,
+  publicReviewSchema,
   reviewReportReasonSchema,
   reportReviewSchema,
   adminReviewReportSchema,
@@ -397,7 +409,7 @@ export type {
   ReviewContent,
   CreateReview,
   OwnReview,
-  PublicReviews,
+  PublicReview,
   ReviewReportReason,
   ReportReview,
   AdminReviewReport,

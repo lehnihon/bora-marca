@@ -8,7 +8,9 @@ import {
   PAGE_LIMIT_MAX,
 } from '@bora-marca/contracts';
 
+import { originQuery } from '../viewer-origin';
 import { serverClient } from './server';
+import { loadViewerOrigin } from './viewer-origin';
 
 /** Favoritos são um atalho: se falharem, a tela segue sem eles. */
 export async function loadLevel() {
@@ -22,7 +24,8 @@ export async function loadLevel() {
 
 export async function loadFavorites() {
   try {
-    return await (await serverClient()).request('/me/favorites', favoriteListSchema);
+    const path = `/me/favorites${originQuery(await loadViewerOrigin())}`;
+    return await (await serverClient()).request(path, favoriteListSchema);
   } catch {
     return [];
   }

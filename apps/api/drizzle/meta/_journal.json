@@ -344,6 +344,20 @@
       "when": 1798052402085,
       "tag": "0048_task044_account_type",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798554484837,
+      "tag": "0049_task048_booking_min_notice",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798557131774,
+      "tag": "0050_task049_appointment_items",
+      "breakpoints": true
     }
   ]
 }

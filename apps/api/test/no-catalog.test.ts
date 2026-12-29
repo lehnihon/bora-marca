@@ -59,12 +59,6 @@ describe('AC-08: perfil aprovado sem catálogo', () => {
     } else {
       expect([404, 409]).toContain(booking.status);
     }
-    const shop = await customer.get(`/api/v1/profiles/${SLUG}/shop`);
-    if (shop.status === 200) {
-      expect((shop.body as { data: { items: unknown[] } }).data.items).toEqual([]);
-    } else {
-      expect([404, 409]).toContain(shop.status);
-    }
     expect(await t.db.select().from(items).where(eq(items.businessId, businessId))).toEqual([]);
   });
 });

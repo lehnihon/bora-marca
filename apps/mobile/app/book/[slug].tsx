@@ -5,15 +5,15 @@ import { routes } from '../../lib/navigation';
 import { BookingScreen } from '../../screens/appointments/BookingScreen';
 
 export default function BookRoute() {
-  const { slug, service, date, time } = useLocalSearchParams<{
+  const { slug, items, date, time } = useLocalSearchParams<{
     slug: string;
-    service?: string;
+    items?: string;
     date?: string;
     time?: string;
   }>();
   return (
     <RequireSession next={routes.search}>
-      <BookingScreen slug={slug} preset={{ itemId: service, date, time }} />
+      <BookingScreen slug={slug} preset={{ items, date, time }} />
     </RequireSession>
   );
 }

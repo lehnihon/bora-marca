@@ -9,7 +9,7 @@ import {
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { z } from 'zod';
 
 import { Avatar } from '../../components/Avatar';
@@ -55,6 +55,8 @@ async function loadPromotions(neighborhood: string) {
  */
 export function PromotionsSection() {
   const router = useRouter();
+  // Sobra um pedaço do próximo cartão, para se ver que desliza.
+  const cardWidth = useWindowDimensions().width * 0.82;
   const [neighborhood, setNeighborhood] = useState(ALL);
   const { resource, reload } = useResource(`home-promotions:${neighborhood}`, () =>
     loadPromotions(neighborhood),
@@ -103,9 +105,15 @@ export function PromotionsSection() {
                 Volte mais tarde: os profissionais publicam promoções quando têm uma oferta.
               </Notice>
             ) : (
-              <View style={{ gap: theme.space[4] }}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                snapToInterval={cardWidth + theme.space[3]}
+                decelerationRate="fast"
+                contentContainerStyle={{ gap: theme.space[3] }}
+              >
                 {promotions.map((promotion) => (
-                  <View key={promotion.id} style={banner.card}>
+                  <View key={promotion.id} style={[banner.card, { width: cardWidth }]}>
                     <View style={banner.body}>
                       <Text style={banner.kicker}>Promoção</Text>
                       <Text style={banner.title}>{promotion.title}</Text>
@@ -131,7 +139,7 @@ export function PromotionsSection() {
                     <Avatar name={promotion.businessName} uri={promotion.logoUrl} size={72} />
                   </View>
                 ))}
-              </View>
+              </ScrollView>
             )}
           </View>
         )}

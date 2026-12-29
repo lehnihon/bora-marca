@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, or, sql } from 'drizz
 
 import { DATABASE, type Database, type DbOrTx } from '../../../database/client.js';
 import {
+  appointmentItems,
   appointmentRescheduleProposals,
   appointments,
   appointmentStatusHistory,
@@ -22,8 +23,9 @@ import {
 import { BUSY } from './lifecycle.js';
 
 export type AppointmentRow = typeof appointments.$inferSelect;
-export type ProposalRow = typeof appointmentRescheduleProposals.$inferSelect;
 export type ServiceRow = typeof items.$inferSelect;
+export type LineRow = typeof appointmentItems.$inferSelect;
+type NewLine = Omit<typeof appointmentItems.$inferInsert, 'appointmentId'>;
 
 const bookableService = and(
   eq(items.action, 'book'),
@@ -79,6 +81,42 @@ export class BookingRepository {
     return rows.map((row) => row.service);
   }
 
+  /** Itens sem duração, se o negócio mostra o catálogo. */
+  async products(businessId: string, db: DbOrTx = this.db): Promise<ServiceRow[]> {
+    const rows = await db
+      .select({ product: items })
+      .from(items)
+      .innerJoin(businesses, eq(businesses.id, items.businessId))
+      .where(
+        and(
+          eq(items.businessId, businessId),
+          eq(businesses.catalogVisible, true),
+          eq(items.action, 'order'),
+          eq(items.status, 'published'),
+          isNull(items.deletedAt),
+        ),
+      )
+      .orderBy(asc(items.name), asc(items.id))
+      .limit(100);
+    return rows.map((row) => row.product);
+  }
+
+  lines(appointmentIds: readonly string[], db: DbOrTx = this.db): Promise<LineRow[]> {
+    if (appointmentIds.length === 0) return Promise.resolve([]);
+    return db
+      .select()
+      .from(appointmentItems)
+      .where(inArray(appointmentItems.appointmentId, [...appointmentIds]))
+      .orderBy(
+        desc(appointmentItems.durationMinutesSnapshot),
+        asc(appointmentItems.itemNameSnapshot),
+      );
+  }
+
+  async insertLines(appointmentId: string, lines: readonly NewLine[], db: DbOrTx): Promise<void> {
+    await db.insert(appointmentItems).values(lines.map((line) => ({ ...line, appointmentId })));
+  }
+
   async acceptsScheduling(businessId: string, db: DbOrTx = this.db): Promise<boolean> {
     const [row] = await db
       .select({ capability: businessCapabilities.capability })
@@ -106,6 +144,16 @@ export class BookingRepository {
         ),
       )
       .orderBy(asc(staffMembers.displayName));
+  }
+
+  /** O item tem equipe ligada (não retirada) e ninguém na agenda: não há quem atenda. */
+  async itemPaused(itemId: string, db: DbOrTx = this.db): Promise<boolean> {
+    const rows = await db
+      .select({ active: staffMembers.isActive })
+      .from(itemStaff)
+      .innerJoin(staffMembers, eq(staffMembers.id, itemStaff.staffMemberId))
+      .where(and(eq(itemStaff.itemId, itemId), isNull(staffMembers.deletedAt)));
+    return rows.length > 0 && rows.every((row) => !row.active);
   }
 
   staff(businessId: string, db: DbOrTx = this.db) {
@@ -186,7 +234,30 @@ export class BookingRepository {
           gt(appointments.endsAt, from),
         ),
       );
-    return { locations, rules, exceptions, busy };
+    const notices = await db
+      .select({ id: businesses.id, minNoticeMinutes: businesses.bookingMinNoticeMinutes })
+      .from(businesses)
+      .where(inArray(businesses.id, ids));
+    const active = await db
+      .select({ businessId: staffMembers.businessId })
+      .from(staffMembers)
+      .where(
+        and(
+          inArray(staffMembers.businessId, ids),
+          eq(staffMembers.isActive, true),
+          isNull(staffMembers.deletedAt),
+        ),
+      );
+    const settings = new Map(
+      notices.map((row) => [
+        row.id,
+        {
+          minNoticeMinutes: row.minNoticeMinutes,
+          activeStaff: active.filter((member) => member.businessId === row.id).length,
+        },
+      ]),
+    );
+    return { locations, rules, exceptions, busy, settings };
   }
 
   /**
@@ -223,11 +294,24 @@ export class BookingRepository {
       .from(items)
       .innerJoin(businesses, eq(businesses.id, items.businessId))
       .where(
-        and(inArray(items.businessId, ids), eq(businesses.bookingEnabled, true), bookableService),
+        and(
+          inArray(items.businessId, ids),
+          or(
+            and(eq(businesses.bookingEnabled, true), bookableService),
+            // Sem horário marcado, só o preço fixo fecha pedido (FR-ORDER-002).
+            and(
+              eq(businesses.catalogVisible, true),
+              eq(items.action, 'order'),
+              eq(items.priceType, 'fixed'),
+              eq(items.status, 'published'),
+              isNull(items.deletedAt),
+            ),
+          ),
+        ),
       )
       .orderBy(asc(items.name));
     const staff = await db
-      .select({ itemId: itemStaff.itemId, id: staffMembers.id })
+      .select({ itemId: itemStaff.itemId, id: staffMembers.id, active: staffMembers.isActive })
       .from(itemStaff)
       .innerJoin(staffMembers, eq(staffMembers.id, itemStaff.staffMemberId))
       .where(
@@ -236,7 +320,6 @@ export class BookingRepository {
             itemStaff.itemId,
             services.map((row) => row.service.id),
           ),
-          eq(staffMembers.isActive, true),
           isNull(staffMembers.deletedAt),
         ),
       );
@@ -248,7 +331,6 @@ export class BookingRepository {
     };
   }
 
-  /** Serializa escritas na agenda do profissional ou, sem ele, do negócio. */
   /** Horários que ainda contam para o limite; a trava por cliente serializa reservas paralelas. */
   async activeFor(customerUserId: string, now: Date, tx: DbOrTx) {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`booking:${customerUserId}`}))`);
@@ -267,20 +349,13 @@ export class BookingRepository {
       );
   }
 
-  async lockCapacity(businessId: string, staffId: string | null, tx: DbOrTx): Promise<void> {
-    if (staffId) {
-      await tx
-        .select({ id: staffMembers.id })
-        .from(staffMembers)
-        .where(eq(staffMembers.id, staffId))
-        .for('update');
-    } else {
-      await tx
-        .select({ id: businesses.id })
-        .from(businesses)
-        .where(eq(businesses.id, businessId))
-        .for('update');
-    }
+  /** Serializa escritas na agenda do negócio: um horário sem profissional disputa com os da equipe. */
+  async lockCapacity(businessId: string, tx: DbOrTx): Promise<void> {
+    await tx
+      .select({ id: businesses.id })
+      .from(businesses)
+      .where(eq(businesses.id, businessId))
+      .for('no key update');
   }
 
   async customer(userId: string, db: DbOrTx) {
@@ -406,7 +481,11 @@ export class BookingRepository {
           lt(appointments.startsAt, to),
           gt(appointments.endsAt, from),
           filter.status ? eq(appointments.status, filter.status) : undefined,
-          filter.itemId ? eq(appointments.itemId, filter.itemId) : undefined,
+          filter.itemId
+            ? sql`exists (select 1 from ${appointmentItems}
+                where ${appointmentItems.appointmentId} = ${appointments.id}
+                and ${appointmentItems.itemId} = ${filter.itemId})`
+            : undefined,
           filter.locationId ? eq(appointments.locationId, filter.locationId) : undefined,
           filter.staffIds ? inArray(appointments.staffMemberId, filter.staffIds) : undefined,
         ),

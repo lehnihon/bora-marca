@@ -1,9 +1,8 @@
 import type { FavoriteBusiness } from '@bora-marca/contracts';
-import Link from 'next/link';
 
-import { BusinessMark } from '../../components/BusinessMark';
 import { FavoriteButton } from '../../components/FavoriteButton';
 import { PageHeading } from '../../components/PageHeading';
+import { ProfessionalRow } from '../../components/ProfessionalRow';
 
 export function FavoritesScreen({ items }: { readonly items: readonly FavoriteBusiness[] }) {
   return (
@@ -14,24 +13,18 @@ export function FavoritesScreen({ items }: { readonly items: readonly FavoriteBu
           Toque no coração de um profissional para guardá-lo aqui.
         </p>
       ) : null}
-      <ul className="divide-y divide-border-subtle">
+      <ul>
         {items.map((item) => (
-          <li key={item.businessId} className="flex items-center gap-3 py-3">
-            <BusinessMark name={item.name} url={item.logoUrl} />
-            <div className="min-w-0 flex-1">
-              <Link href={`/profiles/${item.slug}`} className="font-semibold break-words text-ink">
-                {item.name}
-              </Link>
-              {item.bookable ? (
-                <p>
-                  <Link href={`/profiles/${item.slug}/book`} className="font-semibold">
-                    Marcar horário
-                  </Link>
-                </p>
-              ) : null}
-            </div>
-            <FavoriteButton businessId={item.businessId} name={item.name} initial />
-          </li>
+          <ProfessionalRow
+            key={item.businessId}
+            slug={item.slug}
+            name={item.name}
+            logoUrl={item.logoUrl}
+            verified={item.verified}
+            professional={item.professional}
+            distanceBucket={item.distanceBucket}
+            action={<FavoriteButton businessId={item.businessId} name={item.name} initial />}
+          />
         ))}
       </ul>
     </div>

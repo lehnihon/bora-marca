@@ -30,7 +30,7 @@ async function booked(date: string, time: string) {
     .set('idempotency-key', randomUUID())
     .send({
       businessSlug: shop.slug,
-      itemId: shop.itemId,
+      items: [{ itemId: shop.itemId, quantity: 1 }],
       staffId: null,
       startsAt: at(date, time),
       paymentMethod: 'pix',

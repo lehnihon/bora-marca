@@ -22,14 +22,14 @@ export const routes = {
 export function safeNextPath(value: string | string[] | undefined | null): string {
   const raw = Array.isArray(value) ? value[0] : value;
   if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/\\')) {
-    return routes.account;
+    return routes.home;
   }
   try {
     const url = new URL(raw, 'http://app.invalid');
-    if (url.origin !== 'http://app.invalid') return routes.account;
+    if (url.origin !== 'http://app.invalid') return routes.home;
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
-    return routes.account;
+    return routes.home;
   }
 }
 

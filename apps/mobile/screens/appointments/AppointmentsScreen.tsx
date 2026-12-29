@@ -6,7 +6,7 @@ import {
 } from '@bora-marca/contracts';
 import { useFocusEffect } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { z } from 'zod';
 
 import { Heading } from '../../components/Heading';
@@ -20,8 +20,8 @@ import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { formatWhen, statusText } from '../../lib/appointments';
 import { routes } from '../../lib/navigation';
+import { appointmentTone, orderTone } from '../../lib/status-tones';
 import { formatWhen as formatOrderWhen, ORDER_STATUS } from '../../lib/orders/labels';
-import { text, theme } from '../../lib/theme';
 import { useRouter } from '../../lib/router';
 
 const PERIODS = [
@@ -30,18 +30,18 @@ const PERIODS = [
 ] as const;
 
 const OPEN = new Set(['pending_provider', 'confirmed', 'on_the_way', 'in_progress']);
-const CLOSED_ORDERS = new Set(['picked_up', 'delivered', 'cancelled', 'rejected', 'expired']);
+const CLOSED_ORDERS = new Set(['completed', 'cancelled', 'rejected', 'expired']);
 
 async function loadAgenda() {
   const [appointments, orders] = await Promise.all([
     api.request('/me/appointments', z.array(appointmentSchema)),
-    // Sem as encomendas a agenda de horários segue funcionando.
+    // Sem os pedidos a agenda de horários segue funcionando.
     api.request('/me/orders', z.array(orderSchema)).catch(() => [] as Order[]),
   ]);
   return { appointments, orders: orders.filter((order) => order.role === 'customer') };
 }
 
-/** Aba Agenda: horários e encomendas, separados entre o que vem e o que passou. */
+/** Aba Agenda: tudo que foi marcado, por data, separado entre o que vem e o que passou. */
 export function AppointmentsScreen({ now }: { readonly now?: Date }) {
   const router = useRouter();
   const [period, setPeriod] = useState<'upcoming' | 'past'>('upcoming');
@@ -51,6 +51,48 @@ export function AppointmentsScreen({ now }: { readonly now?: Date }) {
   const past = period === 'past';
   const upcoming = (item: Appointment) =>
     OPEN.has(item.status) && new Date(item.endsAt) > (now ?? new Date());
+
+  function appointmentRow(item: Appointment) {
+    const who = (item.role === 'provider' ? item.customerName : item.businessName) ?? '';
+    const when = formatWhen(item.startsAt, item.timezone);
+    return (
+      <DateRow
+        key={item.id}
+        at={item.startsAt}
+        timeZone={item.timezone}
+        title={when}
+        detail={`${item.itemName} · ${who}`}
+        status={statusText(item)}
+        tone={item.awaitingUpdate ? 'warning' : appointmentTone(item.status)}
+        accessibilityLabel={`Ver ${item.itemName}, ${when}, ${statusText(item)}`}
+        onPress={() => {
+          router.push({
+            pathname: '/appointments/[appointmentId]',
+            params: { appointmentId: item.id },
+          });
+        }}
+      />
+    );
+  }
+
+  function orderRow(order: Order) {
+    const count = order.items.reduce((sum, item) => sum + item.quantity, 0);
+    return (
+      <DateRow
+        key={order.id}
+        at={order.requestedAt}
+        timeZone={order.timezone}
+        title={formatOrderWhen(order.requestedAt, order.timezone)}
+        detail={`Pedido · ${String(count)} ${count === 1 ? 'item' : 'itens'} · ${order.businessName}`}
+        status={ORDER_STATUS[order.status]}
+        tone={orderTone(order.status)}
+        accessibilityLabel={`Ver pedido ${order.number}, ${ORDER_STATUS[order.status]}`}
+        onPress={() => {
+          router.push({ pathname: '/orders/[orderId]', params: { orderId: order.id } });
+        }}
+      />
+    );
+  }
 
   return (
     <Screen>
@@ -63,77 +105,35 @@ export function AppointmentsScreen({ now }: { readonly now?: Date }) {
         onRetry={reload}
       >
         {({ appointments, orders }) => {
-          const items = appointments
-            .filter((item) => upcoming(item) !== past)
-            .sort((a, b) => (past ? -1 : 1) * a.startsAt.localeCompare(b.startsAt));
-          const mine = orders.filter((order) => CLOSED_ORDERS.has(order.status) === past);
-          return (
-            <View style={{ gap: theme.space[3] }}>
-              <Text style={text.heading} accessibilityRole="header">
-                Horários
-              </Text>
-              {items.length === 0 ? (
-                <EmptyState
-                  icon="calendar-outline"
-                  title={past ? 'Nenhum horário anterior' : 'Nenhum horário marcado'}
-                  {...(past
-                    ? {}
-                    : {
-                        action: (
-                          <Button
-                            label="Marcar horário"
-                            compact
-                            icon="add"
-                            onPress={() => {
-                              router.push(routes.book);
-                            }}
-                          />
-                        ),
-                      })}
-                />
-              ) : (
-                <View>
-                  {items.map((item) => (
-                    <DateRow
-                      key={item.id}
-                      at={item.startsAt}
-                      timeZone={item.timezone}
-                      title={formatWhen(item.startsAt, item.timezone)}
-                      detail={`${item.itemName} · ${(item.role === 'provider' ? item.customerName : item.businessName) ?? ''}`}
-                      status={statusText(item)}
-                      accessibilityLabel={`Ver ${item.itemName}, ${formatWhen(item.startsAt, item.timezone)}, ${statusText(item)}`}
-                      onPress={() => {
-                        router.push({
-                          pathname: '/appointments/[appointmentId]',
-                          params: { appointmentId: item.id },
-                        });
-                      }}
-                    />
-                  ))}
-                </View>
-              )}
-              {mine.length > 0 ? (
-                <Text style={text.heading} accessibilityRole="header">
-                  Encomendas
-                </Text>
-              ) : null}
-              <View>
-                {mine.map((order) => (
-                  <DateRow
-                    key={order.id}
-                    at={order.requestedAt}
-                    timeZone={order.timezone}
-                    title={`Pedido ${order.number} · ${order.businessName}`}
-                    detail={`Retirada ${formatOrderWhen(order.requestedAt, order.timezone)}`}
-                    status={ORDER_STATUS[order.status]}
-                    accessibilityLabel={`Ver pedido ${order.number}, ${ORDER_STATUS[order.status]}`}
-                    onPress={() => {
-                      router.push({ pathname: '/orders/[orderId]', params: { orderId: order.id } });
-                    }}
-                  />
-                ))}
-              </View>
-            </View>
+          const rows = [
+            ...appointments
+              .filter((item) => upcoming(item) !== past)
+              .map((item) => ({ at: item.startsAt, node: appointmentRow(item) })),
+            ...orders
+              .filter((order) => CLOSED_ORDERS.has(order.status) === past)
+              .map((order) => ({ at: order.requestedAt, node: orderRow(order) })),
+          ].sort((a, b) => (past ? -1 : 1) * a.at.localeCompare(b.at));
+          return rows.length === 0 ? (
+            <EmptyState
+              icon="calendar-outline"
+              title={past ? 'Nada anterior por aqui' : 'Nada marcado ainda'}
+              {...(past
+                ? {}
+                : {
+                    action: (
+                      <Button
+                        label="Marcar"
+                        compact
+                        icon="add"
+                        onPress={() => {
+                          router.push(routes.book);
+                        }}
+                      />
+                    ),
+                  })}
+            />
+          ) : (
+            <View>{rows.map((row) => row.node)}</View>
           );
         }}
       </ResourceView>

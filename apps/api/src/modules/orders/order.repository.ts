@@ -16,7 +16,7 @@ import {
 
 export type OrderRow = typeof orders.$inferSelect;
 export type CatalogRow = typeof items.$inferSelect;
-export type ItemRow = typeof orderItems.$inferSelect;
+type ItemRow = typeof orderItems.$inferSelect;
 
 export type NewItem = Omit<typeof orderItems.$inferInsert, 'orderId'>;
 
@@ -45,20 +45,25 @@ export class OrderRepository {
     return row;
   }
 
-  published(businessId: string): Promise<CatalogRow[]> {
-    return this.db
-      .select()
-      .from(items)
-      .where(
-        and(
-          eq(items.businessId, businessId),
-          eq(items.action, 'order'),
-          eq(items.status, 'published'),
-          isNull(items.deletedAt),
-        ),
-      )
-      .orderBy(asc(items.name), asc(items.id))
-      .limit(100);
+  async contacts(
+    businessIds: readonly string[],
+  ): Promise<Map<string, { slug: string; whatsappPhone: string | null }>> {
+    if (businessIds.length === 0) return new Map();
+    const rows = await this.db
+      .select({
+        id: businesses.id,
+        slug: businesses.slug,
+        phone: businesses.phoneE164,
+        whatsapp: businesses.whatsappEnabled,
+      })
+      .from(businesses)
+      .where(inArray(businesses.id, [...businessIds]));
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        { slug: row.slug, whatsappPhone: row.whatsapp ? row.phone : null },
+      ]),
+    );
   }
 
   /** Trava os itens pedidos, para o preço não mudar no meio do pedido. */

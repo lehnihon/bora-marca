@@ -17,6 +17,8 @@ import { ClaimReviewService } from './modules/claims/claim-review.service.js';
 import { BookingAvailability } from './modules/scheduling/bookings/booking-availability.js';
 import { AdminBookingRestrictionsController } from './modules/scheduling/bookings/booking-restrictions.controller.js';
 import { BookingRestrictions } from './modules/scheduling/bookings/booking-restrictions.js';
+import { BookingCart } from './modules/scheduling/bookings/booking-cart.js';
+import { BusinessImages } from './modules/businesses/media/business-images.js';
 import { BookingViews } from './modules/scheduling/bookings/booking-views.js';
 import { DayAvailabilityController } from './modules/scheduling/bookings/day-availability.controller.js';
 import { DayAvailabilityService } from './modules/scheduling/bookings/day-availability.service.js';
@@ -198,6 +200,8 @@ export class AppModule {
         AdminAlertsRepository,
         BookingAvailability,
         BookingViews,
+        BookingCart,
+        BusinessImages,
         BookingRestrictions,
         AppEventsRepository,
         AppEventsService,

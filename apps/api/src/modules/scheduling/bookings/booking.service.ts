@@ -11,26 +11,29 @@ import type {
   SlotQuery,
   AppointmentStatus,
 } from '@bora-marca/contracts';
-import { BOOKING_HORIZON_DAYS } from '@bora-marca/contracts';
+import { BOOKING_HORIZON_DAYS, cartLabel, formatCartParam } from '@bora-marca/contracts';
 
 import { fieldInvalid, idempotencyKeyReused, notFound } from '../../../common/errors.js';
 import type { DbOrTx } from '../../../database/client.js';
 import type { Actor } from '../../authz/actor.js';
 import { NotificationPipeline } from '../../notifications/notification-pipeline.js';
+import { CatalogPhotosService } from '../../catalog/photos/catalog-photos.service.js';
 import { toLocalDateTime, zonedToUtc } from '../zoned-time.js';
 import { type TrackingEnd, TrackingSessions } from '../../tracking/tracking-sessions.js';
 import { AppointmentNotices } from './appointment-notices.js';
 import { addDays, BookingAvailability } from './booking-availability.js';
+import { BookingCart, type Cart } from './booking-cart.js';
 import { BookingViews } from './booking-views.js';
 import {
   actionNotAllowed,
   futureLimit,
+  priceChanged,
   sameProviderLimit,
   slotTaken,
   staffUnavailable,
   unbookable,
 } from './booking.errors.js';
-import { type AppointmentRow, BookingRepository, type ServiceRow } from './booking.repository.js';
+import { type AppointmentRow, BookingRepository } from './booking.repository.js';
 import { BookingRestrictions } from './booking-restrictions.js';
 import { allowedActions, type Role, TRANSITIONS, type TransitionAction } from './lifecycle.js';
 
@@ -53,6 +56,24 @@ const TRACKING_END: Partial<Record<AppointmentStatus, TrackingEnd>> = {
   no_show: 'cancelled',
 };
 
+const toLine = ({ item, quantity, durationMinutes }: Cart['lines'][number]) => ({
+  itemId: item.id,
+  itemNameSnapshot: item.name,
+  quantity,
+  durationMinutesSnapshot: durationMinutes,
+  priceTypeSnapshot: item.priceType,
+  priceMinMinorSnapshot: item.priceMinMinor,
+  priceMaxMinorSnapshot: item.priceMaxMinor,
+  priceNoteSnapshot: item.priceNote,
+});
+
+const sameCart = (
+  saved: readonly { itemId: string; quantity: number }[],
+  sent: CreateAppointment['items'],
+) =>
+  formatCartParam([...saved].sort((a, b) => a.itemId.localeCompare(b.itemId))) ===
+  formatCartParam([...sent].sort((a, b) => a.itemId.localeCompare(b.itemId)));
+
 @Injectable()
 export class BookingService {
   constructor(
@@ -63,30 +84,37 @@ export class BookingService {
     @Inject(NotificationPipeline) private readonly pipeline: NotificationPipeline,
     @Inject(BookingRestrictions) private readonly restrictions: BookingRestrictions,
     @Inject(TrackingSessions) private readonly tracking: TrackingSessions,
+    @Inject(BookingCart) private readonly carts: BookingCart,
+    @Inject(CatalogPhotosService) private readonly photos: CatalogPhotosService,
   ) {}
 
   async options(slug: string): Promise<BookingOptions> {
     const { business, timezone } = await this.open(slug);
-    const services = (await this.repo.acceptsScheduling(business.id))
-      ? await this.repo.items(business.id)
-      : [];
+    const offered = await this.carts.offered(business.id);
+    const photos = await this.photos.forProfile(business.id, new Map());
+    const contact = business.publicSourceOptOutAt === null && business.whatsappEnabled;
+    const phone = contact ? business.phoneE164 : null;
     return {
       businessSlug: business.slug,
       businessName: business.name,
       timezone,
+      whatsappUrl: phone ? `https://wa.me/${phone.replace(/\D/g, '')}` : null,
       items: await Promise.all(
-        services.map(async (service) => ({
-          id: service.id,
-          name: service.name,
-          durationMinutes: service.durationMinutes ?? 0,
-          priceType: service.priceType,
-          priceMinMinor: service.priceMinMinor,
-          priceMaxMinor: service.priceMaxMinor,
-          priceNote: service.priceNote,
-          currency: service.currency,
-          cancellationPolicy: service.cancellationPolicyText,
-          fulfillment: service.fulfillmentMode ?? 'at_business',
-          staff: await this.repo.itemStaff(service.id),
+        offered.map(async (item) => ({
+          id: item.id,
+          name: item.name,
+          description: item.description,
+          photoUrl: photos.get(item.id)?.urls[0] ?? null,
+          action: item.action === 'order' ? ('order' as const) : ('book' as const),
+          durationMinutes: item.action === 'book' ? (item.durationMinutes ?? 0) : 0,
+          priceType: item.priceType,
+          priceMinMinor: item.priceMinMinor,
+          priceMaxMinor: item.priceMaxMinor,
+          priceNote: item.priceNote,
+          currency: item.currency,
+          cancellationPolicy: item.cancellationPolicyText,
+          fulfillment: item.fulfillmentMode ?? 'at_business',
+          staff: item.action === 'book' ? await this.repo.itemStaff(item.id) : [],
         })),
       ),
     };
@@ -94,16 +122,16 @@ export class BookingService {
 
   async slots(slug: string, query: SlotQuery): Promise<Slot[]> {
     const { business, timezone } = await this.open(slug);
-    const service = await this.bookable(business.id, query.itemId);
+    const cart = await this.carts.resolve(business.id, query.items);
     const today = toLocalDateTime(new Date(), timezone).slice(0, 10);
     if (query.date < today || query.date > addDays(today, BOOKING_HORIZON_DAYS)) return [];
     return this.repo.transaction(async (tx) => {
       const found = new Set<number>();
-      for (const staffId of await this.candidates(service.id, query.staffId ?? null, tx)) {
+      for (const staffId of await this.carts.candidates(cart, query.staffId ?? null, tx)) {
         const slots = await this.availability.slots(
           { businessId: business.id, timezone, staffId },
           query.date,
-          this.length(service),
+          cart.length,
           tx,
         );
         for (const slot of slots) found.add(slot.getTime());
@@ -120,7 +148,7 @@ export class BookingService {
   /** Datas com horário livre, pela mesma regra de `slots`, para o calendário. */
   async days(slug: string, query: BookingDaysQuery): Promise<string[]> {
     const { business, timezone } = await this.open(slug);
-    const service = await this.bookable(business.id, query.itemId);
+    const cart = await this.carts.resolve(business.id, query.items);
     const today = toLocalDateTime(new Date(), timezone).slice(0, 10);
     const horizon = addDays(today, BOOKING_HORIZON_DAYS);
     const first = query.from > today ? query.from : today;
@@ -128,12 +156,12 @@ export class BookingService {
     if (first > last) return [];
     return this.repo.transaction(async (tx) => {
       const found = new Set<string>();
-      for (const staffId of await this.candidates(service.id, query.staffId ?? null, tx)) {
+      for (const staffId of await this.carts.candidates(cart, query.staffId ?? null, tx)) {
         const range = await this.availability.range(
           { businessId: business.id, timezone, staffId },
           first,
           last,
-          this.length(service),
+          cart.length,
           tx,
         );
         for (const [date, slots] of range) if (slots.length > 0) found.add(date);
@@ -235,7 +263,7 @@ export class BookingService {
       if (startsAt.getTime() === row.startsAt.getTime()) {
         throw fieldInvalid('startsAt', 'same_time', 'Escolha um horário diferente do atual.');
       }
-      await this.assertOpenSlot(row, startsAt, tx);
+      await this.assertOpenSlot(row, startsAt, tx, role !== 'customer');
       await this.repo.closeProposals(row.id, 'cancelled', actor.userId, tx);
       await this.repo.insertProposal(
         {
@@ -277,8 +305,8 @@ export class BookingService {
         return unchanged;
       }
       const startsAt = proposal.proposedStartsAt;
-      await this.repo.lockCapacity(row.businessId, row.staffMemberId, tx);
-      await this.assertOpenSlot(row, startsAt, tx);
+      await this.repo.lockCapacity(row.businessId, tx);
+      await this.assertOpenSlot(row, startsAt, tx, true);
       // Cliente aceitar o horário proposto por quem atende já confirma o pedido.
       const confirms = row.status === 'pending_provider' && role === 'customer';
       const pending = row.status === 'pending_provider' && !confirms;
@@ -311,9 +339,14 @@ export class BookingService {
       if (member?.role !== 'owner' && member?.role !== 'manager') throw actionNotAllowed();
       this.assertAllowed(row, role, 'reassign');
       if (row.staffMemberId === staffId) return row;
-      const staff = (await this.repo.itemStaff(row.itemId, tx)).find((item) => item.id === staffId);
+      let staff: { name: string } | undefined;
+      for (const line of await this.repo.lines([row.id], tx)) {
+        if (line.durationMinutesSnapshot === 0) continue;
+        staff = (await this.repo.itemStaff(line.itemId, tx)).find((item) => item.id === staffId);
+        if (!staff) break;
+      }
       if (!staff) throw staffUnavailable();
-      await this.repo.lockCapacity(row.businessId, staffId, tx);
+      await this.repo.lockCapacity(row.businessId, tx);
       const capacity = {
         businessId: row.businessId,
         timezone: row.businessTimezone,
@@ -457,7 +490,8 @@ export class BookingService {
       const previous = await this.repo.byKey(actor.userId, key, tx);
       if (previous) {
         const same =
-          previous.itemId === input.itemId && previous.startsAt.getTime() === startsAt.getTime();
+          previous.startsAt.getTime() === startsAt.getTime() &&
+          sameCart(await this.repo.lines([previous.id], tx), input.items);
         if (!same) throw idempotencyKeyReused();
         return previous;
       }
@@ -465,8 +499,14 @@ export class BookingService {
       if (await this.repo.membership(actor.userId, business.id, tx)) {
         throw unbookable();
       }
-      if (!(await this.repo.acceptsScheduling(business.id, tx))) throw unbookable();
-      const service = await this.bookable(business.id, input.itemId, tx);
+      const cart = await this.carts.resolve(business.id, input.items, tx);
+      // Sem nada com duração o caminho é o pedido, que o negócio confirma.
+      const [service] = cart.timed;
+      if (!service) throw unbookable();
+      const total = cart.summary.priceMinMinor;
+      if (input.expectedTotalMinor !== undefined && input.expectedTotalMinor !== total) {
+        throw priceChanged();
+      }
       const date = toLocalDateTime(startsAt, timezone).slice(0, 10);
       if (
         date > addDays(toLocalDateTime(new Date(), timezone).slice(0, 10), BOOKING_HORIZON_DAYS)
@@ -486,16 +526,16 @@ export class BookingService {
 
       let chosen: string | null | undefined;
       let held = false;
-      for (const staffId of await this.candidates(service.id, input.staffId, tx)) {
+      for (const staffId of await this.carts.candidates(cart, input.staffId, tx)) {
         if (holds(staffId)) {
           held = true;
           continue;
         }
-        await this.repo.lockCapacity(business.id, staffId, tx);
+        await this.repo.lockCapacity(business.id, tx);
         const slots = await this.availability.slots(
           { businessId: business.id, timezone, staffId },
           date,
-          this.length(service),
+          cart.length,
           tx,
         );
         if (slots.some((slot) => slot.getTime() === startsAt.getTime())) {
@@ -507,38 +547,42 @@ export class BookingService {
 
       const customer = await this.repo.customer(actor.userId, tx);
       const location =
-        service.fulfillmentMode === 'at_business'
+        service.item.fulfillmentMode === 'at_business'
           ? await this.repo.primaryLocation(business.id, tx)
           : undefined;
       const staffName = chosen
-        ? (await this.repo.itemStaff(service.id, tx)).find((item) => item.id === chosen)?.name
+        ? (await this.repo.itemStaff(service.item.id, tx)).find((item) => item.id === chosen)?.name
         : undefined;
       const row = await this.repo.insert(
         {
           cityId: business.cityId,
           businessId: business.id,
-          itemId: service.id,
+          itemId: service.item.id,
           customerUserId: actor.userId,
           staffMemberId: chosen,
           status: 'confirmed',
           bookingMode: 'instant',
           confirmedAt: new Date(),
           startsAt,
-          endsAt: new Date(startsAt.getTime() + this.length(service) * 60_000),
+          endsAt: new Date(startsAt.getTime() + cart.length * 60_000),
           businessTimezone: timezone,
-          itemNameSnapshot: service.name,
-          durationMinutesSnapshot: service.durationMinutes ?? 0,
-          bufferMinutesSnapshot: service.bufferMinutes,
-          priceTypeSnapshot: service.priceType,
-          priceMinMinorSnapshot: service.priceMinMinor,
-          priceMaxMinorSnapshot: service.priceMaxMinor,
-          priceNoteSnapshot: service.priceNote,
-          currency: service.currency,
+          itemNameSnapshot: cartLabel(
+            cart.lines.map((line) => ({ name: line.item.name, quantity: line.quantity })),
+          ),
+          durationMinutesSnapshot: cart.summary.durationMinutes,
+          bufferMinutesSnapshot: cart.length - cart.summary.durationMinutes,
+          priceTypeSnapshot: cart.summary.priceType,
+          priceMinMinorSnapshot: cart.summary.priceMinMinor,
+          priceMaxMinorSnapshot: cart.summary.priceMaxMinor,
+          priceNoteSnapshot: cart.lines.length === 1 ? service.item.priceNote : null,
+          currency: service.item.currency,
           businessNameSnapshot: business.name,
           customerNameSnapshot: customer?.displayName ?? customer?.name ?? 'Cliente',
           customerPhoneSnapshot: customer?.phone ?? null,
           staffNameSnapshot: staffName ?? null,
-          cancellationPolicySnapshot: service.cancellationPolicyText,
+          cancellationPolicySnapshot:
+            cart.timed.find((line) => line.item.cancellationPolicyText)?.item
+              .cancellationPolicyText ?? null,
           locationId: location?.id ?? null,
           locationAddressSnapshot: location
             ? [location.addressLine1, location.addressLine2, location.district, location.city]
@@ -551,6 +595,7 @@ export class BookingService {
         },
         tx,
       );
+      await this.repo.insertLines(row.id, cart.lines.map(toLine), tx);
       await this.repo.history(
         { appointmentId: row.id, toStatus: row.status, changedByUserId: actor.userId },
         tx,
@@ -568,39 +613,23 @@ export class BookingService {
     return found;
   }
 
-  private async bookable(businessId: string, itemId: string, db?: DbOrTx) {
-    const service = (await this.repo.items(businessId, db)).find((item) => item.id === itemId);
-    if (!service) throw unbookable();
-    return service;
-  }
-
-  /** Profissionais a tentar, em ordem fixa para os locks não se cruzarem. */
-  private async candidates(
-    itemId: string,
-    requested: string | null,
-    db: DbOrTx,
-  ): Promise<(string | null)[]> {
-    const ids = (await this.repo.itemStaff(itemId, db)).map((item) => item.id).sort();
-    if (!requested) return ids.length > 0 ? ids : [null];
-    if (!ids.includes(requested)) throw staffUnavailable();
-    return [requested];
-  }
-
-  private length(service: ServiceRow): number {
-    return (service.durationMinutes ?? 0) + service.bufferMinutes;
-  }
-
   private endOf(row: AppointmentRow, startsAt: Date): Date {
     return new Date(startsAt.getTime() + (row.endsAt.getTime() - row.startsAt.getTime()));
   }
 
-  private async assertOpenSlot(row: AppointmentRow, startsAt: Date, tx: DbOrTx): Promise<void> {
+  private async assertOpenSlot(
+    row: AppointmentRow,
+    startsAt: Date,
+    tx: DbOrTx,
+    ignoreNotice: boolean,
+  ): Promise<void> {
     const slots = await this.availability.slots(
       {
         businessId: row.businessId,
         timezone: row.businessTimezone,
         staffId: row.staffMemberId,
         except: row.id,
+        ignoreNotice,
       },
       toLocalDateTime(startsAt, row.businessTimezone).slice(0, 10),
       (row.endsAt.getTime() - row.startsAt.getTime()) / 60_000,

@@ -5,6 +5,7 @@ import {
   managedStaffSchema,
 } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
+import { useBitField } from '@lehnihon/bit-form/react-native';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -12,9 +13,11 @@ import { Text, View } from 'react-native';
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import {
+  CheckboxField,
   DateField,
   Form,
   formMasks,
+  RadioGroupField,
   SelectField,
   TextField,
   TimeField,
@@ -31,20 +34,13 @@ import { text, theme } from '../../lib/theme';
 import {
   blockFormSchema,
   type BlockFormValues,
+  emptyBlock,
   EVERYONE,
   formatBlock,
+  keptNotice,
   toBlockInput,
 } from './block-form';
 import { toast } from '../../lib/toast';
-
-const empty: BlockFormValues = {
-  staffId: EVERYONE,
-  date: '',
-  start: '',
-  endDate: '',
-  end: '',
-  reason: '',
-};
 
 /** Folgas, feriados e imprevistos do negócio. Bloquear não cancela o que já foi marcado. */
 export function BlocksScreen({ businessId }: { readonly businessId: string }) {
@@ -59,11 +55,14 @@ export function BlocksScreen({ businessId }: { readonly businessId: string }) {
   });
   return (
     <Screen>
-      <Heading title="Bloqueios" info="Bloquear não cancela o que já foi marcado." />
+      <Heading
+        title="Folgas e extras"
+        info="Folgas, feriados ou um dia a mais de atendimento. Nada disso cancela o que já foi marcado."
+      />
       <ResourceView
         shape="cards"
         resource={resource}
-        loading="Carregando os bloqueios…"
+        loading="Carregando as folgas…"
         onRetry={reload}
       >
         {(data) => <Body path={path} {...data} onChange={reload} />}
@@ -83,13 +82,14 @@ function Body({
   readonly blocks: readonly AvailabilityException[];
   readonly onChange: () => void;
 }) {
+  const [kept, setKept] = useState(0);
   const who = (staffId: string | null) =>
     staff.find((member) => member.id === staffId)?.displayName ?? 'Negócio inteiro';
 
   async function remove(id: string) {
     try {
       await api.request(`${path}/${id}`, availabilityExceptionSchema, { method: 'DELETE' });
-      toast.success('Bloqueio removido');
+      toast.success('Período removido');
       onChange();
     } catch (caught) {
       toast.error(describeApiError(caught));
@@ -98,7 +98,9 @@ function Body({
 
   return (
     <View style={{ gap: theme.space[5] }}>
-      {blocks.length === 0 ? <Notice tone="info" title="Nenhum bloqueio cadastrado" /> : null}
+      {blocks.length === 0 ? (
+        <Notice tone="info" title="Nenhuma folga ou extra cadastrado" />
+      ) : null}
       {blocks.map((block) => (
         <Card key={block.id}>
           <Text style={text.label}>{formatBlock(block)}</Text>
@@ -109,13 +111,33 @@ function Body({
           <Button
             label="Remover"
             variant="danger"
-            hint={`Remove o bloqueio de ${formatBlock(block)}`}
+            hint={`Remove ${formatBlock(block)}`}
             onPress={() => remove(block.id)}
           />
         </Card>
       ))}
-      <BlockForm path={path} staff={staff} onSaved={onChange} />
+      {kept > 0 ? <Notice tone="warning" live="polite" title={keptNotice(kept)} /> : null}
+      <BlockForm
+        path={path}
+        staff={staff}
+        onSaved={(count) => {
+          setKept(count);
+          onChange();
+        }}
+      />
     </View>
+  );
+}
+
+function Period() {
+  const allDay = useBitField('allDay').value === true;
+  return (
+    <>
+      <DateField name="date" label="Data de início" />
+      {allDay ? null : <TimeField name="start" label="Hora de início" />}
+      <DateField name="endDate" label="Data de fim" optional />
+      {allDay ? null : <TimeField name="end" label="Hora de fim" />}
+    </>
   );
 }
 
@@ -126,11 +148,11 @@ function BlockForm({
 }: {
   readonly path: string;
   readonly staff: readonly ManagedStaff[];
-  readonly onSaved: () => void;
+  readonly onSaved: (kept: number) => void;
 }) {
   const [store] = useState(() =>
     createBitStore<BlockFormValues>({
-      initialValues: empty,
+      initialValues: emptyBlock,
       fields: {
         date: { mask: formMasks.date },
         endDate: { mask: formMasks.date },
@@ -143,16 +165,16 @@ function BlockForm({
   return (
     <Form
       store={store}
-      successMessage="Período bloqueado"
-      submitLabel="Bloquear período"
-      pendingLabel="Bloqueando…"
+      successMessage="Período salvo"
+      submitLabel="Salvar período"
+      pendingLabel="Salvando…"
       onSubmit={async (values) => {
         try {
-          await api.request(path, availabilityExceptionSchema, {
+          const saved = await api.request(path, availabilityExceptionSchema, {
             method: 'POST',
             body: toBlockInput(values),
           });
-          onSaved();
+          onSaved(saved.outsideAppointments ?? 0);
           return undefined;
         } catch (caught) {
           return mapSubmitError(caught, {
@@ -162,18 +184,24 @@ function BlockForm({
         }
       }}
     >
+      <RadioGroupField
+        name="kind"
+        label="Neste período"
+        options={[
+          { value: 'closed', label: 'Não vou atender' },
+          { value: 'custom_open', label: 'Vou atender a mais' },
+        ]}
+      />
       <SelectField
         name="staffId"
-        label="Quem não vai atender"
+        label="De quem"
         options={[
           { value: EVERYONE, label: 'Negócio inteiro' },
           ...staff.map((member) => ({ value: member.id, label: member.displayName })),
         ]}
       />
-      <DateField name="date" label="Data de início" />
-      <TimeField name="start" label="Hora de início" />
-      <DateField name="endDate" label="Data de fim" optional />
-      <TimeField name="end" label="Hora de fim" />
+      <CheckboxField name="allDay" label="Dia inteiro" />
+      <Period />
       <TextField name="reason" label="Motivo" optional />
     </Form>
   );

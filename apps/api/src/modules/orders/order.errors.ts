@@ -8,4 +8,10 @@ export const itemUnavailable = () =>
   fieldInvalid('items', 'unavailable', 'Um dos itens não pode ser pedido por aqui agora.');
 export const tooSoon = () =>
   fieldInvalid('requestedAt', 'too_soon', 'Escolha uma data e um horário mais adiante.');
+export const outsideHours = () =>
+  fieldInvalid(
+    'requestedAt',
+    'outside_hours',
+    'Escolha um horário em que o negócio está atendendo.',
+  );
 export const orderReasonRequired = () => fieldInvalid('reason', 'required', 'Explique o motivo.');

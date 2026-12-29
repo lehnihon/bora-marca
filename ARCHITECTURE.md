@@ -330,11 +330,14 @@ Preferências de pagamento podem ser modeladas como dados descritivos de `users`
 
 - `location_precision`, `coordinates_source`, `accuracy_m`, `geocoded_at`, `geocoding_provider` e `location_visibility` acompanham a coordenada; endereço exato é privado quando `neighborhood_only`.
 - Busca usa centroide de bairro ou GPS efêmero consentido. Cobertura valida município/raio; candidatos usam bounding box e distância via Haversine, sem exigir API paga ou PostGIS no MVP. Precisão baixa/ausente produz score neutro e nunca distância inventada.
+- Busca, favoritos e detalhes do perfil aceitam `from` (slug do bairro onde o cliente está): mede a faixa sem filtrar a área atendida; slug desconhecido é ignorado. O cliente guarda só o slug (cookie `httpOnly` no web, SecureStore no app), nunca a posição (`TASK-047`).
 - Endereço/coordenada de pedido permanecem protegidos até o aceite; logs, métricas, DTOs públicos e páginas não expõem coordenadas exatas.
 
 ### 5.6 Agendamento instantâneo, limites e localização
 
 O fluxo público de `scheduling` cria appointment `confirmed` na mesma transação que valida slot/capacidade e limites, sem aprovação do profissional; `pending_provider` permanece apenas em fluxo manual opcional/legado. O detalhamento está no [ADR 0011](docs/adr/0011-instant-booking-and-anti-abuse.md).
+
+A disponibilidade tem uma regra só (`dayCalculator`): antecedência mínima do negócio e, com no máximo um profissional ativo, agenda única; com equipe, o horário sem profissional ocupa todos e é ocupado por qualquer um. As escritas travam a linha do negócio, porque a constraint de exclusão não cruza horários com e sem profissional (`TASK-048`).
 
 - Limites do cliente: 1 ativo por staff escolhido (ou negócio quando não há staff) e 3 futuros globalmente. Contam somente `confirmed`, `on_the_way` e `in_progress` com `ends_at > now()` em UTC.
 - `ends_at <= now()` libera a cota mesmo sem baixa; o passado permanece “Aguardando atualização do profissional”, não vira `completed` automaticamente e não gera review/pontos.
@@ -634,7 +637,7 @@ flowchart TD
 
 - Perfil aprovado pode existir com zero itens; `business_quote_categories` permite matching de orçamento e o contato comercial direto não exige catálogo/pedido.
 - Preço `fixed`/`from`/`range`/`on_request` é referência pública. `on_request` tem valores nulos e nunca é convertido em zero; não bloqueia appointment nem significa pagamento.
-- O carrinho é efêmero no cliente. O handoff monta itens/opções/quantidades/observações e usa preços conhecidos ou “a confirmar”, com fallback de cópia quando a URL exceder o limite.
+- O carrinho é efêmero no cliente (endereço da página no web, parâmetros da rota no app) e é o mesmo para marcar e pedir ([ADR 0027](docs/adr/0027-one-booking-flow-for-any-item.md)): `POST /appointments` recebe as linhas quando há item com duração e `POST /orders` quando não há; a disponibilidade é consultada por `items=id:quantidade`. O handoff monta itens/opções/quantidades/observações e usa preços conhecidos ou “a confirmar”, com fallback de cópia quando a URL exceder o limite.
 - `cart_handoff` não faz POST de order, não reserva estoque/capacidade, não transita estado e não habilita review/pontos. Abrir WhatsApp não comprova envio/leitura.
 - Pedido interno é endpoint separado, oferecido somente quando todos os itens/opções têm preço efetivo calculável; ele usa orders, snapshots, confirmação e review existentes.
 - O servidor não persiste o texto integral da mensagem nem dados de contato do cliente nesse handoff. Ações no perfil usam somente o telefone comercial autorizado.
