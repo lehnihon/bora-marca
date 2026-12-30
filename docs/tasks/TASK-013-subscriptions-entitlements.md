@@ -186,3 +186,4 @@ Todos os comandos são `PLANNED` até esta task ser concluída:
 
 - Página, SEO e mídia pública Pro contra CDN real e purge real: `GOLIVE-05` (`TASK-034`).
 - `verified_badge` não existe no MVP; os textos “Destaque … não é verificação” e “Cliente Pro … não é verificação nem garantia de pagamento” estão nas telas de perfil e plano.
+- 2026-12-30: no perfil do web e do app, o texto “Destaque … não é verificação” saiu a pedido do usuário; ficam a etiqueta “Destaque”.

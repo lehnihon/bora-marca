@@ -37,6 +37,7 @@ import {
 } from './hours-form';
 import { toast } from '../../lib/toast';
 import { ActionButton } from '../../components/ActionButton';
+import { DetailCard } from '../../components/Detail';
 
 function Period() {
   const allDay = useBitField('allDay').value === true;
@@ -97,25 +98,27 @@ function BlockForm({
       submitLabel="Salvar período"
       pendingLabel="Salvando…"
     >
-      <RadioGroupField
-        name="kind"
-        label="Neste período"
-        options={[
-          { value: 'closed', label: 'Não vou atender' },
-          { value: 'custom_open', label: 'Vou atender a mais' },
-        ]}
-      />
-      <SelectField
-        name="staffId"
-        label="De quem"
-        options={[
-          { value: EVERYONE, label: 'Negócio inteiro' },
-          ...staff.map((member) => ({ value: member.id, label: member.displayName })),
-        ]}
-      />
-      <CheckboxField name="allDay" label="Dia inteiro" />
-      <Period />
-      <TextField name="reason" label="Motivo" optional />
+      <DetailCard title="Novo período">
+        <RadioGroupField
+          name="kind"
+          label="Neste período"
+          options={[
+            { value: 'closed', label: 'Não vou atender' },
+            { value: 'custom_open', label: 'Vou atender a mais' },
+          ]}
+        />
+        <SelectField
+          name="staffId"
+          label="De quem"
+          options={[
+            { value: EVERYONE, label: 'Negócio inteiro' },
+            ...staff.map((member) => ({ value: member.id, label: member.displayName })),
+          ]}
+        />
+        <CheckboxField name="allDay" label="Dia inteiro" />
+        <Period />
+        <TextField name="reason" label="Motivo" optional />
+      </DetailCard>
     </Form>
   );
 }

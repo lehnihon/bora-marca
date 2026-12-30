@@ -16,7 +16,6 @@ import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
-import { BackLink } from './BackLink';
 import { RemoveItem } from './RemoveItem';
 import {
   serviceField,
@@ -26,6 +25,7 @@ import {
   toStaffFormValues,
   toStaffInput,
 } from './staff-form';
+import { DetailCard } from '../../components/Detail';
 
 export function StaffFormScreen({
   businessId,
@@ -58,7 +58,7 @@ export function StaffFormScreen({
         method: member ? 'PUT' : 'POST',
         body: body.data,
       });
-      router.push(listHref);
+      router.replace(listHref);
       router.refresh();
       return undefined;
     } catch (error) {
@@ -69,14 +69,17 @@ export function StaffFormScreen({
   async function remove() {
     if (!member) return;
     await api.request(`${path}/${member.id}`, managedStaffSchema, { method: 'DELETE' });
-    router.push(listHref);
+    router.replace(listHref);
     router.refresh();
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <BackLink href={listHref}>Voltar à equipe</BackLink>
-      <PageHeading id="staff-title" title={member ? member.displayName : 'Novo profissional'} />
+    <div className="flex flex-col gap-6">
+      <PageHeading
+        back={listHref}
+        id="staff-title"
+        title={member ? member.displayName : 'Novo profissional'}
+      />
       <Form
         store={store}
         onSubmit={submit}
@@ -85,26 +88,30 @@ export function StaffFormScreen({
         submitLabel="Salvar profissional"
         pendingLabel="Salvando…"
       >
-        <TextField name="displayName" label="Nome" />
-        <TextareaField name="bio" label="Apresentação" optional maxLength={300} />
-        <CheckboxField name="isSelf" label="Este profissional sou eu" />
-        <CheckboxField name="isActive" label="Atende na agenda" />
-        {services.length > 0 ? (
-          <fieldset className="flex flex-col gap-1">
-            <legend className="font-semibold text-ink">Serviços que faz</legend>
-            {services.map((service) => (
-              <CheckboxField
-                key={service.id}
-                name={serviceField(service.id)}
-                label={service.name}
-              />
-            ))}
-          </fieldset>
-        ) : (
-          <p className="text-ink-secondary">
-            Cadastre um item com horário marcado para ligar a este profissional.
-          </p>
-        )}
+        <DetailCard title="Dados">
+          <TextField name="displayName" label="Nome" />
+          <TextareaField name="bio" label="Apresentação" optional maxLength={300} />
+          <CheckboxField name="isSelf" label="Este profissional sou eu" />
+          <CheckboxField name="isActive" label="Atende na agenda" />
+        </DetailCard>
+        <DetailCard>
+          {services.length > 0 ? (
+            <fieldset className="flex flex-col gap-1">
+              <legend className="font-semibold text-ink">Serviços que faz</legend>
+              {services.map((service) => (
+                <CheckboxField
+                  key={service.id}
+                  name={serviceField(service.id)}
+                  label={service.name}
+                />
+              ))}
+            </fieldset>
+          ) : (
+            <p className="text-ink-secondary">
+              Cadastre um item com horário marcado para ligar a este profissional.
+            </p>
+          )}
+        </DetailCard>
       </Form>
       {member ? (
         <RemoveItem

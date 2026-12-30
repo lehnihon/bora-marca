@@ -12,6 +12,7 @@ import { routes } from '../../lib/navigation';
 import { text, theme } from '../../lib/theme';
 import { ReportPromotionForm } from './ReportPromotionForm';
 import { useRouter } from '../../lib/router';
+import { BackButton } from '../../components/BackBar';
 
 const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'America/Sao_Paulo' });
 
@@ -24,6 +25,7 @@ export function PromotionScreen({ promotionId }: { readonly promotionId: string 
   );
   return (
     <Screen>
+      {resource.status === 'ready' ? null : <BackButton />}
       <ResourceView
         shape="detail"
         resource={resource}
@@ -33,6 +35,7 @@ export function PromotionScreen({ promotionId }: { readonly promotionId: string 
         {(promotion) => (
           <View style={{ gap: theme.space[5] }}>
             <Heading
+              back
               title={promotion.title}
               lead={`${promotion.businessName} · ${promotion.categoryName} · ${promotion.cityName}`}
             />

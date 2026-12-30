@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'Marcar', robots: { index: false } };
 
 export default async function Page({ params, searchParams }: PageProps<'/profiles/[slug]/book'>) {
   const { slug } = await params;
-  const { items, date, time } = await searchParams;
+  const { items, date, startsAt, from } = await searchParams;
   const one = (value: unknown) => (typeof value === 'string' ? value : undefined);
   const session = await getCustomerSession();
   if (session.status === 'anonymous') {
@@ -21,6 +21,11 @@ export default async function Page({ params, searchParams }: PageProps<'/profile
   const data = await loadBookingOptions(slug);
   if (data.status === 'not_found') notFound();
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;
-  const preset = { items: one(items), date: one(date), time: one(time) };
+  const preset = {
+    items: one(items),
+    date: one(date),
+    startsAt: one(startsAt),
+    from: one(from),
+  };
   return <BookingScreen options={data.options} preset={preset} />;
 }

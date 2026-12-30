@@ -15,7 +15,10 @@ export function DetailHero({
   tone,
   title,
   subtitle,
+  back,
 }: {
+  /** Lista para onde o voltar leva quem chegou aqui sem passo anterior. */
+  readonly back: string;
   readonly name: string;
   readonly imageUrl: string | null;
   readonly status: string;
@@ -31,7 +34,7 @@ export function DetailHero({
           url={imageUrl}
           className="h-56 w-full max-w-none text-5xl sm:rounded-lg"
         />
-        <BackButton className="absolute top-3 left-3 mb-0 rounded-full bg-raised px-4 md:inline-flex" />
+        <BackButton fallback={back} className="absolute top-3 left-3" />
       </div>
       <div className="relative -mt-6 flex flex-col gap-2 rounded-lg border border-border-subtle bg-raised p-4">
         <StatusPill tone={tone} label={status} live />
@@ -42,16 +45,19 @@ export function DetailHero({
   );
 }
 
+/** Moldura dos blocos de tela e de formulário. */
+export const cardClass = 'flex flex-col gap-4 rounded-lg border border-border-subtle bg-raised p-4';
+
 export function DetailCard({
   title,
   children,
 }: {
-  readonly title: string;
+  readonly title?: string;
   readonly children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-raised p-4">
-      <h2 className="font-brand text-lg font-semibold text-ink">{title}</h2>
+    <section className={cardClass}>
+      {title ? <h2 className="font-brand text-lg font-semibold text-ink">{title}</h2> : null}
       {children}
     </section>
   );

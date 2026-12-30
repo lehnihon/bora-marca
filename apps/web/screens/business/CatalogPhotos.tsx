@@ -17,6 +17,7 @@ import { waitForMedia } from '../../lib/api/media';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { ActionButton } from '../../components/ActionButton';
 import { toast } from '../../lib/toast';
+import { cardClass } from '../../components/Detail';
 
 const schema = z.object({
   mediaId: z.string().min(1, 'Escolha uma imagem.'),
@@ -65,7 +66,7 @@ export function CatalogPhotos({
 
   const full = photos !== null && photos.used >= photos.limit;
   return (
-    <section aria-labelledby={`photos-${itemId}`} className="flex flex-col gap-3">
+    <section aria-labelledby={`photos-${itemId}`} className={cardClass}>
       <h2 id={`photos-${itemId}`} className="font-brand text-lg font-semibold text-ink">
         Fotos do item
       </h2>

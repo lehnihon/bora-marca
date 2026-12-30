@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { type ComponentRef, useEffect, useRef, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { theme } from '../../lib/theme';
@@ -42,9 +42,8 @@ export function FieldShell({
   children,
 }: FieldShellProps) {
   const { submitted, registerField } = useFormUi();
-  useEffect(() => {
-    registerField(name, label, focus);
-  }, [name, label, focus, registerField]);
+  const view = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => registerField(name, { view, focus }), [name, focus, registerField]);
   const visibleError = error && (touched || submitted) ? error : undefined;
   const hint = [visibleError ? `Erro: ${visibleError}` : undefined, description]
     .filter(Boolean)
@@ -59,7 +58,7 @@ export function FieldShell({
     </Text>
   ) : null;
   return (
-    <View style={fieldStyles.field}>
+    <View ref={view} style={fieldStyles.field} collapsable={false}>
       {inlineLabel || labelHidden ? null : (
         <Text style={fieldStyles.label} accessibilityElementsHidden importantForAccessibility="no">
           {label}

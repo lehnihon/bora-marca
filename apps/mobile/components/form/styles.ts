@@ -29,5 +29,15 @@ export const fieldStyles = StyleSheet.create({
   },
   controlFocused: { borderWidth: 2, borderColor: theme.color.focus },
   controlInvalid: { borderWidth: 2, borderColor: theme.color.error },
+  secure: { paddingRight: 52 },
+  reveal: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: 0,
+    width: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   multiline: { minHeight: 96, textAlignVertical: 'top' },
 });

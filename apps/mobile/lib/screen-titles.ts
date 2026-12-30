@@ -37,10 +37,3 @@ export const SCREEN_TITLES: readonly (readonly [string, string])[] = [
   ['business-orders/[businessId]', 'Pedidos'],
   ['+not-found', 'Página não encontrada'],
 ];
-
-/** Começam por uma imagem que traz o próprio "Voltar". */
-export const IMAGE_TOP = new Set([
-  'profiles/[slug]',
-  'appointments/[appointmentId]',
-  'orders/[orderId]',
-]);

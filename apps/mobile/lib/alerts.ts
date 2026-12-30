@@ -50,12 +50,29 @@ export function destinationOf(route: string | null) {
 
 /** Quantos avisos faltam ler: um só número para todos os sinos da tela. */
 let unread = 0;
+/** Ligado por instantes quando o número sobe: é a hora de o sino tocar. */
+let ringing = false;
+let calm: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
+
+const RING_MS = 1500;
+
+function notify() {
+  for (const listener of listeners) listener();
+}
 
 function setUnread(count: number) {
   if (count === unread) return;
+  if (count > unread) {
+    ringing = true;
+    clearTimeout(calm);
+    calm = setTimeout(() => {
+      ringing = false;
+      notify();
+    }, RING_MS);
+  }
   unread = count;
-  for (const listener of listeners) listener();
+  notify();
 }
 
 const subscribe = (listener: () => void) => {
@@ -89,6 +106,10 @@ export async function markAlertRead(item: Pick<NotificationItem, 'id' | 'readAt'
 export async function markAllAlertsRead() {
   await api.request('/me/notifications/read-all', unreadCountSchema, { method: 'POST' });
   await refreshUnread();
+}
+
+export function useRinging(): boolean {
+  return useSyncExternalStore(subscribe, () => ringing);
 }
 
 /** Com o app aberto, confere de tempos em tempos. */

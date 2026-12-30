@@ -23,6 +23,7 @@ import {
   evidenceFormSchema,
   toEvidence,
 } from './claim-forms';
+import { DetailCard } from '../../components/Detail';
 
 interface ClaimFormProps {
   readonly claim: Claim;
@@ -61,15 +62,17 @@ export function SendCodeForm({ claim, onChange }: ClaimFormProps) {
       submitLabel={claim.pendingCode ? 'Enviar outro código' : 'Enviar código'}
       pendingLabel="Enviando…"
     >
-      <RadioGroupField
-        name="channel"
-        label="Onde receber o código"
-        description="Só usamos os contatos comerciais que o perfil já tem."
-        options={claim.channels.map(({ channel, destinationMasked }) => ({
-          value: channel,
-          label: `${channelLabels[channel]} ${destinationMasked}`,
-        }))}
-      />
+      <DetailCard>
+        <RadioGroupField
+          name="channel"
+          label="Onde receber o código"
+          description="Só usamos os contatos comerciais que o perfil já tem."
+          options={claim.channels.map(({ channel, destinationMasked }) => ({
+            value: channel,
+            label: `${channelLabels[channel]} ${destinationMasked}`,
+          }))}
+        />
+      </DetailCard>
     </Form>
   );
 }
@@ -90,12 +93,14 @@ export function CodeForm({ claim, onChange }: ClaimFormProps) {
       submitLabel="Confirmar código"
       pendingLabel="Conferindo…"
     >
-      <TextField
-        name="code"
-        label="Código de 6 números"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-      />
+      <DetailCard>
+        <TextField
+          name="code"
+          label="Código de 6 números"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+        />
+      </DetailCard>
     </Form>
   );
 }
@@ -116,16 +121,18 @@ export function EvidenceForm({ claim, onChange }: ClaimFormProps) {
       submitLabel="Enviar para análise"
       pendingLabel="Enviando…"
     >
-      <TextField name="cnpj" label="CNPJ do negócio" />
-      <TextareaField name="note" label="Qual é o seu vínculo com o negócio" maxLength={600} />
-      <UploadField
-        name="evidenceMediaId"
-        label="Comprovante"
-        description="PDF ou foto do contrato social, certificado MEI ou conta no nome do negócio."
-        accept="application/pdf,image/jpeg,image/png,image/webp"
-        purpose="claim_evidence"
-        contextId={claim.id}
-      />
+      <DetailCard>
+        <TextField name="cnpj" label="CNPJ do negócio" />
+        <TextareaField name="note" label="Qual é o seu vínculo com o negócio" maxLength={600} />
+        <UploadField
+          name="evidenceMediaId"
+          label="Comprovante"
+          description="PDF ou foto do contrato social, certificado MEI ou conta no nome do negócio."
+          accept="application/pdf,image/jpeg,image/png,image/webp"
+          purpose="claim_evidence"
+          contextId={claim.id}
+        />
+      </DetailCard>
     </Form>
   );
 }
@@ -146,7 +153,9 @@ export function AppealForm({ claim, onChange }: ClaimFormProps) {
       submitLabel="Pedir nova análise"
       pendingLabel="Enviando…"
     >
-      <TextareaField name="reason" label="Por que a decisão deve mudar" maxLength={600} />
+      <DetailCard>
+        <TextareaField name="reason" label="Por que a decisão deve mudar" maxLength={600} />
+      </DetailCard>
     </Form>
   );
 }

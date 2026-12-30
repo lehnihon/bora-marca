@@ -5,8 +5,8 @@ import { createContext, useContext } from 'react';
 export interface FormUiContextValue {
   /** Houve tentativa de envio: erros aparecem mesmo sem o campo ter sido tocado. */
   readonly submitted: boolean;
-  /** Registra o rótulo do campo para os links do resumo de erros. */
-  readonly registerLabel: (name: string, label: string) => void;
+  /** Registra o campo na tela, para focar o primeiro errado; devolve a remoção. */
+  readonly registerField: (name: string) => () => void;
 }
 
 export const FormUiContext = createContext<FormUiContextValue | null>(null);

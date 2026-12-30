@@ -29,8 +29,9 @@ export function ClaimScreen({ initial }: { readonly initial: Claim }) {
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <PageHeading
+        back="/claims"
         title={claim.businessName}
         lead={`Reivindicação: ${statusLabels[claim.status]}`}
       />

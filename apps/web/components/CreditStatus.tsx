@@ -74,3 +74,15 @@ export function CreditStatus({
     </div>
   );
 }
+
+/** Onde o saldo não aparece: só avisa quando não há crédito para enviar. */
+export function NoCreditsNotice() {
+  return (
+    <p className="rounded-md border border-border-subtle bg-raised p-4 text-ink">
+      Você está sem créditos para pedir propostas.{' '}
+      <Link href="/points" className="font-semibold">
+        Ver pontos e nível
+      </Link>
+    </p>
+  );
+}

@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { Form, SelectField } from '../../components/form';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
+import { cardClass } from '../../components/Detail';
 
 const LABELS: Record<(typeof BOOKING_NOTICE_OPTIONS)[number], string> = {
   0: 'Sem antecedência',
@@ -31,7 +32,7 @@ export function NoticeForm({
     createBitStore<{ minNotice: string }>({ initialValues: { minNotice: String(initial) } }),
   );
   return (
-    <section aria-labelledby="notice-title" className="flex flex-col gap-2">
+    <section aria-labelledby="notice-title" className={cardClass}>
       <h2 id="notice-title" className="font-brand text-xl font-semibold text-ink">
         Marcação em cima da hora
       </h2>

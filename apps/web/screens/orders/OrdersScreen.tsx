@@ -18,8 +18,8 @@ export function OrdersScreen({
   readonly empty: string;
 }) {
   return (
-    <div className="flex max-w-xl flex-col gap-4">
-      <PageHeading title={title} />
+    <div className="flex flex-col gap-4">
+      <PageHeading back="/account" title={title} />
       {items.length === 0 ? <p>{empty}</p> : null}
       <ul className="flex flex-col divide-y divide-border-subtle">
         {items.map((order) => (

@@ -14,6 +14,7 @@ import { routes } from '../../lib/navigation';
 import { text } from '../../lib/theme';
 import { signUpFormSchema, type SignUpFormValues } from './schemas';
 import { useRouter } from '../../lib/router';
+import { FormCard } from '../../components/FormCard';
 
 export function SignUpScreen({
   initialType,
@@ -54,6 +55,7 @@ export function SignUpScreen({
     return (
       <Screen>
         <Heading
+          back
           title="Confirme seu e-mail"
           lead={`Enviamos um link de confirmação para ${sentTo}. Abra o link neste aparelho para voltar ao app e depois entre com sua senha.`}
         />
@@ -73,42 +75,47 @@ export function SignUpScreen({
   return (
     <Screen>
       <Heading
+        back
         title="Criar conta"
         lead="Com uma conta você acompanha pedidos e agendamentos. O essencial é gratuito."
       />
       <Form store={store} onSubmit={submit} submitLabel="Criar conta" pendingLabel="Criando conta…">
-        <RadioGroupField
-          name="accountType"
-          label="Como você vai usar"
-          description="Não dá para trocar depois. Para os dois, crie duas contas com e-mails diferentes."
-          options={[
-            { value: 'customer', label: 'Quero contratar' },
-            { value: 'professional', label: 'Sou profissional' },
-          ]}
-        />
-        <TextField
-          name="name"
-          label="Nome"
-          autoComplete="name"
-          textContentType="name"
-          description="Como você quer ser chamado."
-        />
-        <TextField
-          name="email"
-          label="E-mail"
-          keyboardType="email-address"
-          autoComplete="email"
-          textContentType="emailAddress"
-          autoCapitalize="none"
-        />
-        <TextField
-          name="password"
-          label="Senha"
-          secureTextEntry
-          autoComplete="new-password"
-          textContentType="newPassword"
-          description="Pelo menos 10 caracteres."
-        />
+        <FormCard title="Tipo de conta">
+          <RadioGroupField
+            name="accountType"
+            label="Como você vai usar"
+            description="Não dá para trocar depois. Para os dois, crie duas contas com e-mails diferentes."
+            options={[
+              { value: 'customer', label: 'Quero contratar' },
+              { value: 'professional', label: 'Sou profissional' },
+            ]}
+          />
+        </FormCard>
+        <FormCard title="Seus dados">
+          <TextField
+            name="name"
+            label="Nome"
+            autoComplete="name"
+            textContentType="name"
+            description="Como você quer ser chamado."
+          />
+          <TextField
+            name="email"
+            label="E-mail"
+            keyboardType="email-address"
+            autoComplete="email"
+            textContentType="emailAddress"
+            autoCapitalize="none"
+          />
+          <TextField
+            name="password"
+            label="Senha"
+            secureTextEntry
+            autoComplete="new-password"
+            textContentType="newPassword"
+            description="Pelo menos 10 caracteres."
+          />
+        </FormCard>
       </Form>
       <Text
         style={[text.body, { textDecorationLine: 'underline' }]}

@@ -9,7 +9,7 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import * as Crypto from 'expo-crypto';
 import { useState } from 'react';
 
-import { CreditStatus } from '../../components/CreditStatus';
+import { NoCreditsNotice } from '../../components/CreditStatus';
 import {
   DateField,
   Form,
@@ -35,6 +35,8 @@ import {
 } from './direct-request-form';
 import { URGENCY } from './open-request-form';
 import { useRouter } from '../../lib/router';
+import { BackButton } from '../../components/BackBar';
+import { FormCard } from '../../components/FormCard';
 
 /** `null`: quem administra o negócio não pede orçamento a si mesmo (409 da API). */
 async function loadOptions(slug: string) {
@@ -53,20 +55,27 @@ export function DirectRequestScreen({ slug }: { readonly slug: string }) {
   const { resource, reload } = useResource(`request-options:${slug}`, () => loadOptions(slug));
   return (
     <Screen>
+      {resource.status === 'ready' ? null : <BackButton />}
       <ResourceView shape="form" resource={resource} loading="Carregando…" onRetry={reload}>
         {(options) => {
           if (!options) {
             return (
-              <Notice tone="info" title="Este é o seu negócio">
-                Você não pode pedir orçamento a um negócio que administra.
-              </Notice>
+              <>
+                <BackButton />
+                <Notice tone="info" title="Este é o seu negócio">
+                  Você não pode pedir orçamento a um negócio que administra.
+                </Notice>
+              </>
             );
           }
           if (options.categories.length === 0) {
             return (
-              <Notice tone="info" title={options.businessName}>
-                Este negócio não está recebendo pedidos de orçamento pela Bora Marca.
-              </Notice>
+              <>
+                <BackButton />
+                <Notice tone="info" title={options.businessName}>
+                  Este negócio não está recebendo pedidos de orçamento pela Bora Marca.
+                </Notice>
+              </>
             );
           }
           return <DirectForm options={options} />;
@@ -102,10 +111,11 @@ function DirectForm({ options }: { readonly options: RequestOptions }) {
   return (
     <>
       <Heading
+        back
         title={`Orçamento com ${options.businessName}`}
-        lead="O negócio vê o bairro agora. Rua, número e telefone só depois que você aceitar a proposta."
+        info="O negócio vê o bairro agora. Rua, número e telefone só depois que você aceitar a proposta. Cada pedido usa 1 crédito, que não volta se ele for cancelado ou vencer."
       />
-      <CreditStatus spending />
+      <NoCreditsNotice />
       <Form
         store={store}
         onSubmit={async (values) => {
@@ -119,7 +129,7 @@ function DirectForm({ options }: { readonly options: RequestOptions }) {
               body,
               idempotencyKey: key,
             });
-            router.replace({
+            router.finishTo('/requests', {
               pathname: '/requests/[requestId]',
               params: { requestId: created.id },
             });
@@ -134,34 +144,38 @@ function DirectForm({ options }: { readonly options: RequestOptions }) {
         submitLabel="Enviar pedido"
         pendingLabel="Enviando…"
       >
-        <SelectField
-          name="categorySlug"
-          label="Tipo de serviço"
-          options={options.categories.map((item) => ({ value: item.slug, label: item.name }))}
-        />
-        <Services options={options} />
-        <TextareaField
-          name="description"
-          label="O que você precisa"
-          maxLength={1000}
-          description="Não informe telefone, endereço completo nem dados de saúde."
-        />
-        <RadioGroupField
-          name="urgency"
-          label="Urgência"
-          options={Object.entries(URGENCY).map(([value, label]) => ({ value, label }))}
-        />
-        <RadioGroupField
-          name="context"
-          label="Onde será"
-          options={[
-            { value: 'home_service', label: 'No meu endereço' },
-            { value: 'general', label: 'No local do negócio ou a distância' },
-            { value: 'ride_like', label: 'Um deslocamento entre dois endereços' },
-          ]}
-        />
-        <Addresses />
-        <DateField name="preferredDate" label="Data de preferência" optional />
+        <FormCard title="O serviço">
+          <SelectField
+            name="categorySlug"
+            label="Tipo de serviço"
+            options={options.categories.map((item) => ({ value: item.slug, label: item.name }))}
+          />
+          <Services options={options} />
+          <TextareaField
+            name="description"
+            label="O que você precisa"
+            maxLength={1000}
+            description="Não informe telefone, endereço completo nem dados de saúde."
+          />
+          <RadioGroupField
+            name="urgency"
+            label="Urgência"
+            options={Object.entries(URGENCY).map(([value, label]) => ({ value, label }))}
+          />
+        </FormCard>
+        <FormCard title="Onde e quando">
+          <RadioGroupField
+            name="context"
+            label="Onde será"
+            options={[
+              { value: 'home_service', label: 'No meu endereço' },
+              { value: 'general', label: 'No local do negócio ou a distância' },
+              { value: 'ride_like', label: 'Um deslocamento entre dois endereços' },
+            ]}
+          />
+          <Addresses />
+          <DateField name="preferredDate" label="Data de preferência" optional />
+        </FormCard>
       </Form>
     </>
   );

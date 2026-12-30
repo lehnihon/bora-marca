@@ -16,6 +16,7 @@ import {
   type ReviewFormValues,
   toContent,
 } from './review-forms';
+import { cardClass } from '../../components/Detail';
 
 const RATINGS = [
   { value: '5', label: '5 · Ótimo' },
@@ -52,7 +53,7 @@ export function ReviewSection({ sourceType, sourceId }: Props) {
   if (!data || (!data.eligible && !data.review)) return null;
   const { review } = data;
   return (
-    <section aria-labelledby="review-title" className="flex flex-col gap-3">
+    <section aria-labelledby="review-title" className={cardClass}>
       <h2 id="review-title" className="font-brand text-lg font-semibold text-ink">
         Sua avaliação
       </h2>

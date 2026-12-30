@@ -33,6 +33,7 @@ import {
   toCreateBusinessRequest,
 } from './create-business-form';
 import { Suggestions } from './Suggestions';
+import { DetailCard } from '../../components/Detail';
 
 /** Perfil do zero; só aparece para clientes depois de aprovado. */
 export function CreateBusinessScreen({
@@ -88,8 +89,9 @@ export function CreateBusinessScreen({
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading
+        back="/business"
         id="create-title"
         title="Criar meu perfil"
         lead={`Em ${city.name}. Ele aparece para clientes depois que a gente conferir.`}
@@ -109,27 +111,31 @@ export function CreateBusinessScreen({
         submitLabel="Enviar para aprovação"
         pendingLabel="Enviando…"
       >
-        <TextField name="name" label="Nome do negócio" autoComplete="organization" />
-        <SelectField
-          name="neighborhood"
-          label="Bairro"
-          options={neighborhoods.map((item) => ({ value: item.slug, label: item.name }))}
-        />
-        <PhoneField
-          name="phone"
-          label="Telefone comercial"
-          description="Com DDD. É o número do botão WhatsApp no seu perfil."
-        />
-        <fieldset id={fieldId('categories')} tabIndex={-1} className="flex flex-col gap-1">
-          <legend className="font-semibold text-ink">Serviços que você faz</legend>
-          {options.map((option) => (
-            <CheckboxField
-              key={option.value}
-              name={`categories.${option.value}`}
-              label={option.label}
-            />
-          ))}
-        </fieldset>
+        <DetailCard title="O negócio">
+          <TextField name="name" label="Nome do negócio" autoComplete="organization" />
+          <SelectField
+            name="neighborhood"
+            label="Bairro"
+            options={neighborhoods.map((item) => ({ value: item.slug, label: item.name }))}
+          />
+          <PhoneField
+            name="phone"
+            label="Telefone comercial"
+            description="Com DDD. É o número do botão WhatsApp no seu perfil."
+          />
+        </DetailCard>
+        <DetailCard>
+          <fieldset id={fieldId('categories')} tabIndex={-1} className="flex flex-col gap-1">
+            <legend className="font-semibold text-ink">Serviços que você faz</legend>
+            {options.map((option) => (
+              <CheckboxField
+                key={option.value}
+                name={`categories.${option.value}`}
+                label={option.label}
+              />
+            ))}
+          </fieldset>
+        </DetailCard>
       </Form>
     </div>
   );

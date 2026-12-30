@@ -13,6 +13,7 @@ import { routes } from '../../lib/navigation';
 import { text } from '../../lib/theme';
 import { signInFormSchema, type SignInFormValues } from './schemas';
 import { useRouter } from '../../lib/router';
+import { FormCard } from '../../components/FormCard';
 
 export type SignInNotice = 'verified' | 'signed_out' | 'expired';
 
@@ -47,7 +48,7 @@ export function SignInScreen({
 
   return (
     <Screen>
-      <Heading title="Entrar" lead="Use o e-mail e a senha da sua conta Bora Marca." />
+      <Heading back title="Entrar" lead="Use o e-mail e a senha da sua conta Bora Marca." />
       {notice === 'verified' ? (
         <Notice tone="success" live="polite" title="E-mail confirmado">
           Agora é só entrar com sua senha.
@@ -62,21 +63,23 @@ export function SignInScreen({
         </Notice>
       ) : null}
       <Form store={store} onSubmit={submit} submitLabel="Entrar" pendingLabel="Entrando…">
-        <TextField
-          name="email"
-          label="E-mail"
-          keyboardType="email-address"
-          autoComplete="email"
-          textContentType="emailAddress"
-          autoCapitalize="none"
-        />
-        <TextField
-          name="password"
-          label="Senha"
-          secureTextEntry
-          autoComplete="current-password"
-          textContentType="password"
-        />
+        <FormCard>
+          <TextField
+            name="email"
+            label="E-mail"
+            keyboardType="email-address"
+            autoComplete="email"
+            textContentType="emailAddress"
+            autoCapitalize="none"
+          />
+          <TextField
+            name="password"
+            label="Senha"
+            secureTextEntry
+            autoComplete="current-password"
+            textContentType="password"
+          />
+        </FormCard>
       </Form>
       <Text
         style={[text.body, { textDecorationLine: 'underline' }]}

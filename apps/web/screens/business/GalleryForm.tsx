@@ -14,6 +14,7 @@ import { waitForMedia } from '../../lib/api/media';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { ActionButton } from '../../components/ActionButton';
 import { toast } from '../../lib/toast';
+import { cardClass } from '../../components/Detail';
 
 const schema = z.object({
   mediaId: z.string().min(1, 'Escolha uma imagem.'),
@@ -54,7 +55,7 @@ export function GalleryForm({
   }
 
   return (
-    <section aria-labelledby="gallery-title" className="flex flex-col gap-3">
+    <section aria-labelledby="gallery-title" className={cardClass}>
       <h2 id="gallery-title" className="font-brand text-lg font-semibold text-ink">
         Capa e galeria
       </h2>

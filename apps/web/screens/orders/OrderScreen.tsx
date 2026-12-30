@@ -16,6 +16,7 @@ import {
   primaryAction,
 } from '../../components/Detail';
 import { api } from '../../lib/api/client';
+import { routes } from '../../lib/navigation';
 import { describeApiError } from '../../lib/api/errors';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { orderTone } from '../../lib/status-tones';
@@ -60,8 +61,9 @@ export function OrderScreen({ initial }: { readonly initial: Order }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <DetailHero
+        back={routes.appointments}
         name={other}
         imageUrl={provider ? null : order.businessImageUrl}
         status={`${ORDER_STATUS[order.status]}${order.disputed ? ' · conclusão contestada' : ''}`}

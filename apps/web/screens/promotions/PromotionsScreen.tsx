@@ -27,7 +27,6 @@ import { api } from '../../lib/api/client';
 import { categoryOptions } from '../../lib/category-options';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
-import { BackLink } from '../business/BackLink';
 import {
   promotionFormSchema,
   type PromotionFormValues,
@@ -35,6 +34,7 @@ import {
 } from './promotion-forms';
 import { toast } from '../../lib/toast';
 import { ActionButton } from '../../components/ActionButton';
+import { DetailCard } from '../../components/Detail';
 
 const STATUS: Record<Promotion['status'], string> = {
   active: 'No ar',
@@ -98,9 +98,9 @@ export function PromotionsScreen({
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <BackLink href={base}>Voltar ao negócio</BackLink>
+    <div className="flex flex-col gap-6">
       <PageHeading
+        back={base}
         title="Promoções"
         info={`Aparecem na página inicial, sem aprovação prévia e sem aviso por push. Até ${String(PROMOTION_ACTIVE_LIMIT)} no ar por negócio.`}
       />
@@ -179,33 +179,37 @@ export function PromotionsScreen({
             }
           }}
         >
-          <RadioGroupField
-            name="kind"
-            label="Sobre o quê"
-            options={[
-              { value: 'custom', label: 'Uma oferta livre' },
-              { value: 'item', label: 'Um item meu' },
-            ]}
-          />
-          <Target items={published} categories={categories} />
-          <TextField name="title" label="Título" />
-          <TextareaField
-            name="description"
-            label="A oferta"
-            rows={4}
-            maxLength={600}
-            description="Sem link, e-mail, telefone nem cupom."
-          />
-          <TextField name="offerTerms" label="Condições" optional />
-          <SelectField
-            name="durationDays"
-            label="Quanto tempo no ar"
-            options={[
-              { value: '7', label: '7 dias' },
-              { value: '15', label: '15 dias' },
-              { value: '30', label: '30 dias' },
-            ]}
-          />
+          <DetailCard title="A oferta">
+            <RadioGroupField
+              name="kind"
+              label="Sobre o quê"
+              options={[
+                { value: 'custom', label: 'Uma oferta livre' },
+                { value: 'item', label: 'Um item meu' },
+              ]}
+            />
+            <Target items={published} categories={categories} />
+            <TextField name="title" label="Título" />
+            <TextareaField
+              name="description"
+              label="Descrição"
+              rows={4}
+              maxLength={600}
+              description="Sem link, e-mail, telefone nem cupom."
+            />
+            <TextField name="offerTerms" label="Condições" optional />
+          </DetailCard>
+          <DetailCard title="No ar">
+            <SelectField
+              name="durationDays"
+              label="Quanto tempo no ar"
+              options={[
+                { value: '7', label: '7 dias' },
+                { value: '15', label: '15 dias' },
+                { value: '30', label: '30 dias' },
+              ]}
+            />
+          </DetailCard>
         </Form>
       )}
     </div>

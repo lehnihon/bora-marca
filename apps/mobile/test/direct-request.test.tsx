@@ -11,7 +11,8 @@ jest.mock('../lib/api/client', () => ({
   api: { request: (...args: unknown[]): unknown => mockRequest(...args) },
 }));
 
-const replace = jest.fn();
+const dismissTo = jest.fn();
+const push = jest.fn();
 const ID = 'b0e4c7a2-1111-4a11-8a11-0000000000c1';
 const options = {
   businessName: 'Jardineiro Exemplo',
@@ -29,8 +30,9 @@ const respond = (load: () => Promise<unknown>) => {
 };
 
 beforeEach(() => {
-  (useRouter as jest.Mock).mockReturnValue({ replace, push: jest.fn() });
-  replace.mockReset();
+  (useRouter as jest.Mock).mockReturnValue({ dismissTo, push });
+  dismissTo.mockReset();
+  push.mockReset();
   mockRequest.mockReset();
 });
 
@@ -46,7 +48,8 @@ describe('pedir orçamento a um negócio no app', () => {
     await fireEvent.changeText(screen.getByLabelText('Bairro'), 'Centro');
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar pedido' }));
     await waitFor(() => {
-      expect(replace).toHaveBeenCalledWith({
+      expect(dismissTo).toHaveBeenCalledWith('/requests');
+      expect(push).toHaveBeenCalledWith({
         pathname: '/requests/[requestId]',
         params: { requestId: ID },
       });

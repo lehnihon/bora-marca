@@ -41,6 +41,7 @@ import {
   toBlockInput,
 } from './block-form';
 import { toast } from '../../lib/toast';
+import { FormCard } from '../../components/FormCard';
 
 /** Folgas, feriados e imprevistos do negócio. Bloquear não cancela o que já foi marcado. */
 export function BlocksScreen({ businessId }: { readonly businessId: string }) {
@@ -56,6 +57,7 @@ export function BlocksScreen({ businessId }: { readonly businessId: string }) {
   return (
     <Screen>
       <Heading
+        back
         title="Folgas e extras"
         info="Folgas, feriados ou um dia a mais de atendimento. Nada disso cancela o que já foi marcado."
       />
@@ -184,25 +186,27 @@ function BlockForm({
         }
       }}
     >
-      <RadioGroupField
-        name="kind"
-        label="Neste período"
-        options={[
-          { value: 'closed', label: 'Não vou atender' },
-          { value: 'custom_open', label: 'Vou atender a mais' },
-        ]}
-      />
-      <SelectField
-        name="staffId"
-        label="De quem"
-        options={[
-          { value: EVERYONE, label: 'Negócio inteiro' },
-          ...staff.map((member) => ({ value: member.id, label: member.displayName })),
-        ]}
-      />
-      <CheckboxField name="allDay" label="Dia inteiro" />
-      <Period />
-      <TextField name="reason" label="Motivo" optional />
+      <FormCard title="Novo período">
+        <RadioGroupField
+          name="kind"
+          label="Neste período"
+          options={[
+            { value: 'closed', label: 'Não vou atender' },
+            { value: 'custom_open', label: 'Vou atender a mais' },
+          ]}
+        />
+        <SelectField
+          name="staffId"
+          label="De quem"
+          options={[
+            { value: EVERYONE, label: 'Negócio inteiro' },
+            ...staff.map((member) => ({ value: member.id, label: member.displayName })),
+          ]}
+        />
+        <CheckboxField name="allDay" label="Dia inteiro" />
+        <Period />
+        <TextField name="reason" label="Motivo" optional />
+      </FormCard>
     </Form>
   );
 }

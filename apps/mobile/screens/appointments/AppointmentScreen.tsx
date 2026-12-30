@@ -192,7 +192,10 @@ function Details({ initial }: { readonly initial: Appointment }) {
         <Card>
           <DetailRows
             rows={[
-              ['Duração', `${String(item.durationMinutes)} minutos`],
+              [
+                'Duração',
+                item.durationMinutes > 0 ? `${String(item.durationMinutes)} minutos` : null,
+              ],
               [
                 'Pagamento direto',
                 item.paymentStatus === 'reported_paid'

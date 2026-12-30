@@ -34,6 +34,34 @@ export const PlusIcon = () => (
     <path d="M12 5v14M5 12h14" />
   </Icon>
 );
+/** Os pontos da marca com o check: o desenho do botão central. */
+export const BrandMarkIcon = ({ className = 'size-6' }: { readonly className?: string }) => (
+  <svg viewBox="0 0 32 32" aria-hidden="true" className={`shrink-0 ${className}`}>
+    <g fill="currentColor">
+      {[
+        [6, 6],
+        [16, 6],
+        [26, 6],
+        [6, 16],
+        [16, 16],
+        [6, 26],
+        [16, 26],
+        [26, 26],
+      ].map(([x, y]) => (
+        <circle key={`${String(x)}-${String(y)}`} cx={x} cy={y} r="3.4" />
+      ))}
+    </g>
+    <circle cx="26" cy="16" r="6" className="fill-raised" />
+    <path
+      d="M23 16l2.2 2.2 4-4.4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 export const BellIcon = () => (
   <Icon>
     <path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />

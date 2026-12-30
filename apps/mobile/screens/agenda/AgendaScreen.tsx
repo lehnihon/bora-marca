@@ -65,7 +65,7 @@ export function AgendaScreen({
 
   return (
     <Screen>
-      <Heading title="Agenda" bell={bell} />
+      <Heading back={!bell} title="Agenda" bell={bell} />
       <View accessibilityRole="toolbar" style={{ gap: theme.space[2] }}>
         <Segmented
           label="Período"

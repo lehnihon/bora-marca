@@ -25,7 +25,7 @@ export default async function Page() {
     <RequestsScreen
       title="Propostas"
       bell
-      listTitle="Aguardando você"
+      tabs
       lead="Um pedido seu vai para todos os profissionais da categoria que atendem a sua área. Eles respondem com o valor."
       askHref={`${routes.requests}/new`}
       items={data.requests.filter((item) => item.role === 'customer')}

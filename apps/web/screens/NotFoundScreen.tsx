@@ -4,7 +4,7 @@ import { routes } from '../lib/navigation';
 
 export function NotFoundScreen() {
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading
         title="Página não encontrada"
         lead="O endereço pode ter mudado ou não existe mais. Volte ao início para continuar."

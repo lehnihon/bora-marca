@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { ApiRequestError } from '../lib/api/errors';
 import { NewRequestScreen } from '../screens/requests/NewRequestScreen';
 import { toOpenRequest } from '../screens/requests/open-request-form';
+import { toast } from '../lib/toast';
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'chave-fixa-456' }));
@@ -16,14 +17,16 @@ jest.mock('../lib/api/client', () => ({
   },
 }));
 
-const replace = jest.fn();
+const dismissTo = jest.fn();
+const push = jest.fn();
 const ID = 'b0e4c7a2-1111-4a11-8a11-0000000000b1';
 const page = (items: unknown[]) =>
   Promise.resolve({ items, page: { limit: 50, hasMore: false, nextCursor: null } });
 
 beforeEach(() => {
-  (useRouter as jest.Mock).mockReturnValue({ replace, push: jest.fn() });
-  replace.mockReset();
+  (useRouter as jest.Mock).mockReturnValue({ dismissTo, push });
+  dismissTo.mockReset();
+  push.mockReset();
   mockRequest.mockReset();
   mockRequestPage.mockReset();
   mockRequestPage.mockImplementation((path: string) => {
@@ -61,7 +64,9 @@ describe('pedir orçamentos no app', () => {
     mockRequest.mockResolvedValue({ balance: 3, limit: 5, nextRechargeAt: null });
     await render(<NewRequestScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Pedir propostas' }));
-    expect(await screen.findByText(/problema.* para corrigir/)).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(toast.snapshot()[0]?.tone).toBe('error');
+    });
     expect(mockRequest).not.toHaveBeenCalledWith(
       '/open-service-requests',
       expect.anything(),
@@ -85,7 +90,8 @@ describe('pedir orçamentos no app', () => {
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Pedir propostas' }));
     await waitFor(() => {
-      expect(replace).toHaveBeenCalledWith({
+      expect(dismissTo).toHaveBeenCalledWith('/requests');
+      expect(push).toHaveBeenCalledWith({
         pathname: '/requests/[requestId]',
         params: { requestId: ID },
       });
@@ -119,6 +125,8 @@ describe('pedir orçamentos no app', () => {
           ),
     );
     await render(<NewRequestScreen />);
-    expect(await screen.findByText(/Sem créditos, não é possível enviar/)).toBeOnTheScreen();
+    expect(
+      await screen.findByText(/Você está sem créditos para pedir propostas/),
+    ).toBeOnTheScreen();
   });
 });

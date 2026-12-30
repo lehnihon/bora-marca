@@ -6,8 +6,8 @@ import { ProfessionalRow } from '../../components/ProfessionalRow';
 
 export function FavoritesScreen({ items }: { readonly items: readonly FavoriteBusiness[] }) {
   return (
-    <div className="flex max-w-xl flex-col gap-4">
-      <PageHeading title="Favoritos" />
+    <div className="flex flex-col gap-4">
+      <PageHeading back="/account" title="Favoritos" />
       {items.length === 0 ? (
         <p className="text-ink-secondary">
           Toque no coração de um profissional para guardá-lo aqui.

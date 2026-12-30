@@ -41,6 +41,28 @@ export const levelIconPaths = [
   'M7 4h10l4 5-9 11L3 9zM3 9h18',
 ] as const;
 
+/**
+ * Ícones das abas, em traços de 24x24: o contorno e, depois, o detalhe. Web e app desenham os dois
+ * em SVG; a aba aberta ganha um círculo âmbar atrás.
+ */
+export const tabIconPaths = {
+  home: ['M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z', 'M9 11l3-3 3 3v3H9z'],
+  proposals: ['M3 11 21 3l-6 18-4-7z', 'M11 14 21 3'],
+  agenda: ['M5 4h13l-3 4 3 4H5z', 'M5 22V3'],
+  account: ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z', 'M8 14c2 3 6 3 8 0M9 9.5h.01M15 9.5h.01'],
+  today: ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z', 'M15.5 8.5l-2 5-5 2 2-5z'],
+  catalog: ['M4 4h7v7H4z', 'M13 4h7v7h-7zM4 13h7v7H4zM16.5 13v7M13 16.5h7'],
+  business: ['M3 8a5 5 0 1 0 10 0a5 5 0 1 0-10 0z', 'M11.5 11.5 21 21M17 17l2-2M19.5 19.5l2-2'],
+} as const;
+
+export type TabIconName = keyof typeof tabIconPaths;
+
+/**
+ * Símbolo da marca na comemoração: grade de pontos como um calendário; o ponto `chosen`
+ * (contado por linha, do zero) é o dia escolhido, maior e com o visto.
+ */
+export const markGrid = { columns: 3, rows: 3, chosen: 5 } as const;
+
 export const fontFamily = {
   brand: ['Sora', 'Manrope', 'Avenir Next', 'Segoe UI', 'sans-serif'],
   body: ['Manrope', 'Avenir Next', 'Segoe UI', 'Roboto', 'sans-serif'],

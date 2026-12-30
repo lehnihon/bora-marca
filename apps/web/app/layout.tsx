@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { AppHeader } from '../components/AppHeader';
 import { TabBar } from '../components/AppNav';
+import { Celebration } from '../components/Celebration';
 import { Toaster } from '../components/Toaster';
 import { getSession } from '../lib/api/server';
 import { resolveServerEnv } from '../lib/server-env';
@@ -43,12 +44,14 @@ export default async function RootLayout({ children }: { readonly children: Reac
         <main
           id="main"
           tabIndex={-1}
-          className="mx-auto w-full max-w-site flex-1 px-4 pt-6 pb-28 outline-none sm:px-6 md:py-10"
+          className="mx-auto w-full max-w-site flex-1 px-4 pt-6 pb-[calc(8rem+env(safe-area-inset-bottom))] outline-none sm:px-6 md:py-10"
         >
-          {children}
+          {/* Uma coluna só, no meio, para todas as telas (DESIGN_SYSTEM §3.6). */}
+          <div className="mx-auto w-full max-w-3xl">{children}</div>
         </main>
         <TabBar professional={professional} />
         <Toaster />
+        <Celebration />
       </body>
     </html>
   );

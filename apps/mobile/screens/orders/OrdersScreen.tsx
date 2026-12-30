@@ -24,7 +24,7 @@ export function OrdersScreen({ businessId }: { readonly businessId: string }) {
   const { resource, reload } = useResource(path, () => api.request(path, z.array(orderSchema)));
   return (
     <Screen>
-      <Heading title="Pedidos recebidos" />
+      <Heading back title="Pedidos recebidos" />
       <ResourceView
         shape="cards"
         resource={resource}

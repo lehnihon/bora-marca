@@ -6,12 +6,13 @@ import {
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 
 import { Form, SwitchField } from '../../components/form';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
-import { text, theme } from '../../lib/theme';
+import { text } from '../../lib/theme';
+import { Card } from '../../components/Card';
 
 const FIELDS = ['booking', 'catalog', 'whatsapp'] as const;
 
@@ -30,7 +31,7 @@ export function ToolsForm({
     }),
   );
   return (
-    <View style={{ gap: theme.space[3] }}>
+    <Card>
       <Text style={text.heading} accessibilityRole="header">
         O que o cliente pode fazer
       </Text>
@@ -57,6 +58,6 @@ export function ToolsForm({
         <SwitchField name="catalog" label="Ver catálogo" />
         <SwitchField name="whatsapp" label="Falar no WhatsApp" />
       </Form>
-    </View>
+    </Card>
   );
 }

@@ -1,8 +1,15 @@
 import { useBitField } from '@lehnihon/bit-form/react-native';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
-import { TextInput, type KeyboardTypeOptions, type TextInputProps } from 'react-native';
+import {
+  Pressable,
+  TextInput,
+  View,
+  type KeyboardTypeOptions,
+  type TextInputProps,
+} from 'react-native';
 
 import { theme } from '../../lib/theme';
+import { Icon } from '../Icon';
 import { FieldShell, accessibleName } from './FieldShell';
 import { fieldStyles } from './styles';
 
@@ -41,6 +48,7 @@ export function TextField({
   const field = useBitField(name);
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
+  const [shown, setShown] = useState(false);
   const focus = useCallback(() => ref.current?.focus(), []);
   return (
     <FieldShell
@@ -53,38 +61,56 @@ export function TextField({
       focus={focus}
     >
       {({ visibleError, hint }) => (
-        <TextInput
-          ref={ref}
-          testID={`field-${name}`}
-          value={field.displayValue}
-          onChangeText={field.onChangeText}
-          onFocus={() => {
-            setFocused(true);
-          }}
-          onBlur={() => {
-            setFocused(false);
-            field.onBlur();
-          }}
-          accessibilityLabel={accessibleName(label, optional)}
-          accessibilityHint={hint}
-          placeholder={placeholder}
-          placeholderTextColor={theme.color.inkSecondary}
-          keyboardType={keyboardType}
-          autoComplete={autoComplete}
-          textContentType={textContentType}
-          secureTextEntry={secureTextEntry}
-          autoCapitalize={autoCapitalize ?? (secureTextEntry ? 'none' : 'sentences')}
-          autoCorrect={!secureTextEntry && keyboardType === undefined}
-          multiline={multiline}
-          maxLength={maxLength}
-          editable={editable}
-          style={[
-            fieldStyles.control,
-            multiline ? fieldStyles.multiline : null,
-            focused ? fieldStyles.controlFocused : null,
-            visibleError ? fieldStyles.controlInvalid : null,
-          ]}
-        />
+        <View>
+          <TextInput
+            ref={ref}
+            testID={`field-${name}`}
+            value={field.displayValue}
+            onChangeText={field.onChangeText}
+            onFocus={() => {
+              setFocused(true);
+            }}
+            onBlur={() => {
+              setFocused(false);
+              field.onBlur();
+            }}
+            accessibilityLabel={accessibleName(label, optional)}
+            accessibilityHint={hint}
+            placeholder={placeholder}
+            placeholderTextColor={theme.color.inkSecondary}
+            keyboardType={keyboardType}
+            autoComplete={autoComplete}
+            textContentType={textContentType}
+            secureTextEntry={secureTextEntry && !shown}
+            autoCapitalize={autoCapitalize ?? (secureTextEntry ? 'none' : 'sentences')}
+            autoCorrect={!secureTextEntry && keyboardType === undefined}
+            multiline={multiline}
+            maxLength={maxLength}
+            editable={editable}
+            style={[
+              fieldStyles.control,
+              multiline ? fieldStyles.multiline : null,
+              focused ? fieldStyles.controlFocused : null,
+              visibleError ? fieldStyles.controlInvalid : null,
+              secureTextEntry ? fieldStyles.secure : null,
+            ]}
+          />
+          {secureTextEntry ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={shown ? 'Ocultar senha' : 'Mostrar senha'}
+              onPress={() => {
+                setShown(!shown);
+              }}
+              style={fieldStyles.reveal}
+            >
+              <Icon
+                name={shown ? 'eye-off-outline' : 'eye-outline'}
+                color={theme.color.inkSecondary}
+              />
+            </Pressable>
+          ) : null}
+        </View>
       )}
     </FieldShell>
   );

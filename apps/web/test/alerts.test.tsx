@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AlertBell } from '../components/AlertBell';
+import { refreshUnread } from '../lib/alerts';
 
 vi.unmock('../components/AlertBell');
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
@@ -39,6 +40,25 @@ describe('sino de alertas', () => {
       'pathname',
       '/requests',
     );
+  });
+
+  it('o sino toca quando o número sobe, e não quando cai', async () => {
+    let count = 3;
+    vi.stubGlobal('fetch', () => json(200, { data: { count }, meta: { requestId: 'r' } }));
+    const { container } = render(<AlertBell />);
+    await vi.waitFor(() => {
+      expect(container.querySelector('.bell-swing')).not.toBeNull();
+    });
+    await vi.waitFor(
+      () => {
+        expect(container.querySelector('.bell-swing')).toBeNull();
+      },
+      { timeout: 2500 },
+    );
+    count = 1;
+    await act(() => refreshUnread());
+    expect(screen.getByRole('link', { name: 'Alertas, 1 não lidos' })).toBeTruthy();
+    expect(container.querySelector('.bell-swing')).toBeNull();
   });
 
   it('não aparece para quem não entrou', async () => {

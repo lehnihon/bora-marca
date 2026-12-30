@@ -4,6 +4,65 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
+## Etapas da marcação (2026-12-30)
+
+- Web e app: quem escolhe o horário em Marcar abre direto na confirmação, sem buscar a grade de horários de novo. Se o horário for ocupado nesse meio tempo, o envio volta à escolha com aviso.
+- Pedido de produto com horário vindo de Marcar envia o horário local calculado do próprio horário escolhido.
+- Animação ao avançar e voltar entre as etapas.
+- Web: o voltar do navegador recua uma etapa da marcação; concluir ou cancelar limpa essas etapas do histórico.
+- Web e app: produtos deixam de aparecer com "0 min" na lista de quem está livre e no detalhe.
+- Organização: a tela de marcação foi dividida em regras do fluxo, estado e um componente por etapa, em cada superfície.
+
+## Marcação, conta, menu e sino (2026-12-30)
+
+- Web e app: “Cancelar” na última etapa da marcação volta ao começo; o botão final ficou igual aos demais, sem ícones.
+- A foto de perfil passou a ser trocada pelo “+” na Conta. Saiu de “Editar dados”, junto com “Remover foto”.
+- Web no computador: coluna única centralizada, menu do topo sem o botão âmbar e sem “Negócios”; a área de quem atende não abre para conta de cliente.
+- Marcar por horário conta cinco etapas, e o voltar da marcação devolve para onde se veio.
+- App: o menu inferior some em toda tela com voltar, e “Cancelar” devolve a marcação para onde começou (web também).
+- Animações ao escolher uma aba do menu inferior e quando chega um alerta no sino.
+
+## Erros de envio no toast (2026-12-30)
+
+- Web e app: o card de resumo de erros saiu dos formulários. O erro aparece em toast, o campo errado fica marcado e a tela vai até ele. O admin não mudou.
+- A pausa de novas marcações passou a mostrar a data em que termina, com texto mais direto.
+
+## Comemoração ao marcar (2026-12-30)
+
+- Web e app: ao marcar um horário ou fazer um pedido, os nove pontos do símbolo se juntam com o visto, entra "Marcou!" e cai confete, por cima da tela de detalhes, sem botão. Substitui o aviso "Horário reservado" / "Pedido registrado".
+- Respeita movimento reduzido. Sem dependência nativa nova.
+
+## Menu inferior flutuante (2026-12-30)
+
+- Barra flutuante no web e no app, com ícones próprios por aba e círculo âmbar na aba atual; botão central metade para fora.
+- No app, as telas das abas deixaram de somar a área segura acima da barra (a faixa cinza).
+- Nova dependência nativa no app: `react-native-svg` (exige gerar o app de novo).
+
+## Abas, botão central, confirmação, formulários em cartões e voltar após enviar (2026-12-30)
+
+- Abas do perfil e de Propostas passaram ao estilo de “Marcar” (web e app).
+- Botão central do menu inferior: os pontos da marca com check, em amarelo e sem rótulo visível; vale para cliente e profissional.
+- Passo final de marcar tem botão próprio, maior, com calendário e setas.
+- Nova proposta e orçamento direto perderam o contador de créditos; o custo de 1 crédito está no botão de informação e há aviso quando o saldo é zero.
+- Formulários de página organizados em cartões (web e app).
+- Depois de enviar marcação, pedido de propostas ou reivindicação, “Voltar” leva à lista, não ao formulário.
+
+## Propostas, detalhe, nova proposta, voltar padrão e senha visível (2026-12-30)
+
+- Propostas (web e app): abas “Abertas” (padrão), “Em andamento” e “Encerradas”, um cartão tocável por pedido com o número de propostas e botão redondo “+” para pedir.
+- Detalhe do pedido: dados em cartão, uma proposta por cartão com o aceite dentro dele e ações em lista. O aviso das 6 horas saiu do detalhe; a regra continua no botão de informação de “Pedir propostas”.
+- Nova proposta e orçamento direto: explicação no botão de informação e campos em dois blocos.
+- “Voltar” único: botão redondo com seta à esquerda do título nas telas internas; os links “Voltar ao …” saíram.
+- Campos de senha ganharam o botão de mostrar e ocultar (web, admin e app).
+
+## Perfil do web com destaques visuais (2026-12-30)
+
+- Saíram as descrições de Diamante e Profissional Plus; o perfil usa as etiquetas da listagem (“Destaque” e “Diamante”), sem a miniatura da logo nem enfeite na foto. Vale para web e app.
+
+## Banners de promoção com texto sobre a imagem (2026-12-30)
+
+- Início do web: destaque e miniaturas viraram banners, com texto branco sobre a foto e máscara escura; exceção registrada em `BRAND.md` e `DESIGN_SYSTEM.md`. Vale para web e app.
+
 ## Home com promoções, ícones de nível e localização no acesso (2026-12-29)
 
 - Home do cliente: promoções logo abaixo do topo (banner e miniaturas), com imagem; sem lista de alertas, seletor de cidade, filtro de bairro nem botão de localização.

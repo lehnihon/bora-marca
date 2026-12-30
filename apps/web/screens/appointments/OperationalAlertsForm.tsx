@@ -9,6 +9,7 @@ import type { z } from 'zod';
 import { CheckboxField, Form } from '../../components/form';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
+import { DetailCard } from '../../components/Detail';
 
 type Values = z.infer<typeof operationalAlertsSchema>;
 
@@ -44,7 +45,9 @@ export function OperationalAlertsForm(props: {
       submitLabel="Salvar avisos"
       pendingLabel="Salvando…"
     >
-      <CheckboxField name="enabled" label="Receber os lembretes dos atendimentos da equipe" />
+      <DetailCard>
+        <CheckboxField name="enabled" label="Receber os lembretes dos atendimentos da equipe" />
+      </DetailCard>
     </Form>
   );
 }

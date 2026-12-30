@@ -2,13 +2,12 @@ import { operationalAlertsSchema } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
-import { View } from 'react-native';
 import type { z } from 'zod';
 
 import { CheckboxField, Form } from '../../components/form';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
-import { theme } from '../../lib/theme';
+import { Card } from '../../components/Card';
 
 type Values = z.infer<typeof operationalAlertsSchema>;
 
@@ -27,7 +26,7 @@ export function OperationalAlertsForm({
     }),
   );
   return (
-    <View style={{ gap: theme.space[3] }}>
+    <Card>
       <Form
         store={store}
         onSubmit={async (values) => {
@@ -48,6 +47,6 @@ export function OperationalAlertsForm({
       >
         <CheckboxField name="enabled" label="Receber os lembretes dos atendimentos da equipe" />
       </Form>
-    </View>
+    </Card>
   );
 }

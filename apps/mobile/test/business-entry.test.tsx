@@ -46,7 +46,9 @@ describe('entrada de quem atende', () => {
   it('conta de cliente não ganha atalho para negócio', async () => {
     await render(<BusinessScreen />);
     expect(screen.getByText('Use uma conta de profissional')).toBeOnTheScreen();
-    expect(screen.queryByRole('button')).toBeNull();
+    // Só o voltar.
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Voltar' })).toBeOnTheScreen();
   });
 
   it('profissional sem negócio escolhe criar o perfil ou procurar o seu', async () => {

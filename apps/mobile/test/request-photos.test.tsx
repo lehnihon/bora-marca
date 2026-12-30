@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 
+import { toast } from '../lib/toast';
 import { RequestPhotos } from '../screens/requests/RequestPhotos';
 
 const mockRequest = jest.fn();
@@ -67,7 +68,7 @@ describe('fotos do pedido no app', () => {
     await choosePhoto();
     await fireEvent.press(screen.getByRole('button', { name: 'Anexar foto' }));
     await waitFor(() => {
-      expect(screen.getByText(/Não foi possível usar essa foto/)).toBeOnTheScreen();
+      expect(toast.snapshot()[0]?.message).toMatch(/Não foi possível usar essa foto/);
     });
     expect(mockRequest).toHaveBeenCalledTimes(1);
   });

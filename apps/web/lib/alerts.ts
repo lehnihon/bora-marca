@@ -16,12 +16,29 @@ const api = () => createApiClient({ baseUrl: '/api/v1' });
 
 /** `null` enquanto não se sabe, ou sem sessão. Um só número para todos os sinos. */
 let unread: number | null = null;
+/** Ligado por instantes quando o número sobe: é a hora de o sino tocar. */
+let ringing = false;
+let calm: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
+
+const RING_MS = 1500;
+
+function notify() {
+  for (const listener of listeners) listener();
+}
 
 function setUnread(count: number | null) {
   if (count === unread) return;
+  if ((count ?? 0) > (unread ?? 0)) {
+    ringing = true;
+    clearTimeout(calm);
+    calm = setTimeout(() => {
+      ringing = false;
+      notify();
+    }, RING_MS);
+  }
   unread = count;
-  for (const listener of listeners) listener();
+  notify();
 }
 
 const subscribe = (listener: () => void) => {
@@ -30,6 +47,14 @@ const subscribe = (listener: () => void) => {
     listeners.delete(listener);
   };
 };
+
+export function useRinging(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => ringing,
+    () => false,
+  );
+}
 
 export function useUnreadCount(): number | null {
   return useSyncExternalStore(

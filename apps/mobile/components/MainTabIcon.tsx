@@ -1,55 +1,69 @@
-import { type ColorValue, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 
-import { fonts, theme } from '../lib/theme';
-import { Icon, type IconName } from './Icon';
+import { useTapMotion } from '../hooks/useTapMotion';
+import { squash } from '../lib/motion';
+import { theme } from '../lib/theme';
+import { Icon } from './Icon';
+
+const DOT = 7;
+/** Posições da grade 3×3; no meio da direita entra o check. */
+const DOTS = [0, 1, 2, 3, 4, 6, 7, 8] as const;
 
 /**
- * Ação principal das abas: botão âmbar que sobe acima da barra. Na própria rota ele cresce um pouco,
- * fica azul e ganha um anel âmbar. A barra desenha as duas versões e mostra uma, então não há o que animar.
+ * Ação principal das abas: os pontos da marca num botão âmbar, sem rótulo visível (o nome vai na
+ * aba). Na própria rota ele cresce um pouco e ganha um anel azul.
  */
-export function MainTabIcon({
-  icon = 'add',
-  focused,
-}: {
-  readonly icon?: IconName;
-  readonly focused: boolean;
-}) {
+export function MainTabIcon({ focused }: { readonly focused: boolean }) {
+  const motion = useTapMotion(focused, 500);
   return (
-    <View style={[styles.circle, focused && styles.circleActive]}>
-      <Icon
-        name={icon}
-        size={icon === 'add' ? 30 : 24}
-        color={focused ? theme.color.accent : theme.color.ink}
-      />
-    </View>
-  );
-}
-
-/** Cinco abas não cabem com a fonte muito ampliada: o rótulo cresce até 20%. */
-export function TabLabel({ title, color }: { readonly title: string; readonly color: ColorValue }) {
-  return (
-    <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.label, { color }]}>
-      {title}
-    </Text>
+    <Animated.View style={[styles.squash, { transform: squash(motion) }]}>
+      <View style={[styles.circle, focused && styles.circleActive]}>
+        <View style={styles.grid}>
+          {DOTS.map((slot) => (
+            <View
+              key={slot}
+              style={[styles.dot, { left: (slot % 3) * 11, top: Math.floor(slot / 3) * 11 }]}
+            />
+          ))}
+          <View style={styles.check}>
+            <Icon name="checkmark" size={11} color={theme.color.brandPrimary} />
+          </View>
+        </View>
+      </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { fontFamily: fonts.bodySemibold, fontSize: 12 },
+  squash: { transformOrigin: '50% 100%' },
   circle: {
-    width: 56,
-    height: 56,
-    marginTop: -28,
-    borderRadius: 28,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     borderWidth: 4,
     borderColor: theme.color.raised,
     backgroundColor: theme.color.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  circleActive: {
+  circleActive: { borderColor: theme.color.brandPrimary, transform: [{ scale: 1.1 }] },
+  grid: { width: DOT + 22, height: DOT + 22 },
+  dot: {
+    position: 'absolute',
+    width: DOT,
+    height: DOT,
+    borderRadius: DOT / 2,
     backgroundColor: theme.color.brandPrimary,
-    borderColor: theme.color.accent,
-    transform: [{ scale: 1.1 }],
+  },
+  check: {
+    position: 'absolute',
+    left: 18,
+    top: 7,
+    width: 15,
+    height: 15,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.color.raised,
   },
 });

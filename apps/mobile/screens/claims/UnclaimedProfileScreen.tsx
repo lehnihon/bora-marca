@@ -16,6 +16,7 @@ import { text, theme } from '../../lib/theme';
 import { CorrectionForm } from './CorrectionForm';
 import { toast } from '../../lib/toast';
 import { useRouter } from '../../lib/router';
+import { BackButton } from '../../components/BackBar';
 
 const date = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'long',
@@ -28,6 +29,7 @@ export function UnclaimedProfileScreen({ slug }: { readonly slug: string }) {
   );
   return (
     <Screen>
+      {resource.status === 'ready' ? null : <BackButton />}
       <ResourceView
         shape="profile"
         resource={resource}
@@ -53,7 +55,10 @@ function Unclaimed({ profile }: { readonly profile: UnclaimedProfile }) {
       const created = await api.request(`/profiles/${profile.slug}/claims`, claimSchema, {
         method: 'POST',
       });
-      router.push({ pathname: '/claims/[claimId]', params: { claimId: created.id } });
+      router.finishTo('/claims', {
+        pathname: '/claims/[claimId]',
+        params: { claimId: created.id },
+      });
     } catch (caught) {
       toast.error(describeApiError(caught));
     } finally {
@@ -64,6 +69,7 @@ function Unclaimed({ profile }: { readonly profile: UnclaimedProfile }) {
   return (
     <View style={{ gap: theme.space[5] }}>
       <Heading
+        back
         title={profile.name}
         lead={[...profile.categories, profile.neighborhood, profile.cityName]
           .filter(Boolean)

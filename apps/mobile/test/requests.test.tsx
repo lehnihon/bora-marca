@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 
 import { RequestScreen } from '../screens/requests/RequestScreen';
 import { RequestsScreen } from '../screens/requests/RequestsScreen';
+import { toast } from '../lib/toast';
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn(), useFocusEffect: jest.fn() }));
 const mockRequest = jest.fn();
@@ -76,7 +77,7 @@ describe('pedidos de orçamento no app', () => {
     mockRequest.mockResolvedValue([base]);
     await render(<RequestsScreen />);
     expect(await screen.findByText('Elétrica · vários negócios')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Ver pedido' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Ver pedido/ }));
     expect(push).toHaveBeenCalledWith({
       pathname: '/requests/[requestId]',
       params: { requestId: ID },
@@ -89,7 +90,17 @@ describe('pedidos de orçamento no app', () => {
     expect(await screen.findByText('Você ainda não pediu propostas')).toBeOnTheScreen();
   });
 
-  it('o detalhe explica a regra de 6 horas e aceita a proposta com a forma de pagamento', async () => {
+  it('separa as abertas das demais nas abas', async () => {
+    mockRequest.mockResolvedValue([{ ...base, status: 'completed' }]);
+    await render(<RequestsScreen />);
+    expect(await screen.findByText('Nenhum pedido aberto.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Encerradas' }));
+    expect(screen.getByRole('button', { name: /^Ver pedido/ })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pedir propostas' }));
+    expect(push).toHaveBeenCalledWith('/requests/new');
+  });
+
+  it('o detalhe aceita a proposta com a forma de pagamento', async () => {
     mockRequest.mockImplementation((path: string, _schema: unknown, options?: unknown) => {
       if (options) {
         const quotes = base.quotes.map((quote) => ({ ...quote, status: 'accepted' }));
@@ -98,13 +109,8 @@ describe('pedidos de orçamento no app', () => {
       return Promise.resolve(base);
     });
     await render(<RequestScreen requestId={ID} />);
-    expect(
-      await screen.findByText('Parte dos profissionais já recebeu o seu pedido'),
-    ).toBeOnTheScreen();
-    expect(screen.getByText(/não muda a ordem das propostas/)).toBeOnTheScreen();
-    expect(
-      screen.getByText(/Elétrica Exemplo: R\$\s15\.000|Elétrica Exemplo: R\$\s150,00/),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText(/R\$\s150,00/)).toBeOnTheScreen();
+    expect(screen.queryByText(/já recebeu o seu pedido/)).toBeNull();
     await fireEvent.press(screen.getByRole('radio', { name: 'Pix' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Aceitar orçamento' }));
     await waitFor(() => {
@@ -114,9 +120,9 @@ describe('pedidos de orçamento no app', () => {
         { method: 'POST', body: { paymentMethod: 'pix' } },
       );
     });
-    expect(await screen.findByText('Orçamento aceito')).toBeOnTheScreen();
+    expect(await screen.findByText(/· aceito/)).toBeOnTheScreen();
     // O valor e o que está incluído continuam à vista depois do aceite.
-    expect(screen.getByText(/Elétrica Exemplo: R\$\s150,00/)).toBeOnTheScreen();
+    expect(screen.getByText(/R\$\s150,00/)).toBeOnTheScreen();
     expect(screen.getByText('Troca com material incluso.')).toBeOnTheScreen();
   });
 
@@ -127,7 +133,9 @@ describe('pedidos de orçamento no app', () => {
     await render(<RequestScreen requestId={ID} />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar pedido' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar cancelamento' }));
-    expect(await screen.findByText('Há 1 problema para corrigir')).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(toast.snapshot().map((item) => item.message)).toEqual(['Revise os campos marcados']);
+    });
     expect(mockRequest).toHaveBeenCalledTimes(1);
     await fireEvent.changeText(screen.getByLabelText('Motivo do cancelamento'), 'Resolvi sozinho');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar cancelamento' }));

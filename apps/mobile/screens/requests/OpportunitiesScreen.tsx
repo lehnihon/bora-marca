@@ -39,6 +39,7 @@ export function OpportunitiesScreen({
   return (
     <Screen>
       <Heading
+        back={!bell}
         title="Oportunidades"
         bell={bell}
         info="Pedidos abertos na sua categoria. O cliente escolhe uma proposta; você não vê as dos outros. O plano Profissional Plus recebe o convite 6 horas antes, sem mudar a ordem das propostas."

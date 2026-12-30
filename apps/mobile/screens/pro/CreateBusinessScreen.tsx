@@ -11,7 +11,7 @@ import {
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   CheckboxField,
@@ -29,7 +29,7 @@ import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { categoryOptions } from '../../lib/category-options';
 import { mapSubmitError } from '../../lib/forms/server-errors';
-import { text, theme } from '../../lib/theme';
+import { theme } from '../../lib/theme';
 import {
   createBusinessFields,
   createBusinessFormSchema,
@@ -39,6 +39,8 @@ import {
 } from './create-business-form';
 import { Suggestions } from './Suggestions';
 import { useRouter } from '../../lib/router';
+import { BackButton } from '../../components/BackBar';
+import { FormCard } from '../../components/FormCard';
 
 const all = `?limit=${String(PAGE_LIMIT_MAX)}`;
 
@@ -61,14 +63,18 @@ export function CreateBusinessScreen() {
   const { resource, reload } = useResource('create-business', loadDirectory);
   return (
     <Screen>
+      {resource.status === 'ready' ? null : <BackButton />}
       <ResourceView shape="form" resource={resource} loading="Carregando…" onRetry={reload}>
         {(directory) =>
           directory ? (
             <CreateForm {...directory} />
           ) : (
-            <Notice tone="info" title="Ainda não há cidade ativa">
-              O cadastro abre quando a primeira cidade for ativada.
-            </Notice>
+            <>
+              <BackButton />
+              <Notice tone="info" title="Ainda não há cidade ativa">
+                O cadastro abre quando a primeira cidade for ativada.
+              </Notice>
+            </>
           )
         }
       </ResourceView>
@@ -106,6 +112,7 @@ function CreateForm({
   return (
     <View style={{ gap: theme.space[5] }}>
       <Heading
+        back
         title="Criar meu perfil"
         lead={`Em ${city.name}. Ele aparece para clientes depois que a gente conferir.`}
       />
@@ -145,27 +152,28 @@ function CreateForm({
         submitLabel="Enviar para aprovação"
         pendingLabel="Enviando…"
       >
-        <TextField name="name" label="Nome do negócio" />
-        <SelectField
-          name="neighborhood"
-          label="Bairro"
-          options={neighborhoods.map((item) => ({ value: item.slug, label: item.name }))}
-        />
-        <PhoneField
-          name="phone"
-          label="Telefone comercial"
-          description="Com DDD. É o número do botão WhatsApp no seu perfil."
-        />
-        <Text style={text.heading} accessibilityRole="header">
-          Serviços que você faz
-        </Text>
-        {options.map((option) => (
-          <CheckboxField
-            key={option.value}
-            name={`categories.${option.value}`}
-            label={option.label}
+        <FormCard title="O negócio">
+          <TextField name="name" label="Nome do negócio" />
+          <SelectField
+            name="neighborhood"
+            label="Bairro"
+            options={neighborhoods.map((item) => ({ value: item.slug, label: item.name }))}
           />
-        ))}
+          <PhoneField
+            name="phone"
+            label="Telefone comercial"
+            description="Com DDD. É o número do botão WhatsApp no seu perfil."
+          />
+        </FormCard>
+        <FormCard title="Serviços que você faz">
+          {options.map((option) => (
+            <CheckboxField
+              key={option.value}
+              name={`categories.${option.value}`}
+              label={option.label}
+            />
+          ))}
+        </FormCard>
       </Form>
     </View>
   );

@@ -41,6 +41,8 @@ import {
 } from './business-form';
 import { ToolsForm } from './ToolsForm';
 import { useRouter } from '../../lib/router';
+import { BackButton } from '../../components/BackBar';
+import { FormCard } from '../../components/FormCard';
 
 const LINKS = [
   ['Logo e fotos', '/photos/[businessId]', 'images-outline'],
@@ -85,6 +87,7 @@ export function BusinessManageScreen({
           bell
         />
       ) : null}
+      {tab || resource.status === 'ready' ? null : <BackButton />}
       <ResourceView
         shape="business"
         resource={resource}
@@ -129,7 +132,7 @@ function Manage({
 
   return (
     <View style={{ gap: theme.space[5] }}>
-      {tab ? null : <Heading title={business.name} info={searchInfo(business)} />}
+      {tab ? null : <Heading back title={business.name} info={searchInfo(business)} />}
       {business.moderationStatus !== 'approved' ? (
         <Notice tone="info" title="Este negócio não aparece na busca">
           O cadastro ainda não está aprovado.
@@ -178,31 +181,32 @@ function Manage({
         submitLabel="Salvar negócio"
         pendingLabel="Salvando…"
       >
-        <TextField name="name" label="Nome do negócio" />
-        <TextareaField
-          name="description"
-          label="Descrição"
-          optional
-          maxLength={600}
-          description="O que você faz e onde atende, em poucas linhas."
-        />
-        <PhoneField
-          name="phone"
-          label="Telefone comercial"
-          optional
-          description="Com DDD. É o número do botão WhatsApp no seu perfil."
-        />
-        <Text style={text.heading} accessibilityRole="header">
-          Serviços que você orça
-        </Text>
-        <Text style={text.small}>Seu negócio aparece na busca por estes serviços.</Text>
-        {options.map((option) => (
-          <CheckboxField
-            key={option.value}
-            name={`categories.${option.value}`}
-            label={option.label}
+        <FormCard title="Dados do negócio">
+          <TextField name="name" label="Nome do negócio" />
+          <TextareaField
+            name="description"
+            label="Descrição"
+            optional
+            maxLength={600}
+            description="O que você faz e onde atende, em poucas linhas."
           />
-        ))}
+          <PhoneField
+            name="phone"
+            label="Telefone comercial"
+            optional
+            description="Com DDD. É o número do botão WhatsApp no seu perfil."
+          />
+        </FormCard>
+        <FormCard title="Serviços que você orça">
+          <Text style={text.small}>Seu negócio aparece na busca por estes serviços.</Text>
+          {options.map((option) => (
+            <CheckboxField
+              key={option.value}
+              name={`categories.${option.value}`}
+              label={option.label}
+            />
+          ))}
+        </FormCard>
       </Form>
     </View>
   );

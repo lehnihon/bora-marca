@@ -2,10 +2,10 @@ import type { ServiceRequest } from '@bora-marca/contracts';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { ButtonLink } from '../../components/ButtonLink';
+import { PlusIcon } from '../../components/icons';
 import { PageHeading } from '../../components/PageHeading';
-import { routes } from '../../lib/navigation';
-import { formatDate, REQUEST_STATUS } from './labels';
+import { CustomerRequests } from './CustomerRequests';
+import { RequestCard } from './RequestCard';
 
 export function RequestsScreen({
   title,
@@ -15,10 +15,13 @@ export function RequestsScreen({
   lead,
   children,
   bell = false,
-  listTitle,
+  tabs = false,
+  back,
 }: {
   readonly bell?: boolean;
-  readonly listTitle?: string;
+  /** Lista do cliente: abas por momento do pedido. */
+  readonly tabs?: boolean;
+  readonly back?: string;
   readonly lead?: string;
   readonly children?: ReactNode;
   readonly title: string;
@@ -27,32 +30,34 @@ export function RequestsScreen({
   readonly askHref?: string;
 }) {
   return (
-    <div className="flex max-w-xl flex-col gap-4">
-      <PageHeading title={title} info={lead} bell={bell} />
+    <div className={`flex flex-col gap-4 ${askHref ? 'pb-20 md:pb-0' : ''}`}>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <PageHeading title={title} info={lead} bell={bell} back={back} />
+        </div>
+        {/* No celular flutua no canto; no computador fica ao lado do título. */}
+        {askHref ? (
+          <Link
+            href={askHref}
+            aria-label="Pedir propostas"
+            className="fixed right-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-action-primary text-inverse shadow-lg hover:bg-ink hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:static md:size-11 md:shrink-0 md:shadow-none"
+          >
+            <PlusIcon />
+          </Link>
+        ) : null}
+      </div>
       {children}
-      {askHref ? <ButtonLink href={askHref}>Pedir propostas</ButtonLink> : null}
-      {listTitle ? (
-        <h2 className="font-brand text-xl font-semibold text-ink">{listTitle}</h2>
-      ) : null}
       {items.length === 0 ? <p>{empty}</p> : null}
-      <ul className="flex flex-col divide-y divide-border-subtle">
-        {items.map((item) => (
-          <li key={item.id} className="flex flex-col gap-1 py-4">
-            <Link
-              href={`${routes.requests}/${item.id}`}
-              className="font-semibold break-words text-ink"
-            >
-              {item.categoryName} ·{' '}
-              {item.role === 'provider'
-                ? item.customerName
-                : (item.businessName ?? 'vários negócios')}
-            </Link>
-            <p className="text-sm text-ink-secondary">
-              {REQUEST_STATUS[item.status]} · pedido em {formatDate(item.createdAt, item.timezone)}
-            </p>
-          </li>
-        ))}
-      </ul>
+      {tabs && items.length > 0 ? <CustomerRequests items={items} /> : null}
+      {!tabs && items.length > 0 ? (
+        <ul className="flex flex-col gap-3">
+          {items.map((item) => (
+            <li key={item.id}>
+              <RequestCard item={item} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

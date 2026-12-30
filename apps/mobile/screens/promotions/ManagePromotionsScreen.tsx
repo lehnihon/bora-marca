@@ -37,6 +37,7 @@ import {
   toCreatePromotion,
 } from './promotion-forms';
 import { toast } from '../../lib/toast';
+import { FormCard } from '../../components/FormCard';
 
 const STATUS: Record<Promotion['status'], string> = {
   active: 'No ar',
@@ -69,6 +70,7 @@ export function ManagePromotionsScreen({ businessId }: { readonly businessId: st
   return (
     <Screen>
       <Heading
+        back
         title="Promoções"
         info={`Aparecem na página inicial, sem aprovação prévia e sem aviso por push. Até ${String(PROMOTION_ACTIVE_LIMIT)} no ar por negócio.`}
       />
@@ -195,32 +197,36 @@ function Manage({
             }
           }}
         >
-          <RadioGroupField
-            name="kind"
-            label="Sobre o quê"
-            options={[
-              { value: 'custom', label: 'Uma oferta livre' },
-              { value: 'item', label: 'Um item meu' },
-            ]}
-          />
-          <Target data={data} />
-          <TextField name="title" label="Título" />
-          <TextareaField
-            name="description"
-            label="A oferta"
-            maxLength={600}
-            description="Sem link, e-mail, telefone nem cupom."
-          />
-          <TextField name="offerTerms" label="Condições" optional />
-          <SelectField
-            name="durationDays"
-            label="Quanto tempo no ar"
-            options={[
-              { value: '7', label: '7 dias' },
-              { value: '15', label: '15 dias' },
-              { value: '30', label: '30 dias' },
-            ]}
-          />
+          <FormCard title="A oferta">
+            <RadioGroupField
+              name="kind"
+              label="Sobre o quê"
+              options={[
+                { value: 'custom', label: 'Uma oferta livre' },
+                { value: 'item', label: 'Um item meu' },
+              ]}
+            />
+            <Target data={data} />
+            <TextField name="title" label="Título" />
+            <TextareaField
+              name="description"
+              label="Descrição"
+              maxLength={600}
+              description="Sem link, e-mail, telefone nem cupom."
+            />
+            <TextField name="offerTerms" label="Condições" optional />
+          </FormCard>
+          <FormCard title="No ar">
+            <SelectField
+              name="durationDays"
+              label="Quanto tempo no ar"
+              options={[
+                { value: '7', label: '7 dias' },
+                { value: '15', label: '15 dias' },
+                { value: '30', label: '30 dias' },
+              ]}
+            />
+          </FormCard>
         </Form>
       )}
     </View>

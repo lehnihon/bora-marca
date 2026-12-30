@@ -19,10 +19,8 @@ function FieldErrorText({ message }: { readonly message: string | undefined }) {
 }
 
 function useVisibleError(name: string, label: string, error: string | undefined, touched: boolean) {
-  const { submitted, registerLabel } = useFormUi();
-  useEffect(() => {
-    registerLabel(name, label);
-  }, [name, label, registerLabel]);
+  const { submitted, registerField } = useFormUi();
+  useEffect(() => registerField(name), [name, registerField]);
   return error && (touched || submitted) ? error : undefined;
 }
 

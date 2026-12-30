@@ -35,6 +35,7 @@ export function FindProfileScreen() {
     <Screen>
       <View style={{ gap: theme.space[5] }}>
         <Heading
+          back
           title="Já estou na lista"
           lead="Procure pelo nome do seu negócio para assumir o perfil."
         />

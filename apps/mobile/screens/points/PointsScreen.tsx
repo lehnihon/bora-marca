@@ -23,6 +23,7 @@ import { api } from '../../lib/api/client';
 import { text, theme } from '../../lib/theme';
 import { HOW_TO_EARN, PERKS } from './perks';
 import { ProviderUnlock } from './ProviderUnlock';
+import { BackButton } from '../../components/BackBar';
 
 const RULE: Record<PointRule, string> = {
   recurrence_completed: 'Voltou a contratar o mesmo profissional',
@@ -60,6 +61,7 @@ export function PointsScreen() {
   const { resource, reload } = useResource('points', loadPoints);
   return (
     <Screen>
+      {resource.status === 'ready' ? null : <BackButton />}
       <ResourceView
         shape="points"
         resource={resource}
@@ -89,6 +91,7 @@ function Points({
   return (
     <View style={{ gap: theme.space[5] }}>
       <Heading
+        back
         title="Pontos e nível"
         info="Pontos não valem dinheiro, não se transferem e não são trocados por serviços."
       />

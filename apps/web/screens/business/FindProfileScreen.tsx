@@ -42,8 +42,9 @@ export function FindProfileScreen({ citySlug }: { readonly citySlug: string }) {
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading
+        back="/business"
         id="find-title"
         title="Já estou na lista"
         lead="Procure pelo nome do seu negócio para assumir o perfil."

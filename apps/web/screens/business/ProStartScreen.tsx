@@ -8,7 +8,7 @@ import { ProAccount } from './ProAccount';
 /** Profissional sem negócio: cadastrar do zero ou assumir um perfil da lista. */
 export function ProStartScreen({ level = null }: { readonly level?: PointsSummary | null }) {
   return (
-    <div className="flex max-w-xl flex-col gap-8">
+    <div className="flex flex-col gap-8">
       <PageHeading
         title="Coloque seu negócio no Bora Marca"
         bell

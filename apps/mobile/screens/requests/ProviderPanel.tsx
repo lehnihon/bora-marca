@@ -13,6 +13,8 @@ import { mapSubmitError } from '../../lib/forms/server-errors';
 import { text, theme } from '../../lib/theme';
 import { QuoteForm } from './QuoteForm';
 import { toast } from '../../lib/toast';
+import { ActionRow } from '../../components/Detail';
+import { ListGroup } from '../../components/ListGroup';
 
 const post = (id: string, path: string, body?: unknown): Promise<ServiceRequest> =>
   api.request(`/service-requests/${id}/${path}`, serviceRequestSchema, { method: 'POST', body });
@@ -89,36 +91,39 @@ export function RequestActions({ item, onDone }: Props) {
       {item.actions.includes('report_paid') ? (
         <Button label="Declarar pagamento feito" onPress={() => run('payment-report')} />
       ) : null}
-      {item.actions.includes('withdraw') && current ? (
-        <Button
-          label="Retirar proposta"
-          variant="danger"
-          onPress={() => run(`quotes/${current.id}/withdraw`)}
-        />
-      ) : null}
-      {(Object.keys(SECTIONS) as Section[]).map((section) =>
-        item.actions.includes(section) ? (
-          <Button
-            key={section}
-            variant="secondary"
-            label={SECTIONS[section].open}
-            hint={open === section ? 'Fecha o formulário' : 'Abre o formulário'}
-            onPress={() => {
-              setOpen(open === section ? null : section);
-            }}
-          />
-        ) : null,
-      )}
-      {open ? (
-        <ReasonForm
-          key={open}
-          section={open}
-          requestId={item.id}
-          onDone={(next) => {
-            setOpen(null);
-            onDone(next);
-          }}
-        />
+      {(item.actions.includes('withdraw') && current) ||
+      (Object.keys(SECTIONS) as Section[]).some((section) => item.actions.includes(section)) ? (
+        <ListGroup>
+          {item.actions.includes('withdraw') && current ? (
+            <ActionRow
+              label="Retirar proposta"
+              danger
+              onPress={() => void run(`quotes/${current.id}/withdraw`)}
+            />
+          ) : null}
+          {(Object.keys(SECTIONS) as Section[]).map((section) =>
+            item.actions.includes(section) ? (
+              <ActionRow
+                key={section}
+                label={SECTIONS[section].open}
+                open={open === section}
+                danger={section === 'cancel'}
+                onPress={() => {
+                  setOpen(open === section ? null : section);
+                }}
+              >
+                <ReasonForm
+                  section={section}
+                  requestId={item.id}
+                  onDone={(next) => {
+                    setOpen(null);
+                    onDone(next);
+                  }}
+                />
+              </ActionRow>
+            ) : null,
+          )}
+        </ListGroup>
       ) : null}
     </View>
   );

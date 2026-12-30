@@ -16,6 +16,7 @@ export function BusinessScreen() {
   return (
     <Screen>
       <Heading
+        back
         title="Seu negócio no Bora Marca"
         lead="Organize serviços, agenda e pedidos de orçamento em um só lugar. O essencial é gratuito, e o pagamento do atendimento continua direto entre você e o cliente."
       />

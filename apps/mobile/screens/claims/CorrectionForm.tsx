@@ -8,6 +8,7 @@ import { Notice } from '../../components/Notice';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { requestFormSchema, type RequestFormValues } from './claim-forms';
+import { FormCard } from '../../components/FormCard';
 
 const date = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'long',
@@ -55,18 +56,20 @@ export function CorrectionForm({
       submitLabel="Enviar pedido"
       pendingLabel="Enviando…"
     >
-      {claimed ? null : (
-        <RadioGroupField
-          name="type"
-          label="O que você pede"
-          options={[
-            { value: 'correction', label: 'Corrigir uma informação' },
-            { value: 'public_source_opt_out', label: 'Remover o perfil' },
-          ]}
-        />
-      )}
-      <TextField name="contact" label="Seu e-mail ou telefone" />
-      <TextareaField name="details" label="Detalhes" maxLength={1000} />
+      <FormCard title="Seu pedido">
+        {claimed ? null : (
+          <RadioGroupField
+            name="type"
+            label="O que você pede"
+            options={[
+              { value: 'correction', label: 'Corrigir uma informação' },
+              { value: 'public_source_opt_out', label: 'Remover o perfil' },
+            ]}
+          />
+        )}
+        <TextField name="contact" label="Seu e-mail ou telefone" />
+        <TextareaField name="details" label="Detalhes" maxLength={1000} />
+      </FormCard>
     </Form>
   );
 }

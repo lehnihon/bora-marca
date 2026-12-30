@@ -11,6 +11,7 @@ import { mapAuthError } from '../../lib/auth/errors';
 import { routes } from '../../lib/navigation';
 import { AuthLayout } from './AuthLayout';
 import { signUpFormSchema, type SignUpFormValues } from './schemas';
+import { DetailCard } from '../../components/Detail';
 
 export function SignUpScreen({
   initialType,
@@ -61,35 +62,39 @@ export function SignUpScreen({
         submitLabel="Criar conta"
         pendingLabel="Criando conta…"
       >
-        <RadioGroupField
-          name="accountType"
-          label="Como você vai usar"
-          description="Não dá para trocar depois. Para os dois, crie duas contas com e-mails diferentes."
-          options={[
-            { value: 'customer', label: 'Quero contratar' },
-            { value: 'professional', label: 'Sou profissional' },
-          ]}
-        />
-        <TextField
-          name="name"
-          label="Nome"
-          autoComplete="name"
-          description="Como você quer ser chamado."
-        />
-        <TextField
-          name="email"
-          label="E-mail"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-        />
-        <TextField
-          name="password"
-          label="Senha"
-          type="password"
-          autoComplete="new-password"
-          description="Pelo menos 10 caracteres."
-        />
+        <DetailCard title="Tipo de conta">
+          <RadioGroupField
+            name="accountType"
+            label="Como você vai usar"
+            description="Não dá para trocar depois. Para os dois, crie duas contas com e-mails diferentes."
+            options={[
+              { value: 'customer', label: 'Quero contratar' },
+              { value: 'professional', label: 'Sou profissional' },
+            ]}
+          />
+        </DetailCard>
+        <DetailCard title="Seus dados">
+          <TextField
+            name="name"
+            label="Nome"
+            autoComplete="name"
+            description="Como você quer ser chamado."
+          />
+          <TextField
+            name="email"
+            label="E-mail"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+          />
+          <TextField
+            name="password"
+            label="Senha"
+            type="password"
+            autoComplete="new-password"
+            description="Pelo menos 10 caracteres."
+          />
+        </DetailCard>
       </Form>
       <p className="text-ink-secondary">
         Já tem conta?{' '}

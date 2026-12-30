@@ -39,6 +39,7 @@ import {
   toLocationFormValues,
   toUpdateLocation,
 } from './location-form';
+import { FormCard } from '../../components/FormCard';
 
 type Gps = UpdateBusinessLocation['gps'];
 type LocationModule = typeof ExpoLocation;
@@ -67,6 +68,7 @@ export function LocationScreen({ businessId }: { readonly businessId: string }) 
   return (
     <Screen>
       <Heading
+        back
         title="Onde você atende"
         info="O bairro aproxima você de quem procura por perto. Coordenadas nunca aparecem para os clientes."
       />
@@ -170,27 +172,29 @@ function LocationForm({
         submitLabel="Salvar endereço"
         pendingLabel="Salvando…"
       >
-        <ComboboxField
-          name="neighborhood"
-          label="Bairro"
-          options={[
-            { value: NO_NEIGHBORHOOD, label: 'Não informar' },
-            ...neighborhoods
-              .map((item) => ({ value: item.slug, label: item.name }))
-              .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR')),
-          ]}
-        />
-        <CepField name="postalCode" label="CEP" optional />
-        <TextField name="addressLine1" label="Rua e número" optional />
-        <TextField name="addressLine2" label="Complemento ou referência" optional />
-        <RadioGroupField
-          name="visibility"
-          label="Quem vê o endereço"
-          options={[
-            { value: 'neighborhood_only', label: 'Só quem tiver atendimento marcado' },
-            { value: 'exact', label: 'Qualquer pessoa que veja o meu perfil' },
-          ]}
-        />
+        <FormCard title="Endereço">
+          <ComboboxField
+            name="neighborhood"
+            label="Bairro"
+            options={[
+              { value: NO_NEIGHBORHOOD, label: 'Não informar' },
+              ...neighborhoods
+                .map((item) => ({ value: item.slug, label: item.name }))
+                .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR')),
+            ]}
+          />
+          <CepField name="postalCode" label="CEP" optional />
+          <TextField name="addressLine1" label="Rua e número" optional />
+          <TextField name="addressLine2" label="Complemento ou referência" optional />
+          <RadioGroupField
+            name="visibility"
+            label="Quem vê o endereço"
+            options={[
+              { value: 'neighborhood_only', label: 'Só quem tiver atendimento marcado' },
+              { value: 'exact', label: 'Qualquer pessoa que veja o meu perfil' },
+            ]}
+          />
+        </FormCard>
       </Form>
       <Text style={text.small}>Bairros: © colaboradores do OpenStreetMap</Text>
     </>

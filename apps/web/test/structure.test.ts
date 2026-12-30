@@ -73,7 +73,6 @@ describe('organização do web app (AGENTS.md §6, §8)', () => {
       'RadioGroupField',
       'CheckboxField',
       'SwitchField',
-      'ErrorSummary',
     ]) {
       expect(index).toContain(name);
     }

@@ -6,7 +6,7 @@ import { Text } from 'react-native';
 
 import { CheckboxField, Form } from '../../components/form';
 import { ResourceView } from '../../components/ResourceView';
-import { Section } from '../../components/Section';
+import { FormCard } from '../../components/FormCard';
 import { useAccountType } from '../../hooks/useAccountType';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
@@ -27,7 +27,7 @@ export function ReminderPreferences() {
     api.request(PATH, notificationPreferencesSchema),
   );
   return (
-    <Section title="Lembretes de horário marcado">
+    <FormCard title="Lembretes de horário marcado">
       <Text style={text.small}>
         Todo lembrete aparece aqui na caixa de avisos; o aviso no celular é o extra. Avisos de
         segurança da conta são sempre enviados.
@@ -40,7 +40,7 @@ export function ReminderPreferences() {
       >
         {(preferences: NotificationPreferences) => <PreferencesForm preferences={preferences} />}
       </ResourceView>
-    </Section>
+    </FormCard>
   );
 }
 

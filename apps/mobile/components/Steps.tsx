@@ -1,11 +1,21 @@
 import { useFocusEffect } from 'expo-router';
-import { type ReactNode, useCallback } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useCallback, useLayoutEffect, useState } from 'react';
+import { Animated, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { play } from '../lib/motion';
 import { text, theme } from '../lib/theme';
 
 /** Números ligados por um traço: cheios os já alcançados, o atual com anel, os próximos vazados. */
-function StepNumbers({ current, total }: { readonly current: number; readonly total: number }) {
+function StepNumbers({
+  current,
+  total,
+  motion,
+}: {
+  readonly current: number;
+  readonly total: number;
+  /** Só ao avançar: o traço preenche e o número estoura. */
+  readonly motion: Animated.Value | null;
+}) {
   return (
     <View
       accessible
@@ -15,16 +25,52 @@ function StepNumbers({ current, total }: { readonly current: number; readonly to
       {Array.from({ length: total }, (_, index) => index + 1).map((step) => (
         <View key={step} style={styles.item}>
           {step > 1 ? (
-            <View style={[styles.line, step <= current ? styles.lineDone : null]} />
+            <View style={styles.line}>
+              {step <= current ? (
+                <Animated.View
+                  style={[
+                    styles.lineDone,
+                    motion && step === current
+                      ? {
+                          transform: [
+                            {
+                              scaleX: motion.interpolate({
+                                inputRange: [0, 0.7, 1],
+                                outputRange: [0, 1, 1],
+                              }),
+                            },
+                          ],
+                        }
+                      : null,
+                  ]}
+                />
+              ) : null}
+            </View>
           ) : null}
           {/* Só a etapa atual tem anel: um espaço reservado nas outras afastaria o traço. */}
-          <View style={step === current ? styles.ring : null}>
+          <Animated.View
+            style={[
+              step === current ? styles.ring : null,
+              motion && step === current
+                ? {
+                    transform: [
+                      {
+                        scale: motion.interpolate({
+                          inputRange: [0, 0.5, 0.8, 1],
+                          outputRange: [1, 1, 1.3, 1],
+                        }),
+                      },
+                    ],
+                  }
+                : null,
+            ]}
+          >
             <View style={[styles.circle, step <= current ? styles.circleDone : null]}>
               <Text style={[styles.number, step <= current ? styles.numberDone : null]}>
                 {step}
               </Text>
             </View>
-          </View>
+          </Animated.View>
         </View>
       ))}
     </View>
@@ -38,6 +84,7 @@ export function Step({
   title,
   summary = [],
   onBack,
+  arriving = false,
   children,
 }: {
   readonly current: number;
@@ -45,8 +92,19 @@ export function Step({
   readonly title: string;
   readonly summary?: readonly string[];
   readonly onBack?: (() => void) | undefined;
+  /** A primeira etapa mostrada já é um avanço: a escolha anterior foi feita em outra tela. */
+  readonly arriving?: boolean;
   readonly children: ReactNode;
 }) {
+  // Para que lado a etapa mudou; ao abrir a tela nada se move.
+  const [{ at, move }, setShown] = useState<{ at: number; move: 'forward' | 'back' | null }>(
+    () => ({ at: current, move: arriving ? 'forward' : null }),
+  );
+  if (at !== current) setShown({ at: current, move: current > at ? 'forward' : 'back' });
+  const [motion] = useState(() => new Animated.Value(1));
+  // Antes da pintura, para a etapa nova não piscar no lugar final.
+  useLayoutEffect(() => (move ? play(motion, 500) : undefined), [at, move, motion]);
+  const from = move === 'back' ? -theme.space[6] : theme.space[6];
   useFocusEffect(
     useCallback(() => {
       if (!onBack) return undefined;
@@ -76,7 +134,11 @@ export function Step({
               </Pressable>
             ) : null}
           </View>
-          <StepNumbers current={current} total={total} />
+          <StepNumbers
+            current={current}
+            total={total}
+            motion={move === 'forward' ? motion : null}
+          />
           <View style={styles.side} />
         </View>
         <Text style={text.heading} accessibilityRole="header" accessibilityLiveRegion="polite">
@@ -84,7 +146,26 @@ export function Step({
         </Text>
         {summary.length > 0 ? <Text style={text.body}>{summary.join(' · ')}</Text> : null}
       </View>
-      {children}
+      <Animated.View
+        style={[
+          styles.content,
+          move
+            ? {
+                opacity: motion.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0, 1, 1] }),
+                transform: [
+                  {
+                    translateX: motion.interpolate({
+                      inputRange: [0, 0.7, 1],
+                      outputRange: [from, 0, 0],
+                    }),
+                  },
+                ],
+              }
+            : null,
+        ]}
+      >
+        {children}
+      </Animated.View>
     </View>
   );
 }
@@ -95,7 +176,8 @@ const styles = StyleSheet.create({
   numbers: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   item: { flexDirection: 'row', alignItems: 'center' },
   line: { width: theme.space[4], height: 2, backgroundColor: theme.color.borderStrong },
-  lineDone: { backgroundColor: theme.color.brandPrimary },
+  lineDone: { height: 2, backgroundColor: theme.color.brandPrimary, transformOrigin: 'left' },
+  content: { gap: theme.space[5] },
   ring: { padding: 2, borderWidth: 2, borderColor: theme.color.brandPrimary, borderRadius: 999 },
   circle: {
     minWidth: 28,

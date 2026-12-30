@@ -142,3 +142,16 @@ export function CreditStatus({
   }
   return <CreditBar credits={resource.data} spending={spending} featured={featured} />;
 }
+
+/** Onde o saldo não aparece: só avisa quando não há crédito para enviar. */
+export function NoCreditsNotice() {
+  const { resource } = useResource('credits', () =>
+    api.request('/me/credits', creditBalanceSchema),
+  );
+  if (resource.status !== 'ready' || resource.data.balance > 0) return null;
+  return (
+    <Text style={text.body} accessibilityRole="alert">
+      Você está sem créditos para pedir propostas. Ganhe mais subindo de nível.
+    </Text>
+  );
+}

@@ -11,6 +11,7 @@ import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { requestFormSchema, type RequestFormValues } from './claim-forms';
+import { DetailCard } from '../../components/Detail';
 
 const date = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'long',
@@ -49,8 +50,9 @@ export function ProfileRequestScreen({
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading
+        back="/search"
         id="request-title"
         title={claimed ? `Informar um erro sobre ${name}` : `Corrigir ou remover ${name}`}
       />
@@ -66,18 +68,20 @@ export function ProfileRequestScreen({
           submitLabel="Enviar pedido"
           pendingLabel="Enviando…"
         >
-          {claimed ? null : (
-            <RadioGroupField
-              name="type"
-              label="O que você pede"
-              options={[
-                { value: 'correction', label: 'Corrigir uma informação' },
-                { value: 'public_source_opt_out', label: 'Remover o perfil' },
-              ]}
-            />
-          )}
-          <TextField name="contact" label="Seu e-mail ou telefone" />
-          <TextareaField name="details" label="Detalhes" maxLength={1000} />
+          <DetailCard title="Seu pedido">
+            {claimed ? null : (
+              <RadioGroupField
+                name="type"
+                label="O que você pede"
+                options={[
+                  { value: 'correction', label: 'Corrigir uma informação' },
+                  { value: 'public_source_opt_out', label: 'Remover o perfil' },
+                ]}
+              />
+            )}
+            <TextField name="contact" label="Seu e-mail ou telefone" />
+            <TextareaField name="details" label="Detalhes" maxLength={1000} />
+          </DetailCard>
         </Form>
       )}
     </div>

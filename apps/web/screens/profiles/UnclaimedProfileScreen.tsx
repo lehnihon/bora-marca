@@ -18,8 +18,9 @@ export function UnclaimedProfileScreen({
   readonly canClaim?: boolean;
 }) {
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading
+        back="/search"
         title={profile.name}
         lead={[...profile.categories, profile.neighborhood, profile.cityName]
           .filter(Boolean)

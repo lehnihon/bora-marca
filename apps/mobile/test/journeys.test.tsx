@@ -1,8 +1,11 @@
+import { forgetBookingOptions } from '../lib/api/booking-options';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 
 import { ApiRequestError } from '../lib/api/errors';
 import { AppointmentScreen } from '../screens/appointments/AppointmentScreen';
+import { celebration } from '../lib/celebration';
+import { toast } from '../lib/toast';
 import { BookingScreen } from '../screens/appointments/BookingScreen';
 import { SearchScreen } from '../screens/search/SearchScreen';
 import { initialSearch, searchQuery } from '../screens/search/search-form';
@@ -20,7 +23,7 @@ jest.mock('../lib/api/client', () => ({
   },
 }));
 
-const replace = jest.fn();
+const dismissTo = jest.fn();
 const push = jest.fn();
 const page = (items: unknown[]) =>
   Promise.resolve({ items, page: { limit: 50, hasMore: false, nextCursor: null } });
@@ -86,10 +89,11 @@ const appointment = {
 };
 
 beforeEach(() => {
-  (useRouter as jest.Mock).mockReturnValue({ replace, push, setParams: jest.fn() });
+  forgetBookingOptions();
+  (useRouter as jest.Mock).mockReturnValue({ dismissTo, push, setParams: jest.fn() });
   mockRequest.mockReset().mockResolvedValue([]);
   mockRequestPage.mockReset();
-  replace.mockReset();
+  dismissTo.mockReset();
 });
 
 const today = nextDays(1, 'America/Sao_Paulo')[0]?.value ?? '';
@@ -211,6 +215,74 @@ describe('marcação no app', () => {
     expect(screen.getByLabelText('Etapa 1 de 4')).toBeOnTheScreen();
   });
 
+  it('vindo de Marcar com o horário, a confirmação é a quinta etapa', async () => {
+    mockRequest.mockImplementation((path: string) => {
+      if (path.endsWith('/booking')) {
+        return Promise.resolve({
+          businessSlug: 'eletrica-exemplo',
+          businessName: 'Elétrica Exemplo',
+          timezone: 'America/Sao_Paulo',
+          whatsappUrl: null,
+          items: [service],
+        });
+      }
+      if (path.includes('/days?')) return Promise.resolve([today]);
+      return Promise.resolve([
+        { startsAt: '2030-01-10T13:00:00.000Z', localStart: '2030-01-10T10:00' },
+      ]);
+    });
+    await render(
+      <BookingScreen
+        slug="eletrica-exemplo"
+        preset={{
+          items: `${service.id}:1`,
+          date: today,
+          startsAt: '2030-01-10T13:00:00.000Z',
+          from: 'marcar',
+        }}
+      />,
+    );
+    expect(await screen.findByLabelText('Etapa 5 de 5')).toBeTruthy();
+    // Sem segunda busca: o horário já veio escolhido.
+    expect(mockRequest.mock.calls.some(([path]) => String(path).includes('/slots?'))).toBe(false);
+  });
+
+  it('vindo de Marcar, o voltar do fim e o cancelar devolvem para a aba', async () => {
+    mockRequest.mockImplementation((path: string) => {
+      if (path.endsWith('/booking')) {
+        return Promise.resolve({
+          businessSlug: 'eletrica-exemplo',
+          businessName: 'Elétrica Exemplo',
+          timezone: 'America/Sao_Paulo',
+          whatsappUrl: null,
+          items: [service],
+        });
+      }
+      if (path.includes('/days?')) return Promise.resolve([today]);
+      if (path.includes('/slots?')) {
+        return Promise.resolve([
+          { startsAt: '2030-01-10T13:00:00.000Z', localStart: '2030-01-10T10:00' },
+        ]);
+      }
+      return Promise.resolve(appointment);
+    });
+    const back = jest.fn();
+    (useRouter as jest.Mock).mockReturnValue({
+      dismissTo,
+      push,
+      back,
+      canGoBack: () => true,
+      setParams: jest.fn(),
+    });
+    await render(<BookingScreen slug="eletrica-exemplo" preset={{ from: 'marcar' }} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Etapa anterior' }));
+    expect(back).toHaveBeenCalled();
+    await pickDay();
+    await fireEvent.press(await screen.findByRole('radio', { name: '10:00' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(dismissTo).toHaveBeenCalledWith('/book');
+  });
+
   it('pede o horário escolhido com chave de idempotência e abre o detalhe', async () => {
     mockRequest.mockImplementation((path: string) => {
       if (path.endsWith('/booking')) {
@@ -233,15 +305,25 @@ describe('marcação no app', () => {
     await render(<BookingScreen slug="eletrica-exemplo" />);
     await pickDay();
     await fireEvent.press(await screen.findByRole('radio', { name: '10:00' }));
+    // Desistir volta ao começo sem enviar nada.
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('button', { name: 'Reservar este horário' })).toBeNull();
+    expect(mockRequest.mock.calls.some(([path]) => path === '/appointments')).toBe(false);
+    await pickDay();
+    await fireEvent.press(await screen.findByRole('radio', { name: '10:00' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Pix' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Reservar este horário' }));
 
     await waitFor(() => {
-      expect(replace).toHaveBeenCalledWith({
+      expect(dismissTo).toHaveBeenCalledWith('/appointments');
+      expect(push).toHaveBeenCalledWith({
         pathname: '/appointments/[appointmentId]',
         params: { appointmentId: appointment.id },
       });
     });
+    // A comemoração substitui o aviso rápido.
+    expect(celebration.snapshot()?.kind).toBe('appointment');
+    expect(toast.snapshot()).toEqual([]);
     expect(mockRequest).toHaveBeenCalledWith('/appointments', expect.anything(), {
       method: 'POST',
       idempotencyKey: 'chave-fixa-123',
@@ -292,7 +374,7 @@ describe('marcação no app', () => {
       await screen.findByRole('button', { name: 'Ver meus horários para cancelar um' }),
     );
     expect(push).toHaveBeenCalledWith('/appointments');
-    expect(replace).not.toHaveBeenCalled();
+    expect(dismissTo).not.toHaveBeenCalled();
   });
 });
 
@@ -302,7 +384,9 @@ describe('horário no app', () => {
     await render(<AppointmentScreen appointmentId={appointment.id} />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Cancelar' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Cancelar horário' }));
-    expect(await screen.findByText('Há 1 problema para corrigir')).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(toast.snapshot().map((item) => item.message)).toEqual(['Revise os campos marcados']);
+    });
     expect(mockRequest).toHaveBeenCalledTimes(1);
 
     mockRequest.mockResolvedValueOnce({ ...appointment, status: 'cancelled', actions: [] });

@@ -17,8 +17,9 @@ import {
   TextareaField,
   TextField,
 } from '../../components/form';
+import { DetailCard } from '../../components/Detail';
 import { PageHeading } from '../../components/PageHeading';
-import { CreditStatus } from '../../components/CreditStatus';
+import { NoCreditsNotice } from '../../components/CreditStatus';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
@@ -62,13 +63,15 @@ export function OpenRequestScreen({
     items.map((item) => ({ value: item.slug, label: item.name }));
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading
+        back="/requests"
         title="Pedir propostas"
-        lead={`Os profissionais de ${city.name} que atendem a categoria recebem o pedido. Antes de você escolher, eles veem só suas iniciais e o bairro. Quem tem plano Profissional Plus recebe 6 horas antes; isso não muda a ordem das propostas nem a sua escolha.`}
+        info={`Os profissionais de ${city.name} que atendem a categoria recebem o pedido. Antes de você escolher, eles veem só suas iniciais e o bairro. Quem tem plano Profissional Plus recebe 6 horas antes; isso não muda a ordem das propostas nem a sua escolha. Cada pedido usa 1 crédito, que não volta se ele for cancelado ou vencer.`}
       />
-      {credits ? <CreditStatus credits={credits} spending /> : null}
-      {credits?.balance === 0 ? null : (
+      {credits?.balance === 0 ? (
+        <NoCreditsNotice />
+      ) : (
         <Form
           store={store}
           onSubmit={async (values) => {
@@ -82,7 +85,7 @@ export function OpenRequestScreen({
                 body,
                 idempotencyKey: key,
               });
-              router.push(`${routes.requests}/${created.id}`);
+              router.replace(`${routes.requests}/${created.id}?created=1`);
               return undefined;
             } catch (error) {
               return mapSubmitError(error, {
@@ -94,33 +97,41 @@ export function OpenRequestScreen({
           submitLabel="Pedir propostas"
           pendingLabel="Enviando…"
         >
-          <SelectField name="categorySlug" label="Tipo de serviço" options={options(categories)} />
-          <SelectField
-            name="neighborhoodSlug"
-            label="Seu bairro"
-            options={options(neighborhoods)}
-          />
-          <TextareaField
-            name="description"
-            label="O que você precisa"
-            maxLength={1000}
-            description="Não inclua nome, telefone nem endereço aqui."
-          />
-          <RadioGroupField
-            name="urgency"
-            label="Quando"
-            options={Object.entries(URGENCY).map(([value, label]) => ({ value, label }))}
-          />
-          <RadioGroupField
-            name="context"
-            label="Onde será o atendimento"
-            options={[
-              { value: 'general', label: 'A combinar' },
-              { value: 'home_service', label: 'No meu endereço' },
-            ]}
-          />
-          <AddressLine />
-          <DateField name="preferredDate" label="Data de preferência" optional />
+          <DetailCard title="O serviço">
+            <SelectField
+              name="categorySlug"
+              label="Tipo de serviço"
+              options={options(categories)}
+            />
+            <TextareaField
+              name="description"
+              label="O que você precisa"
+              maxLength={1000}
+              description="Não inclua nome, telefone nem endereço aqui."
+            />
+            <RadioGroupField
+              name="urgency"
+              label="Quando"
+              options={Object.entries(URGENCY).map(([value, label]) => ({ value, label }))}
+            />
+          </DetailCard>
+          <DetailCard title="Onde e quando">
+            <SelectField
+              name="neighborhoodSlug"
+              label="Seu bairro"
+              options={options(neighborhoods)}
+            />
+            <RadioGroupField
+              name="context"
+              label="Onde será o atendimento"
+              options={[
+                { value: 'general', label: 'A combinar' },
+                { value: 'home_service', label: 'No meu endereço' },
+              ]}
+            />
+            <AddressLine />
+            <DateField name="preferredDate" label="Data de preferência" optional />
+          </DetailCard>
         </Form>
       )}
     </div>

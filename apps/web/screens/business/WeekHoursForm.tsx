@@ -22,6 +22,7 @@ import {
   type WeekFormValues,
   WEEKDAYS,
 } from './hours-form';
+import { DetailCard } from '../../components/Detail';
 
 function Day({ day, label }: { readonly day: number; readonly label: string }) {
   const f = weekFields(day);
@@ -161,7 +162,9 @@ export function WeekHoursForm({
         submitLabel="Salvar horários"
         pendingLabel="Salvando…"
       >
-        <Fields staff={staff} />
+        <DetailCard>
+          <Fields staff={staff} />
+        </DetailCard>
       </Form>
     </div>
   );

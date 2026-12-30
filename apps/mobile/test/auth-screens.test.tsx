@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import SignInRoute from '../app/sign-in';
 import { authClient } from '../lib/auth/client';
+import { toast } from '../lib/toast';
 
 jest.mock('expo-router', () => ({
   useRouter: jest.fn(),
@@ -86,14 +87,16 @@ describe('login aberto por deep link', () => {
     expect(screen.getByText('Sua sessão terminou')).toBeOnTheScreen();
   });
 
-  it('envio vazio mostra resumo de erros e não chama a API', async () => {
+  it('envio vazio avisa no toast e não chama a API', async () => {
     await openSignIn({});
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByText(/problemas? para corrigir/)).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(toast.snapshot().map((item) => item.message)).toEqual(['Revise os campos marcados']);
+    });
     expect(signInEmail).not.toHaveBeenCalled();
   });
 
-  it('erro do Better Auth aparece no resumo sem apagar o que foi digitado', async () => {
+  it('erro do Better Auth aparece no toast sem apagar o que foi digitado', async () => {
     signInEmail.mockResolvedValue({
       data: null,
       error: {
@@ -104,7 +107,9 @@ describe('login aberto por deep link', () => {
     });
     await openSignIn({});
     await fillAndSubmit();
-    expect(await screen.findByTestId('error-summary')).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(toast.snapshot()[0]?.tone).toBe('error');
+    });
     expect(screen.getByLabelText('E-mail').props.value).toBe('pessoa@example.com');
     expect(replace).not.toHaveBeenCalled();
   });

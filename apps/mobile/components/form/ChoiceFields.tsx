@@ -1,5 +1,5 @@
 import { useBitField } from '@lehnihon/bit-form/react-native';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import {
   FlatList,
   Modal,
@@ -118,9 +118,6 @@ function PickerField({
       ? options.filter((option) => option.label.toLocaleLowerCase('pt-BR').includes(q))
       : options;
   }, [options, query]);
-  const focus = useCallback(() => {
-    setOpen(true);
-  }, []);
   const close = () => {
     setOpen(false);
     setQuery('');
@@ -134,7 +131,6 @@ function PickerField({
       optional={optional}
       error={field.meta.error}
       touched={field.meta.touched}
-      focus={focus}
       labelHidden={labelHidden}
     >
       {({ visibleError, hint }) => (

@@ -1,5 +1,5 @@
 import type { ServiceCategory } from '@bora-marca/contracts';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Calendar } from '../../components/Calendar';
@@ -19,9 +19,12 @@ import {
   loadDirectory,
   loadFavorites,
 } from '../../lib/api/client-app';
+import { preloadBookingOptions } from '../../lib/api/booking-options';
+import { FROM_BOOK_TAB, useBookTabVersion } from '../../lib/book-tab';
 import { dayLabel } from '../../lib/calendar';
 import { nextDays } from '../../lib/dates';
 import { formatPrice } from '../../lib/price';
+import { useHideTabBar } from '../../lib/tab-bar';
 import { text, theme } from '../../lib/theme';
 import { ProfessionalSearch } from '../home/ProfessionalSearch';
 import { BusinessRow } from './BusinessRow';
@@ -35,6 +38,8 @@ type Mode = (typeof MODES)[number]['value'];
 
 const block = { gap: theme.space[3] };
 
+const hour = (local: string) => local.slice(11, 16);
+
 export function BookScreen({
   mode: initialMode,
   name,
@@ -44,6 +49,7 @@ export function BookScreen({
 }) {
   const [mode, setMode] = useState<Mode>(initialMode === 'pro' ? 'pro' : 'time');
   const { resource, reload } = useResource('book-directory', loadDirectory);
+  const version = useBookTabVersion();
   return (
     <Screen>
       <Heading title="Marcar" bell />
@@ -54,12 +60,13 @@ export function BookScreen({
             <Notice tone="info" title="Ainda não há cidade ativa" />
           ) : mode === 'time' ? (
             <ByTime
+              key={version}
               citySlug={data.city.slug}
               timezone={data.city.timezone}
               categories={data.categories}
             />
           ) : (
-            <ByProfessional citySlug={data.city.slug} name={name} />
+            <ByProfessional key={version} citySlug={data.city.slug} name={name} />
           )
         }
       </ResourceView>
@@ -88,6 +95,7 @@ function ByTime({
   const [time, setTime] = useState<string | null>(null);
   const [today] = useState(() => nextDays(1, timezone)[0]?.value ?? '');
   const step = !category ? 1 : !date ? 2 : !time ? 3 : 4;
+  useHideTabBar(step > 1);
   const name = categories.find((item) => item.slug === category)?.name;
   const summary = [name, date ? dayLabel(date) : null, time].filter((item): item is string =>
     Boolean(item),
@@ -95,7 +103,7 @@ function ByTime({
   return (
     <Step
       current={step}
-      total={4}
+      total={5}
       title={
         step === 1
           ? 'O que você quer marcar?'
@@ -164,7 +172,15 @@ function Free({
   const { resource, reload } = useResource(`free:${category}:${date}`, () =>
     loadDayAvailability(citySlug, category, date),
   );
-  const hour = (local: string) => local.slice(11, 16);
+  // Quem está na lista já tem os itens buscados antes do toque.
+  const listed = resource.status === 'ready' && time ? resource.data : undefined;
+  useEffect(() => {
+    listed
+      ?.filter((item) => item.slots.some((slot) => hour(slot.localStart) === time))
+      .forEach((item) => {
+        preloadBookingOptions(item.businessSlug);
+      });
+  }, [listed, time]);
   return (
     <ResourceView shape="chips" resource={resource} loading="Vendo os horários…" onRetry={reload}>
       {(items) => {
@@ -176,6 +192,9 @@ function Free({
             <Notice tone="info" title="Ninguém com horário livre nesse dia. Escolha outra data." />
           );
         }
+        const free = items.filter((item) =>
+          item.slots.some((slot) => hour(slot.localStart) === time),
+        );
         if (!time) {
           return (
             <Chips
@@ -188,18 +207,29 @@ function Free({
         }
         return (
           <View>
-            {items
-              .filter((item) => item.slots.some((slot) => hour(slot.localStart) === time))
-              .map((item) => (
-                <BusinessRow
-                  key={item.itemId}
-                  name={item.businessName}
-                  logoUrl={item.logoUrl}
-                  detail={`${item.itemName} · ${String(item.durationMinutes)} min · ${formatPrice(item)}`}
-                  slug={item.businessSlug}
-                  preset={{ items: `${item.itemId}:1`, date, time }}
-                />
-              ))}
+            {free.map((item) => (
+              <BusinessRow
+                key={item.itemId}
+                name={item.businessName}
+                logoUrl={item.logoUrl}
+                detail={[
+                  item.itemName,
+                  // Produto não tem duração: nada de "0 min".
+                  item.durationMinutes > 0 ? `${String(item.durationMinutes)} min` : null,
+                  formatPrice(item),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                slug={item.businessSlug}
+                // O horário já vai escolhido: a confirmação abre sem buscar a grade de novo.
+                preset={{
+                  items: `${item.itemId}:1`,
+                  date,
+                  startsAt: item.slots.find((slot) => hour(slot.localStart) === time)?.startsAt,
+                  from: FROM_BOOK_TAB,
+                }}
+              />
+            ))}
           </View>
         );
       }}
@@ -239,7 +269,7 @@ function ByProfessional({
             <Text style={text.heading} accessibilityRole="header">
               Com quem?
             </Text>
-            <ProfessionalSearch professionals={professionals} />
+            <ProfessionalSearch professionals={professionals} from={FROM_BOOK_TAB} />
             {shown.length === 0 ? (
               <Notice tone="info" title="Nenhum profissional com agenda aberta encontrado" />
             ) : null}
@@ -255,6 +285,7 @@ function ByProfessional({
                       : item.items.map((service) => service.name).join(', ') || 'Agenda aberta'
                   }
                   slug={item.slug}
+                  preset={{ from: FROM_BOOK_TAB }}
                   professional={item.professional}
                   medal={item.medal}
                 />

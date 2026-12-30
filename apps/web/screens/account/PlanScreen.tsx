@@ -55,8 +55,9 @@ export function PlanScreen({
   const offer = offers.find((item) => item.audience === accountType);
   const hasPlan = Boolean(plan?.customerPro) || (plan?.professional.length ?? 0) > 0;
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading
+        back="/account"
         title="Planos e assinatura"
         info="O essencial é gratuito. O plano pago é opcional e renova todo mês até você cancelar."
       />

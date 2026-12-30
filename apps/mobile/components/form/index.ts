@@ -1,6 +1,5 @@
 export { Form, type FormProps } from './Form';
 export { CalendarField } from './CalendarField';
-export { ErrorSummary } from './ErrorSummary';
 export { TextField } from './TextField';
 export { CepField, MoneyField, NumberField, PhoneField, TextareaField } from './MaskedFields';
 export { DateField, TimeField } from './PickerFields';

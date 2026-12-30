@@ -15,8 +15,10 @@ const schema = z.object({ name: z.string().trim().max(80) });
 /** Atalho do Início: só profissionais. Escolhido um da lista, vai direto para dia e horário. */
 export function ProfessionalSearch({
   professionals,
+  from,
 }: {
   readonly professionals: readonly { readonly name: string; readonly slug: string }[];
+  readonly from?: string;
 }) {
   const router = useRouter();
   const [store] = useState(() =>
@@ -35,7 +37,7 @@ export function ProfessionalSearch({
         );
         router.push(
           found
-            ? `/profiles/${found.slug}/book`
+            ? `/profiles/${found.slug}/book${from ? `?from=${from}` : ''}`
             : `${routes.book}?mode=pro${term ? `&name=${encodeURIComponent(term)}` : ''}`,
         );
         return Promise.resolve(undefined);
@@ -44,7 +46,7 @@ export function ProfessionalSearch({
       submitLabel="Marcar"
       pendingLabel="Abrindo…"
     >
-      <OpenOnChoice professionals={professionals} />
+      <OpenOnChoice professionals={professionals} suffix={from ? `?from=${from}` : ''} />
       <AutocompleteField
         labelHidden
         name="name"
@@ -59,14 +61,16 @@ export function ProfessionalSearch({
 /** Escolher um nome da lista já abre os horários, sem botão. */
 function OpenOnChoice({
   professionals,
+  suffix,
 }: {
   readonly professionals: readonly { readonly name: string; readonly slug: string }[];
+  readonly suffix: string;
 }) {
   const router = useRouter();
   const value: unknown = useBitField('name').value;
   const slug = professionals.find((item) => item.name === value)?.slug;
   useEffect(() => {
-    if (slug) router.push(`/profiles/${slug}/book`);
-  }, [slug, router]);
+    if (slug) router.push(`/profiles/${slug}/book${suffix}`);
+  }, [slug, suffix, router]);
   return null;
 }

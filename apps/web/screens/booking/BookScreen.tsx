@@ -3,9 +3,17 @@ import Link from 'next/link';
 
 import { HIGHLIGHT_STRIPE, HighlightMark, HighlightTags } from '../../components/Highlights';
 import { CategoryTiles } from '../../components/CategoryTiles';
+import {
+  segmentedItem,
+  segmentedOff,
+  segmentedOn,
+  segmentedTrack,
+} from '../../components/segmented-class';
 import { PageHeading } from '../../components/PageHeading';
+import { TimeGrid } from '../../components/TimeGrid';
 import { Step } from '../../components/Step';
 import { stepBackClass } from '../../components/step-back-class';
+import { BOOK_SCREEN_STEPS, FROM_BOOK_SCREEN } from '../../lib/booking-flow';
 import { dayLabel } from '../../lib/calendar';
 import { cn } from '../../lib/cn';
 import { formatPrice } from '../../lib/price';
@@ -20,39 +28,6 @@ function leaves(options: readonly { value: string; label: string }[]) {
     .map((item) => ({ value: item.value, name: item.label.split(' › ').at(-1) ?? item.label }));
 }
 
-const chip =
-  'flex min-h-11 min-w-20 items-center justify-center rounded-md border px-3 text-center font-semibold hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
-
-function Chips({
-  label,
-  items,
-}: {
-  readonly label: string;
-  readonly items: readonly { key: string; label: string; href: string; current: boolean }[];
-}) {
-  return (
-    <ul aria-label={label} className="grid grid-cols-4 gap-2 md:grid-cols-8">
-      {items.map((item) => (
-        <li key={item.key}>
-          <Link
-            href={item.href}
-            scroll={false}
-            aria-current={item.current ? 'true' : undefined}
-            className={cn(
-              chip,
-              item.current
-                ? 'border-brand-primary bg-brand-primary text-inverse'
-                : 'border-border-subtle bg-raised text-ink hover:bg-subtle',
-            )}
-          >
-            {item.label}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** A linha inteira segue a marcação. */
 function Row({
   name,
@@ -61,7 +36,10 @@ function Row({
   href,
   professional = false,
   medal = null,
+  prefetch,
 }: {
+  /** Traz a próxima tela inteira antes do toque (só em produção). */
+  readonly prefetch?: boolean;
   readonly professional?: boolean;
   readonly medal?: BusinessSummary['medal'];
   readonly name: string;
@@ -73,6 +51,7 @@ function Row({
     <li className={cn('border-b border-border-subtle', professional && HIGHLIGHT_STRIPE)}>
       <Link
         href={href}
+        prefetch={prefetch ?? null}
         className="flex items-center gap-3 py-3 text-ink hover:bg-subtle hover:no-underline focus-visible:outline-2 focus-visible:outline-focus"
       >
         <HighlightMark name={name} url={url} medal={medal} />
@@ -120,7 +99,7 @@ function ByTime({
   return (
     <Step
       current={step}
-      total={4}
+      total={BOOK_SCREEN_STEPS}
       title={
         step === 1
           ? 'O que você quer marcar?'
@@ -164,13 +143,11 @@ function ByTime({
       ) : hours.length === 0 ? (
         <p role="status">Ninguém com horário livre nesse dia. Escolha outra data.</p>
       ) : !time ? (
-        <Chips
-          label="Horário"
-          items={hours.map((value) => ({
+        <TimeGrid
+          times={hours.map((value) => ({
             key: value,
             label: value,
             href: bookHref({ category, date, time: value }),
-            current: false,
           }))}
         />
       ) : (
@@ -180,8 +157,22 @@ function ByTime({
               key={item.itemId}
               name={item.businessName}
               url={item.logoUrl}
-              detail={`${item.itemName} · ${String(item.durationMinutes)} min · ${formatPrice(item)}`}
-              href={`/profiles/${item.businessSlug}/book?items=${item.itemId}:1&date=${date}&time=${time}`}
+              detail={[
+                item.itemName,
+                // Produto não tem duração: nada de "0 min".
+                item.durationMinutes > 0 ? `${String(item.durationMinutes)} min` : null,
+                formatPrice(item),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              href={`/profiles/${item.businessSlug}/book?${new URLSearchParams({
+                items: `${item.itemId}:1`,
+                date,
+                // O horário já vai escolhido: a confirmação abre sem buscar a grade de novo.
+                startsAt: item.slots.find((slot) => hour(slot.localStart) === time)?.startsAt ?? '',
+                from: FROM_BOOK_SCREEN,
+              }).toString()}`}
+              prefetch
             />
           ))}
         </ul>
@@ -203,7 +194,7 @@ function ByProfessional({
   return (
     <section className="flex flex-col gap-3">
       <h2 className="font-brand text-xl font-semibold text-ink">Com quem?</h2>
-      <ProfessionalSearch professionals={professionals} />
+      <ProfessionalSearch professionals={professionals} from={FROM_BOOK_SCREEN} />
       {sorted.length === 0 ? (
         <p role="status">Nenhum profissional com agenda aberta encontrado.</p>
       ) : (
@@ -218,7 +209,7 @@ function ByProfessional({
                   ? 'Favorito'
                   : item.items.map((s) => s.name).join(', ') || 'Agenda aberta'
               }
-              href={`/profiles/${item.slug}/book`}
+              href={`/profiles/${item.slug}/book?from=${FROM_BOOK_SCREEN}`}
               professional={item.professional}
               medal={item.medal}
             />
@@ -240,10 +231,10 @@ export function BookScreen(props: {
 }) {
   const { params } = props;
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading title="Marcar" bell />
       <nav aria-label="Como marcar">
-        <ul className="grid grid-cols-2 gap-1 rounded-lg bg-subtle p-1">
+        <ul className={segmentedTrack}>
           {(
             [
               ['time', 'Por horário'],
@@ -254,10 +245,7 @@ export function BookScreen(props: {
               <Link
                 href={bookHref({ mode })}
                 aria-current={params.mode === mode ? 'page' : undefined}
-                className={cn(
-                  'flex min-h-11 items-center justify-center rounded-md text-center font-semibold hover:no-underline focus-visible:outline-2 focus-visible:outline-focus',
-                  params.mode === mode ? 'bg-raised text-ink shadow-sm' : 'text-ink-secondary',
-                )}
+                className={cn(segmentedItem, params.mode === mode ? segmentedOn : segmentedOff)}
               >
                 {label}
               </Link>

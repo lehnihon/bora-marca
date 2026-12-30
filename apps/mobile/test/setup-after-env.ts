@@ -1,11 +1,13 @@
 import type * as React from 'react';
 
+import type * as Celebrations from '../lib/celebration';
 import type * as Locks from '../lib/navigation-lock';
 import type * as Toasts from '../lib/toast';
 
 type ReactModule = typeof React;
 type ToastModule = typeof Toasts;
 type LockModule = typeof Locks;
+type CelebrationModule = typeof Celebrations;
 
 // Área segura com insets fixos (mock oficial da biblioteca), sem provider nativo.
 jest.mock(
@@ -39,7 +41,26 @@ afterEach(() => {
   });
 });
 
+// Nem a comemoração de um envio passa para o teste seguinte.
+beforeEach(() => {
+  jest.requireActual<CelebrationModule>('../lib/celebration').celebration.dismiss();
+});
+
 // A trava de toque duplo vale para o aparelho, não entre testes.
 beforeEach(() => {
   jest.requireActual<LockModule>('../lib/navigation-lock').resetNavigationLock();
 });
+
+// O "Voltar" dos títulos usa o roteador (ESM nativo do Expo Router); cada teste pode trocar o mock.
+jest.mock('expo-router', () => ({
+  useRouter: jest.fn(() => ({
+    push: jest.fn(),
+    back: jest.fn(),
+    replace: jest.fn(),
+    dismissTo: jest.fn(),
+    canGoBack: () => true,
+  })),
+  useFocusEffect: jest.fn(),
+  useLocalSearchParams: jest.fn(() => ({})),
+  Redirect: () => null,
+}));

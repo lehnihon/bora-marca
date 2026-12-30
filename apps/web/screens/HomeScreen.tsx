@@ -121,7 +121,7 @@ export function HomeScreen({
 }) {
   return (
     <div className="flex flex-col gap-8">
-      <div className="-mx-4 -mt-6 flex flex-col sm:-mx-6 md:mx-0 md:mt-0">
+      <div className="-mx-4 -mt-6 flex flex-col gap-px sm:-mx-6 md:mx-0 md:mt-0">
         <div className="flex flex-col gap-4 bg-brand-primary p-5 md:rounded-t-lg md:p-8">
           <div className="flex items-center justify-between gap-3 md:hidden">
             <LogoReverse />

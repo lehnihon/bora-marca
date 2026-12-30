@@ -24,6 +24,7 @@ export default async function Page({ params }: PageProps<'/business/[businessId]
   return (
     <RequestsScreen
       title="Pedidos recebidos"
+      back={`${routes.business}/${businessId}`}
       items={data.requests}
       empty="Nenhum pedido de orçamento por enquanto."
     />

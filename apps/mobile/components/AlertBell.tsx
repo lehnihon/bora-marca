@@ -1,9 +1,10 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useLayoutEffect, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text } from 'react-native';
 
-import { refreshUnread, useUnreadCount } from '../lib/alerts';
+import { refreshUnread, useRinging, useUnreadCount } from '../lib/alerts';
 import { authClient } from '../lib/auth/client';
+import { play } from '../lib/motion';
 import { fonts, theme } from '../lib/theme';
 import { Icon } from './Icon';
 import { useRouter } from '../lib/router';
@@ -17,6 +18,18 @@ export function AlertBell({ color = theme.color.brandPrimary }: { readonly color
 function Bell({ color }: { readonly color: string }) {
   const router = useRouter();
   const count = useUnreadCount(true);
+  const ringing = useRinging();
+  const [swing] = useState(() => new Animated.Value(1));
+  const [pop] = useState(() => new Animated.Value(1));
+  useLayoutEffect(() => {
+    if (!ringing) return;
+    const stopSwing = play(swing, 1000);
+    const stopPop = play(pop, 950);
+    return () => {
+      stopSwing();
+      stopPop();
+    };
+  }, [ringing, swing, pop]);
   useFocusEffect(
     useCallback(() => {
       void refreshUnread();
@@ -31,13 +44,42 @@ function Bell({ color }: { readonly color: string }) {
       }}
       style={styles.button}
     >
-      <Icon name="notifications-outline" size={26} color={color} />
+      <Animated.View
+        style={{
+          transformOrigin: '50% 8%',
+          transform: [
+            {
+              rotate: swing.interpolate({
+                inputRange: [0, 0.15, 0.3, 0.45, 0.6, 0.75, 1],
+                outputRange: ['0deg', '18deg', '-15deg', '11deg', '-7deg', '3deg', '0deg'],
+              }),
+            },
+          ],
+        }}
+      >
+        <Icon name="notifications-outline" size={26} color={color} />
+      </Animated.View>
       {count > 0 ? (
-        <View style={styles.badge}>
+        <Animated.View
+          style={[
+            styles.badge,
+            {
+              transform: [
+                {
+                  // Estoura depois de o sino começar a balançar.
+                  scale: pop.interpolate({
+                    inputRange: [0, 0.47, 0.75, 0.88, 1],
+                    outputRange: [0, 0, 1.3, 0.9, 1],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
           <Text maxFontSizeMultiplier={1.2} style={styles.count}>
             {count > 99 ? '99+' : String(count)}
           </Text>
-        </View>
+        </Animated.View>
       ) : null}
     </Pressable>
   );

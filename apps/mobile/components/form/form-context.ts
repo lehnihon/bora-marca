@@ -1,10 +1,17 @@
-import { createContext, useContext } from 'react';
+import { createContext, type RefObject, useContext, type ComponentRef } from 'react';
+import type { View } from 'react-native';
+
+export interface FieldTarget {
+  readonly view: RefObject<ComponentRef<typeof View> | null>;
+  /** Só onde focar não abre nada (campo de texto). */
+  readonly focus?: (() => void) | undefined;
+}
 
 export interface FormUiContextValue {
   /** Houve tentativa de envio: erros aparecem mesmo sem o campo ter sido tocado. */
   readonly submitted: boolean;
-  /** Registra rótulo e alvo de foco do campo para o resumo de erros. */
-  readonly registerField: (name: string, label: string, focus?: () => void) => void;
+  /** Registra o campo na tela, para rolar até o primeiro errado; devolve a remoção. */
+  readonly registerField: (name: string, target: FieldTarget) => () => void;
 }
 
 export const FormUiContext = createContext<FormUiContextValue | null>(null);

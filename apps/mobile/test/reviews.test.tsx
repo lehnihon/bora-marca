@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import { ReviewList } from '../screens/reviews/ReviewList';
 import { ReviewSection } from '../screens/reviews/ReviewSection';
+import { toast } from '../lib/toast';
 
 const mockRequest = jest.fn();
 const mockRequestPage = jest.fn();
@@ -36,7 +37,9 @@ describe('avaliar uma contratação no app', () => {
     );
     await render(<ReviewSection sourceType="appointment" sourceId={ID} />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Publicar avaliação' }));
-    expect(await screen.findByText(/problema.* para corrigir/)).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(toast.snapshot()[0]?.tone).toBe('error');
+    });
     expect(mockRequest).toHaveBeenCalledTimes(1);
 
     await fireEvent.press(screen.getByRole('radio', { name: '5 · Ótimo' }));

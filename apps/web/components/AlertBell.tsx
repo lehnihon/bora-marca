@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-import { loadAlerts, refreshUnread, useUnreadCount } from '../lib/alerts';
+import { loadAlerts, refreshUnread, useRinging, useUnreadCount } from '../lib/alerts';
 import { cn } from '../lib/cn';
 import { routes } from '../lib/navigation';
 import { AlertList } from './AlertList';
@@ -31,6 +31,7 @@ export function AlertBell({
 }) {
   const pathname = usePathname();
   const count = useUnreadCount();
+  const ringing = useRinging();
   const [openAt, setOpenAt] = useState<string | null>(null);
   const [items, setItems] = useState<readonly NotificationItem[] | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -69,11 +70,16 @@ export function AlertBell({
   const label = count > 0 ? `Alertas, ${String(count)} não lidos` : 'Alertas';
   const content = (
     <>
-      <BellIcon />
+      <span className={cn('flex', ringing && 'bell-swing')}>
+        <BellIcon />
+      </span>
       {count > 0 ? (
         <span
           aria-hidden
-          className="absolute top-0 right-0 min-w-5 rounded-full bg-action-accent px-1 text-center text-xs font-semibold text-ink"
+          className={cn(
+            'absolute top-0 right-0 min-w-5 rounded-full bg-action-accent px-1 text-center text-xs font-semibold text-ink',
+            ringing && 'bell-pop',
+          )}
         >
           {count > 99 ? '99+' : count}
         </span>

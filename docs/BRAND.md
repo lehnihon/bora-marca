@@ -90,7 +90,7 @@ Valores aproximados, calculados sobre fundos sólidos:
 
 **Âmbar não é cor de texto pequeno, erro ou link** em fundo claro, nem único limite de controle. No logo, ele aparece apenas em formas grandes (o dia escolhido e a interrogação). Para links e destaque pequeno, usar `primary` com sublinhado.
 
-Não usar gradientes, transparências para “corrigir” contraste ou fotografia sob texto sem uma placa sólida que preserve as combinações acima.
+Não usar gradientes, transparências para “corrigir” contraste ou fotografia sob texto sem uma placa sólida que preserve as combinações acima. **Única exceção:** nos banners de promoção do início, o texto branco fica sobre a foto com máscara sólida e uniforme de `color.ink` a 65% (mínimo de 4,5:1 mesmo sobre foto branca).
 
 ## 5. Tipografia
 
@@ -138,7 +138,7 @@ Se o subtítulo ou o wordmark perderem definição, aumentar o logo ou usar o s�
 - Obter consentimento para pessoas identificáveis e remover metadados de localização antes da publicação. O pipeline de mídia deve remover EXIF/GPS de toda imagem, inclusive quando o arquivo for enviado pelo cliente.
 - Texto alternativo descreve a informação relevante; imagem decorativa recebe alternativa vazia na implementação.
 - Não usar stock corporativo genérico, ilustrações 3D, pessoas sintéticas apresentadas como clientes, antes/depois enganoso ou mockups que simulem produto disponível.
-- Não aplicar gradiente sobre fotos. Quando houver texto, usar bloco editorial separado ou placa sólida com contraste validado.
+- Não aplicar gradiente sobre fotos. Quando houver texto, usar bloco editorial separado ou placa sólida com contraste validado. A exceção dos banners de promoção do início usa máscara sólida de `color.ink` a 65%, sem gradiente.
 
 ## 9. Iconografia
 

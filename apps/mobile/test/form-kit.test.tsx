@@ -13,6 +13,7 @@ import {
   formMasks,
 } from '../components/form';
 import { toPhoneE164 } from '../lib/forms/canonical';
+import { toast } from '../lib/toast';
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Informe o nome.'),
@@ -58,15 +59,36 @@ describe('kit de formulário nativo (Bit Form)', () => {
     expect(toPhoneE164(store.read.getState().values.phone)).toBe('+5519999998888');
   });
 
-  it('envio inválido mostra resumo com contagem, erros em texto e não envia', async () => {
+  it('envio inválido avisa no toast, sem card, marca os campos e não envia', async () => {
     const { onSubmit } = await renderForm();
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
-    expect(await screen.findByText('Há 3 problemas para corrigir')).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(toast.snapshot().map((item) => item.message)).toEqual(['Revise os campos marcados']);
+    });
+    expect(screen.queryByTestId('error-summary')).toBeNull();
     expect(
       screen.getByText('Erro: Informe o nome.', { includeHiddenElements: true }),
     ).toBeOnTheScreen();
     expect(screen.getByLabelText('Nome').props.accessibilityHint).toBe('Erro: Informe o nome.');
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('erro de um valor sem campo na tela vai escrito no toast', async () => {
+    const store = createBitStore<{ startsAt: string }>({
+      initialValues: { startsAt: '' },
+      validation: {
+        resolver: zodResolver(z.object({ startsAt: z.string().min(1, 'Escolha um horário.') })),
+      },
+    });
+    await render(
+      <Form store={store} onSubmit={jest.fn()} submitLabel="Reservar" pendingLabel="Enviando…">
+        {null}
+      </Form>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
+    await waitFor(() => {
+      expect(toast.snapshot().map((item) => item.message)).toEqual(['Escolha um horário.']);
+    });
   });
 
   it('select abre lista acessível de opções e grava a escolha', async () => {
@@ -108,7 +130,7 @@ describe('kit de formulário nativo (Bit Form)', () => {
     expect(screen.getByRole('switch', { name: 'Receber lembretes' }).props.value).toBe(true);
   });
 
-  it('erros de servidor (422) entram nos campos e no resumo', async () => {
+  it('erros de servidor (422) entram nos campos e o aviso geral vai no toast', async () => {
     const onSubmit = jest.fn().mockResolvedValue({
       fieldErrors: { name: ['Nome já usado.'] },
       summary: ['Revise os campos indicados.'],
@@ -123,7 +145,7 @@ describe('kit de formulário nativo (Bit Form)', () => {
       await screen.findByText('Erro: Nome já usado.', { includeHiddenElements: true }),
     ).toBeOnTheScreen();
     expect(screen.getByLabelText('Nome').props.accessibilityHint).toBe('Erro: Nome já usado.');
-    expect(screen.getByText('Revise os campos indicados.')).toBeOnTheScreen();
+    expect(toast.snapshot().map((item) => item.message)).toEqual(['Revise os campos indicados.']);
     expect(screen.getByLabelText('Nome').props.value).toBe('Ana');
   });
 });

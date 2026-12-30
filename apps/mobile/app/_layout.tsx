@@ -11,11 +11,11 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { BackBar } from '../components/BackBar';
+import { Celebration } from '../components/Celebration';
 import { PushBridge } from '../components/PushBridge';
 import { Toaster } from '../components/Toaster';
 import { TopInset } from '../components/TopInset';
-import { IMAGE_TOP, SCREEN_TITLES } from '../lib/screen-titles';
+import { SCREEN_TITLES } from '../lib/screen-titles';
 import { theme } from '../lib/theme';
 
 /** Raiz: fontes da marca (OFL-1.1, empacotadas no app) e pilha nativa com abas + telas de conta. */
@@ -35,7 +35,8 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
-          header: ({ back }) => <BackBar back={Boolean(back)} />,
+          // Sem barra de título: o voltar fica ao lado do título de cada tela.
+          header: () => <TopInset />,
           contentStyle: { backgroundColor: theme.color.canvas },
         }}
       >
@@ -43,15 +44,12 @@ export default function RootLayout() {
         <Stack.Screen name="pro/index" options={{ header: () => <TopInset /> }} />
         <Stack.Screen name="pro/[businessId]" options={{ headerShown: false }} />
         {SCREEN_TITLES.map(([name, title]) => (
-          <Stack.Screen
-            key={name}
-            name={name}
-            options={IMAGE_TOP.has(name) ? { title, header: () => <TopInset /> } : { title }}
-          />
+          <Stack.Screen key={name} name={name} options={{ title }} />
         ))}
       </Stack>
       <PushBridge />
       <Toaster />
+      <Celebration />
     </SafeAreaProvider>
   );
 }

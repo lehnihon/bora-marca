@@ -59,7 +59,7 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   booking_limit_reached:
     'Você já tem um horário com este profissional ou três marcados no total. Cancele um na Agenda para marcar outro.',
   booking_restricted:
-    'Novas reservas estão pausadas por cancelamentos ou ausências recentes. A mensagem mostra quando voltam.',
+    'Novas marcações estão pausadas por cancelamentos ou faltas recentes. Tente de novo em alguns dias.',
   insufficient_credits: 'Você está sem créditos. Cada pedido de orçamento usa 1.',
   conflict: 'Esses dados mudaram enquanto você editava. Recarregue e tente novamente.',
   idempotency_key_reused: 'Este envio já foi processado com outros dados. Recarregue a página.',
@@ -72,5 +72,8 @@ const MESSAGES: Record<ApiErrorCode, string> = {
 };
 
 export function describeApiError(error: unknown): string {
-  return error instanceof ApiRequestError ? MESSAGES[error.code] : MESSAGES.internal_error;
+  if (!(error instanceof ApiRequestError)) return MESSAGES.internal_error;
+  // Só o servidor sabe a data em que a pausa acaba.
+  if (error.code === 'booking_restricted') return error.message;
+  return MESSAGES[error.code];
 }

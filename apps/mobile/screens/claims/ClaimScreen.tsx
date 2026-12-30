@@ -27,6 +27,8 @@ import {
   statusLabels,
 } from './claim-forms';
 import { toast } from '../../lib/toast';
+import { BackButton } from '../../components/BackBar';
+import { FormCard } from '../../components/FormCard';
 
 export function ClaimScreen({ claimId }: { readonly claimId: string }) {
   const { resource, reload } = useResource(`claim:${claimId}`, () =>
@@ -34,6 +36,7 @@ export function ClaimScreen({ claimId }: { readonly claimId: string }) {
   );
   return (
     <Screen>
+      {resource.status === 'ready' ? null : <BackButton />}
       <ResourceView
         shape="detail"
         resource={resource}
@@ -83,7 +86,11 @@ function Details({ initial }: { readonly initial: Claim }) {
 
   return (
     <View style={{ gap: theme.space[5] }}>
-      <Heading title={claim.businessName} lead={`Reivindicação: ${statusLabels[claim.status]}`} />
+      <Heading
+        back
+        title={claim.businessName}
+        lead={`Reivindicação: ${statusLabels[claim.status]}`}
+      />
       {claim.status === 'approved' ? (
         <Notice tone="success" title="Agora você responde por este perfil">
           Ele aparece em Seus negócios, na aba Conta.
@@ -146,15 +153,17 @@ function SendCodeForm({ claim, onChange }: FormProps) {
       submitLabel={claim.pendingCode ? 'Enviar outro código' : 'Enviar código'}
       pendingLabel="Enviando…"
     >
-      <RadioGroupField
-        name="channel"
-        label="Onde receber o código"
-        description="Só usamos os contatos comerciais que o perfil já tem."
-        options={claim.channels.map(({ channel, destinationMasked }) => ({
-          value: channel,
-          label: `${channelLabels[channel]} ${destinationMasked}`,
-        }))}
-      />
+      <FormCard>
+        <RadioGroupField
+          name="channel"
+          label="Onde receber o código"
+          description="Só usamos os contatos comerciais que o perfil já tem."
+          options={claim.channels.map(({ channel, destinationMasked }) => ({
+            value: channel,
+            label: `${channelLabels[channel]} ${destinationMasked}`,
+          }))}
+        />
+      </FormCard>
     </Form>
   );
 }
@@ -174,7 +183,9 @@ function CodeForm({ claim, onChange }: FormProps) {
       submitLabel="Confirmar código"
       pendingLabel="Conferindo…"
     >
-      <TextField name="code" label="Código de 6 números" keyboardType="number-pad" />
+      <FormCard>
+        <TextField name="code" label="Código de 6 números" keyboardType="number-pad" />
+      </FormCard>
     </Form>
   );
 }
@@ -220,13 +231,15 @@ function EvidenceForm({ claim, onChange }: FormProps) {
         submitLabel="Enviar para análise"
         pendingLabel="Enviando…"
       >
-        <TextField name="cnpj" label="CNPJ do negócio" autoCapitalize="characters" />
-        <TextareaField name="note" label="Qual é o seu vínculo com o negócio" maxLength={600} />
-        <PhotoField
-          name="photo"
-          label="Comprovante"
-          description="Foto do contrato social, certificado MEI ou conta no nome do negócio. Para PDF, use o site."
-        />
+        <FormCard>
+          <TextField name="cnpj" label="CNPJ do negócio" autoCapitalize="characters" />
+          <TextareaField name="note" label="Qual é o seu vínculo com o negócio" maxLength={600} />
+          <PhotoField
+            name="photo"
+            label="Comprovante"
+            description="Foto do contrato social, certificado MEI ou conta no nome do negócio. Para PDF, use o site."
+          />
+        </FormCard>
       </Form>
     </View>
   );
@@ -247,7 +260,9 @@ function AppealForm({ claim, onChange }: FormProps) {
       submitLabel="Pedir nova análise"
       pendingLabel="Enviando…"
     >
-      <TextareaField name="reason" label="Por que a decisão deve mudar" maxLength={600} />
+      <FormCard>
+        <TextareaField name="reason" label="Por que a decisão deve mudar" maxLength={600} />
+      </FormCard>
     </Form>
   );
 }

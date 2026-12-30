@@ -3,8 +3,16 @@
 import type { Quote, RequestAction, ServiceRequest } from '@bora-marca/contracts';
 import { useState } from 'react';
 
+import {
+  ActionList,
+  ActionToggle,
+  DetailCard,
+  DetailRows,
+  primaryAction,
+} from '../../components/Detail';
 import { PageHeading } from '../../components/PageHeading';
-import { InviteWaveNotice } from './InviteWaveNotice';
+import { StatusPill } from '../../components/StatusPill';
+import { requestTone } from '../../lib/status-tones';
 import { describeApiError } from '../../lib/api/errors';
 import { PAYMENT_LABEL } from '../appointments/labels';
 import { TrackingSection } from '../tracking/TrackingSection';
@@ -35,8 +43,7 @@ const QUOTE_NOTE: Record<Quote['status'], string> = {
   expired: ' · vencido',
 };
 
-const button =
-  'inline-flex min-h-11 w-fit items-center rounded-md border-2 border-border-strong bg-raised px-5 font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60';
+const danger: readonly Section[] = ['cancel'];
 
 export function RequestScreen({ initial }: { readonly initial: ServiceRequest }) {
   const [item, setItem] = useState(initial);
@@ -62,45 +69,31 @@ export function RequestScreen({ initial }: { readonly initial: ServiceRequest })
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <PageHeading title={item.categoryName} />
-      <p role="status" className="font-semibold text-ink">
-        {REQUEST_STATUS[item.status]}
-        {item.arrivedAt ? ' · profissional chegou' : item.onTheWayAt ? ' · a caminho' : ''}
-        {item.disputed ? ' · conclusão contestada' : ''}
-      </p>
-      <InviteWaveNotice wave={item.inviteWave} />
+    <div className="flex flex-col gap-6">
+      <PageHeading back="/requests" title={item.categoryName} />
+      <StatusPill
+        tone={requestTone(item.status)}
+        label={`${REQUEST_STATUS[item.status]}${
+          item.arrivedAt ? ' · profissional chegou' : item.onTheWayAt ? ' · a caminho' : ''
+        }${item.disputed ? ' · conclusão contestada' : ''}`}
+        live
+      />
       <Details item={item} />
       <PostAcceptLink contact={postAcceptContact(item)} requestId={item.id} />
       <AttachmentsSection requestId={item.id} />
-      {item.quotes.length > 0 ? <Quotes item={item} /> : null}
+      {item.quotes.length > 0 ? <Quotes item={item} onDone={done} /> : null}
       {item.status === 'completed' && item.role === 'customer' ? (
         <ReviewSection sourceType="service_request" sourceId={item.id} />
       ) : null}
-      {item.actions.includes('accept')
-        ? item.quotes
-            .filter((quote) => quote.status === 'sent')
-            .map((quote) => (
-              <section key={quote.id} className="flex flex-col gap-2">
-                <h2 className="font-semibold break-words text-ink">
-                  {quote.businessName}: {formatAmount(quote.amountMinor)}
-                </h2>
-                <AcceptForm requestId={item.id} quoteId={quote.id} onDone={done} />
-              </section>
-            ))
-        : null}
       {item.actions.includes('quote') ? (
-        <section aria-labelledby="offer-title" className="flex flex-col gap-3">
-          <h2 id="offer-title" className="font-brand text-lg font-semibold text-ink">
-            {current ? 'Revisar a proposta' : 'Sua proposta'}
-          </h2>
+        <DetailCard title={current ? 'Revisar a proposta' : 'Sua proposta'}>
           <QuoteForm
             key={String(item.quotes.length)}
             requestId={item.id}
             onDone={done}
             revision={Boolean(current)}
           />
-        </section>
+        </DetailCard>
       ) : null}
       <TrackingSection
         key={`${item.status}:${item.onTheWayAt ?? ''}:${item.arrivedAt ?? ''}`}
@@ -112,50 +105,51 @@ export function RequestScreen({ initial }: { readonly initial: ServiceRequest })
           void run('transitions', { action: 'on_the_way', reason: null, trackingConsentVersion })
         }
       />
-      <div className="flex flex-wrap gap-3">
-        {item.actions.map((action) =>
-          action !== 'on_the_way' && BUTTONS[action] ? (
-            <button
-              key={action}
-              type="button"
-              disabled={pending}
-              className={button}
-              onClick={() =>
-                void (action === 'report_paid'
-                  ? run('payment-report')
-                  : run('transitions', { action, reason: null }))
-              }
-            >
-              {BUTTONS[action]}
-            </button>
-          ) : null,
-        )}
-        {item.actions.includes('withdraw') && current ? (
-          <ActionButton
+      {item.actions.map((action) =>
+        action !== 'on_the_way' && BUTTONS[action] ? (
+          <button
+            key={action}
+            type="button"
             disabled={pending}
-            className={button}
-            onClick={() => run(`quotes/${current.id}/withdraw`)}
+            className={primaryAction}
+            onClick={() =>
+              void (action === 'report_paid'
+                ? run('payment-report')
+                : run('transitions', { action, reason: null }))
+            }
           >
-            Retirar proposta
-          </ActionButton>
+            {BUTTONS[action]}
+          </button>
+        ) : null,
+      )}
+      <ActionList>
+        {item.actions.includes('withdraw') && current ? (
+          <li>
+            <ActionButton
+              disabled={pending}
+              className="flex min-h-14 w-full cursor-pointer items-center px-4 text-left font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus disabled:opacity-60"
+              onClick={() => run(`quotes/${current.id}/withdraw`)}
+            >
+              Retirar proposta
+            </ActionButton>
+          </li>
         ) : null}
         {(Object.keys(SECTIONS) as Section[]).map((section) =>
           item.actions.includes(section) ? (
-            <button
+            <ActionToggle
               key={section}
-              type="button"
-              aria-expanded={open === section}
-              className={button}
-              onClick={() => {
+              label={SECTIONS[section]}
+              open={open === section}
+              danger={danger.includes(section)}
+              onToggle={() => {
                 setOpen(open === section ? null : section);
               }}
             >
-              {SECTIONS[section]}
-            </button>
+              <ReasonForm action={section} requestId={item.id} onDone={done} />
+            </ActionToggle>
           ) : null,
         )}
-      </div>
-      {open ? <ReasonForm key={open} action={open} requestId={item.id} onDone={done} /> : null}
+      </ActionList>
     </div>
   );
 }
@@ -183,40 +177,48 @@ function Details({ item }: { readonly item: ServiceRequest }) {
     ['Motivo', item.statusReason],
   ];
   return (
-    <dl className="flex flex-col gap-3">
-      {rows.map(([term, value]) =>
-        value ? (
-          <div key={term}>
-            <dt className="text-sm text-ink-secondary">{term}</dt>
-            <dd className="break-words whitespace-pre-line text-ink">{value}</dd>
-          </div>
-        ) : null,
-      )}
-    </dl>
+    <DetailCard title={provider ? 'Pedido' : 'Seu pedido'}>
+      <DetailRows rows={rows} />
+    </DetailCard>
   );
 }
 
-function Quotes({ item }: { readonly item: ServiceRequest }) {
+function Quotes({
+  item,
+  onDone,
+}: {
+  readonly item: ServiceRequest;
+  readonly onDone: (request: ServiceRequest) => void;
+}) {
   return (
     <section aria-labelledby="quotes-title" className="flex flex-col gap-3">
       <h2 id="quotes-title" className="font-brand text-lg font-semibold text-ink">
-        Orçamentos
+        Propostas
       </h2>
-      <ul className="flex flex-col divide-y divide-border-subtle">
+      <ul className="flex flex-col gap-3">
         {item.quotes.map((quote) => (
-          <li key={quote.id} className="flex flex-col gap-1 py-3">
-            <p className="font-semibold text-ink">
-              {item.mode === 'open_category' ? `${quote.businessName} · ` : ''}Versão{' '}
-              {String(quote.version)}: {formatAmount(quote.amountMinor)}
+          <li
+            key={quote.id}
+            className="flex flex-col gap-2 rounded-lg border border-border-subtle bg-raised p-4"
+          >
+            {item.mode === 'open_category' ? (
+              <p className="font-semibold break-words text-ink">{quote.businessName}</p>
+            ) : null}
+            <p className="font-brand text-2xl font-bold text-ink">
+              {formatAmount(quote.amountMinor)}
+            </p>
+            <p className="text-sm text-ink-secondary">
+              Versão {String(quote.version)}
               {QUOTE_NOTE[quote.status]}
+              {quote.status === 'sent'
+                ? ` · válida até ${formatDate(quote.validUntil, item.timezone)}`
+                : ''}
             </p>
             <p className="break-words whitespace-pre-line">{quote.description}</p>
             {quote.conditions ? <p>Condições: {quote.conditions}</p> : null}
             {quote.travelTerms ? <p>Deslocamento: {quote.travelTerms}</p> : null}
-            {quote.status === 'sent' ? (
-              <p className="text-sm text-ink-secondary">
-                Válido até {formatDate(quote.validUntil, item.timezone)}
-              </p>
+            {quote.status === 'sent' && item.actions.includes('accept') ? (
+              <AcceptForm requestId={item.id} quoteId={quote.id} onDone={onDone} />
             ) : null}
           </li>
         ))}

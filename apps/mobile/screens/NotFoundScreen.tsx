@@ -10,6 +10,7 @@ export function NotFoundScreen() {
   return (
     <Screen>
       <Heading
+        back
         title="Página não encontrada"
         lead="Este link não existe no app. Volte ao início para continuar."
       />

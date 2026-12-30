@@ -98,9 +98,9 @@ Sora usa preferencialmente peso `600`; Manrope usa `400`, `500`, `600` e `700`. 
 
 **Escala compacta no celular** (app e `apps/web` abaixo de `48rem`), com os mesmos tokens um degrau abaixo: título de página `xl`, título de seção e de cartão `md`, corpo e apoio `sm`. Campos de digitação e botões seguem em `16px`. Do tablet para cima vale a tabela acima.
 
-**Retorno e espera:** sucesso usa toast (some sozinho); erro do servidor usa toast que fica até fechar, além do resumo no formulário. Carregamento usa skeleton com o formato do conteúdo, parado com redução de movimento: no app cada `ResourceView` declara o `shape` e na web cada rota tem o seu `loading.tsx`. Remoções, cancelamentos e mudanças de situação também avisam por toast; quando o próprio conteúdo da tela já confirma o envio, não há toast. Textos de toast não levam ponto final. No app, `useRouter` vem de `lib/router`, que ignora o segundo toque no mesmo destino. Toda ação que grava trava enquanto roda (`successMessage` no kit, `ActionButton` na web e no admin, `Button` no app).
+**Retorno e espera:** sucesso usa toast (some sozinho); erro usa toast que fica até fechar, sem card de resumo no formulário (no admin o resumo continua). Carregamento usa skeleton com o formato do conteúdo, parado com redução de movimento: no app cada `ResourceView` declara o `shape` e na web cada rota tem o seu `loading.tsx`. Remoções, cancelamentos e mudanças de situação também avisam por toast; quando o próprio conteúdo da tela já confirma o envio, não há toast. Textos de toast não levam ponto final. No app, `useRouter` vem de `lib/router`, que ignora o segundo toque no mesmo destino. Toda ação que grava trava enquanto roda (`successMessage` no kit, `ActionButton` na web e no admin, `Button` no app).
 
-**Promoções na home:** logo abaixo do topo, de ponta a ponta e sem título visível (o título fica só para leitor de tela): a primeira em banner com legenda sobre `color.brand.primary` e as demais em miniaturas coladas, que deslizam. Sem promoção, o bloco não aparece. O aviso `info` (lembrete de localização) tem ação, fica até ser fechado e não depende só de cor.
+**Promoções na home:** logo abaixo do topo, de ponta a ponta e sem título visível (o título fica só para leitor de tela): a primeira em banner grande com etiqueta, título, descrição, negócio e validade sobre a imagem; as demais em banners menores colados, que deslizam, só com o título. Todos usam máscara sólida de `color.ink` a 65% e texto `color.text.inverse`. Sem promoção, o bloco não aparece. O aviso `info` (lembrete de localização) tem ação, fica até ser fechado e não depende só de cor.
 
 **Cabeçalho das telas:** título à esquerda, ícone “Sobre esta tela” para a explicação e, nas abas, o sino à direita. Dado (data, nome, situação) fica visível sob o título; explicação abre pelo ícone, num modal com “Entendi” (`InfoModal` no app, `InfoDialog` na web).
 
@@ -144,6 +144,18 @@ Não aninhar superfícies com radii e sombras concorrentes. Se uma borda resolve
 - Animar preferencialmente `opacity` e `transform`; não animar dimensões de grandes áreas nem atrasar a leitura.
 - Com `prefers-reduced-motion: reduce` ou configuração nativa equivalente, remover deslocamentos, parallax, shimmer e transições não essenciais; mudança de estado permanece imediata e compreensível.
 
+**Comemoração "Marcou!"** (exceção à duração curta e à ausência de efeito decorativo): ao marcar um horário ou fazer um pedido, por cima da tela de detalhes, o fundo escurece em azul-marinho, os nove pontos do símbolo se juntam, o dia escolhido ganha o visto, entra o título "Marcou!" e cai confete (cerca de 3s), com a instrução embaixo, sem botão. Fecha num toque, com Esc ou voltar, ou sozinha em cerca de 5s; aparece só no envio e substitui o aviso rápido. Só cores dos tokens. Com movimento reduzido mostra o quadro final, sem voo nem confete, e fecha no mesmo tempo. A grade do símbolo é `markGrid`, em `packages/brand`. Não usar esse efeito em outras ações sem decisão de produto.
+
+**Menu inferior e sino** (exceções aprovadas à duração e ao overshoot): ao escolher uma aba, o ícone amassa e estica (500ms) e a bola âmbar cresce a partir de 150ms; o botão central só amassa e estica; abrir o app não anima. Quando o número de alertas aparece ou sobe, o sino balança (1s) e o número estoura em seguida, uma vez. Só `transform`; com movimento reduzido ficam parados.
+
+**Etapas da marcação** (exceção aprovada à duração e ao overshoot): ao avançar, o traço preenche até o número seguinte, o número estoura e o conteúdo entra da direita; ao voltar, o conteúdo entra da esquerda (até 500ms no app e 700ms na web, somando os atrasos). Abrir a tela não anima, salvo a confirmação de quem chega de Marcar com o horário. Só `transform` e `opacity`; com movimento reduzido a etapa troca na hora.
+
+**Menu e voltar no app:** telas com botão de voltar não mostram o menu inferior, inclusive as etapas 2 em diante da aba Marcar; as etapas de marcação sempre têm voltar. Quem chega de Marcar com o horário escolhido volta da confirmação direto para a lista de quem está livre. “Cancelar” volta à etapa 1 de onde a marcação começou (aba Marcar ou negócio); cancelar ou concluir zera a aba Marcar. Na web o menu continua fixo.
+
+**Web no computador:** todas as telas ficam numa coluna única centralizada (768px); o menu do topo usa a largura do site e tem todos os itens iguais, com a aba atual em fundo suave. “Negócios” não aparece no menu, e a conta de cliente que abre `/business` vai para o Início.
+
+**Contagem de etapas e voltar:** marcar por horário tem cinco etapas (categoria, dia, horário, quem está livre e confirmação); a partir do perfil ou por profissional são quatro. O voltar da primeira etapa devolve para a tela de onde se veio.
+
 ### 3.6 Alvos, breakpoints e densidade
 
 - `target.size.min`: `44x44px` para ações de toque. Manter ao menos `8px` entre alvos adjacentes quando possível.
@@ -184,16 +196,32 @@ Exemplo de conteúdo de demonstração, sem representar oferta publicada: **“C
 - Links de conteúdo usam `blue` e sublinhado. Navegação pode omitir sublinhado somente quando posição, forma e foco deixam a affordance evidente.
 - Botões icon-only exigem nome acessível; emoji e caracteres tipográficos improvisados não são ícones.
 
+**Voltar.** Telas internas têm um só formato: botão redondo com seta, de 44px, à esquerda do título, com o nome “Voltar” para leitor de tela. Sobre imagem, o mesmo botão fica no canto superior esquerdo. Abas não têm voltar e não se cria link “Voltar ao …”.
+
+**Botão flutuante.** Somente para a ação principal de criar em uma lista (hoje, “Pedir propostas”): redondo, 56px, azul, no canto inferior direito acima da barra de abas, com nome acessível. A lista reserva espaço no fim para ele não cobrir o último item.
+
+**Menu inferior.** Barra flutuante com cantos de 28px, borda e sombra discretas, 16px acima do fim da tela (além da área segura) e 12px de cada lado; o conteúdo passa por trás. Ícones em `tabIconPaths` (`packages/brand`): pino, avião de papel, bandeira e rosto no cliente; bússola, avião, grade e chave no profissional. A aba atual tem círculo âmbar atrás do ícone, nome em azul e nome sempre visível.
+
+**Botão central do menu.** Os pontos da marca com o check, em círculo âmbar, metade para fora da barra e sem rótulo visível; o nome continua para leitor de tela. A aba atual ganha anel azul e leve aumento, não só cor.
+
+**Confirmação de marcação.** O passo final (“Reservar este horário”, “Fazer pedido”) usa o mesmo botão de envio dos outros formulários, sem ícones. Abaixo dele, “Cancelar” (secundário) desiste: volta à primeira etapa sem nada escolhido nem gravado.
+
+**Abas.** Um estilo só: trilho suave com a escolhida em branco.
+
+**Depois de enviar.** O “Voltar” da tela criada leva à lista; nunca se volta a um formulário já enviado.
+
 ### 5.2 Formulários, inputs e erros
+
+Formulários de página agrupam campos em cartões com título e deixam o botão de envio fora deles. Busca, filtros e formulários curtos já dentro de um cartão ou linha de ação ficam como estão; nunca há cartão dentro de cartão.
 
 - Usar `@lehnihon/bit-form` com Zod em web, admin e mobile, conforme o [ADR 0003](adr/0003-form-validation.md). Schemas visuais ficam no app; contratos realmente compartilhados ficam em `packages/contracts`.
 - Validar no cliente para feedback e novamente no backend para autorização, formato e invariantes. Máscara nunca altera o formato canônico enviado.
-- Formulários usam o kit de campos da própria superfície (`components/form/`: texto, textarea, número/valor, telefone, CEP, data, hora, select, combobox, radio group, checkbox, switch e resumo de erros), que já aplica label visível, descrição, máscara, estado de erro, foco e alvos de toque; telas não recriam esses padrões.
+- Formulários usam o kit de campos da própria superfície (`components/form/`: texto, textarea, número/valor, telefone, CEP, data, hora, select, combobox, radio group, checkbox e switch; no admin, também o resumo de erros), que já aplica label visível, descrição, máscara, estado de erro, foco e alvos de toque; telas não recriam esses padrões.
 - Máscaras e validação de cliente vêm sempre do Bit Form (`@lehnihon/bit-form/mask` e o resolver Zod), nunca de outra biblioteca ou de formatação manual no componente. Campos com formato conhecido (telefone, CEP, valor em reais, data, hora) sempre têm máscara, e o formato esperado aparece antes do erro.
 - Labels permanecem visíveis; placeholder é exemplo, nunca label. Indicar “opcional” e explicar formato antes do erro.
 - Inputs têm fundo opaco, borda `strong`, foco de `2px` com offset e erro por texto mais ícone ou estrutura. Não apagar valores após falha.
 - Agrupar campos relacionados com `fieldset` e heading semântico. Em desktop, colocar na mesma linha somente campos curtos realmente relacionados; no mobile, uma coluna.
-- Ao receber `422`, associar `fieldErrors` aos paths do Bit Form, levar foco ao resumo e oferecer links aos campos. Paths desconhecidos e erros globais permanecem no resumo.
+- Envio com erro (validação local ou `422`): associar `fieldErrors` aos paths do Bit Form, marcar o campo, levar ao primeiro (rolagem e foco) e avisar por um toast “Revise os campos marcados”. Paths desconhecidos, erros globais e erros de valor sem campo na tela vão escritos no toast. No app, seletores recebem só a rolagem e o foco do leitor de tela, sem abrir sozinhos. No admin continua o resumo com links.
 - `401`, `403`, `409` e `429` seguem fluxos próprios; não os transformar em erro genérico de campo. Não exibir stack trace ou detalhe interno.
 - Erro útil: “Informe um horário dentro do expediente, entre 08h e 18h.” Evitar: “Dados inválidos”.
 - Date/time pickers aceitam entrada equivalente por teclado e leitor de tela. Uploader de fotos nunca substitui a descrição textual obrigatória.
@@ -372,10 +400,10 @@ Mockups devem nascer dos mesmos tokens e componentes das telas, com conteúdo de
 
 **Planejado:** pipeline central com upload direto, preview WebP, estados de processamento e única logo por negócio.
 
-- Perfil do negócio tem **uma logo/imagem principal**, escolhida entre logo enviada ou foto do profissional. Não existe avatar de staff nem foto em review (a foto do usuário é opcional e privada, ADR 0023); clientes usam iniciais derivadas em círculo discreto, nunca placeholder de stock.
+- Perfil do negócio tem **uma logo/imagem principal**, escolhida entre logo enviada ou foto do profissional. Não existe avatar de staff nem foto em review (a foto do usuário é opcional e privada, ADR 0023; é trocada pelo “+” sobre ela na Conta, que já salva, sem tela de edição nem remoção); clientes usam iniciais derivadas em círculo discreto, nunca placeholder de stock.
 - Upload oferece seleção/câmera, recorte quando necessário, preview e opção de remover antes de salvar. A UI informa limites de quantidade/tamanho e formato aceito; redução no cliente é transparente, sem prometer qualidade de original.
 - Durante upload direto, mostrar progresso por arquivo com ação de cancelar/retry. Após enviar, o card entra em “Processando” e só habilita salvar/publicar quando o servidor marcar `ready`; falha de validação tem mensagem específica, não “erro inesperado”.
-- Imagens usam proporções definidas por finalidade (logo quadrada/1:1, capa ampla, galeria/catálogo 4:3 ou 1:1 conforme contexto) com recorte previsível e foco visível. Não esticar, cortar rosto ou aplicar texto sobre imagem.
+- Imagens usam proporções definidas por finalidade (logo quadrada/1:1, capa ampla, galeria/catálogo 4:3 ou 1:1 conforme contexto) com recorte previsível e foco visível. Não esticar, cortar rosto ou aplicar texto sobre imagem (exceção: banners de promoção do início, com máscara sólida).
 - Placeholders e fallback têm proporção reservada para evitar layout shift; skeletons não imitam foto real. Toda imagem informativa tem alt; falha de CDN mostra fallback textual/neutro, não ícone quebrado.
 - Logo/galeria de negócio `professional_plus` ativo pode aparecer em página pública com CDN; perfil gratuito, anexo e evidência de claim nunca exibem URL pública. Expiração do Pro substitui por fallback e remove a página pública, sem tela de erro.
 - Admin de claims vê evidência privada em visualizador restrito com metadados de origem, sem link público copiável; download exige autorização revalidada.

@@ -4,8 +4,8 @@ import { PageHeading } from '../../components/PageHeading';
 
 export function ContactScreen({ link }: { readonly link: WhatsappLink }) {
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <PageHeading title={`Falar com ${link.businessName}`} />
+    <div className="flex flex-col gap-6">
+      <PageHeading back="/search" title={`Falar com ${link.businessName}`} />
       <p className="text-ink">
         A conversa acontece no WhatsApp. Abrir o atalho não marca, confirma nem cancela nada na Bora
         Marca.

@@ -3,6 +3,12 @@ import Link from 'next/link';
 
 import { type AgendaRow, AgendaRows } from '../../components/AgendaRows';
 import { ButtonLink } from '../../components/ButtonLink';
+import {
+  segmentedItem,
+  segmentedOff,
+  segmentedOn,
+  segmentedTrack,
+} from '../../components/segmented-class';
 import { PageHeading } from '../../components/PageHeading';
 import { cn } from '../../lib/cn';
 import { routes } from '../../lib/navigation';
@@ -55,19 +61,16 @@ export function AppointmentsScreen({
     { href: `${routes.appointments}?when=past`, label: 'Anteriores', current: past },
   ];
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading title="Agenda" bell />
       <nav aria-label="Período">
-        <ul className="grid grid-cols-2 gap-1 rounded-lg bg-subtle p-1">
+        <ul className={segmentedTrack}>
           {tabs.map((tab) => (
             <li key={tab.href}>
               <Link
                 href={tab.href}
                 aria-current={tab.current ? 'page' : undefined}
-                className={cn(
-                  'flex min-h-11 items-center justify-center rounded-md font-semibold hover:no-underline',
-                  tab.current ? 'bg-raised text-ink shadow-sm' : 'text-ink-secondary',
-                )}
+                className={cn(segmentedItem, tab.current ? segmentedOn : segmentedOff)}
               >
                 {tab.label}
               </Link>

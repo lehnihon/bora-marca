@@ -2,35 +2,28 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 
 import { cn } from '../lib/cn';
 import { businessMode } from '../lib/business-mode';
 import { routes } from '../lib/navigation';
-import {
-  CalendarIcon,
-  ChatIcon,
-  HomeIcon,
-  PlusIcon,
-  StoreIcon,
-  SunIcon,
-  TagIcon,
-  UserIcon,
-} from './icons';
+import { BrandMarkIcon } from './icons';
+import { TabIcon } from './TabIcons';
 
 const TABS = [
-  { href: routes.home, label: 'Início', Icon: HomeIcon },
-  { href: routes.requests, label: 'Propostas', Icon: ChatIcon },
-  { href: routes.book, label: 'Marcar', Icon: PlusIcon },
-  { href: routes.appointments, label: 'Agenda', Icon: CalendarIcon },
-  { href: routes.account, label: 'Conta', Icon: UserIcon },
+  { href: routes.home, label: 'Início', icon: 'home' },
+  { href: routes.requests, label: 'Propostas', icon: 'proposals' },
+  { href: routes.book, label: 'Marcar', icon: 'agenda' },
+  { href: routes.appointments, label: 'Agenda', icon: 'agenda' },
+  { href: routes.account, label: 'Conta', icon: 'account' },
 ] as const;
 
 const PRO_TABS = [
-  { area: 'today', label: 'Hoje', Icon: SunIcon },
-  { area: 'opportunities', label: 'Propostas', Icon: ChatIcon },
-  { area: 'agenda', label: 'Agenda', Icon: CalendarIcon },
-  { area: 'items', label: 'Catálogo', Icon: TagIcon },
-  { area: '', label: 'Negócio', Icon: StoreIcon },
+  { area: 'today', label: 'Hoje', icon: 'today' },
+  { area: 'opportunities', label: 'Propostas', icon: 'proposals' },
+  { area: 'agenda', label: 'Agenda', icon: 'agenda' },
+  { area: 'items', label: 'Catálogo', icon: 'catalog' },
+  { area: '', label: 'Negócio', icon: 'business' },
 ] as const;
 
 /** Abas do cliente ou, para quem atende, as do negócio aberto. */
@@ -42,7 +35,7 @@ function useTabs(professional: boolean) {
       {
         href: routes.business,
         label: 'Meu negócio',
-        Icon: StoreIcon,
+        icon: 'business' as const,
         current: pathname.startsWith(routes.business),
         main: false,
       },
@@ -67,21 +60,13 @@ function useTabs(professional: boolean) {
 const focus =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus no-underline';
 
-/** Menu do topo, do tablet para cima; "Negócios" é a apresentação para quem não atende. */
+/** Menu do topo, do tablet para cima: todos os itens iguais; a aba atual ganha o fundo suave. */
 export function TopNav({ professional = false }: { readonly professional?: boolean }) {
   const tabs = useTabs(professional);
-  const inBusiness = businessMode(usePathname()) !== null;
-  const items =
-    inBusiness || professional
-      ? tabs
-      : [
-          ...tabs,
-          { href: routes.business, label: 'Negócios', Icon: null, current: false, main: false },
-        ];
   return (
     <nav aria-label="Principal" className="hidden md:block">
       <ul className="flex items-center gap-1">
-        {items.map(({ href, label, Icon, current, main }) => (
+        {tabs.map(({ href, label, icon, current, main }) => (
           <li key={href}>
             <Link
               href={href}
@@ -89,14 +74,12 @@ export function TopNav({ professional = false }: { readonly professional?: boole
               className={cn(
                 'flex min-h-11 items-center gap-2 rounded-md px-3 font-semibold',
                 focus,
-                main
-                  ? 'bg-action-accent text-ink hover:brightness-95'
-                  : current
-                    ? 'bg-subtle text-ink'
-                    : 'text-ink-secondary hover:bg-subtle hover:text-ink',
+                current
+                  ? 'bg-subtle text-ink'
+                  : 'text-ink-secondary hover:bg-subtle hover:text-ink',
               )}
             >
-              {Icon ? <Icon /> : null}
+              {main ? <BrandMarkIcon /> : <TabIcon name={icon} />}
               {label}
             </Link>
           </li>
@@ -106,44 +89,51 @@ export function TopNav({ professional = false }: { readonly professional?: boole
   );
 }
 
-/** Abas embaixo, só no celular, com "Marcar" em destaque no centro. */
+/** Barra flutuante do celular, com o botão da marca no centro, metade para fora. */
 export function TabBar({ professional = false }: { readonly professional?: boolean }) {
   const tabs = useTabs(professional);
+  // Só anima a aba tocada, não a que já estava aberta ao carregar.
+  const [tapped, setTapped] = useState<string | null>(null);
   return (
     <nav
       aria-label="Abas"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-raised pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 rounded-[28px] border border-border-subtle bg-raised shadow-lg md:hidden"
     >
-      <ul className="grid auto-cols-fr grid-flow-col">
-        {tabs.map(({ href, label, Icon, current, main }) => (
-          <li key={href}>
+      <ul className="grid auto-cols-fr grid-flow-col px-1">
+        {tabs.map(({ href, label, icon, current, main }) => (
+          <li key={href} className="relative">
             <Link
               href={href}
               aria-current={current ? 'page' : undefined}
+              onClick={() => {
+                setTapped(href);
+              }}
               className={cn(
-                'flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs font-semibold',
+                'flex h-16 flex-col items-center justify-center gap-0.5 rounded-md text-xs font-semibold',
                 focus,
                 current ? 'text-brand-primary' : 'text-ink-secondary',
               )}
             >
-              <span
-                className={cn(
-                  main
-                    ? cn(
-                        '-mt-7 flex size-14 items-center justify-center rounded-full border-4 transition duration-base motion-reduce:transition-none',
-                        current
-                          ? 'scale-110 border-action-accent bg-brand-primary text-brand-accent'
-                          : 'border-canvas bg-action-accent text-ink',
-                      )
-                    : cn(
-                        'flex h-7 w-12 items-center justify-center rounded-md',
-                        current && 'bg-subtle',
-                      ),
-                )}
-              >
-                <Icon />
-              </span>
-              {label}
+              {main ? (
+                <>
+                  <span
+                    className={cn(
+                      'absolute top-0 left-1/2 flex size-15 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 bg-action-accent text-brand-primary transition duration-base motion-reduce:transition-none',
+                      current ? 'scale-110 border-brand-primary' : 'border-raised',
+                    )}
+                  >
+                    <BrandMarkIcon
+                      className={cn('size-8', current && tapped === href && 'tab-squash')}
+                    />
+                  </span>
+                  <span className="sr-only">{label}</span>
+                </>
+              ) : (
+                <>
+                  <TabIcon name={icon} active={current} animate={current && tapped === href} />
+                  {label}
+                </>
+              )}
             </Link>
           </li>
         ))}

@@ -19,6 +19,7 @@ import {
   formMasks,
 } from '../components/form';
 import type { FormErrorMapping } from '../lib/forms/server-errors';
+import { toast } from '../lib/toast';
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Informe seu nome.'),
@@ -99,21 +100,21 @@ describe('kit components/form (Bit Form + Base UI)', () => {
     await expectNoAxeViolations(container);
   });
 
-  it('envio inválido mostra resumo focado, com links para os campos, sem chamar onSubmit', async () => {
+  it('envio inválido avisa no toast, foca o primeiro campo errado e não chama onSubmit', async () => {
     const onSubmit = vi.fn(() => Promise.resolve(undefined));
     const { container } = setup(onSubmit);
     await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
-    const summary = await screen.findByRole('alert');
-    expect(summary.textContent).toMatch(/Há \d+ problemas para corrigir/);
     await waitFor(() => {
-      expect(document.activeElement).toBe(summary);
+      expect(document.activeElement).toBe(screen.getByLabelText('Nome'));
     });
-    const link = screen.getByRole('link', { name: /Nome: Informe seu nome\./ });
-    await userEvent.click(link);
-    expect(document.activeElement).toBe(screen.getByLabelText('Nome'));
+    expect(toast.snapshot().map((item) => item.message)).toEqual(['Revise os campos marcados']);
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByLabelText('Nome').getAttribute('aria-invalid')).toBe('true');
     expect(onSubmit).not.toHaveBeenCalled();
     await expectNoAxeViolations(container);
+    // Um novo envio troca o aviso, sem empilhar.
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(toast.snapshot()).toHaveLength(1);
   });
 
   it('máscaras exibem formato BR e guardam o valor sem máscara', async () => {
@@ -142,7 +143,7 @@ describe('kit components/form (Bit Form + Base UI)', () => {
     });
   });
 
-  it('erros do servidor entram no campo e no resumo sem apagar o que foi digitado', async () => {
+  it('erros do servidor entram no campo e no toast sem apagar o que foi digitado', async () => {
     setup(() =>
       Promise.resolve({
         fieldErrors: { phone: ['Telefone já usado por outra conta.'] },
@@ -154,15 +155,8 @@ describe('kit components/form (Bit Form + Base UI)', () => {
     await userEvent.type(screen.getByLabelText('Início'), '2200');
     await userEvent.type(screen.getByLabelText('Data'), '15122026');
     await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
-    const summary = await screen.findByRole('alert');
-    expect(summary.textContent).toContain('Há 1 problema para corrigir');
-    expect(summary.textContent).toContain('Informe ao menos um campo');
-    expect(summary.textContent).toContain('Telefone já usado por outra conta.');
-    // No campo (texto do erro) e no resumo (link "Telefone: …" que leva ao campo).
-    expect(screen.getByText('Telefone já usado por outra conta.')).toBeTruthy();
-    expect(
-      screen.getByRole('link', { name: 'Telefone: Telefone já usado por outra conta.' }),
-    ).toBeTruthy();
+    expect(await screen.findByText('Telefone já usado por outra conta.')).toBeTruthy();
+    expect(toast.snapshot().map((item) => item.message)).toEqual(['Informe ao menos um campo']);
     expect(screen.getByLabelText('Telefone').getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByLabelText<HTMLInputElement>('Telefone').value).toBe('(19) 98765-4321');
   });
@@ -175,5 +169,42 @@ describe('kit components/form (Bit Form + Base UI)', () => {
     await userEvent.type(screen.getByLabelText('Data'), '15122026{Enter}');
     expect(await screen.findByText('Data indisponível.')).toBeTruthy();
     expect(screen.getByLabelText('Data').getAttribute('aria-invalid')).toBe('true');
+  });
+});
+
+describe('erro sem campo na tela', () => {
+  it('vai escrito no toast', async () => {
+    const store = createBitStore<{ startsAt: string }>({
+      initialValues: { startsAt: '' },
+      validation: {
+        resolver: zodResolver(z.object({ startsAt: z.string().min(1, 'Escolha um horário.') })),
+      },
+    });
+    render(
+      <Form store={store} onSubmit={vi.fn()} submitLabel="Reservar" pendingLabel="Enviando…">
+        {null}
+      </Form>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Reservar' }));
+    await waitFor(() => {
+      expect(toast.snapshot().map((item) => item.message)).toEqual(['Escolha um horário.']);
+    });
+  });
+});
+
+describe('campo de senha', () => {
+  it('começa oculta e o olho mostra e esconde', async () => {
+    const store = createBitStore<{ password: string }>({ initialValues: { password: '' } });
+    render(
+      <Form store={store} onSubmit={vi.fn()} submitLabel="Entrar" pendingLabel="Entrando…">
+        <TextField name="password" label="Senha" type="password" />
+      </Form>,
+    );
+    const input = screen.getByLabelText('Senha');
+    expect(input.getAttribute('type')).toBe('password');
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar senha' }));
+    expect(input.getAttribute('type')).toBe('text');
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar senha' }));
+    expect(input.getAttribute('type')).toBe('password');
   });
 });

@@ -1,5 +1,5 @@
-import { LoadingScreen } from '../../../../screens/LoadingScreen';
+import { BookingLoading } from '../../../../screens/appointments/BookingLoading';
 
 export default function Loading() {
-  return <LoadingScreen label="Carregando…" shape="form" />;
+  return <BookingLoading />;
 }

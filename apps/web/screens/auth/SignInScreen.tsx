@@ -13,6 +13,7 @@ import { mapAuthError } from '../../lib/auth/errors';
 import { routes } from '../../lib/navigation';
 import { AuthLayout } from './AuthLayout';
 import { signInFormSchema, type SignInFormValues } from './schemas';
+import { DetailCard } from '../../components/Detail';
 
 export type SignInNotice = 'verified' | 'signed_out';
 
@@ -59,14 +60,21 @@ export function SignInScreen({
         submitLabel="Entrar"
         pendingLabel="Entrando…"
       >
-        <TextField
-          name="email"
-          label="E-mail"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-        />
-        <TextField name="password" label="Senha" type="password" autoComplete="current-password" />
+        <DetailCard>
+          <TextField
+            name="email"
+            label="E-mail"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+          />
+          <TextField
+            name="password"
+            label="Senha"
+            type="password"
+            autoComplete="current-password"
+          />
+        </DetailCard>
       </Form>
       <p className="text-ink-secondary">
         Ainda não tem conta?{' '}

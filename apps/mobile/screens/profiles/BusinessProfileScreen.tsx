@@ -7,14 +7,13 @@ import {
 import { useState } from 'react';
 import { Linking, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { BackButton } from '../../components/BackBar';
-import { Medal } from '../../components/Medal';
 import { HeroImage } from '../../components/Detail';
 import { FavoriteButton } from '../../components/FavoriteButton';
 import { Heading } from '../../components/Heading';
+import { HighlightTags } from '../../components/Highlights';
 import { Icon, type IconName } from '../../components/Icon';
 import { Notice } from '../../components/Notice';
 import { PhotoStrip } from '../../components/PhotoStrip';
@@ -168,9 +167,6 @@ function Profile({
         </View>
       </View>
       <View style={styles.sheet}>
-        {profile.coverUrl && profile.logoUrl ? (
-          <Avatar name={profile.name} uri={profile.logoUrl} />
-        ) : null}
         <View style={{ flex: 1, gap: theme.space[1] }}>
           <Heading title={profile.name} />
           {reviews.average === null ? (
@@ -195,19 +191,10 @@ function Profile({
               .join(' · ')}
           </Text>
           {opening ? <Text style={text.label}>{opening}</Text> : null}
-          {profile.diamond ? (
-            <View style={{ gap: theme.space[1] }}>
-              <Medal medal="diamond" />
-              <Text style={text.small}>
-                Nível mais alto de participação. Não é uma verificação.
-              </Text>
-            </View>
-          ) : null}
-          {profile.professional ? (
-            <Text style={text.small}>
-              Destaque do plano Profissional Plus. Não é uma verificação.
-            </Text>
-          ) : null}
+          <HighlightTags
+            professional={profile.professional}
+            medal={profile.diamond ? 'diamond' : null}
+          />
         </View>
       </View>
       {failure ? <Notice tone="error" live="assertive" title={failure} /> : null}

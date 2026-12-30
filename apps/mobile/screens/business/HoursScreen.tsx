@@ -45,6 +45,8 @@ import {
   type WeekFormValues,
   WEEKDAYS,
 } from './hours-form';
+import { FormCard } from '../../components/FormCard';
+import { Card } from '../../components/Card';
 
 export function HoursScreen({ businessId }: { readonly businessId: string }) {
   const router = useRouter();
@@ -68,7 +70,11 @@ export function HoursScreen({ businessId }: { readonly businessId: string }) {
 
   return (
     <Screen>
-      <Heading title="Horários" info="Quem não tem horário próprio segue o padrão do negócio." />
+      <Heading
+        back
+        title="Horários"
+        info="Quem não tem horário próprio segue o padrão do negócio."
+      />
       {settings.resource.status === 'ready' ? (
         <BookingReadiness businessId={businessId} missing={settings.resource.data.missing} />
       ) : null}
@@ -137,7 +143,7 @@ function NoticeForm({
     createBitStore<{ minNotice: string }>({ initialValues: { minNotice: String(initial) } }),
   );
   return (
-    <View style={{ gap: theme.space[2] }}>
+    <Card>
       <Text style={text.heading} accessibilityRole="header">
         Marcação em cima da hora
       </Text>
@@ -167,7 +173,7 @@ function NoticeForm({
           }))}
         />
       </Form>
-    </View>
+    </Card>
   );
 }
 
@@ -297,7 +303,9 @@ function WeekHoursForm({
         submitLabel="Salvar horários"
         pendingLabel="Salvando…"
       >
-        <Fields staff={staff} />
+        <FormCard title="Semana">
+          <Fields staff={staff} />
+        </FormCard>
       </Form>
     </>
   );

@@ -40,6 +40,8 @@ import {
   toItemInput,
 } from './item-form';
 import { useRouter } from '../../lib/router';
+import { BackButton } from '../../components/BackBar';
+import { FormCard } from '../../components/FormCard';
 
 /** `itemId` igual a `new`: cadastro. */
 export function ItemFormScreen({
@@ -61,6 +63,7 @@ export function ItemFormScreen({
   });
   return (
     <Screen>
+      {resource.status === 'ready' ? null : <BackButton />}
       <ResourceView shape="form" resource={resource} loading="Carregando o item…" onRetry={reload}>
         {(data) => (
           <>
@@ -99,7 +102,7 @@ function ItemForm({
 
   return (
     <>
-      <Heading title={item ? item.name : 'Novo item'} />
+      <Heading back title={item ? item.name : 'Novo item'} />
       <Form
         store={store}
         onSubmit={async (values) => {
@@ -122,31 +125,39 @@ function ItemForm({
         submitLabel="Salvar item"
         pendingLabel="Salvando…"
       >
-        <TextField name="name" label="Nome" />
-        <TextareaField
-          name="description"
-          label="Descrição"
-          optional
-          maxLength={600}
-          description="Tamanhos, sabores, prazos e o que mais o cliente precisa saber."
-        />
-        <SelectField name="categorySlug" label="Categoria" options={categoryOptions(categories)} />
-        <RadioGroupField
-          name="action"
-          label="Como o cliente contrata"
-          options={[
-            { value: 'book', label: 'Marca um horário' },
-            { value: 'quote', label: 'Pede um orçamento' },
-            { value: 'order', label: 'Faz um pedido' },
-          ]}
-        />
-        <PriceFields />
-        <ActionFields />
-        <CheckboxField
-          name="published"
-          label="Mostrar na busca"
-          description="Desmarcado, o item fica salvo como rascunho."
-        />
+        <FormCard title="O item">
+          <TextField name="name" label="Nome" />
+          <TextareaField
+            name="description"
+            label="Descrição"
+            optional
+            maxLength={600}
+            description="Tamanhos, sabores, prazos e o que mais o cliente precisa saber."
+          />
+          <SelectField
+            name="categorySlug"
+            label="Categoria"
+            options={categoryOptions(categories)}
+          />
+        </FormCard>
+        <FormCard title="Como o cliente contrata">
+          <RadioGroupField
+            name="action"
+            label="Ação"
+            options={[
+              { value: 'book', label: 'Marca um horário' },
+              { value: 'quote', label: 'Pede um orçamento' },
+              { value: 'order', label: 'Faz um pedido' },
+            ]}
+          />
+          <PriceFields />
+          <ActionFields />
+          <CheckboxField
+            name="published"
+            label="Mostrar na busca"
+            description="Desmarcado, o item fica salvo como rascunho."
+          />
+        </FormCard>
       </Form>
       {item ? (
         <RemoveItem

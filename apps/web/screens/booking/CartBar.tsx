@@ -11,7 +11,7 @@ export function CartBar({
   readonly children: ReactNode;
 }) {
   return (
-    <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-subtle bg-raised p-3 md:bottom-4">
+    <div className="sticky bottom-[calc(7.5rem+env(safe-area-inset-bottom))] z-30 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-subtle bg-raised p-3 md:bottom-4">
       <p role="status" className="text-ink">
         {lines.length === 0 ? (
           'Escolha pelo menos um item.'

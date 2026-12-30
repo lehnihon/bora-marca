@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { BackButton } from '../../components/BackButton';
 import { ButtonLink } from '../../components/ButtonLink';
 import { BusinessMark } from '../../components/BusinessMark';
-import { Medal } from '../../components/Medal';
+import { HighlightTags } from '../../components/Highlights';
 import { FavoriteButton } from '../../components/FavoriteButton';
 import { WhatsappIcon } from '../../components/icons';
 import { ShareButton } from '../../components/ShareButton';
@@ -88,10 +88,11 @@ export function BusinessProfileScreen({
   const { average, count } = profile.reviews;
   const hero = profile.coverUrl ?? profile.logoUrl;
   const opening = openingLabel(profile.hours, profile.timezone);
+  const medal = profile.diamond ? 'diamond' : null;
   const consultHref = !visitor && profile.hasWhatsapp ? `${base}/contact` : undefined;
   const reviewsLabel = `${String(count)} ${count === 1 ? 'avaliação' : 'avaliações'}`;
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col">
+    <div className="flex flex-col">
       {visitor && profile.professional && canonicalUrl ? (
         <script
           type="application/ld+json"
@@ -122,7 +123,7 @@ export function BusinessProfileScreen({
           />
         )}
         <div className="absolute inset-x-3 top-3 flex items-start justify-between">
-          <BackButton className="mb-0 rounded-full bg-raised px-4" />
+          <BackButton />
           <div className="ml-auto flex gap-2">
             {!visitor && profile.hasWhatsapp ? (
               <Link
@@ -144,9 +145,6 @@ export function BusinessProfileScreen({
       </div>
       <div className="relative -mx-4 -mt-6 flex flex-col gap-4 rounded-t-2xl bg-canvas px-4 pt-5 sm:mx-0 sm:px-0">
         <header className="flex items-start gap-3">
-          {profile.coverUrl && profile.logoUrl ? (
-            <BusinessMark name={profile.name} url={profile.logoUrl} />
-          ) : null}
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className="font-brand text-2xl font-bold break-words text-ink">{profile.name}</h1>
             {average === null ? (
@@ -171,17 +169,7 @@ export function BusinessProfileScreen({
                 .join(' · ')}
             </p>
             {opening ? <p className="font-semibold text-ink">{opening}</p> : null}
-            {profile.diamond ? (
-              <p className="flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
-                <Medal medal="diamond" />
-                Nível mais alto de participação. Não é uma verificação.
-              </p>
-            ) : null}
-            {profile.professional ? (
-              <p className="text-sm text-ink-secondary">
-                Destaque do plano Profissional Plus. Não é uma verificação.
-              </p>
-            ) : null}
+            <HighlightTags professional={profile.professional} medal={medal} />
           </div>
         </header>
         {visitor ? (

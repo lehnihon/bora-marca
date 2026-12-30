@@ -27,7 +27,6 @@ import { api } from '../../lib/api/client';
 import { categoryOptions } from '../../lib/category-options';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
-import { BackLink } from './BackLink';
 import { PriceFields } from './PriceFields';
 import { CatalogPhotos } from './CatalogPhotos';
 import { RemoveItem } from './RemoveItem';
@@ -39,6 +38,7 @@ import {
   toItemFormValues,
   toItemInput,
 } from './item-form';
+import { DetailCard } from '../../components/Detail';
 
 export function ItemFormScreen({
   businessId,
@@ -74,7 +74,7 @@ export function ItemFormScreen({
         method: item ? 'PUT' : 'POST',
         body: body.data,
       });
-      router.push(listHref);
+      router.replace(listHref);
       router.refresh();
       return undefined;
     } catch (error) {
@@ -85,14 +85,13 @@ export function ItemFormScreen({
   async function remove() {
     if (!item) return;
     await api.request(`${path}/${item.id}`, managedItemSchema, { method: 'DELETE' });
-    router.push(listHref);
+    router.replace(listHref);
     router.refresh();
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <BackLink href={listHref}>Voltar ao catálogo</BackLink>
-      <PageHeading id="item-title" title={item ? item.name : 'Novo item'} />
+    <div className="flex flex-col gap-6">
+      <PageHeading back={listHref} id="item-title" title={item ? item.name : 'Novo item'} />
       <Form
         store={store}
         onSubmit={submit}
@@ -101,31 +100,39 @@ export function ItemFormScreen({
         submitLabel="Salvar item"
         pendingLabel="Salvando…"
       >
-        <TextField name="name" label="Nome" />
-        <TextareaField
-          name="description"
-          label="Descrição"
-          optional
-          maxLength={600}
-          description="Tamanhos, sabores, prazos e o que mais o cliente precisa saber."
-        />
-        <SelectField name="categorySlug" label="Categoria" options={categoryOptions(categories)} />
-        <RadioGroupField
-          name="action"
-          label="Como o cliente contrata"
-          options={[
-            { value: 'book', label: 'Marca um horário' },
-            { value: 'quote', label: 'Pede um orçamento' },
-            { value: 'order', label: 'Faz um pedido' },
-          ]}
-        />
-        <PriceFields />
-        <ActionFields />
-        <CheckboxField
-          name="published"
-          label="Mostrar na busca"
-          description="Desmarcado, o item fica salvo como rascunho."
-        />
+        <DetailCard title="O item">
+          <TextField name="name" label="Nome" />
+          <TextareaField
+            name="description"
+            label="Descrição"
+            optional
+            maxLength={600}
+            description="Tamanhos, sabores, prazos e o que mais o cliente precisa saber."
+          />
+          <SelectField
+            name="categorySlug"
+            label="Categoria"
+            options={categoryOptions(categories)}
+          />
+        </DetailCard>
+        <DetailCard title="Como o cliente contrata">
+          <RadioGroupField
+            name="action"
+            label="Ação"
+            options={[
+              { value: 'book', label: 'Marca um horário' },
+              { value: 'quote', label: 'Pede um orçamento' },
+              { value: 'order', label: 'Faz um pedido' },
+            ]}
+          />
+          <PriceFields />
+          <ActionFields />
+          <CheckboxField
+            name="published"
+            label="Mostrar na busca"
+            description="Desmarcado, o item fica salvo como rascunho."
+          />
+        </DetailCard>
       </Form>
       {item ? (
         <CatalogPhotos businessId={businessId} itemId={item.id} itemName={item.name} />

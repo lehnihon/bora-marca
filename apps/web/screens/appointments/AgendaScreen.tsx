@@ -48,7 +48,7 @@ export function AgendaScreen(props: AgendaScreenProps) {
   const link = 'inline-flex min-h-11 items-center font-semibold text-brand-primary';
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading title="Agenda" lead={agenda.businessName} bell />
       <nav aria-label="Período" className="flex flex-wrap gap-4">
         {Object.entries(VIEWS).map(([key, label]) => (

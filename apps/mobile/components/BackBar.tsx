@@ -1,10 +1,10 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet } from 'react-native';
 
-import { fonts, theme } from '../lib/theme';
-import { Icon } from './Icon';
+import { theme } from '../lib/theme';
 import { useRouter } from '../lib/router';
+import { Icon } from './Icon';
 
+/** Voltar padrão: só a seta, redonda, com o nome no leitor de tela. */
 export function BackButton({ floating = false }: { readonly floating?: boolean }) {
   const router = useRouter();
   return (
@@ -12,42 +12,29 @@ export function BackButton({ floating = false }: { readonly floating?: boolean }
       accessibilityRole="button"
       accessibilityLabel="Voltar"
       onPress={() => {
-        router.back();
+        // Quem chegou por link direto não tem para onde voltar: vai ao início.
+        if (typeof router.canGoBack === 'function' && !router.canGoBack()) router.replace('/');
+        else router.back();
       }}
       style={[styles.button, floating ? styles.floating : null]}
     >
-      <Icon name="chevron-back" size={20} color={theme.color.brandPrimary} />
-      <Text style={styles.label}>Voltar</Text>
+      <Icon name="chevron-back" size={22} color={theme.color.brandPrimary} />
     </Pressable>
   );
 }
 
-/** Telas internas: sem barra de título, só o "Voltar" sobre o fundo da própria tela. */
-export function BackBar({ back }: { readonly back: boolean }) {
-  return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles.bar}>
-      {back ? <BackButton /> : null}
-    </SafeAreaView>
-  );
-}
-
 const styles = StyleSheet.create({
-  bar: { backgroundColor: theme.color.canvas },
   button: {
     alignSelf: 'flex-start',
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.space[1],
-    minHeight: 48,
-    paddingHorizontal: theme.space[4],
-  },
-  /** Sobre uma imagem: fundo próprio para o texto continuar legível. */
-  floating: {
-    position: 'absolute',
-    top: theme.space[3],
-    left: theme.space[3],
-    borderRadius: 999,
+    justifyContent: 'center',
+    width: theme.target.minSize,
+    height: theme.target.minSize,
+    borderRadius: theme.target.minSize / 2,
+    borderWidth: 1,
+    borderColor: theme.color.borderSubtle,
     backgroundColor: theme.color.raised,
   },
-  label: { fontFamily: fonts.bodySemibold, fontSize: 14, color: theme.color.brandPrimary },
+  /** Sobre uma imagem. */
+  floating: { position: 'absolute', top: theme.space[3], left: theme.space[3] },
 });

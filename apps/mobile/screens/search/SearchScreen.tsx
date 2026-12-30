@@ -58,7 +58,7 @@ export function SearchScreen({ category }: { readonly category?: string | undefi
   const { resource, reload } = useResource('directory', loadDirectory);
   return (
     <Screen>
-      <Heading title="Buscar" bell />
+      <Heading back title="Buscar" bell />
       <ResourceView shape="form" resource={resource} loading="Carregando a busca…" onRetry={reload}>
         {({ cities, categories }) =>
           cities[0] ? (

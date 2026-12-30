@@ -1,7 +1,6 @@
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
 import { z } from 'zod';
 
 import {
@@ -14,9 +13,11 @@ import {
   NumberField,
   RadioGroupField,
   TextareaField,
+  TextField,
   TimeField,
 } from '../components/form';
 import { toIsoDate, toMinorUnits } from '../lib/forms/canonical';
+import { toast } from '../lib/toast';
 import { pickDate, pickTime } from './pick';
 
 const schema = z.object({
@@ -113,15 +114,29 @@ describe('demais campos do kit nativo', () => {
     });
   });
 
-  it('o envio com erro leva o foco do leitor de tela ao resumo', async () => {
-    const focus = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent').mockImplementation();
+  it('o envio com erro avisa no toast e marca o campo de texto', async () => {
     await renderForm();
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
-    expect(await screen.findByText('Há 1 problema para corrigir')).toBeOnTheScreen();
     await waitFor(() => {
-      expect(focus).toHaveBeenCalledWith(expect.anything(), 'focus');
+      expect(toast.snapshot().map((item) => item.message)).toEqual(['Revise os campos marcados']);
     });
-    expect(screen.getByRole('button', { name: /Recado: Escreva o recado/ })).toBeOnTheScreen();
-    focus.mockRestore();
+    expect(screen.getByLabelText('Recado').props.accessibilityHint).toBe('Erro: Escreva o recado.');
+  });
+});
+
+describe('campo de senha', () => {
+  it('começa oculta e o olho mostra e esconde', async () => {
+    const store = createBitStore<{ password: string }>({ initialValues: { password: '' } });
+    await render(
+      <Form store={store} onSubmit={jest.fn()} submitLabel="Entrar" pendingLabel="Entrando…">
+        <TextField name="password" label="Senha" secureTextEntry />
+      </Form>,
+    );
+    const input = () => screen.getByTestId('field-password');
+    expect(input().props.secureTextEntry).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Mostrar senha' }));
+    expect(input().props.secureTextEntry).toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Ocultar senha' }));
+    expect(input().props.secureTextEntry).toBe(true);
   });
 });

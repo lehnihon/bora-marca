@@ -22,6 +22,7 @@ import {
   toFormValues,
   toPreferences,
 } from './preferences-form';
+import { cardClass } from '../../components/Detail';
 
 const dayOf = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' });
 
@@ -69,9 +70,9 @@ export function NotificationsScreen({
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-10">
+    <div className="flex flex-col gap-10">
       <section className="flex flex-col gap-4">
-        <PageHeading title="Alertas" />
+        <PageHeading back="/" title="Alertas" />
         {items.length === 0 ? (
           <p className="text-ink-secondary">Nenhum alerta por enquanto.</p>
         ) : (
@@ -98,7 +99,7 @@ export function NotificationsScreen({
           </>
         )}
       </section>
-      <section aria-labelledby="reminders-title" className="flex flex-col gap-4">
+      <section aria-labelledby="reminders-title" className={cardClass}>
         <h2 id="reminders-title" className="font-brand text-lg font-semibold text-ink">
           Lembretes de horário marcado
         </h2>

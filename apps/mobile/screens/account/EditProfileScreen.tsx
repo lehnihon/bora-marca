@@ -9,7 +9,6 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import {
   Form,
@@ -21,13 +20,12 @@ import {
 } from '../../components/form';
 import { Heading } from '../../components/Heading';
 import { Notice } from '../../components/Notice';
-import { PhotoUpload } from '../../components/PhotoUpload';
 import { Screen } from '../../components/Screen';
 import { Skeleton } from '../../components/Skeleton';
 import { api } from '../../lib/api/client';
 import { ApiRequestError, describeApiError } from '../../lib/api/errors';
 import { mapSubmitError } from '../../lib/forms/server-errors';
-import { text, theme } from '../../lib/theme';
+import { text } from '../../lib/theme';
 import {
   profileFormFields,
   profileFormSchema,
@@ -37,6 +35,7 @@ import {
   toUpdateProfileRequest,
   type ProfileFormValues,
 } from './profile-form';
+import { FormCard } from '../../components/FormCard';
 
 type LoadState =
   | { readonly status: 'loading' }
@@ -53,7 +52,7 @@ async function fetchMe(): Promise<LoadState | null> {
   }
 }
 
-/** Carrega `/api/v1/me` (a sessão é revalidada pela API) e edita foto e perfil. */
+/** Carrega `/api/v1/me` (a sessão é revalidada pela API) e edita o perfil. */
 export function EditProfileScreen() {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -88,22 +87,16 @@ export function EditProfileScreen() {
   if (state.status === 'error') {
     return (
       <Screen>
-        <Heading title="Não foi possível carregar sua conta" />
+        <Heading back title="Não foi possível carregar sua conta" />
         <Notice tone="error" live="assertive" title={state.message} />
         <Button label="Tentar novamente" onPress={retry} />
       </Screen>
     );
   }
-  return <ProfileForm me={state.me} onChanged={retry} />;
+  return <ProfileForm me={state.me} />;
 }
 
-function ProfileForm({
-  me,
-  onChanged,
-}: {
-  readonly me: MeResponse;
-  readonly onChanged: () => void;
-}) {
+function ProfileForm({ me }: { readonly me: MeResponse }) {
   const [store] = useState(() =>
     createBitStore<ProfileFormValues>({
       initialValues: toProfileFormValues(me.profile),
@@ -133,10 +126,10 @@ function ProfileForm({
   return (
     <Screen>
       <Heading
+        back
         title="Editar dados"
         info="Esses dados aparecem para os negócios com quem você combina um atendimento."
       />
-      <Photo profile={me.profile} onChanged={onChanged} />
       <Form
         store={store}
         onSubmit={submit}
@@ -144,79 +137,37 @@ function ProfileForm({
         submitLabel="Salvar dados"
         pendingLabel="Salvando…"
       >
-        <TextField name="displayName" label="Nome" autoComplete="name" textContentType="name" />
-        <PhoneField
-          name="phone"
-          label="Telefone"
-          optional
-          description="Com DDD. Usado para o negócio falar com você pelo WhatsApp."
-        />
-        <SelectField
-          name="timezone"
-          label="Fuso horário"
-          options={timezoneOptions(me.profile.timezone)}
-          description="Horários de agendamentos e lembretes seguem este fuso."
-        />
-        <Text style={text.heading} accessibilityRole="header">
-          Horário silencioso
-        </Text>
-        <Text style={text.small}>
-          Nesse intervalo não enviamos lembretes nem avisos que possam esperar.
-        </Text>
-        <TimeField
-          name="quietHoursStartLocal"
-          label="Início do horário silencioso"
-          description="Exemplo: 22:00."
-        />
-        <TimeField
-          name="quietHoursEndLocal"
-          label="Fim do horário silencioso"
-          description="Exemplo: 08:00."
-        />
+        <FormCard title="Seus dados">
+          <TextField name="displayName" label="Nome" autoComplete="name" textContentType="name" />
+          <PhoneField
+            name="phone"
+            label="Telefone"
+            optional
+            description="Com DDD. Usado para o negócio falar com você pelo WhatsApp."
+          />
+          <SelectField
+            name="timezone"
+            label="Fuso horário"
+            options={timezoneOptions(me.profile.timezone)}
+            description="Horários de agendamentos e lembretes seguem este fuso."
+          />
+        </FormCard>
+        <FormCard title="Horário silencioso">
+          <Text style={text.small}>
+            Nesse intervalo não enviamos lembretes nem avisos que possam esperar.
+          </Text>
+          <TimeField
+            name="quietHoursStartLocal"
+            label="Início do horário silencioso"
+            description="Exemplo: 22:00."
+          />
+          <TimeField
+            name="quietHoursEndLocal"
+            label="Fim do horário silencioso"
+            description="Exemplo: 08:00."
+          />
+        </FormCard>
       </Form>
     </Screen>
-  );
-}
-
-/** Foto opcional e privada: o negócio só a vê depois da contratação (ADR 0023). */
-function Photo({
-  profile,
-  onChanged,
-}: {
-  readonly profile: MeResponse['profile'];
-  readonly onChanged: () => void;
-}) {
-  const [failed, setFailed] = useState(false);
-  const save = async (mediaId: string | null) => {
-    await api.request('/me/photo', userProfileSchema, { method: 'PUT', body: { mediaId } });
-    onChanged();
-  };
-  return (
-    <View style={{ gap: theme.space[3] }}>
-      <Avatar name={profile.displayName} uri={profile.photoUrl} size={96} />
-      <Text style={text.small}>Opcional. O negócio só vê depois que você contratar.</Text>
-      <PhotoUpload
-        target={{ purpose: 'customer_photo', contextId: profile.id }}
-        label="Foto de perfil"
-        successMessage="Foto salva"
-        submitLabel="Salvar foto"
-        attach={save}
-      />
-      {profile.photoUrl ? (
-        <Button
-          label="Remover foto"
-          variant="danger"
-          onPress={() => {
-            setFailed(false);
-            void save(null).catch(() => {
-              setFailed(true);
-            });
-          }}
-        />
-      ) : null}
-      {failed ? (
-        <Notice tone="error" live="assertive" title="Não foi possível remover a foto agora" />
-      ) : null}
-    </View>
   );
 }

@@ -23,7 +23,7 @@ export function MyClaimsScreen() {
   useFocusEffect(reload);
   return (
     <Screen>
-      <Heading title="Minhas reivindicações" />
+      <Heading back title="Minhas reivindicações" />
       <ResourceView shape="cards" resource={resource} loading="Carregando…" onRetry={reload}>
         {(claims) =>
           claims.length === 0 ? (

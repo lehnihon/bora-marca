@@ -6,12 +6,12 @@ import {
   pointsSummarySchema,
 } from '@bora-marca/contracts';
 import { useFocusEffect } from 'expo-router';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { AlertBell } from '../../components/AlertBell';
 import { Avatar } from '../../components/Avatar';
 import { BrandHero } from '../../components/BrandHero';
-import { Icon } from '../../components/Icon';
+import { PhotoButton } from '../../components/form/PhotoButton';
 import { Button } from '../../components/Button';
 import { ViewerLocation } from '../../components/ViewerLocation';
 import { LevelBadge } from '../../components/LevelBadge';
@@ -97,7 +97,7 @@ export function AccountScreen() {
           <AlertBell color={theme.color.inverse} />
         </View>
         {me.resource.status === 'ready' ? (
-          <ProfileHeader {...me.resource.data} />
+          <ProfileHeader {...me.resource.data} onPhotoSaved={me.reload} />
         ) : (
           <ActivityIndicator
             color={theme.color.inverse}
@@ -158,22 +158,17 @@ export function AccountScreen() {
   );
 }
 
-function ProfileHeader({ user, profile }: MeResponse) {
+function ProfileHeader({
+  user,
+  profile,
+  onPhotoSaved,
+}: MeResponse & { readonly onPhotoSaved: () => void }) {
   const router = useRouter();
   return (
     <View style={styles.header}>
       <View>
         <Avatar name={profile.displayName} uri={profile.photoUrl} size={104} round />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Trocar foto"
-          onPress={() => {
-            router.push(routes.editProfile);
-          }}
-          style={styles.photoButton}
-        >
-          <Icon name="add" color={theme.color.ink} />
-        </Pressable>
+        <PhotoButton profileId={profile.id} onSaved={onPhotoSaved} />
       </View>
       <Text style={styles.name} accessibilityRole="header">
         {profile.displayName}
@@ -193,17 +188,6 @@ function ProfileHeader({ user, profile }: MeResponse) {
 const styles = StyleSheet.create({
   bell: { alignItems: 'flex-end' },
   header: { alignItems: 'center', gap: theme.space[2] },
-  photoButton: {
-    position: 'absolute',
-    right: -6,
-    bottom: -6,
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 22,
-    backgroundColor: theme.color.accent,
-  },
   name: {
     fontFamily: fonts.brandSemibold,
     fontSize: theme.fontSize.xl.size,

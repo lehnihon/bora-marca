@@ -7,8 +7,8 @@ import { statusLabels } from './claim-forms';
 
 export function MyClaimsScreen({ claims }: { readonly claims: readonly Claim[] }) {
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <PageHeading title="Minhas reivindicações" />
+    <div className="flex flex-col gap-6">
+      <PageHeading back="/account" title="Minhas reivindicações" />
       {claims.length === 0 ? (
         <p className="text-ink-secondary">
           Você ainda não reivindicou nenhum perfil. Encontre o seu negócio na busca.

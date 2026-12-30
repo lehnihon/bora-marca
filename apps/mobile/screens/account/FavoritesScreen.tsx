@@ -15,7 +15,7 @@ export function FavoritesScreen() {
   const { resource, reload } = useResource('favorites', loadFavorites);
   return (
     <Screen>
-      <Heading title="Favoritos" />
+      <Heading back title="Favoritos" />
       <ResourceView
         shape="rows"
         resource={resource}

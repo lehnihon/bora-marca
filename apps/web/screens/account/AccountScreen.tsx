@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { AlertBell } from '../../components/AlertBell';
 import { BusinessMark } from '../../components/BusinessMark';
 import { ButtonLink } from '../../components/ButtonLink';
-import { PlusIcon } from '../../components/icons';
+import { PhotoButton } from '../../components/form/PhotoButton';
 import { ViewerLocation } from '../../components/ViewerLocation';
 import { LevelBadge } from '../../components/LevelBadge';
 import { LinkGroup } from '../../components/LinkGroup';
@@ -100,13 +100,7 @@ export function AccountScreen({
             url={me.profile.photoUrl}
             className="size-28 rounded-full border-4 border-brand-accent text-3xl"
           />
-          <Link
-            href="/account/edit"
-            aria-label="Trocar foto"
-            className="absolute -right-1 -bottom-1 flex size-11 items-center justify-center rounded-full bg-action-accent text-ink no-underline"
-          >
-            <PlusIcon />
-          </Link>
+          <PhotoButton profileId={me.profile.id} />
         </div>
         <h1 className="font-brand text-2xl font-semibold break-words text-inverse">
           {me.profile.displayName}

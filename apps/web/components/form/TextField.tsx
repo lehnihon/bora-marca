@@ -2,10 +2,11 @@
 
 import { Field } from '@base-ui/react/field';
 import { useBitField, useBitStore } from '@lehnihon/bit-form/react';
-import type { HTMLInputAutoCompleteAttribute } from 'react';
+import { type HTMLInputAutoCompleteAttribute, useState } from 'react';
 
 import { FieldShell, controlClass } from './FieldShell';
 import { fieldId } from './form-context';
+import { EyeIcon, EyeOffIcon } from './icons';
 import { formMasks, type FormMaskName } from './masks';
 
 export interface TextFieldProps {
@@ -40,6 +41,8 @@ export function TextField({
 }: TextFieldProps) {
   const field = useBitField(name);
   const store = useBitStore();
+  const [shown, setShown] = useState(false);
+  const password = type === 'password';
   if (mask && store.feature.resolveMask(name) !== formMasks[mask]) {
     // Máscara é configuração do store; o kit só confere para não exibir texto sem formatação.
     throw new Error(`O campo "${name}" exige fields["${name}"].mask = formMasks.${mask}.`);
@@ -54,19 +57,34 @@ export function TextField({
       touched={field.meta.touched}
       className={className}
     >
-      <Field.Control
-        id={fieldId(name)}
-        type={type}
-        value={field.displayValue}
-        onChange={field.onChange}
-        onBlur={field.onBlur}
-        autoComplete={autoComplete}
-        inputMode={inputMode}
-        placeholder={placeholder}
-        disabled={disabled}
-        aria-required={!optional}
-        className={controlClass}
-      />
+      <div className="relative">
+        <Field.Control
+          id={fieldId(name)}
+          type={password && shown ? 'text' : type}
+          value={field.displayValue}
+          onChange={field.onChange}
+          onBlur={field.onBlur}
+          autoComplete={autoComplete}
+          inputMode={inputMode}
+          placeholder={placeholder}
+          disabled={disabled}
+          aria-required={!optional}
+          className={password ? `${controlClass} pr-12` : controlClass}
+        />
+        {password ? (
+          <button
+            type="button"
+            aria-label={shown ? 'Ocultar senha' : 'Mostrar senha'}
+            disabled={disabled}
+            onClick={() => {
+              setShown(!shown);
+            }}
+            className="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-sm text-ink-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+          >
+            {shown ? <EyeOffIcon /> : <EyeIcon />}
+          </button>
+        ) : null}
+      </div>
     </FieldShell>
   );
 }

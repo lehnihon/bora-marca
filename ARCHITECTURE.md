@@ -513,7 +513,7 @@ Os formulários Bit Form devem:
 
 1. normalizar o path recebido para o nome interno do campo;
 2. associar erros conhecidos aos respectivos inputs;
-3. apresentar erros globais ou desconhecidos no resumo do formulário, sem descartá-los;
+3. apresentar erros globais ou desconhecidos, sem descartá-los: em toast na web e no app, no resumo do formulário no admin;
 4. preservar valores não sensíveis já digitados e permitir nova tentativa;
 5. evitar duplicar mensagens ou expor stack traces e detalhes internos.
 

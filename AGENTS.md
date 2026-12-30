@@ -107,11 +107,11 @@ Na agenda profissional, preserve visões operacionais, escopos autorizados, time
 - Repositório oficial: <https://gitlab.com/kenji.ccp-group/bit-form>.
 - Máscaras sempre pelo bit-form (`@lehnihon/bit-form/mask`: presets como `maskPhone`, `maskCEP`, `maskBRL`, `maskDate`, `maskTime`, `maskCPF`/`maskCNPJ`, ou `createPatternMask`/`createCurrencyMask`). Não use outra biblioteca de máscara nem formatação manual em `onChange`/componente.
 - Validação de cliente sempre pelo resolver Zod do bit-form (`@lehnihon/bit-form/resolvers/zod`); erros `422` da API entram no formulário pelos erros de servidor do bit-form. Não crie validação ad hoc em componentes, hooks ou handlers.
-- Cada superfície (web, admin, mobile) tem um kit próprio e reutilizável de campos ligados ao bit-form em `components/form/` (texto, textarea, número/valor, telefone, CEP, data, hora, select, combobox, radio group, checkbox, switch e resumo de erros). Telas usam esse kit e não montam inputs/máscaras/erros soltos. Não há kit compartilhado entre superfícies sem ADR (vale a regra de não criar pacote UI universal).
+- Cada superfície (web, admin, mobile) tem um kit próprio e reutilizável de campos ligados ao bit-form em `components/form/` (texto, textarea, número/valor, telefone, CEP, data, hora, select, combobox, radio group, checkbox e switch; o admin tem também o resumo de erros). Em web e app, erro de envio aparece só em toast, com o campo errado marcado. Telas usam esse kit e não montam inputs/máscaras/erros soltos. Não há kit compartilhado entre superfícies sem ADR (vale a regra de não criar pacote UI universal).
 - Máscara é apresentação: o DTO enviado usa o formato canônico (telefone E.164, CEP só dígitos, dinheiro em minor units com moeda, datas/horários em ISO), nunca o texto mascarado.
 - Use Zod para schemas e validação independente no backend.
 - Compartilhe por `packages/contracts` somente contratos realmente comuns; schemas específicos de formulário permanecem no cliente correspondente.
-- Mapeie erros `422` da API para campos e resumo do formulário.
+- Mapeie erros `422` da API para os campos; o que não tem campo vai para o toast (web e app) ou para o resumo (admin).
 - Validação cliente melhora UX, mas nunca substitui autorização, validação ou invariantes do servidor.
 - Não exponha segredos ou adapters server-only nos bundles.
 

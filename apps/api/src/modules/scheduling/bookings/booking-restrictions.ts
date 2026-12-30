@@ -98,7 +98,7 @@ export class BookingRestrictions {
     });
     throw new DomainError(
       'booking_restricted',
-      `Novas reservas estão pausadas por cancelamentos ou ausências recentes. Você poderá reservar de novo a partir de ${dateText.format(until)}.`,
+      `Você cancelou ou faltou em horários demais nos últimos dias, por isso novas marcações estão pausadas. Você pode marcar de novo a partir de ${dateText.format(until)}.`,
     );
   }
 

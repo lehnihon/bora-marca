@@ -19,7 +19,7 @@ export function ClaimStartScreen({ slug, name }: { readonly slug: string; readon
     setPending(true);
     try {
       const claim = await api.request(`/profiles/${slug}/claims`, claimSchema, { method: 'POST' });
-      router.push(`${routes.claims}/${claim.id}`);
+      router.replace(`${routes.claims}/${claim.id}?created=1`);
     } catch (caught) {
       toast.error(describeApiError(caught));
       setPending(false);
@@ -27,8 +27,8 @@ export function ClaimStartScreen({ slug, name }: { readonly slug: string; readon
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <PageHeading title={`Reivindicar ${name}`} />
+    <div className="flex flex-col gap-6">
+      <PageHeading back="/search" title={`Reivindicar ${name}`} />
       <p className="text-ink">
         Para assumir o perfil, você confirma um código enviado ao contato comercial ou envia o CNPJ
         com um comprovante para análise.

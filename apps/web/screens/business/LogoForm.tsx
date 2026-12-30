@@ -14,6 +14,7 @@ import { waitForMedia } from '../../lib/api/media';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { ActionButton } from '../../components/ActionButton';
 import { toast } from '../../lib/toast';
+import { cardClass } from '../../components/Detail';
 
 const schema = z.object({ mediaId: z.string().min(1, 'Escolha uma imagem.') });
 
@@ -44,7 +45,7 @@ export function LogoForm({
   }
 
   return (
-    <section aria-labelledby="logo-title" className="flex flex-col gap-3">
+    <section aria-labelledby="logo-title" className={cardClass}>
       <h2 id="logo-title" className="font-brand text-lg font-semibold text-ink">
         Logo ou foto
       </h2>

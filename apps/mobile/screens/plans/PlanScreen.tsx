@@ -73,6 +73,7 @@ export function PlanScreen() {
   return (
     <Screen>
       <Heading
+        back
         title="Planos e assinatura"
         info="O essencial é gratuito. O plano pago é opcional e renova todo mês até você cancelar."
       />

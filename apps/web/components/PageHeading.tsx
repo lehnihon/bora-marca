@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { cn } from '../lib/cn';
 import { AlertBell } from './AlertBell';
+import { BackButton } from './BackButton';
 import { InfoDialog } from './InfoDialog';
 
 export function PageHeading({
@@ -11,7 +12,10 @@ export function PageHeading({
   id,
   level = 1,
   bell = false,
+  back,
 }: {
+  /** Tela interna: mostra o voltar à esquerda do título, com esta rota de reserva. */
+  readonly back?: string | undefined;
   /** Sino de alertas à direita do título, nas telas das abas (no computador ele fica no topo). */
   readonly bell?: boolean | undefined;
   readonly title: string;
@@ -27,6 +31,7 @@ export function PageHeading({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-1">
+        {back ? <BackButton fallback={back} className="mr-2" /> : null}
         <Title
           id={id}
           className={cn(

@@ -24,10 +24,8 @@ export function CalendarField({
 }) {
   const field = useBitField(name);
   const value = typeof field.value === 'string' ? field.value : '';
-  const { submitted, registerLabel } = useFormUi();
-  useEffect(() => {
-    registerLabel(name, label);
-  }, [name, label, registerLabel]);
+  const { submitted, registerField } = useFormUi();
+  useEffect(() => registerField(name), [name, registerField]);
   const error = field.meta.touched || submitted ? field.meta.error : undefined;
   return (
     <fieldset className="flex flex-col gap-2">

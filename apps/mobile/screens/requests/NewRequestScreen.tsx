@@ -11,7 +11,7 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import * as Crypto from 'expo-crypto';
 import { useState } from 'react';
 
-import { CreditStatus } from '../../components/CreditStatus';
+import { NoCreditsNotice } from '../../components/CreditStatus';
 import {
   DateField,
   Form,
@@ -36,6 +36,8 @@ import {
   URGENCY,
 } from './open-request-form';
 import { useRouter } from '../../lib/router';
+import { BackButton } from '../../components/BackBar';
+import { FormCard } from '../../components/FormCard';
 
 const all = `?limit=${String(PAGE_LIMIT_MAX)}`;
 
@@ -57,14 +59,18 @@ export function NewRequestScreen() {
   const { resource, reload } = useResource('open-request-directory', loadDirectory);
   return (
     <Screen>
+      {resource.status === 'ready' ? null : <BackButton />}
       <ResourceView shape="form" resource={resource} loading="Carregando…" onRetry={reload}>
         {(directory) =>
           directory ? (
             <RequestForm {...directory} />
           ) : (
-            <Notice tone="info" title="Ainda não há cidade ativa">
-              O pedido de propostas abre quando a primeira cidade for ativada.
-            </Notice>
+            <>
+              <BackButton />
+              <Notice tone="info" title="Ainda não há cidade ativa">
+                O pedido de propostas abre quando a primeira cidade for ativada.
+              </Notice>
+            </>
           )
         }
       </ResourceView>
@@ -102,10 +108,11 @@ function RequestForm({
   return (
     <>
       <Heading
+        back
         title="Pedir propostas"
-        lead={`Os profissionais de ${city.name} que atendem a categoria recebem o pedido. Antes de você escolher, eles veem só suas iniciais e o bairro. Quem tem plano Profissional Plus recebe 6 horas antes; isso não muda a ordem das propostas nem a sua escolha.`}
+        info={`Os profissionais de ${city.name} que atendem a categoria recebem o pedido. Antes de você escolher, eles veem só suas iniciais e o bairro. Quem tem plano Profissional Plus recebe 6 horas antes; isso não muda a ordem das propostas nem a sua escolha. Cada pedido usa 1 crédito, que não volta se ele for cancelado ou vencer.`}
       />
-      <CreditStatus spending />
+      <NoCreditsNotice />
       <Form
         store={store}
         onSubmit={async (values) => {
@@ -119,7 +126,7 @@ function RequestForm({
               body,
               idempotencyKey: key,
             });
-            router.replace({
+            router.finishTo('/requests', {
               pathname: '/requests/[requestId]',
               params: { requestId: created.id },
             });
@@ -134,29 +141,37 @@ function RequestForm({
         submitLabel="Pedir propostas"
         pendingLabel="Enviando…"
       >
-        <SelectField name="categorySlug" label="Tipo de serviço" options={options(categories)} />
-        <SelectField name="neighborhoodSlug" label="Seu bairro" options={options(neighborhoods)} />
-        <TextareaField
-          name="description"
-          label="O que você precisa"
-          maxLength={1000}
-          description="Não inclua nome, telefone nem endereço aqui."
-        />
-        <RadioGroupField
-          name="urgency"
-          label="Quando"
-          options={Object.entries(URGENCY).map(([value, label]) => ({ value, label }))}
-        />
-        <RadioGroupField
-          name="context"
-          label="Onde será o atendimento"
-          options={[
-            { value: 'general', label: 'A combinar' },
-            { value: 'home_service', label: 'No meu endereço' },
-          ]}
-        />
-        <AddressLine />
-        <DateField name="preferredDate" label="Data de preferência" optional />
+        <FormCard title="O serviço">
+          <SelectField name="categorySlug" label="Tipo de serviço" options={options(categories)} />
+          <TextareaField
+            name="description"
+            label="O que você precisa"
+            maxLength={1000}
+            description="Não inclua nome, telefone nem endereço aqui."
+          />
+          <RadioGroupField
+            name="urgency"
+            label="Quando"
+            options={Object.entries(URGENCY).map(([value, label]) => ({ value, label }))}
+          />
+        </FormCard>
+        <FormCard title="Onde e quando">
+          <SelectField
+            name="neighborhoodSlug"
+            label="Seu bairro"
+            options={options(neighborhoods)}
+          />
+          <RadioGroupField
+            name="context"
+            label="Onde será o atendimento"
+            options={[
+              { value: 'general', label: 'A combinar' },
+              { value: 'home_service', label: 'No meu endereço' },
+            ]}
+          />
+          <AddressLine />
+          <DateField name="preferredDate" label="Data de preferência" optional />
+        </FormCard>
       </Form>
     </>
   );

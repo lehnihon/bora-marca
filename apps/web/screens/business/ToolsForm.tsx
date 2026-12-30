@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { Form, SwitchField } from '../../components/form';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
+import { cardClass } from '../../components/Detail';
 
 const FIELDS = ['booking', 'catalog', 'whatsapp'] as const;
 
@@ -30,7 +31,7 @@ export function ToolsForm({
     }),
   );
   return (
-    <section aria-labelledby="tools-title" className="flex flex-col gap-2">
+    <section aria-labelledby="tools-title" className={cardClass}>
       <h2 id="tools-title" className="font-brand text-sm font-semibold text-ink-secondary">
         O que o cliente pode fazer
       </h2>

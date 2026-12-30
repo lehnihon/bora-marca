@@ -80,7 +80,7 @@ function Visitor() {
   const router = useRouter();
   return (
     <Screen>
-      <View>
+      <View style={styles.top}>
         <Hero>
           <Button
             label="Buscar profissionais"
@@ -121,7 +121,7 @@ function Member() {
   const data = resource.status === 'ready' ? resource.data : null;
   return (
     <Screen>
-      <View>
+      <View style={styles.top}>
         <Hero>
           <ProfessionalSearch
             professionals={(data?.businesses ?? []).filter((item) => item.bookable)}
@@ -282,6 +282,8 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.lg,
     backgroundColor: theme.color.raised,
   },
+  /** O mesmo filete que separa os banners de promoção. */
+  top: { gap: 1 },
   search: {
     padding: theme.space[3],
     borderRadius: theme.radius.md,

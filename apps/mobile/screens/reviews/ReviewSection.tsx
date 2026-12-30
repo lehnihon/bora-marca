@@ -18,6 +18,7 @@ import {
   type ReviewFormValues,
   toContent,
 } from './review-forms';
+import { Card } from '../../components/Card';
 
 const RATINGS = [
   { value: '5', label: '5 · Ótimo' },
@@ -51,7 +52,7 @@ function Loaded({ sourceType, sourceId, initial }: Props & { readonly initial: O
   const { review } = data;
   if (!data.eligible && !review) return null;
   return (
-    <View style={{ gap: theme.space[3] }}>
+    <Card>
       <Text style={text.heading} accessibilityRole="header">
         Sua avaliação
       </Text>
@@ -86,7 +87,7 @@ function Loaded({ sourceType, sourceId, initial }: Props & { readonly initial: O
           }}
         />
       ) : null}
-    </View>
+    </Card>
   );
 }
 

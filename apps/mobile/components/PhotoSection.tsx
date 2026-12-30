@@ -8,6 +8,7 @@ import { Button } from './Button';
 import { Notice } from './Notice';
 import { PhotoUpload } from './PhotoUpload';
 import { toast } from '../lib/toast';
+import { Card } from './Card';
 
 export interface Photos {
   readonly items: readonly {
@@ -75,7 +76,7 @@ export function PhotoSection({
   }
 
   return (
-    <View style={styles.section}>
+    <Card>
       <Text style={text.heading} accessibilityRole="header">
         {title}
       </Text>
@@ -112,12 +113,11 @@ export function PhotoSection({
         />
       ) : null}
       {photos.canEdit ? <Text style={text.small}>{note}</Text> : null}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: theme.space[3] },
   photo: { gap: theme.space[1] },
   image: {
     width: '100%',

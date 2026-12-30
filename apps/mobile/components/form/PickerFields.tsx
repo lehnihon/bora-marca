@@ -106,7 +106,6 @@ function NativePickerField({
       optional={optional}
       error={field.meta.error}
       touched={field.meta.touched}
-      focus={focus}
     >
       {({ visibleError, hint }) => (
         <>

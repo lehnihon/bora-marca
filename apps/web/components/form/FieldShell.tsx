@@ -34,10 +34,8 @@ export function FieldShell({
   className,
   labelHidden,
 }: FieldShellProps) {
-  const { submitted, registerLabel } = useFormUi();
-  useEffect(() => {
-    registerLabel(name, label);
-  }, [name, label, registerLabel]);
+  const { submitted, registerField } = useFormUi();
+  useEffect(() => registerField(name), [name, registerField]);
   const visibleError = error && (touched || submitted) ? error : undefined;
 
   return (

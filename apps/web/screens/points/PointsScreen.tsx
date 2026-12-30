@@ -40,8 +40,9 @@ export function PointsScreen({
 }) {
   const { level, levels, entries } = summary;
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading
+        back="/account"
         title="Pontos e nível"
         info="Pontos não valem dinheiro, não se transferem e não são trocados por serviços."
       />

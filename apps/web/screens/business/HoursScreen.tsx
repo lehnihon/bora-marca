@@ -9,7 +9,6 @@ import Link from 'next/link';
 import { PageHeading } from '../../components/PageHeading';
 import { cn } from '../../lib/cn';
 import { routes } from '../../lib/navigation';
-import { BackLink } from './BackLink';
 import { Blocks } from './Blocks';
 import { BookingReadiness } from './BookingReadiness';
 import { NoticeForm } from './NoticeForm';
@@ -38,9 +37,9 @@ export function HoursScreen({
     })),
   ];
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <BackLink href={base}>Voltar ao negócio</BackLink>
+    <div className="flex flex-col gap-6">
       <PageHeading
+        back={base}
         title="Horários"
         info="Quem não tem horário próprio segue o padrão do negócio."
       />

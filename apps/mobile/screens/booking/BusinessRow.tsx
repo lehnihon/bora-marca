@@ -25,7 +25,12 @@ export function BusinessRow({
   readonly logoUrl: string | null;
   readonly detail: string;
   readonly slug: string;
-  readonly preset?: { readonly items?: string; readonly date?: string; readonly time?: string };
+  readonly preset?: {
+    readonly items?: string;
+    readonly date?: string;
+    readonly startsAt?: string | undefined;
+    readonly from?: string;
+  };
 }) {
   const router = useRouter();
   return (

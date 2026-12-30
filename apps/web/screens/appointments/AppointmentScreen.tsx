@@ -99,8 +99,9 @@ export function AppointmentScreen({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <DetailHero
+        back={routes.appointments}
         name={other}
         imageUrl={provider ? item.customerPhotoUrl : item.businessImageUrl}
         status={statusText(item)}
@@ -183,7 +184,10 @@ export function AppointmentScreen({
       <DetailCard title="Detalhes">
         <DetailRows
           rows={[
-            ['Duração', `${String(item.durationMinutes)} minutos`],
+            [
+              'Duração',
+              item.durationMinutes > 0 ? `${String(item.durationMinutes)} minutos` : null,
+            ],
             [
               'Pagamento direto',
               item.paymentStatus === 'reported_paid'

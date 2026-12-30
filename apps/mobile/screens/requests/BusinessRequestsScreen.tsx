@@ -29,7 +29,7 @@ export function BusinessRequestsScreen({ businessId }: { readonly businessId: st
   useFocusEffect(reload);
   return (
     <Screen>
-      <Heading title="Pedidos de orçamento" />
+      <Heading back title="Pedidos de orçamento" />
       <ResourceView
         shape="cards"
         resource={resource}

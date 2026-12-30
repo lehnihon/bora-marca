@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 
 import { OpportunitiesScreen } from '../screens/requests/OpportunitiesScreen';
 import { toCreateQuote } from '../screens/requests/quote-form';
+import { toast } from '../lib/toast';
 import { pickDate } from './pick';
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'chave-fixa-789' }));
@@ -156,7 +157,9 @@ describe('oportunidades no app', () => {
     );
     await fireEvent.press(await screen.findByRole('button', { name: 'Enviar orçamento' }));
     await fireEvent.press(lastSubmit());
-    expect(await screen.findByText(/problema.* para corrigir/)).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(toast.snapshot()[0]?.tone).toBe('error');
+    });
 
     await fireEvent.changeText(screen.getByLabelText('Valor total'), '15000');
     await fireEvent.changeText(

@@ -50,19 +50,25 @@ async function loadPromotions(): Promise<PublicPromotion[]> {
   return api.request(`${base}/promotions${query}`, z.array(publicPromotionSchema));
 }
 
-function Picture({ item, height }: { readonly item: PublicPromotion; readonly height: number }) {
-  return item.imageUrl ? (
-    <Image source={{ uri: item.imageUrl }} style={[styles.image, { height }]} />
-  ) : (
-    <View style={[styles.image, styles.fallback, { height }]}>
-      <Avatar name={item.businessName} uri={item.logoUrl} />
-    </View>
+/** Imagem ao fundo do banner, com a máscara que mantém o texto branco legível (docs/BRAND.md). */
+function Backdrop({ item }: { readonly item: PublicPromotion }) {
+  return (
+    <>
+      {item.imageUrl ? (
+        <Image source={{ uri: item.imageUrl }} style={styles.image} />
+      ) : (
+        <View style={[StyleSheet.absoluteFill, styles.fallback]}>
+          <Avatar name={item.businessName} uri={item.logoUrl} />
+        </View>
+      )}
+      <View style={[StyleSheet.absoluteFill, styles.shade]} />
+    </>
   );
 }
 
 /**
- * A primeira promoção em destaque e as outras em miniaturas coladas, abertas a visitantes. Pagos e
- * gratuitos aparecem igual, na ordem da API. Sem promoção ou sem resposta, o bloco não aparece.
+ * A primeira promoção em um banner grande e as outras em banners menores colados, com o texto sobre a
+ * imagem, abertas a visitantes. Pagos e gratuitos aparecem igual, na ordem da API. Sem promoção ou sem resposta, o bloco não aparece.
  */
 export function PromotionsSection() {
   const router = useRouter();
@@ -83,32 +89,46 @@ export function PromotionsSection() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Promoção: ${first.title}, ${first.businessName}, até ${until(first.endsAt)}`}
+        style={[
+          styles.banner,
+          // Altura mínima, não fixa: com fonte ampliada o banner cresce junto com o texto.
+          { minHeight: Math.max(208, Math.min(Math.round((width * 9) / 16), 320)) },
+        ]}
         onPress={() => {
           open(first.id);
         }}
       >
-        <Picture item={first} height={Math.min(Math.round((width * 9) / 16), 320)} />
+        <Backdrop item={first} />
         <View style={styles.caption}>
           <Text style={styles.kicker}>Promoção</Text>
-          <Text style={styles.title}>{first.title}</Text>
-          <Text style={styles.detail}>
+          <Text style={styles.title} numberOfLines={2}>
+            {first.title}
+          </Text>
+          <Text style={styles.detail} numberOfLines={2}>
+            {first.description}
+          </Text>
+          <Text style={styles.meta}>
             {first.businessName} · até {until(first.endsAt)}
           </Text>
         </View>
       </Pressable>
       {others.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.row}
+        >
           {others.map((item) => (
             <Pressable
               key={item.id}
               accessibilityRole="button"
               accessibilityLabel={`Promoção: ${item.title}, ${item.businessName}`}
-              style={[styles.thumb, { width: Math.round(width * 0.4) }]}
+              style={[styles.banner, styles.thumb, { width: Math.round(width * 0.4) }]}
               onPress={() => {
                 open(item.id);
               }}
             >
-              <Picture item={item} height={96} />
+              <Backdrop item={item} />
               <Text style={styles.thumbTitle} numberOfLines={2}>
                 {item.title}
               </Text>
@@ -121,25 +141,37 @@ export function PromotionsSection() {
 }
 
 const styles = StyleSheet.create({
-  // De ponta a ponta, anulando o respiro da tela.
-  block: { marginHorizontal: -theme.space[4] },
+  // De ponta a ponta, anulando o respiro da tela; o filete de 1 separa o destaque dos banners menores.
+  block: { marginHorizontal: -theme.space[4], gap: 1 },
   hidden: { position: 'absolute', width: 1, height: 1, opacity: 0 },
-  image: { width: '100%' },
-  fallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.subtle },
-  caption: {
-    gap: theme.space[1],
-    paddingHorizontal: theme.space[4],
-    paddingVertical: theme.space[3],
-    backgroundColor: theme.color.brandPrimary,
+  banner: { justifyContent: 'flex-end', overflow: 'hidden' },
+  image: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  // O logo fica no alto para o texto, na base, não passar por cima dele.
+  fallback: {
+    alignItems: 'center',
+    paddingTop: theme.space[3],
+    backgroundColor: theme.color.subtle,
   },
-  kicker: { fontFamily: fonts.bodyBold, fontSize: 14, color: theme.color.accent },
-  title: { fontFamily: fonts.brandSemibold, fontSize: 18, color: theme.color.inverse },
+  shade: { backgroundColor: theme.color.ink, opacity: 0.65 },
+  caption: { alignItems: 'flex-start', gap: theme.space[1], padding: theme.space[4] },
+  kicker: {
+    fontFamily: fonts.bodyBold,
+    fontSize: 12,
+    paddingHorizontal: theme.space[2],
+    borderRadius: theme.radius.sm,
+    overflow: 'hidden',
+    backgroundColor: theme.color.accent,
+    color: theme.color.ink,
+  },
+  title: { fontFamily: fonts.brandSemibold, fontSize: 20, color: theme.color.inverse },
   detail: { ...text.small, color: theme.color.inverse },
-  thumb: {
-    borderRightWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: theme.color.borderSubtle,
-    backgroundColor: theme.color.raised,
+  meta: { ...text.small, fontFamily: fonts.bodySemibold, color: theme.color.inverse },
+  row: { flexGrow: 1, gap: 1 },
+  thumb: { flexGrow: 1, minHeight: 112 },
+  thumbTitle: {
+    ...text.small,
+    fontFamily: fonts.bodySemibold,
+    color: theme.color.inverse,
+    padding: theme.space[2],
   },
-  thumbTitle: { ...text.small, color: theme.color.ink, padding: theme.space[2] },
 });

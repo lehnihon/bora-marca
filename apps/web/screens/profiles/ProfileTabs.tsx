@@ -3,8 +3,7 @@
 import { Tabs } from '@base-ui/react/tabs';
 import type { ReactNode } from 'react';
 
-const tab =
-  'min-h-11 border-b-4 border-transparent px-1 font-semibold text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-[active]:border-action-accent data-[active]:text-ink';
+import { segmentedTab, segmentedTrack } from '../../components/segmented-class';
 
 export function ProfileTabs({
   initial,
@@ -21,16 +20,16 @@ export function ProfileTabs({
   const first = initial === 'items' && items === null ? 'about' : initial;
   return (
     <Tabs.Root defaultValue={first} className="flex flex-col gap-2">
-      <Tabs.List aria-label="Sobre o negócio" className="flex gap-6 border-b border-border-subtle">
-        <Tabs.Tab value="about" className={tab}>
+      <Tabs.List aria-label="Sobre o negócio" className={segmentedTrack}>
+        <Tabs.Tab value="about" className={segmentedTab}>
           Sobre
         </Tabs.Tab>
         {items === null ? null : (
-          <Tabs.Tab value="items" className={tab}>
+          <Tabs.Tab value="items" className={segmentedTab}>
             Itens
           </Tabs.Tab>
         )}
-        <Tabs.Tab value="reviews" className={tab}>
+        <Tabs.Tab value="reviews" className={segmentedTab}>
           Avaliações
         </Tabs.Tab>
       </Tabs.List>

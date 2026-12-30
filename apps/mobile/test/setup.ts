@@ -6,6 +6,14 @@ import '../lib/platform/window-events';
 import type * as React from 'react';
 // Ícones são decorativos; a fonte nativa não carrega no Jest.
 jest.mock('@expo/vector-icons/Ionicons', () => () => null);
+jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
+// Desenho nativo: os ícones em SVG também são decorativos.
+jest.mock('react-native-svg', () => ({
+  __esModule: true,
+  default: () => null,
+  Circle: () => null,
+  Path: () => null,
+}));
 // Seletor nativo: os testes disparam `onChange` pelo testID.
 jest.mock('@react-native-community/datetimepicker', () => ({
   __esModule: true,

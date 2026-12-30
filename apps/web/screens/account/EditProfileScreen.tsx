@@ -30,7 +30,7 @@ import {
   toUpdateProfileRequest,
   type ProfileFormValues,
 } from './profile-form';
-import { PhotoForm } from './PhotoForm';
+import { DetailCard } from '../../components/Detail';
 
 export function EditProfileScreen({ me }: { readonly me: MeResponse }) {
   const router = useRouter();
@@ -62,13 +62,13 @@ export function EditProfileScreen({ me }: { readonly me: MeResponse }) {
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading
+        back="/account"
         id="profile-title"
         title="Editar dados"
         info="Esses dados aparecem para os negócios com quem você combina um atendimento."
       />
-      <PhotoForm profile={me.profile} />
       <Form
         store={store}
         onSubmit={submit}
@@ -77,29 +77,35 @@ export function EditProfileScreen({ me }: { readonly me: MeResponse }) {
         submitLabel="Salvar dados"
         pendingLabel="Salvando…"
       >
-        <TextField name="displayName" label="Nome" autoComplete="name" />
-        <PhoneField
-          name="phone"
-          label="Telefone"
-          optional
-          description="Com DDD. Usado para o negócio falar com você pelo WhatsApp."
-        />
-        <SelectField
-          name="timezone"
-          label="Fuso horário"
-          options={timezoneOptions(me.profile.timezone)}
-          description="Horários de agendamentos e lembretes seguem este fuso."
-        />
-        <fieldset className="flex flex-col gap-4">
-          <legend className="font-brand text-lg font-semibold text-ink">Horário silencioso</legend>
-          <p className="-mt-2 text-ink-secondary">
-            Nesse intervalo não enviamos lembretes nem avisos que possam esperar.
-          </p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TimeField name="quietHoursStartLocal" label="Início" description="Exemplo: 22:00." />
-            <TimeField name="quietHoursEndLocal" label="Fim" description="Exemplo: 08:00." />
-          </div>
-        </fieldset>
+        <DetailCard title="Seus dados">
+          <TextField name="displayName" label="Nome" autoComplete="name" />
+          <PhoneField
+            name="phone"
+            label="Telefone"
+            optional
+            description="Com DDD. Usado para o negócio falar com você pelo WhatsApp."
+          />
+          <SelectField
+            name="timezone"
+            label="Fuso horário"
+            options={timezoneOptions(me.profile.timezone)}
+            description="Horários de agendamentos e lembretes seguem este fuso."
+          />
+        </DetailCard>
+        <DetailCard>
+          <fieldset className="flex flex-col gap-4">
+            <legend className="font-brand text-lg font-semibold text-ink">
+              Horário silencioso
+            </legend>
+            <p className="mt-1 text-ink-secondary">
+              Nesse intervalo não enviamos lembretes nem avisos que possam esperar.
+            </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <TimeField name="quietHoursStartLocal" label="Início" description="Exemplo: 22:00." />
+              <TimeField name="quietHoursEndLocal" label="Fim" description="Exemplo: 08:00." />
+            </div>
+          </fieldset>
+        </DetailCard>
       </Form>
     </div>
   );

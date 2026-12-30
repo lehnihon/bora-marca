@@ -27,6 +27,7 @@ export function StaffScreen({ businessId }: { readonly businessId: string }) {
   return (
     <Screen>
       <Heading
+        back
         title="Equipe"
         info="Quem atende com horário marcado. Se você trabalha sozinho, cadastre só você."
       />

@@ -39,6 +39,7 @@ export function ItemsScreen({
   return (
     <Screen>
       <Heading
+        back={!bell}
         title="Catálogo"
         bell={bell}
         info="O catálogo é opcional. Sem itens, seu negócio atende sob consulta."

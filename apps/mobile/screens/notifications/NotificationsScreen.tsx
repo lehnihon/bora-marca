@@ -39,7 +39,7 @@ export function NotificationsScreen() {
   useFocusEffect(reload);
   return (
     <Screen>
-      <Heading title="Alertas" />
+      <Heading back title="Alertas" />
       <ResourceView
         shape="cards"
         resource={resource}

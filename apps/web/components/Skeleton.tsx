@@ -206,7 +206,7 @@ const shapes: Record<SkeletonShape, () => ReactNode> = {
 
 export function Skeleton({ shape = 'cards' }: { readonly shape?: SkeletonShape | undefined }) {
   return (
-    <div aria-hidden="true" className="flex w-full max-w-xl flex-col gap-3">
+    <div aria-hidden="true" className="flex w-full flex-col gap-3">
       {shapes[shape]()}
     </div>
   );

@@ -20,6 +20,7 @@ import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { text, theme } from '../../lib/theme';
 import { toast } from '../../lib/toast';
+import { Card } from '../../components/Card';
 
 export function BusinessPhotosScreen({ businessId }: { readonly businessId: string }) {
   const base = `/businesses/${encodeURIComponent(businessId)}`;
@@ -32,7 +33,7 @@ export function BusinessPhotosScreen({ businessId }: { readonly businessId: stri
   });
   return (
     <Screen>
-      <Heading title="Logo e fotos" info="As imagens são opcionais." />
+      <Heading back title="Logo e fotos" info="As imagens são opcionais." />
       <ResourceView
         shape="photos"
         resource={resource}
@@ -91,7 +92,7 @@ function Photos({
     <View style={styles.page}>
       {failure ? <Notice tone="error" live="assertive" title={failure} /> : null}
 
-      <View style={styles.section}>
+      <Card>
         <Text style={text.heading} accessibilityRole="header">
           Logo ou foto
         </Text>
@@ -131,9 +132,9 @@ function Photos({
             setRound((value) => value + 1);
           }}
         />
-      </View>
+      </Card>
 
-      <View style={styles.section}>
+      <Card>
         <Text style={text.heading} accessibilityRole="header">
           Capa e galeria
         </Text>
@@ -198,14 +199,13 @@ function Photos({
             A cota do plano está cheia. Remova uma imagem para adicionar outra.
           </Text>
         ) : null}
-      </View>
+      </Card>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { gap: theme.space[6] },
-  section: { gap: theme.space[3] },
   item: { gap: theme.space[1] },
   logo: {
     width: 96,

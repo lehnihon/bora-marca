@@ -23,7 +23,6 @@ import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
-import { BackLink } from './BackLink';
 import {
   locationFormFields,
   locationFormSchema,
@@ -32,6 +31,7 @@ import {
   toLocationFormValues,
   toUpdateLocation,
 } from './location-form';
+import { DetailCard } from '../../components/Detail';
 
 type Gps = UpdateBusinessLocation['gps'];
 
@@ -102,9 +102,9 @@ export function LocationScreen({
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <BackLink href={`${routes.business}/${businessId}`}>Voltar ao negócio</BackLink>
+    <div className="flex flex-col gap-6">
       <PageHeading
+        back={`${routes.business}/${businessId}`}
         id="location-title"
         title="Onde você atende"
         info="O bairro aproxima você de quem procura por perto. Coordenadas nunca aparecem para os clientes."
@@ -139,32 +139,39 @@ export function LocationScreen({
         submitLabel="Salvar endereço"
         pendingLabel="Salvando…"
       >
-        <ComboboxField
-          name="neighborhood"
-          label="Bairro"
-          options={[
-            { value: NO_NEIGHBORHOOD, label: 'Não informar' },
-            ...neighborhoods
-              .map((item) => ({ value: item.slug, label: item.name }))
-              .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR')),
-          ]}
-        />
-        <CepField name="postalCode" label="CEP" optional />
-        <TextField name="addressLine1" label="Rua e número" optional autoComplete="address-line1" />
-        <TextField
-          name="addressLine2"
-          label="Complemento ou referência"
-          optional
-          autoComplete="address-line2"
-        />
-        <RadioGroupField
-          name="visibility"
-          label="Quem vê o endereço"
-          options={[
-            { value: 'neighborhood_only', label: 'Só quem tiver atendimento marcado' },
-            { value: 'exact', label: 'Qualquer pessoa que veja o meu perfil' },
-          ]}
-        />
+        <DetailCard title="Endereço">
+          <ComboboxField
+            name="neighborhood"
+            label="Bairro"
+            options={[
+              { value: NO_NEIGHBORHOOD, label: 'Não informar' },
+              ...neighborhoods
+                .map((item) => ({ value: item.slug, label: item.name }))
+                .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR')),
+            ]}
+          />
+          <CepField name="postalCode" label="CEP" optional />
+          <TextField
+            name="addressLine1"
+            label="Rua e número"
+            optional
+            autoComplete="address-line1"
+          />
+          <TextField
+            name="addressLine2"
+            label="Complemento ou referência"
+            optional
+            autoComplete="address-line2"
+          />
+          <RadioGroupField
+            name="visibility"
+            label="Quem vê o endereço"
+            options={[
+              { value: 'neighborhood_only', label: 'Só quem tiver atendimento marcado' },
+              { value: 'exact', label: 'Qualquer pessoa que veja o meu perfil' },
+            ]}
+          />
+        </DetailCard>
       </Form>
       <p className="text-sm text-ink-secondary">Bairros: © colaboradores do OpenStreetMap</p>
     </div>

@@ -46,7 +46,9 @@ const styles = StyleSheet.create({
     backgroundColor: theme.color.subtle,
   },
   item: {
-    flex: 1,
+    // Divide a sobra a partir do tamanho do texto: o rótulo maior não quebra linha.
+    flexGrow: 1,
+    flexShrink: 1,
     minHeight: theme.target.minSize,
     alignItems: 'center',
     justifyContent: 'center',

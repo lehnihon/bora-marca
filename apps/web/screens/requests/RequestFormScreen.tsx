@@ -17,8 +17,9 @@ import {
   TextareaField,
   TextField,
 } from '../../components/form';
+import { DetailCard } from '../../components/Detail';
 import { PageHeading } from '../../components/PageHeading';
-import { CreditStatus } from '../../components/CreditStatus';
+import { NoCreditsNotice } from '../../components/CreditStatus';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
@@ -61,8 +62,8 @@ export function RequestFormScreen({
 
   if (options.categories.length === 0) {
     return (
-      <div className="flex max-w-xl flex-col gap-4">
-        <PageHeading title={`Orçamento com ${options.businessName}`} />
+      <div className="flex flex-col gap-4">
+        <PageHeading back="/requests" title={`Orçamento com ${options.businessName}`} />
         <p>Este negócio não está recebendo pedidos de orçamento pela Bora Marca.</p>
       </div>
     );
@@ -79,7 +80,7 @@ export function RequestFormScreen({
         body,
         idempotencyKey: key,
       });
-      router.push(`${routes.requests}/${created.id}`);
+      router.replace(`${routes.requests}/${created.id}?created=1`);
       return undefined;
     } catch (error) {
       return mapSubmitError(error, {
@@ -89,14 +90,16 @@ export function RequestFormScreen({
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <PageHeading
+        back="/requests"
         id="request-title"
         title={`Orçamento com ${options.businessName}`}
-        lead="O negócio vê o bairro agora. Rua, número e telefone só depois que você aceitar a proposta."
+        info="O negócio vê o bairro agora. Rua, número e telefone só depois que você aceitar a proposta. Cada pedido usa 1 crédito, que não volta se ele for cancelado ou vencer."
       />
-      {credits ? <CreditStatus credits={credits} spending /> : null}
-      {credits?.balance === 0 ? null : (
+      {credits?.balance === 0 ? (
+        <NoCreditsNotice />
+      ) : (
         <Form
           store={store}
           onSubmit={submit}
@@ -105,34 +108,38 @@ export function RequestFormScreen({
           submitLabel="Enviar pedido"
           pendingLabel="Enviando…"
         >
-          <SelectField
-            name="categorySlug"
-            label="Tipo de serviço"
-            options={options.categories.map((item) => ({ value: item.slug, label: item.name }))}
-          />
-          <Services options={options} />
-          <TextareaField
-            name="description"
-            label="O que você precisa"
-            maxLength={1000}
-            description="Não informe telefone, endereço completo nem dados de saúde."
-          />
-          <RadioGroupField
-            name="urgency"
-            label="Urgência"
-            options={Object.entries(URGENCY).map(([value, label]) => ({ value, label }))}
-          />
-          <RadioGroupField
-            name="context"
-            label="Onde será"
-            options={[
-              { value: 'home_service', label: 'No meu endereço' },
-              { value: 'general', label: 'No local do negócio ou a distância' },
-              { value: 'ride_like', label: 'Um deslocamento entre dois endereços' },
-            ]}
-          />
-          <Addresses />
-          <DateField name="preferredDate" label="Data de preferência" optional />
+          <DetailCard title="O serviço">
+            <SelectField
+              name="categorySlug"
+              label="Tipo de serviço"
+              options={options.categories.map((item) => ({ value: item.slug, label: item.name }))}
+            />
+            <Services options={options} />
+            <TextareaField
+              name="description"
+              label="O que você precisa"
+              maxLength={1000}
+              description="Não informe telefone, endereço completo nem dados de saúde."
+            />
+            <RadioGroupField
+              name="urgency"
+              label="Urgência"
+              options={Object.entries(URGENCY).map(([value, label]) => ({ value, label }))}
+            />
+          </DetailCard>
+          <DetailCard title="Onde e quando">
+            <RadioGroupField
+              name="context"
+              label="Onde será"
+              options={[
+                { value: 'home_service', label: 'No meu endereço' },
+                { value: 'general', label: 'No local do negócio ou a distância' },
+                { value: 'ride_like', label: 'Um deslocamento entre dois endereços' },
+              ]}
+            />
+            <Addresses />
+            <DateField name="preferredDate" label="Data de preferência" optional />
+          </DetailCard>
         </Form>
       )}
     </div>

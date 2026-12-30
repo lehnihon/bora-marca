@@ -9,7 +9,7 @@ export function ErrorScreen({ onRetry }: { readonly onRetry: () => void }) {
     heading.current?.focus();
   }, []);
   return (
-    <div className="flex max-w-xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <h1
         ref={heading}
         tabIndex={-1}
