@@ -67,13 +67,6 @@ export function AgendaScreen(props: AgendaScreenProps) {
   const link = 'inline-flex min-h-11 items-center font-semibold text-brand-primary';
   const arrow =
     'flex size-11 items-center justify-center rounded-full border border-border-subtle bg-raised text-xl text-brand-primary no-underline hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
-  const active = [
-    filters.staffId,
-    filters.itemId,
-    filters.locationId,
-    filters.status,
-    filters.mine,
-  ].filter(Boolean).length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -105,32 +98,25 @@ export function AgendaScreen(props: AgendaScreenProps) {
             ›
           </Link>
         </div>
-        <div className="flex flex-wrap justify-between gap-x-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
           <Link href={href({ date: today })} className={link}>
             Hoje
           </Link>
           <Link href={`${routes.business}/${businessId}/hours`} className={link}>
             Horários e folgas
           </Link>
+          <AgendaFilters
+            key={`${view}${date}`}
+            base={`${routes.business}/${businessId}/agenda`}
+            view={view}
+            date={date}
+            staff={agenda.staff}
+            items={agenda.items}
+            locations={agenda.locations}
+            canSeeAll={agenda.canSeeAll}
+            filters={filters}
+          />
         </div>
-        <details className="rounded-lg border border-border-subtle bg-raised px-4">
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-brand-primary">
-            {active > 0 ? `Filtros (${String(active)})` : 'Filtros'}
-          </summary>
-          <div className="pb-4">
-            <AgendaFilters
-              key={`${view}${date}`}
-              base={`${routes.business}/${businessId}/agenda`}
-              view={view}
-              date={date}
-              staff={agenda.staff}
-              items={agenda.items}
-              locations={agenda.locations}
-              canSeeAll={agenda.canSeeAll}
-              filters={filters}
-            />
-          </div>
-        </details>
       </div>
       {agenda.appointments.length === 0 ? (
         <p className="text-ink-secondary">Nenhum horário neste período.</p>

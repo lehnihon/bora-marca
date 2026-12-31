@@ -4,6 +4,12 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
+## Agenda mais simples (2026-12-31)
+
+- Web e app: o filtro da agenda abre em um painel pelo ícone; as ações do horário ficam em uma lista só; o texto de consentimento aparece ao tocar em compartilhar a posição.
+- Concluir o atendimento declara o pagamento recebido (sem verificação). Sai “Declarar pagamento feito” do horário, e a rota `POST /appointments/:id/payment-report` deixa de existir.
+- Horário em atendimento não aparece mais como “Aguardando atualização”; a lista recarrega ao voltar.
+
 ## Endereço marcado no mapa (2026-12-31)
 
 - Web e app: em “Onde você atende”, o negócio marca o ponto arrastando o mapa sob o pin, ou usa a posição do aparelho; sem ponto, o endereço não é salvo.

@@ -43,12 +43,16 @@ describe('rastreamento no app', () => {
     await render(
       <TrackingSection {...base} onStart={onStart} canStart show={false} loadLocation={load} />,
     );
-    expect(screen.getByText(/Compartilhar é opcional/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Compartilhar é opcional/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Estou a caminho sem compartilhar' }));
     expect(onStart).toHaveBeenLastCalledWith();
     await fireEvent.press(
       screen.getByRole('button', { name: 'Estou a caminho e compartilhar posição' }),
     );
+    // O texto do consentimento vem antes; só o aceite inicia.
+    expect(screen.getByText(/Compartilhar é opcional/)).toBeOnTheScreen();
+    expect(onStart).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Compartilhar e ir' }));
     expect(onStart).toHaveBeenLastCalledWith('2026-12-18');
     expect(load).not.toHaveBeenCalled();
   });

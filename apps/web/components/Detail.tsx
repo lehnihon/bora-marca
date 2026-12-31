@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { cn } from '../lib/cn';
 import type { BadgeTone } from '../lib/status-tones';
+import { ActionButton } from './ActionButton';
 import { BackButton } from './BackButton';
 import { BusinessMark } from './BusinessMark';
 import { StatusPill } from './StatusPill';
@@ -86,7 +87,7 @@ export const primaryAction =
   'inline-flex min-h-12 w-full items-center justify-center rounded-md bg-action-primary px-5 font-semibold text-inverse hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60';
 
 const row =
-  'flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left font-semibold hover:bg-subtle hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus';
+  'flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left font-semibold hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus';
 
 /** As demais ações numa lista só; o formulário de cada uma abre logo abaixo dela. */
 export function ActionList({ children }: { readonly children: ReactNode }) {
@@ -97,6 +98,36 @@ export function ActionList({ children }: { readonly children: ReactNode }) {
     >
       {children}
     </ul>
+  );
+}
+
+/** Linha que age na hora; `primary` é a ação que se espera agora. */
+export function ActionCommand({
+  label,
+  primary = false,
+  disabled = false,
+  onClick,
+}: {
+  readonly label: string;
+  readonly primary?: boolean;
+  readonly disabled?: boolean;
+  readonly onClick: () => unknown;
+}) {
+  return (
+    <li>
+      <ActionButton
+        disabled={disabled}
+        onClick={onClick}
+        className={cn(
+          row,
+          'disabled:opacity-60',
+          primary ? 'bg-action-primary text-inverse hover:bg-ink' : 'text-ink hover:bg-subtle',
+        )}
+      >
+        {label}
+        <span aria-hidden="true">›</span>
+      </ActionButton>
+    </li>
   );
 }
 
@@ -119,7 +150,7 @@ export function ActionToggle({
         type="button"
         aria-expanded={open}
         onClick={onToggle}
-        className={cn(row, danger ? 'text-error' : 'text-ink')}
+        className={cn(row, 'hover:bg-subtle', danger ? 'text-error' : 'text-ink')}
       >
         {label}
         <span aria-hidden="true">{open ? '−' : '›'}</span>
@@ -154,12 +185,12 @@ export function ActionLink({
           onClick={onClick}
           target="_blank"
           rel="noreferrer"
-          className={cn(row, 'text-ink')}
+          className={cn(row, 'text-ink hover:bg-subtle')}
         >
           {content}
         </a>
       ) : (
-        <Link href={href} className={cn(row, 'text-ink')}>
+        <Link href={href} className={cn(row, 'text-ink hover:bg-subtle')}>
           {content}
         </Link>
       )}

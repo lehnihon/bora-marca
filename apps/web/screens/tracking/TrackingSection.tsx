@@ -9,6 +9,7 @@ import {
 import { useEffect, useState } from 'react';
 
 import { Notice } from '../../components/Notice';
+import { Sheet } from '../../components/Sheet';
 import { api } from '../../lib/api/client';
 import { ApiRequestError, describeApiError } from '../../lib/api/errors';
 
@@ -26,6 +27,36 @@ const primary =
   'inline-flex min-h-11 w-fit items-center rounded-md bg-action-primary px-5 font-semibold text-inverse hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60';
 const secondary = 'min-h-11 w-fit font-semibold text-brand-primary';
 
+export const SHARE_LABEL = 'Estou a caminho e compartilhar posição';
+export const NO_SHARE_LABEL = 'Estou a caminho sem compartilhar';
+
+/** O consentimento aparece antes de qualquer posição ser coletada (FR-TRACKING-002). */
+export function ConsentSheet({
+  open,
+  onAccept,
+  onOpenChange,
+}: {
+  readonly open: boolean;
+  readonly onAccept: (consentVersion: string) => void;
+  readonly onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <Sheet title="Compartilhar sua posição" open={open} onOpenChange={onOpenChange}>
+      <p className="text-ink">{TRACKING_CONSENT_TEXT}</p>
+      <button
+        type="button"
+        className="min-h-12 rounded-md bg-action-primary px-5 font-semibold text-inverse focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        onClick={() => {
+          onOpenChange(false);
+          onAccept(TRACKING_CONSENT_VERSION);
+        }}
+      >
+        Compartilhar e ir
+      </button>
+    </Sheet>
+  );
+}
+
 export function TrackingSection({
   source,
   canStart,
@@ -40,19 +71,19 @@ export function TrackingSection({
   readonly pending: boolean;
   readonly onStart: (consentVersion?: string) => void;
 }) {
+  const [asking, setAsking] = useState(false);
   if (canStart) {
     return (
       <section className="flex flex-col gap-3">
-        <p className="text-ink">{TRACKING_CONSENT_TEXT}</p>
         <button
           type="button"
           className={primary}
           disabled={pending}
           onClick={() => {
-            onStart(TRACKING_CONSENT_VERSION);
+            setAsking(true);
           }}
         >
-          Estou a caminho e compartilhar posição
+          {SHARE_LABEL}
         </button>
         <button
           type="button"
@@ -62,8 +93,9 @@ export function TrackingSection({
             onStart();
           }}
         >
-          Estou a caminho sem compartilhar
+          {NO_SHARE_LABEL}
         </button>
+        <ConsentSheet open={asking} onAccept={onStart} onOpenChange={setAsking} />
       </section>
     );
   }

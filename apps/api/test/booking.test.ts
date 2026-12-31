@@ -511,8 +511,20 @@ describe('remarcação, equipe e agenda', () => {
         { timeout: 15_000, interval: 250 },
       )
       .toHaveLength(1);
+    // Passou do fim e está em atendimento: não fica "aguardando atualização".
+    await t.db
+      .update(appointments)
+      .set({ startsAt: new Date(Date.now() - 7_200_000), endsAt: new Date(Date.now() - 3_600_000) })
+      .where(eq(appointments.id, appointment.id));
+    const late = await s.owner.agent.get(`/api/v1/appointments/${appointment.id}`);
+    expect(data(late)).toMatchObject({ status: 'in_progress', awaitingUpdate: false });
     const done = await move(s.owner, appointment.id, 'complete');
-    expect(data(done).status).toBe('completed');
+    // Dar baixa declara o pagamento recebido por quem atende.
+    expect(data(done)).toMatchObject({
+      status: 'completed',
+      paymentStatus: 'reported_paid',
+      paymentReportedBy: 'provider',
+    });
     const disputed = await post(customer, `appointments/${appointment.id}/dispute`, {
       reason: 'O serviço não foi terminado.',
     });

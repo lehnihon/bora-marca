@@ -63,6 +63,7 @@ Em `2026-12-22`, todas as tasks estão `done`, exceto [TASK-014](TASK-014-produc
 | [TASK-051](TASK-051-home-promotions-and-location-access.md) | Customer home promotions, level icons and location access | `done` | `TASK-050` | `done` |
 | [TASK-052](TASK-052-professional-screens-reorganization.md) | Professional screens reorganization | `done` | `TASK-051` | `done` |
 | [TASK-053](TASK-053-business-map-pin.md) | Business map pin | `in_progress` | `TASK-052` | `partial` |
+| [TASK-054](TASK-054-simpler-appointment-flow.md) | Simpler appointment flow | `done` | `TASK-053` | `completed` |
 
 `TASK-007` depende também de `TASK-006` para integrar os eventos de claim sem duplicar OTP. `TASK-012` inclui `TASK-008` porque o tracking do modelo aceita appointment, service request ou order como origem. As justificativas completas estão no [ROADMAP](../ROADMAP.md#32-dependências-e-paralelismo).
 

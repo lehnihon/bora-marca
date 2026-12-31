@@ -39,13 +39,6 @@ export const BUSY: readonly AppointmentStatus[] = [
   'in_progress',
 ];
 
-const PAYABLE: readonly AppointmentStatus[] = [
-  'confirmed',
-  'on_the_way',
-  'in_progress',
-  'completed',
-];
-
 export function allowedActions(state: {
   readonly status: AppointmentStatus;
   readonly role: Role;
@@ -54,7 +47,6 @@ export function allowedActions(state: {
   readonly proposalByOther: boolean;
   readonly hasStaff: boolean;
   readonly disputed: boolean;
-  readonly paymentPending: boolean;
 }): AppointmentAction[] {
   const { status, role, now } = state;
   const actions: AppointmentAction[] = (Object.entries(TRANSITIONS) as [TransitionAction, Rule][])
@@ -71,9 +63,5 @@ export function allowedActions(state: {
     if (role === 'provider' && state.hasStaff) actions.push('reassign');
   }
   if (status === 'completed' && role === 'customer' && !state.disputed) actions.push('dispute');
-  // Só há o que declarar depois de o horário ser aceito.
-  if (state.paymentPending && PAYABLE.includes(status)) {
-    actions.push('report_paid');
-  }
   return actions;
 }

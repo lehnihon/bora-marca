@@ -123,7 +123,6 @@ export const appointmentActionSchema = z.enum([
   'decide_reschedule',
   'reassign',
   'dispute',
-  'report_paid',
 ]);
 export type AppointmentAction = z.infer<typeof appointmentActionSchema>;
 

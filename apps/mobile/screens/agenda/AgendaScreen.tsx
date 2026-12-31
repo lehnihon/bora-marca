@@ -1,11 +1,13 @@
 import { type Agenda, agendaSchema, type Appointment } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
+import { useFocusEffect } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { StatusBadge } from '../../components/StatusBadge';
 import { Card } from '../../components/Card';
+import { Sheet } from '../../components/Sheet';
 import { Button } from '../../components/Button';
 import { CheckboxField, Form, SelectField } from '../../components/form';
 import { Heading } from '../../components/Heading';
@@ -86,6 +88,8 @@ export function AgendaScreen({
   const { resource, reload } = useResource(`${businessId}?${query}`, () =>
     api.request(`/me/businesses/${encodeURIComponent(businessId)}/agenda?${query}`, agendaSchema),
   );
+  // Voltando do detalhe, a situação pode ter mudado.
+  useFocusEffect(reload);
 
   return (
     <Screen>
@@ -127,15 +131,6 @@ export function AgendaScreen({
             }}
           />
           <Button
-            label={active > 0 ? `Filtros (${String(active)})` : 'Filtros'}
-            variant="text"
-            compact
-            icon="options-outline"
-            onPress={() => {
-              setFiltering((open) => !open);
-            }}
-          />
-          <Button
             label="Bloqueios e folgas"
             variant="text"
             compact
@@ -143,6 +138,21 @@ export function AgendaScreen({
               router.push({ pathname: '/blocks/[businessId]', params: { businessId } });
             }}
           />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={active > 0 ? `Filtros (${String(active)})` : 'Filtros'}
+            onPress={() => {
+              setFiltering(true);
+            }}
+            style={styles.arrow}
+          >
+            <Icon name="options-outline" size={20} color={theme.color.brandPrimary} />
+            {active > 0 ? (
+              <View style={styles.badge}>
+                <Text style={styles.count}>{active}</Text>
+              </View>
+            ) : null}
+          </Pressable>
         </View>
       </View>
       <ResourceView
@@ -154,14 +164,31 @@ export function AgendaScreen({
         {(agenda) => (
           <View style={{ gap: theme.space[5] }}>
             {filtering ? (
-              <Filters
-                agenda={agenda}
-                filters={filters}
-                onFilters={(values) => {
-                  setFilters(values);
+              <Sheet
+                title="Filtros"
+                onClose={() => {
                   setFiltering(false);
                 }}
-              />
+              >
+                <Filters
+                  agenda={agenda}
+                  filters={filters}
+                  onFilters={(values) => {
+                    setFilters(values);
+                    setFiltering(false);
+                  }}
+                />
+                {active > 0 ? (
+                  <Button
+                    label="Limpar filtros"
+                    variant="secondary"
+                    onPress={() => {
+                      setFilters(initialAgendaFilters);
+                      setFiltering(false);
+                    }}
+                  />
+                ) : null}
+              </Sheet>
             ) : null}
             <AgendaBody agenda={agenda} />
           </View>
@@ -208,42 +235,40 @@ function Filters({
     }),
   );
   return (
-    <Card>
-      <Form
-        store={store}
-        onSubmit={(values) => {
-          onFilters({ ...values });
-          return Promise.resolve(undefined);
-        }}
-        submitLabel="Filtrar"
-        pendingLabel="Filtrando…"
-      >
-        {agenda.canSeeAll && agenda.staff.length > 0 ? (
-          <SelectField
-            name="staffId"
-            label="Profissional"
-            optional
-            options={withAll('Todos os profissionais', agenda.staff)}
-          />
-        ) : null}
+    <Form
+      store={store}
+      onSubmit={(values) => {
+        onFilters({ ...values });
+        return Promise.resolve(undefined);
+      }}
+      submitLabel="Filtrar"
+      pendingLabel="Filtrando…"
+    >
+      {agenda.canSeeAll && agenda.staff.length > 0 ? (
         <SelectField
-          name="itemId"
-          label="Serviço"
+          name="staffId"
+          label="Profissional"
           optional
-          options={withAll('Todos os serviços', agenda.items)}
+          options={withAll('Todos os profissionais', agenda.staff)}
         />
-        {agenda.locations.length > 1 ? (
-          <SelectField
-            name="locationId"
-            label="Unidade"
-            optional
-            options={withAll('Todas as unidades', agenda.locations)}
-          />
-        ) : null}
-        <SelectField name="status" label="Situação" optional options={STATUS_OPTIONS} />
-        <CheckboxField name="mine" label="Só os horários atribuídos a mim" />
-      </Form>
-    </Card>
+      ) : null}
+      <SelectField
+        name="itemId"
+        label="Serviço"
+        optional
+        options={withAll('Todos os serviços', agenda.items)}
+      />
+      {agenda.locations.length > 1 ? (
+        <SelectField
+          name="locationId"
+          label="Unidade"
+          optional
+          options={withAll('Todas as unidades', agenda.locations)}
+        />
+      ) : null}
+      <SelectField name="status" label="Situação" optional options={STATUS_OPTIONS} />
+      <CheckboxField name="mine" label="Só os horários atribuídos a mim" />
+    </Form>
   );
 }
 
@@ -305,5 +330,20 @@ const styles = StyleSheet.create({
     borderColor: theme.color.borderSubtle,
     backgroundColor: theme.color.raised,
   },
-  tools: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  tools: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    alignItems: 'center',
+    borderRadius: 10,
+    backgroundColor: theme.color.action,
+  },
+  count: { ...text.small, color: theme.color.inverse },
 });

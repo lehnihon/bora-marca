@@ -217,6 +217,14 @@ export class BookingService {
           ...(action === 'cancel' || action === 'reject' ? { cancellationReason: reason } : {}),
           ...(action === 'cancel' ? { cancelledAt: now } : {}),
           ...(action === 'complete' ? { completedAt: now } : {}),
+          // Dar baixa é dizer que recebeu: segue declarado, sem verificação (FR-PAYMENT-004).
+          ...(action === 'complete' && row.paymentStatus === 'pending'
+            ? {
+                paymentStatus: 'reported_paid' as const,
+                paymentReportedByUserId: actor.userId,
+                paymentReportedAt: now,
+              }
+            : {}),
           ...(action === 'no_show'
             ? { noShowParty: role === 'provider' ? 'customer' : 'provider' }
             : {}),
@@ -375,22 +383,6 @@ export class BookingService {
       ].filter((userId) => userId !== actor.userId);
       await this.notices.critical('reassigned', updated, recipients, tx);
       return updated;
-    });
-  }
-
-  async reportPaid(actor: Actor, id: string): Promise<Appointment> {
-    return this.change(actor, id, async (row, role, tx) => {
-      if (row.paymentStatus === 'reported_paid') return row;
-      this.assertAllowed(row, role, 'report_paid');
-      return this.repo.update(
-        row,
-        {
-          paymentStatus: 'reported_paid',
-          paymentReportedByUserId: actor.userId,
-          paymentReportedAt: new Date(),
-        },
-        tx,
-      );
     });
   }
 
@@ -648,7 +640,6 @@ export class BookingService {
       proposalByOther: true,
       hasStaff: row.staffMemberId !== null,
       disputed: row.disputeOpenedAt !== null,
-      paymentPending: row.paymentStatus === 'pending',
     });
     if (!allowed.includes(action)) throw actionNotAllowed();
   }

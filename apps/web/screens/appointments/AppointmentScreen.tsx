@@ -6,10 +6,11 @@ import {
   type BookingOptions,
   commonStaff,
 } from '@bora-marca/contracts';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import {
+  ActionCommand,
   ActionLink,
   ActionList,
   ActionToggle,
@@ -25,18 +26,22 @@ import { formatPrice } from '../../lib/price';
 import { appointmentTone } from '../../lib/status-tones';
 import { ReviewSection } from '../reviews/ReviewSection';
 import { DisputeForm, ReasonForm, ReassignForm, RescheduleForm, sender } from './ActionForms';
-import { TrackingSection } from '../tracking/TrackingSection';
+import {
+  ConsentSheet,
+  NO_SHARE_LABEL,
+  SHARE_LABEL,
+  TrackingSection,
+} from '../tracking/TrackingSection';
 import { formatWhen, PAYMENT_LABEL, shareUrl, statusText } from './labels';
 import { toast } from '../../lib/toast';
 import { ActionButton } from '../../components/ActionButton';
 
-const BUTTONS: Partial<Record<AppointmentAction, string>> = {
-  confirm: 'Confirmar horário',
-  start: 'Iniciar atendimento',
-  complete: 'Concluir atendimento',
-  no_show: 'Registrar ausência',
-  report_paid: 'Declarar pagamento feito',
-};
+/** Na ordem da lista; a primeira disponível das três do topo fica em destaque. */
+const STEPS = [
+  ['confirm', 'Confirmar horário'],
+  ['start', 'Iniciar atendimento'],
+  ['complete', 'Concluir (pagamento recebido)'],
+] as const;
 
 const SECTIONS: Partial<Record<AppointmentAction, string>> = {
   reschedule: 'Propor outro horário',
@@ -58,6 +63,8 @@ export function AppointmentScreen({
   const [item, setItem] = useState(initial);
   const [open, setOpen] = useState<AppointmentAction | null>(null);
   const [pending, setPending] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const router = useRouter();
   const send = sender(item.id);
   const booked = new Set(item.items.map((line) => line.itemId));
   const staff = commonStaff(options?.items.filter((service) => booked.has(service.id)) ?? []) ?? [];
@@ -67,6 +74,8 @@ export function AppointmentScreen({
   function done(next: Appointment) {
     setItem(next);
     setOpen(null);
+    // A lista de onde a pessoa veio precisa mostrar a situação nova.
+    router.refresh();
   }
 
   async function run(path: string, body?: unknown) {
@@ -81,8 +90,10 @@ export function AppointmentScreen({
     }
   }
 
-  const act = (action: AppointmentAction) =>
-    action === 'report_paid' ? run('payment-report') : run('transitions', { action, reason: null });
+  const transition = (action: AppointmentAction, trackingConsentVersion?: string) =>
+    run('transitions', { action, reason: null, trackingConsentVersion });
+  const steps = STEPS.filter(([action]) => item.actions.includes(action));
+  const canLeave = item.actions.includes('on_the_way');
 
   const form = (action: (typeof SECTION_ORDER)[number]) => {
     switch (action) {
@@ -101,7 +112,7 @@ export function AppointmentScreen({
   return (
     <div className="flex flex-col gap-4">
       <DetailHero
-        back={routes.appointments}
+        back={provider ? `${routes.business}/${item.businessId}/agenda` : routes.appointments}
         name={other}
         imageUrl={provider ? item.customerPhotoUrl : item.businessImageUrl}
         status={statusText(item)}
@@ -145,25 +156,76 @@ export function AppointmentScreen({
       <TrackingSection
         key={item.status}
         source={`/appointments/${item.id}`}
-        canStart={item.actions.includes('on_the_way')}
+        canStart={false}
         show={item.status === 'on_the_way'}
         pending={pending}
-        onStart={(trackingConsentVersion) =>
-          void run('transitions', { action: 'on_the_way', reason: null, trackingConsentVersion })
-        }
+        onStart={() => undefined}
       />
-      {item.actions.map((action) =>
-        action !== 'on_the_way' && BUTTONS[action] ? (
-          <ActionButton
+      <ActionList>
+        {steps.map(([action, label], index) => (
+          <ActionCommand
             key={action}
+            label={label}
+            primary={index === 0}
             disabled={pending}
-            className={primaryAction}
-            onClick={() => act(action)}
-          >
-            {BUTTONS[action]}
-          </ActionButton>
-        ) : null,
-      )}
+            onClick={() => transition(action)}
+          />
+        ))}
+        {canLeave ? (
+          <ActionCommand
+            label={SHARE_LABEL}
+            disabled={pending}
+            onClick={() => {
+              setAsking(true);
+            }}
+          />
+        ) : null}
+        {canLeave ? (
+          <ActionCommand
+            label={NO_SHARE_LABEL}
+            disabled={pending}
+            onClick={() => transition('on_the_way')}
+          />
+        ) : null}
+        {item.actions.includes('no_show') ? (
+          <ActionCommand
+            label="Registrar ausência"
+            disabled={pending}
+            onClick={() => transition('no_show')}
+          />
+        ) : null}
+        {item.whatsappUrl ? (
+          <ActionLink external href={item.whatsappUrl} label="Conversar no WhatsApp" />
+        ) : null}
+        {item.status === 'confirmed' && !provider ? (
+          <ActionLink
+            external
+            href={shareUrl(item)}
+            label="Compartilhar no WhatsApp"
+            onClick={() => {
+              recordShortcutOpened('appointment', item.id);
+            }}
+          />
+        ) : null}
+        {provider ? null : (
+          <ActionLink href={`/profiles/${item.businessSlug}`} label="Ver o perfil" />
+        )}
+        {SECTION_ORDER.map((action) =>
+          item.actions.includes(action) && (action !== 'reassign' || staff.length > 1) ? (
+            <ActionToggle
+              key={action}
+              label={SECTIONS[action] ?? ''}
+              danger={action === 'cancel' || action === 'reject'}
+              open={open === action}
+              onToggle={() => {
+                setOpen(open === action ? null : action);
+              }}
+            >
+              {form(action)}
+            </ActionToggle>
+          ) : null,
+        )}
+      </ActionList>
       <DetailCard title="O que foi marcado">
         <ul className="flex flex-col gap-2 text-ink">
           {item.items.map((line) => (
@@ -204,45 +266,11 @@ export function AppointmentScreen({
       {item.status === 'completed' && !provider ? (
         <ReviewSection sourceType="appointment" sourceId={item.id} />
       ) : null}
-      <ActionList>
-        {item.whatsappUrl ? (
-          <ActionLink external href={item.whatsappUrl} label="Conversar no WhatsApp" />
-        ) : null}
-        {item.status === 'confirmed' && !provider ? (
-          <ActionLink
-            external
-            href={shareUrl(item)}
-            label="Compartilhar no WhatsApp"
-            onClick={() => {
-              recordShortcutOpened('appointment', item.id);
-            }}
-          />
-        ) : null}
-        {provider ? null : (
-          <ActionLink href={`/profiles/${item.businessSlug}`} label="Ver o perfil" />
-        )}
-        {SECTION_ORDER.map((action) =>
-          item.actions.includes(action) && (action !== 'reassign' || staff.length > 1) ? (
-            <ActionToggle
-              key={action}
-              label={SECTIONS[action] ?? ''}
-              danger={action === 'cancel' || action === 'reject'}
-              open={open === action}
-              onToggle={() => {
-                setOpen(open === action ? null : action);
-              }}
-            >
-              {form(action)}
-            </ActionToggle>
-          ) : null,
-        )}
-      </ActionList>
-      <Link
-        href={provider ? `${routes.business}/${item.businessId}/agenda` : routes.appointments}
-        className="inline-flex min-h-11 w-fit items-center font-semibold text-brand-primary"
-      >
-        {provider ? 'Voltar à agenda' : 'Ver meus horários'}
-      </Link>
+      <ConsentSheet
+        open={asking}
+        onOpenChange={setAsking}
+        onAccept={(version) => void transition('on_the_way', version)}
+      />
     </div>
   );
 }

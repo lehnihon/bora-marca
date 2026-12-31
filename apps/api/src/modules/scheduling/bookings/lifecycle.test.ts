@@ -10,13 +10,11 @@ const base = {
   proposalByOther: false,
   hasStaff: true,
   disputed: false,
-  paymentPending: true,
 };
 
 describe('ações do agendamento', () => {
   it('cliente não confirma o próprio pedido', () => {
     expect(allowedActions(base)).toEqual(['cancel', 'reschedule']);
-    expect(allowedActions({ ...base, status: 'confirmed' })).toContain('report_paid');
     expect(allowedActions({ ...base, role: 'provider' })).toContain('confirm');
   });
 

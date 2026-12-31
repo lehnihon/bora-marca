@@ -11,6 +11,7 @@ import { Linking, Platform, Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
+import { Sheet } from '../../components/Sheet';
 import { api } from '../../lib/api/client';
 import { ApiRequestError, describeApiError } from '../../lib/api/errors';
 import { text, theme } from '../../lib/theme';
@@ -31,6 +32,31 @@ const ENDED: Record<string, string> = {
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
+export const SHARE_LABEL = 'Estou a caminho e compartilhar posição';
+export const NO_SHARE_LABEL = 'Estou a caminho sem compartilhar';
+
+/** O consentimento aparece antes de qualquer posição ser coletada (FR-TRACKING-002). */
+export function ConsentSheet({
+  onAccept,
+  onClose,
+}: {
+  readonly onAccept: (consentVersion: string) => void;
+  readonly onClose: () => void;
+}) {
+  return (
+    <Sheet title="Compartilhar sua posição" onClose={onClose}>
+      <Text style={text.body}>{TRACKING_CONSENT_TEXT}</Text>
+      <Button
+        label="Compartilhar e ir"
+        onPress={() => {
+          onClose();
+          onAccept(TRACKING_CONSENT_VERSION);
+        }}
+      />
+    </Sheet>
+  );
+}
+
 export function TrackingSection({
   source,
   canStart,
@@ -45,23 +71,31 @@ export function TrackingSection({
   readonly onStart: (consentVersion?: string) => void;
   readonly loadLocation?: () => Promise<LocationModule>;
 }) {
+  const [asking, setAsking] = useState(false);
   if (canStart) {
     return (
       <View style={{ gap: theme.space[3] }}>
-        <Text style={text.body}>{TRACKING_CONSENT_TEXT}</Text>
         <Button
-          label="Estou a caminho e compartilhar posição"
+          label={SHARE_LABEL}
           onPress={() => {
-            onStart(TRACKING_CONSENT_VERSION);
+            setAsking(true);
           }}
         />
         <Button
-          label="Estou a caminho sem compartilhar"
+          label={NO_SHARE_LABEL}
           variant="secondary"
           onPress={() => {
             onStart();
           }}
         />
+        {asking ? (
+          <ConsentSheet
+            onAccept={onStart}
+            onClose={() => {
+              setAsking(false);
+            }}
+          />
+        ) : null}
       </View>
     );
   }

@@ -179,18 +179,6 @@ export class BookingController {
     return this.service.reassign(actor, key, body.staffId);
   }
 
-  @Post('appointments/:appointmentId/payment-report')
-  @HttpCode(200)
-  @ApiOperation({ summary: 'Declara que o pagamento direto foi feito.' })
-  @ApiJsonResponse(200, appointmentSchema)
-  @ApiErrors(409)
-  reportPaid(
-    @CurrentActor() actor: Actor,
-    @Param('appointmentId', id) key: string,
-  ): Promise<Appointment> {
-    return this.service.reportPaid(actor, key);
-  }
-
   @Post('appointments/:appointmentId/dispute')
   @HttpCode(200)
   @ApiOperation({ summary: 'O cliente contesta a conclusão.' })

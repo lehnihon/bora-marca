@@ -150,7 +150,8 @@ export class BookingViews {
       notes: row.customerNotes,
       statusReason: row.cancellationReason,
       disputed: row.disputeOpenedAt !== null,
-      awaitingUpdate: busy && row.endsAt <= now,
+      // Quem já iniciou está em atendimento; só falta aviso para o que ninguém tocou.
+      awaitingUpdate: busy && row.status !== 'in_progress' && row.endsAt <= now,
       conflict: blocks.some(
         (item) =>
           item.kind === 'closed' &&
@@ -171,7 +172,6 @@ export class BookingViews {
         proposalByOther: proposal !== undefined && proposal.proposedByRole !== role,
         hasStaff: row.staffMemberId !== null,
         disputed: row.disputeOpenedAt !== null,
-        paymentPending: row.paymentStatus === 'pending',
       }),
     };
   }

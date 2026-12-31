@@ -27,17 +27,21 @@ import { useRouter } from '../../lib/router';
 import { appointmentTone } from '../../lib/status-tones';
 import { text, theme } from '../../lib/theme';
 import { ReviewSection } from '../reviews/ReviewSection';
-import { TrackingSection } from '../tracking/TrackingSection';
+import {
+  ConsentSheet,
+  NO_SHARE_LABEL,
+  SHARE_LABEL,
+  TrackingSection,
+} from '../tracking/TrackingSection';
 import { ReasonForm, ReassignForm, RescheduleForm, send } from './ActionForms';
 import { toast } from '../../lib/toast';
 
-const BUTTONS: Partial<Record<AppointmentAction, string>> = {
-  confirm: 'Confirmar horário',
-  start: 'Iniciar atendimento',
-  complete: 'Concluir atendimento',
-  no_show: 'Registrar ausência',
-  report_paid: 'Declarar pagamento feito',
-};
+/** Na ordem da lista; a primeira disponível das três do topo fica em destaque. */
+const STEPS = [
+  ['confirm', 'Confirmar horário'],
+  ['start', 'Iniciar atendimento'],
+  ['complete', 'Concluir (pagamento recebido)'],
+] as const;
 
 const SECTIONS: Partial<Record<AppointmentAction, string>> = {
   reschedule: 'Propor outro horário',
@@ -73,6 +77,7 @@ function Details({ initial }: { readonly initial: Appointment }) {
   const [item, setItem] = useState(initial);
   const [open, setOpen] = useState<AppointmentAction | null>(null);
   const [pending, setPending] = useState(false);
+  const [asking, setAsking] = useState(false);
   // A lista de quem atende o serviço só interessa a quem pode trocar o profissional.
   const staff = useStaff(item);
 
@@ -99,6 +104,13 @@ function Details({ initial }: { readonly initial: Appointment }) {
   const sections = SECTION_ORDER.filter(
     (action) => item.actions.includes(action) && (action !== 'reassign' || staff.length > 1),
   );
+  const transition = (action: AppointmentAction, trackingConsentVersion?: string) =>
+    void run('transitions', { action, reason: null, trackingConsentVersion });
+  const steps = STEPS.filter(([action]) => item.actions.includes(action));
+  const canLeave = item.actions.includes('on_the_way');
+  const canMiss = item.actions.includes('no_show');
+  const hasRows =
+    !provider || sections.length + steps.length > 0 || canLeave || canMiss || item.whatsappUrl;
   const form = (action: (typeof SECTION_ORDER)[number]) => {
     switch (action) {
       case 'cancel':
@@ -156,65 +168,46 @@ function Details({ initial }: { readonly initial: Appointment }) {
       <TrackingSection
         key={item.status}
         source={`/appointments/${item.id}`}
-        canStart={item.actions.includes('on_the_way')}
+        canStart={false}
         show={item.status === 'on_the_way'}
-        onStart={(trackingConsentVersion) =>
-          void run('transitions', { action: 'on_the_way', reason: null, trackingConsentVersion })
-        }
+        onStart={() => undefined}
       />
-      {item.actions.map((action) =>
-        action !== 'on_the_way' && BUTTONS[action] ? (
-          <Button
-            key={action}
-            label={BUTTONS[action]}
-            onPress={() =>
-              action === 'report_paid'
-                ? run('payment-report')
-                : run('transitions', { action, reason: null })
-            }
-          />
-        ) : null,
-      )}
-      <Section title="O que foi marcado">
-        <Card>
-          {item.items.map((line) => (
-            <ItemLine
-              key={line.itemId}
-              label={`${String(line.quantity)}x ${line.name}`}
-              price={formatPrice(line)}
+      {hasRows ? (
+        <ListGroup>
+          {steps.map(([action, label], index) => (
+            <ActionRow
+              key={action}
+              label={label}
+              primary={index === 0}
+              onPress={() => {
+                transition(action);
+              }}
             />
           ))}
-          <TotalLine value={item.priceType === 'on_request' ? 'a combinar' : formatPrice(item)} />
-          {item.priceNote ? <Text style={text.small}>{item.priceNote}</Text> : null}
-        </Card>
-      </Section>
-      <Section title="Detalhes">
-        <Card>
-          <DetailRows
-            rows={[
-              [
-                'Duração',
-                item.durationMinutes > 0 ? `${String(item.durationMinutes)} minutos` : null,
-              ],
-              [
-                'Pagamento direto',
-                item.paymentStatus === 'reported_paid'
-                  ? `${PAYMENT_LABEL[item.paymentMethod]} · declarado como pago (sem verificação)`
-                  : PAYMENT_LABEL[item.paymentMethod],
-              ],
-              ['Endereço', item.address],
-              ['Observações', item.notes],
-              ['Cancelamento', item.cancellationPolicy],
-              ['Motivo', item.statusReason],
-            ]}
-          />
-        </Card>
-      </Section>
-      {item.status === 'completed' && !provider ? (
-        <ReviewSection sourceType="appointment" sourceId={item.id} />
-      ) : null}
-      {provider && sections.length === 0 && !item.whatsappUrl ? null : (
-        <ListGroup>
+          {canLeave ? (
+            <ActionRow
+              label={SHARE_LABEL}
+              onPress={() => {
+                setAsking(true);
+              }}
+            />
+          ) : null}
+          {canLeave ? (
+            <ActionRow
+              label={NO_SHARE_LABEL}
+              onPress={() => {
+                transition('on_the_way');
+              }}
+            />
+          ) : null}
+          {canMiss ? (
+            <ActionRow
+              label="Registrar ausência"
+              onPress={() => {
+                transition('no_show');
+              }}
+            />
+          ) : null}
           {item.whatsappUrl ? (
             <ActionRow
               label="Conversar no WhatsApp"
@@ -254,7 +247,55 @@ function Details({ initial }: { readonly initial: Appointment }) {
             </ActionRow>
           ))}
         </ListGroup>
-      )}
+      ) : null}
+      <Section title="O que foi marcado">
+        <Card>
+          {item.items.map((line) => (
+            <ItemLine
+              key={line.itemId}
+              label={`${String(line.quantity)}x ${line.name}`}
+              price={formatPrice(line)}
+            />
+          ))}
+          <TotalLine value={item.priceType === 'on_request' ? 'a combinar' : formatPrice(item)} />
+          {item.priceNote ? <Text style={text.small}>{item.priceNote}</Text> : null}
+        </Card>
+      </Section>
+      <Section title="Detalhes">
+        <Card>
+          <DetailRows
+            rows={[
+              [
+                'Duração',
+                item.durationMinutes > 0 ? `${String(item.durationMinutes)} minutos` : null,
+              ],
+              [
+                'Pagamento direto',
+                item.paymentStatus === 'reported_paid'
+                  ? `${PAYMENT_LABEL[item.paymentMethod]} · declarado como pago (sem verificação)`
+                  : PAYMENT_LABEL[item.paymentMethod],
+              ],
+              ['Endereço', item.address],
+              ['Observações', item.notes],
+              ['Cancelamento', item.cancellationPolicy],
+              ['Motivo', item.statusReason],
+            ]}
+          />
+        </Card>
+      </Section>
+      {item.status === 'completed' && !provider ? (
+        <ReviewSection sourceType="appointment" sourceId={item.id} />
+      ) : null}
+      {asking ? (
+        <ConsentSheet
+          onAccept={(version) => {
+            transition('on_the_way', version);
+          }}
+          onClose={() => {
+            setAsking(false);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

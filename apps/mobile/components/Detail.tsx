@@ -120,6 +120,7 @@ export function ActionRow({
   label,
   open,
   danger = false,
+  primary = false,
   onPress,
   children,
 }: {
@@ -127,6 +128,8 @@ export function ActionRow({
   /** Ausente quando a linha só leva a outro lugar. */
   readonly open?: boolean;
   readonly danger?: boolean;
+  /** A ação que se espera agora. */
+  readonly primary?: boolean;
   readonly onPress: () => void;
   readonly children?: ReactNode;
 }) {
@@ -137,10 +140,27 @@ export function ActionRow({
         accessibilityLabel={label}
         accessibilityState={open === undefined ? {} : { expanded: open }}
         onPress={onPress}
-        style={({ pressed }) => [styles.action, pressed ? styles.pressed : null]}
+        style={({ pressed }) => [
+          styles.action,
+          primary ? styles.primary : null,
+          pressed ? (primary ? styles.primaryPressed : styles.pressed) : null,
+        ]}
       >
-        <Text style={[text.label, styles.grow, danger ? styles.danger : null]}>{label}</Text>
-        <Text style={text.body} accessibilityElementsHidden importantForAccessibility="no">
+        <Text
+          style={[
+            text.label,
+            styles.grow,
+            danger ? styles.danger : null,
+            primary ? styles.inverse : null,
+          ]}
+        >
+          {label}
+        </Text>
+        <Text
+          style={[text.body, primary ? styles.inverse : null]}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        >
           {open ? '−' : '›'}
         </Text>
       </Pressable>
@@ -184,5 +204,8 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: theme.color.subtle },
   danger: { color: theme.color.error },
+  primary: { backgroundColor: theme.color.action },
+  primaryPressed: { backgroundColor: theme.color.ink },
+  inverse: { color: theme.color.inverse },
   form: { padding: theme.space[4], paddingTop: theme.space[2] },
 });

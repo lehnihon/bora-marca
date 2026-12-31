@@ -33,8 +33,12 @@ describe('rastreamento na web', () => {
     geolocation(read);
     const onStart = vi.fn();
     render(<TrackingSection {...base} onStart={onStart} canStart show={false} />);
-    expect(screen.getByText(/Compartilhar é opcional/)).toBeTruthy();
+    expect(screen.queryByText(/Compartilhar é opcional/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Estou a caminho e compartilhar posição' }));
+    // O texto do consentimento vem antes; só o aceite inicia.
+    expect(screen.getByText(/Compartilhar é opcional/)).toBeTruthy();
+    expect(onStart).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Compartilhar e ir' }));
     expect(onStart).toHaveBeenCalledWith('2026-12-18');
     expect(read).not.toHaveBeenCalled();
   });
