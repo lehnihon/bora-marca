@@ -6,11 +6,12 @@ import { AppHeader } from '../components/AppHeader';
 import { TabBar } from '../components/AppNav';
 import { Celebration } from '../components/Celebration';
 import { Toaster } from '../components/Toaster';
+import { loadDefaultBusinessId } from '../lib/api/business';
 import { getSession } from '../lib/api/server';
 import { resolveServerEnv } from '../lib/server-env';
 import '../styles/globals.css';
 
-// Fontes self-hosted no build (next/font), sob SIL Open Font License 1.1.
+// Fontes self-hosted no build (next/font), OFL 1.1.
 const sora = Sora({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-sora' });
 const manrope = Manrope({
   subsets: ['latin'],
@@ -34,22 +35,21 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { readonly children: ReactNode }) {
   const session = await getSession();
-  // A navegação segue o tipo da conta (ADR 0026); sem resposta, vale a de cliente.
   const professional =
     session.status === 'authenticated' && session.me.accountType === 'professional';
+  const businessId = await loadDefaultBusinessId(professional);
   return (
     <html lang="pt-BR" className={`${sora.variable} ${manrope.variable}`}>
       <body className="flex min-h-dvh flex-col">
-        <AppHeader professional={professional} />
+        <AppHeader professional={professional} businessId={businessId} />
         <main
           id="main"
           tabIndex={-1}
           className="mx-auto w-full max-w-site flex-1 px-4 pt-6 pb-[calc(8rem+env(safe-area-inset-bottom))] outline-none sm:px-6 md:py-10"
         >
-          {/* Uma coluna só, no meio, para todas as telas (DESIGN_SYSTEM §3.6). */}
           <div className="mx-auto w-full max-w-3xl">{children}</div>
         </main>
-        <TabBar professional={professional} />
+        <TabBar professional={professional} businessId={businessId} />
         <Toaster />
         <Celebration />
       </body>

@@ -10,7 +10,15 @@ import { decodeCursor } from '../../../common/cursor.js';
 import { type PageResult, toPage } from '../../../common/page.js';
 import { nearestNeighborhood } from './nearest-neighborhood.js';
 import { cityNotFound, invalidCursor } from './neighborhoods.errors.js';
-import { NeighborhoodsRepository } from './neighborhoods.repository.js';
+import { type NeighborhoodRow, NeighborhoodsRepository } from './neighborhoods.repository.js';
+
+const publicNeighborhood = (row: NeighborhoodRow): Neighborhood => ({
+  id: row.id,
+  name: row.name,
+  slug: row.slug,
+  precision: row.precision,
+  center: { latitude: row.centroidLatitude, longitude: row.centroidLongitude },
+});
 
 @Injectable()
 export class NeighborhoodsService {
@@ -36,7 +44,7 @@ export class NeighborhoodsService {
     if (!cityId) throw cityNotFound();
     const rows = await this.repo.pageActive(cityId, limit, after);
     return toPage(rows, limit, (row) => ({ at: row.createdAt, id: row.id })).map(
-      ({ id, name, slug, precision }) => ({ id, name, slug, precision }),
+      publicNeighborhood,
     );
   }
 
@@ -57,10 +65,6 @@ export class NeighborhoodsService {
         point: { latitude: row.centroidLatitude, longitude: row.centroidLongitude },
       })),
     );
-    return {
-      neighborhood: found
-        ? { id: found.id, name: found.name, slug: found.slug, precision: found.precision }
-        : null,
-    };
+    return { neighborhood: found ? publicNeighborhood(found) : null };
   }
 }

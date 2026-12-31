@@ -19,7 +19,7 @@ vi.mock('../lib/api/media', () => ({
 
 describe('foto pelo "+" da conta', () => {
   it('escolher o arquivo envia, salva e avisa', async () => {
-    render(<PhotoButton profileId="perfil-1" />);
+    render(<PhotoButton contextId="perfil-1" />);
     fireEvent.change(screen.getByLabelText('Arquivo da foto de perfil'), {
       target: { files: [new File(['x'], 'eu.jpg', { type: 'image/jpeg' })] },
     });

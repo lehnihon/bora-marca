@@ -3,5 +3,6 @@ import { AgendaScreen } from '../../../screens/agenda/AgendaScreen';
 
 export default function Route() {
   const businessId = useProBusiness();
-  return <AgendaScreen businessId={businessId} bell />;
+  // A chave recomeça a tela quando o negócio é trocado.
+  return <AgendaScreen key={businessId} businessId={businessId} bell />;
 }

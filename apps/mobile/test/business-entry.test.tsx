@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Redirect, useRouter } from 'expo-router';
 
 import { useAccountType } from '../hooks/useAccountType';
@@ -17,6 +17,11 @@ jest.mock('../lib/api/client', () => ({
     request: () => Promise.reject(new Error('sem pontos neste teste')),
   },
 }));
+const mockDefault = jest.fn();
+jest.mock('../lib/default-business', () => ({
+  readDefaultBusiness: (): unknown => mockDefault(),
+  saveDefaultBusiness: jest.fn(),
+}));
 jest.mock('../lib/auth/session', () => ({ endLocalSession: jest.fn() }));
 
 const push = jest.fn();
@@ -29,6 +34,7 @@ beforeEach(() => {
   (useAccountType as jest.Mock).mockReturnValue('customer');
   (Redirect as unknown as jest.Mock).mockClear();
   mockRequestPage.mockReset();
+  mockDefault.mockReset().mockResolvedValue(null);
   push.mockReset();
 });
 
@@ -70,6 +76,24 @@ describe('entrada de quem atende', () => {
     const redirect = Redirect as unknown as jest.Mock<unknown, [unknown]>;
     expect(redirect.mock.calls[0]?.[0]).toEqual({
       href: { pathname: '/pro/[businessId]', params: { businessId: BUSINESS } },
+    });
+  });
+
+  it('com vários negócios, abre o escolhido por último', async () => {
+    const other = 'b0e4c7a2-1111-4a11-8a11-0000000000b2';
+    mockDefault.mockResolvedValue(other);
+    mockRequestPage.mockReturnValue(
+      page([
+        { id: BUSINESS, name: 'Elétrica Exemplo', slug: 'eletrica-exemplo', role: 'owner' },
+        { id: other, name: 'Padaria Exemplo', slug: 'padaria-exemplo', role: 'owner' },
+      ]),
+    );
+    await render(<ProEntryScreen />);
+    const redirect = Redirect as unknown as jest.Mock<unknown, [unknown]>;
+    await waitFor(() => {
+      expect(redirect.mock.calls[0]?.[0]).toEqual({
+        href: { pathname: '/pro/[businessId]', params: { businessId: other } },
+      });
     });
   });
 });

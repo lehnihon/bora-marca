@@ -24,6 +24,7 @@ import { createHttpApp } from '../src/http-app.js';
 import { MemoryMailer } from '../src/modules/mail/memory-mailer.js';
 import type { NotificationRevalidator } from '../src/modules/notifications/revalidator.js';
 import type { Sweep } from '../src/modules/notifications/sweep.js';
+import type { AddressLookupPort } from '../src/modules/businesses/location/address-lookup.port.js';
 import type { MediaContextResolver } from '../src/modules/media/media-context.port.js';
 
 export const WEB_ORIGIN = 'http://localhost:3001';
@@ -88,6 +89,7 @@ export async function startTestApp(
     mediaContextResolvers?: readonly MediaContextResolver[];
     sweeps?: readonly Sweep[];
     revalidators?: readonly NotificationRevalidator[];
+    addressLookup?: AddressLookupPort;
   } = {},
 ): Promise<TestApp> {
   // Cada app de teste grava mídia numa pasta temporária própria, apagada no close.
@@ -103,6 +105,7 @@ export async function startTestApp(
       : {}),
     ...(options.sweeps ? { sweeps: options.sweeps } : {}),
     ...(options.revalidators ? { revalidators: options.revalidators } : {}),
+    ...(options.addressLookup ? { addressLookup: options.addressLookup } : {}),
   });
   return {
     app,

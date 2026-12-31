@@ -68,7 +68,8 @@ export async function seedPromotions(db: Database, ownerUserId: string): Promise
     if (existing) {
       await db
         .update(promotionPosts)
-        .set({ status: 'active', endsAt, updatedAt: now })
+        // Início e fim andam juntos: o banco limita o período a 30 dias.
+        .set({ status: 'active', startsAt: now, endsAt, updatedAt: now })
         .where(eq(promotionPosts.id, existing.id));
       continue;
     }

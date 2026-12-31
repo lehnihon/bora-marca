@@ -32,7 +32,7 @@ export class BusinessLocationRepository {
 
   async city(cityId: string, tx: DbOrTx) {
     const [row] = await tx
-      .select({ name: cities.name, slug: cities.slug })
+      .select({ name: cities.name, slug: cities.slug, stateCode: cities.stateCode })
       .from(cities)
       .where(eq(cities.id, cityId));
     return row;

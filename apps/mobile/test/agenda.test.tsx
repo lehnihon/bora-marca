@@ -131,7 +131,7 @@ describe('agenda no app', () => {
     expect(requestedPaths()[0]).toMatch(
       new RegExp(`^/me/businesses/${BUSINESS}/agenda\\?from=\\d{4}-\\d{2}-\\d{2}&days=1$`),
     );
-    await fireEvent.press(screen.getByRole('button', { name: 'Ver detalhes' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Abrir horário/ }));
     expect(push).toHaveBeenCalledWith({
       pathname: '/appointments/[appointmentId]',
       params: { appointmentId: appointment.id },
@@ -169,24 +169,15 @@ describe('agenda no app', () => {
     expect(screen.queryByText('Nenhum horário neste período')).toBeNull();
   });
 
-  it('quem pode escolhe receber os lembretes da equipe', async () => {
-    mockRequest.mockResolvedValue({ ...agenda([]), operationalAlerts: false });
-    await render(
-      <>
-        <AgendaScreen businessId={BUSINESS} />
-        <Toaster />
-      </>,
-    );
-    await fireEvent.press(
-      await screen.findByRole('checkbox', { name: /lembretes dos atendimentos/ }),
-    );
-    mockRequest.mockResolvedValue({ enabled: true });
-    await fireEvent.press(screen.getByRole('button', { name: 'Salvar avisos' }));
-    expect(await screen.findByText('Avisos salvos')).toBeOnTheScreen();
-    expect(mockRequest).toHaveBeenCalledWith(
-      `/me/businesses/${BUSINESS}/operational-alerts`,
-      expect.anything(),
-      { method: 'PUT', body: { enabled: true } },
-    );
+  it('guarda os filtros atrás de "Filtros" e conta os que estão ativos', async () => {
+    mockRequest.mockResolvedValue(agenda([]));
+    await render(<AgendaScreen businessId={BUSINESS} />);
+    await screen.findByText('Nenhum horário neste período');
+    expect(screen.queryByRole('button', { name: 'Filtrar' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtros' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: /atribuídos a mim/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtrar' }));
+    expect(await screen.findByRole('button', { name: 'Filtros (1)' })).toBeOnTheScreen();
+    expect(requestedPaths().at(-1)).toMatch(/mine=true$/);
   });
 });

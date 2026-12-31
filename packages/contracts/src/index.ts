@@ -106,6 +106,11 @@ export {
   locationVisibilitySchema,
   businessLocationSchema,
   updateBusinessLocationSchema,
+  coordinatesSchema,
+  locationPinSchema,
+  addressSearchRequestSchema,
+  addressSearchSchema,
+  addressReverseSchema,
 } from './location.js';
 export type {
   BusinessLocation,
@@ -118,6 +123,11 @@ export type {
   NearestNeighborhoodRequest,
   Neighborhood,
   UpdateBusinessLocation,
+  Coordinates,
+  LocationPin,
+  AddressSearchRequest,
+  AddressSearch,
+  AddressReverse,
 } from './location.js';
 
 export {

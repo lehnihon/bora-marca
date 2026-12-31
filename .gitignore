@@ -4,6 +4,8 @@ dist/
 .turbo/
 .next/
 .expo/
+# Worker do MapLibre, copiado antes de `dev` e `build`
+apps/web/public/maplibre/
 # Expo CNG: projetos nativos gerados por `expo prebuild`, nunca editados à mão
 apps/mobile/ios/
 apps/mobile/android/

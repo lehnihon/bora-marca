@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { loadLevel } from '../../lib/api/client-app';
 import { loadManagedBusinesses } from '../../lib/api/business';
 import { getSession } from '../../lib/api/server';
+import { DEFAULT_BUSINESS_COOKIE, pickBusiness } from '../../lib/default-business';
 import { routes } from '../../lib/navigation';
-import { ProAccount } from '../../screens/business/ProAccount';
 import { ProStartScreen } from '../../screens/business/ProStartScreen';
-import { MyBusinessesScreen } from '../../screens/business/MyBusinessesScreen';
 import { BusinessScreen } from '../../screens/BusinessScreen';
 import { ServiceUnavailableScreen } from '../../screens/ServiceUnavailableScreen';
 
@@ -18,13 +18,7 @@ export default async function BusinessPage() {
   if (session.status !== 'authenticated') return <BusinessScreen />;
   const businesses = await loadManagedBusinesses();
   if (!businesses) return <ServiceUnavailableScreen />;
-  const [first] = businesses;
-  if (!first) return <ProStartScreen level={await loadLevel()} />;
-  if (businesses.length === 1) redirect(`${routes.business}/${first.id}/today`);
-  return (
-    <div className="flex flex-col gap-8">
-      <MyBusinessesScreen businesses={businesses} />
-      <ProAccount level={await loadLevel()} />
-    </div>
-  );
+  const business = pickBusiness(businesses, (await cookies()).get(DEFAULT_BUSINESS_COOKIE)?.value);
+  if (!business) return <ProStartScreen level={await loadLevel()} />;
+  redirect(`${routes.business}/${business.id}/today`);
 }

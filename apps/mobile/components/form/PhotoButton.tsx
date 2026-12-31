@@ -1,11 +1,10 @@
-import { userProfileSchema } from '@bora-marca/contracts';
+import { type MediaPurpose } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { z } from 'zod';
 
-import { api } from '../../lib/api/client';
 import { describeApiError } from '../../lib/api/errors';
 import { uploadPhoto } from '../../lib/api/media';
 import { pickPhoto } from '../../lib/photo';
@@ -16,15 +15,18 @@ import { Icon } from '../Icon';
 const schema = z.object({ photo: z.string().min(1, 'Escolha uma foto.') });
 
 /**
- * O "+" sobre a foto da conta: escolher da galeria já envia e salva; com foto, substitui. A foto é
- * opcional e privada: o negócio só a vê depois da contratação (ADR 0023).
+ * O "+" sobre uma foto (conta ou logo do negócio): escolher da galeria já envia e salva; com foto,
+ * substitui.
  */
 export function PhotoButton({
-  profileId,
-  onSaved,
+  target,
+  attach,
+  label = 'Trocar foto',
 }: {
-  readonly profileId: string;
-  readonly onSaved: () => void;
+  readonly target: { readonly purpose: MediaPurpose; readonly contextId: string };
+  /** Liga a imagem enviada ao dono. */
+  readonly attach: (mediaId: string) => Promise<unknown>;
+  readonly label?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [store] = useState(() =>
@@ -43,17 +45,13 @@ export function PhotoButton({
       store.write.setField('photo', uri);
       await store.write.submit(async ({ photo }) => {
         try {
-          const mediaId = await uploadPhoto(photo, {
-            purpose: 'customer_photo',
-            contextId: profileId,
-          });
+          const mediaId = await uploadPhoto(photo, target);
           if (!mediaId) {
             toast.error('Não foi possível usar essa foto. Escolha uma imagem maior');
             return;
           }
-          await api.request('/me/photo', userProfileSchema, { method: 'PUT', body: { mediaId } });
+          await attach(mediaId);
           toast.success('Foto salva');
-          onSaved();
         } catch (error) {
           toast.error(describeApiError(error));
         }
@@ -68,7 +66,7 @@ export function PhotoButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={busy ? 'Enviando foto…' : 'Trocar foto'}
+      accessibilityLabel={busy ? 'Enviando foto…' : label}
       accessibilityState={{ disabled: busy, busy }}
       disabled={busy}
       onPress={() => void choose()}

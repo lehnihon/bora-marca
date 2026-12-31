@@ -124,3 +124,8 @@ export const LevelIcon = ({ order }: { readonly order: number }) => (
     <path d={levelIconPaths[order - 1] ?? levelIconPaths[0]} />
   </Icon>
 );
+export const MapPinIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className="size-11 shrink-0 fill-current">
+    <path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z" />
+  </svg>
+);

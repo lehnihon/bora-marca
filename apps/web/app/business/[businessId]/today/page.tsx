@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 
 import { loadAgenda } from '../../../../lib/api/booking';
+import { loadManagedBusinesses } from '../../../../lib/api/business';
 import { loadOrderInbox } from '../../../../lib/api/orders';
 import { loadOpportunities } from '../../../../lib/api/requests';
 import { loadBookingSettings } from '../../../../lib/api/scheduling';
@@ -21,17 +22,19 @@ export default async function Page({ params }: PageProps<'/business/[businessId]
   }
   if (session.status === 'unavailable') return <ServiceUnavailableScreen />;
   const { date } = parseAgendaQuery({});
-  const [agenda, requests, orders, booking] = await Promise.all([
+  const [agenda, requests, orders, booking, businesses] = await Promise.all([
     loadAgenda(businessId, { from: date, days: '1' }),
     loadOpportunities(businessId),
     loadOrderInbox(businessId),
     loadBookingSettings(businessId),
+    loadManagedBusinesses(),
   ]);
   if (agenda.status === 'not_found') notFound();
   if (agenda.status !== 'ok') return <ServiceUnavailableScreen />;
   return (
     <TodayScreen
       businessId={businessId}
+      businesses={businesses ?? []}
       date={date}
       agenda={agenda.agenda}
       requests={requests.status === 'ok' ? requests.requests : []}

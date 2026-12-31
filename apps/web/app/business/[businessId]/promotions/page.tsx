@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 
 import { loadMyCredits } from '../../../../lib/api/credits';
-import { loadItemForm, loadItems } from '../../../../lib/api/business';
 import { loadBusinessPromotions } from '../../../../lib/api/promotions';
 import { getSession } from '../../../../lib/api/server';
 import { routes } from '../../../../lib/navigation';
@@ -18,22 +17,16 @@ export default async function Page({ params }: PageProps<'/business/[businessId]
     redirect(`${routes.signIn}?next=${encodeURIComponent(routes.business)}`);
   }
   if (session.status === 'unavailable') return <ServiceUnavailableScreen />;
-  const [promotions, items, form, credits] = await Promise.all([
+  const [promotions, credits] = await Promise.all([
     loadBusinessPromotions(businessId),
-    loadItems(businessId),
-    loadItemForm(businessId, null),
     loadMyCredits(),
   ]);
   if (promotions.status === 'not_found') notFound();
-  if (promotions.status !== 'ok' || items.status !== 'ok' || form.status !== 'ok') {
-    return <ServiceUnavailableScreen />;
-  }
+  if (promotions.status !== 'ok') return <ServiceUnavailableScreen />;
   return (
     <PromotionsScreen
       businessId={businessId}
       promotions={promotions.promotions}
-      items={items.items}
-      categories={form.categories}
       credits={credits.status === 'ok' ? credits.credits : null}
     />
   );

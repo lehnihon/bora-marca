@@ -28,6 +28,7 @@ import { Screen } from '../../components/Screen';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { categoryOptions } from '../../lib/category-options';
+import { saveDefaultBusiness } from '../../lib/default-business';
 import { mapSubmitError } from '../../lib/forms/server-errors';
 import { theme } from '../../lib/theme';
 import {
@@ -138,8 +139,16 @@ function CreateForm({
               setSimilar(found.items);
               if (found.items.length > 0) return undefined;
             }
-            await api.request('/me/businesses', managedBusinessSchema, { method: 'POST', body });
-            router.replace('/pro');
+            const created = await api.request('/me/businesses', managedBusinessSchema, {
+              method: 'POST',
+              body,
+            });
+            await saveDefaultBusiness(created.id);
+            // Segue para marcar o endereço no mapa.
+            router.replace({
+              pathname: '/location/[businessId]',
+              params: { businessId: created.id },
+            });
             return undefined;
           } catch (error) {
             return mapSubmitError(error, {

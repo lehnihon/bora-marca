@@ -26,6 +26,7 @@ import { api } from '../../lib/api/client';
 import { formatDay, formatTime, statusText } from '../../lib/appointments';
 import { text, theme } from '../../lib/theme';
 import { ProBar } from './ProBar';
+import { RecentProposals } from './RecentProposals';
 import { todaySummary } from './today';
 import { useRouter } from '../../lib/router';
 
@@ -58,7 +59,7 @@ export function TodayScreen({
       <BrandHero>
         <BrandRow />
         {resource.status === 'ready' ? (
-          <ProBar name={resource.data.agenda.businessName} inverse />
+          <ProBar businessId={businessId} name={resource.data.agenda.businessName} inverse />
         ) : null}
       </BrandHero>
       <ResourceView shape="today" resource={resource} loading="Carregando o dia…" onRetry={reload}>
@@ -66,7 +67,7 @@ export function TodayScreen({
           const { total, next, later, toConfirm } = todaySummary(agenda, orders, now ?? new Date());
           const counts = [
             ['Horários hoje', total, `/pro/${businessId}/agenda`],
-            ['Para responder', requests.length, `/pro/${businessId}/proposals`],
+            ['Para responder', requests.length, `/opportunities/${businessId}`],
             ['Pedidos a confirmar', toConfirm, `/business-orders/${businessId}`],
           ] as const;
           return (
@@ -77,6 +78,7 @@ export function TodayScreen({
               />
               <BookingReadiness businessId={businessId} missing={missing} />
               <RecentAlerts />
+              <RecentProposals businessId={businessId} requests={requests} />
               <PushPrompt reason="Avisamos quando chegar um pedido de orçamento ou um novo horário." />
               {next ? (
                 <Card>
@@ -120,22 +122,6 @@ export function TodayScreen({
                   </Pressable>
                 ))}
               </View>
-              <Button
-                label="Ajustar horários"
-                variant="secondary"
-                onPress={() => {
-                  router.push({ pathname: '/hours/[businessId]', params: { businessId } });
-                }}
-              />
-              {requests.length > 0 ? (
-                <Button
-                  label="Responder pedidos de propostas"
-                  variant="secondary"
-                  onPress={() => {
-                    router.push(`/pro/${businessId}/proposals`);
-                  }}
-                />
-              ) : null}
               {later.length > 0 ? (
                 <ListGroup>
                   {later.map((item) => (

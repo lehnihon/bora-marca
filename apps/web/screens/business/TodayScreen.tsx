@@ -1,4 +1,10 @@
-import type { Agenda, Order, ServiceRequest, BookingSettings } from '@bora-marca/contracts';
+import type {
+  Agenda,
+  BookingSettings,
+  ManagedBusinessSummary,
+  Order,
+  ServiceRequest,
+} from '@bora-marca/contracts';
 import Link from 'next/link';
 
 import { AlertBell } from '../../components/AlertBell';
@@ -8,6 +14,8 @@ import { LogoReverse } from '../../components/LogoReverse';
 import { PageHeading } from '../../components/PageHeading';
 import { RecentAlerts } from '../../components/RecentAlerts';
 import { BookingReadiness } from './BookingReadiness';
+import { BusinessSwitcher } from './BusinessSwitcher';
+import { RecentProposals } from './RecentProposals';
 import { routes } from '../../lib/navigation';
 import { STATUS_LABEL, todaySummary } from './today';
 
@@ -25,6 +33,7 @@ const long = new Intl.DateTimeFormat('pt-BR', {
 /** Resumo do dia: próximo atendimento, o que espera resposta e o restante da agenda. */
 export function TodayScreen({
   businessId,
+  businesses = [],
   date,
   agenda,
   requests,
@@ -33,6 +42,7 @@ export function TodayScreen({
   now = new Date(),
 }: {
   readonly businessId: string;
+  readonly businesses?: readonly ManagedBusinessSummary[];
   readonly date: string;
   readonly agenda: Agenda;
   readonly requests: readonly ServiceRequest[];
@@ -57,12 +67,18 @@ export function TodayScreen({
         </div>
         <div className="flex min-w-0 items-center gap-3">
           <BusinessMark name={agenda.businessName} url={null} />
-          <p className="min-w-0 font-semibold break-words text-inverse">{agenda.businessName}</p>
+          <BusinessSwitcher
+            businesses={businesses}
+            businessId={businessId}
+            name={agenda.businessName}
+            inverse
+          />
         </div>
       </div>
       <PageHeading title="Hoje" lead={long.format(new Date(`${date}T12:00:00Z`))} />
       <BookingReadiness businessId={businessId} missing={missing} />
       <RecentAlerts />
+      <RecentProposals businessId={businessId} requests={requests} />
       {next ? (
         <div className="flex flex-col gap-2 rounded-lg bg-brand-primary p-5 text-inverse">
           <p className="text-sm">Próximo atendimento</p>
@@ -95,14 +111,6 @@ export function TodayScreen({
           </li>
         ))}
       </ul>
-      <ButtonLink href={`${base}/hours`} variant="secondary">
-        Ajustar horários
-      </ButtonLink>
-      {requests.length > 0 ? (
-        <ButtonLink href={`${base}/opportunities`} variant="secondary">
-          Responder pedidos de propostas
-        </ButtonLink>
-      ) : null}
       {later.length > 0 ? (
         <section aria-label="Depois" className="flex flex-col gap-2">
           <h2 className="font-brand text-lg font-semibold text-ink">Depois</h2>

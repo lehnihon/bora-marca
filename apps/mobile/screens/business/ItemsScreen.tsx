@@ -1,7 +1,7 @@
 import { type ItemAction, managedItemSchema, PAGE_LIMIT_MAX } from '@bora-marca/contracts';
 import { useFocusEffect } from 'expo-router';
 
-import { Button } from '../../components/Button';
+import { Fab } from '../../components/Fab';
 import { Heading } from '../../components/Heading';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
@@ -37,18 +37,21 @@ export function ItemsScreen({
     router.push({ pathname: '/item/[businessId]/[itemId]', params: { businessId, itemId } });
   };
   return (
-    <Screen>
+    <Screen
+      floating={
+        <Fab
+          label="Adicionar item"
+          onPress={() => {
+            open('new');
+          }}
+        />
+      }
+    >
       <Heading
         back={!bell}
         title="Catálogo"
         bell={bell}
         info="O catálogo é opcional. Sem itens, seu negócio atende sob consulta."
-      />
-      <Button
-        label="Adicionar item"
-        onPress={() => {
-          open('new');
-        }}
       />
       <ResourceView
         shape="rows"

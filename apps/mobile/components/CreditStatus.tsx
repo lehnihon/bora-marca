@@ -15,9 +15,12 @@ export function CreditBar({
   credits,
   spending = false,
   featured = false,
+  caption = 'pedidos de propostas disponíveis',
 }: {
-  /** Cartão azul no alto de Propostas, com um traço por crédito. */
+  /** Cartão azul no alto de Propostas e Promoções, com um traço por crédito. */
   readonly featured?: boolean;
+  /** O que os créditos pagam, no cartão azul. */
+  readonly caption?: string | undefined;
   readonly credits: CreditBalance;
   /** Na revisão de um envio: avisa que ele usa 1 crédito. */
   readonly spending?: boolean;
@@ -42,9 +45,7 @@ export function CreditBar({
         <Text style={[text.title, { color: theme.color.inverse }]}>
           {balance} de {limit}
         </Text>
-        <Text style={[text.body, { color: theme.color.inverse }]}>
-          pedidos de propostas disponíveis
-        </Text>
+        <Text style={[text.body, { color: theme.color.inverse }]}>{caption}</Text>
         <View
           importantForAccessibility="no-hide-descendants"
           style={{ flexDirection: 'row', gap: theme.space[1] }}
@@ -120,9 +121,11 @@ export function CreditBar({
 export function CreditStatus({
   spending = false,
   featured = false,
+  caption,
 }: {
   readonly spending?: boolean;
   readonly featured?: boolean;
+  readonly caption?: string;
 }) {
   const { resource, reload } = useResource('credits', () =>
     api.request('/me/credits', creditBalanceSchema),
@@ -140,7 +143,9 @@ export function CreditStatus({
       </Text>
     );
   }
-  return <CreditBar credits={resource.data} spending={spending} featured={featured} />;
+  return (
+    <CreditBar credits={resource.data} spending={spending} featured={featured} caption={caption} />
+  );
 }
 
 /** Onde o saldo não aparece: só avisa quando não há crédito para enviar. */

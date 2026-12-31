@@ -198,9 +198,9 @@ Exemplo de conteúdo de demonstração, sem representar oferta publicada: **“C
 
 **Voltar.** Telas internas têm um só formato: botão redondo com seta, de 44px, à esquerda do título, com o nome “Voltar” para leitor de tela. Sobre imagem, o mesmo botão fica no canto superior esquerdo. Abas não têm voltar e não se cria link “Voltar ao …”.
 
-**Botão flutuante.** Somente para a ação principal de criar em uma lista (hoje, “Pedir propostas”): redondo, 56px, azul, no canto inferior direito acima da barra de abas, com nome acessível. A lista reserva espaço no fim para ele não cobrir o último item.
+**Botão flutuante.** Somente para a ação principal de criar em uma lista (pedir propostas, nova promoção, adicionar item ou profissional): redondo, 56px, azul, no canto inferior direito acima da barra de abas, com nome acessível. A lista reserva espaço no fim para ele não cobrir o último item.
 
-**Menu inferior.** Barra flutuante com cantos de 28px, borda e sombra discretas, 16px acima do fim da tela (além da área segura) e 12px de cada lado; o conteúdo passa por trás. Ícones em `tabIconPaths` (`packages/brand`): pino, avião de papel, bandeira e rosto no cliente; bússola, avião, grade e chave no profissional. A aba atual tem círculo âmbar atrás do ícone, nome em azul e nome sempre visível.
+**Menu inferior.** Barra flutuante com cantos de 28px, borda e sombra discretas, 16px acima do fim da tela (além da área segura) e 12px de cada lado; o conteúdo passa por trás. Ícones em `tabIconPaths` (`packages/brand`): pino, avião de papel, bandeira e rosto no cliente; bússola, megafone, grade e chave no profissional. A aba atual tem círculo âmbar atrás do ícone, nome em azul e nome sempre visível.
 
 **Botão central do menu.** Os pontos da marca com o check, em círculo âmbar, metade para fora da barra e sem rótulo visível; o nome continua para leitor de tela. A aba atual ganha anel azul e leve aumento, não só cor.
 

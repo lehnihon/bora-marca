@@ -1,0 +1,25 @@
+import type { Metadata } from 'next';
+import { notFound, redirect } from 'next/navigation';
+
+import { loadBusinessEdit } from '../../../../lib/api/business';
+import { BusinessFormScreen } from '../../../../screens/business/BusinessFormScreen';
+import { getSession } from '../../../../lib/api/server';
+import { routes } from '../../../../lib/navigation';
+import { ServiceUnavailableScreen } from '../../../../screens/ServiceUnavailableScreen';
+
+export const metadata: Metadata = { title: 'Serviços que você orça' };
+
+export default async function Page({ params }: PageProps<'/business/[businessId]/services'>) {
+  const { businessId } = await params;
+  const session = await getSession();
+  if (session.status === 'anonymous') {
+    redirect(`${routes.signIn}?next=${encodeURIComponent(routes.business)}`);
+  }
+  if (session.status === 'unavailable') return <ServiceUnavailableScreen />;
+  const data = await loadBusinessEdit(businessId);
+  if (data.status === 'not_found') notFound();
+  if (data.status !== 'ok') return <ServiceUnavailableScreen />;
+  return (
+    <BusinessFormScreen business={data.business} categories={data.categories} part="services" />
+  );
+}

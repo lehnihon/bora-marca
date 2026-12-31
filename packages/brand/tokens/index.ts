@@ -49,6 +49,7 @@ export const tabIconPaths = {
   home: ['M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z', 'M9 11l3-3 3 3v3H9z'],
   proposals: ['M3 11 21 3l-6 18-4-7z', 'M11 14 21 3'],
   agenda: ['M5 4h13l-3 4 3 4H5z', 'M5 22V3'],
+  promotions: ['M3 10v4h4l10 5V5L7 10z', 'M7 14l1.5 6h3L10 14M20 9.5a4 4 0 0 1 0 5'],
   account: ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z', 'M8 14c2 3 6 3 8 0M9 9.5h.01M15 9.5h.01'],
   today: ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0z', 'M15.5 8.5l-2 5-5 2 2-5z'],
   catalog: ['M4 4h7v7H4z', 'M13 4h7v7h-7zM4 13h7v7H4zM16.5 13v7M13 16.5h7'],

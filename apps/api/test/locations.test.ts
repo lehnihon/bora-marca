@@ -54,11 +54,12 @@ afterAll(async () => {
 });
 
 describe('GET /api/v1/cities/:citySlug/neighborhoods', () => {
-  it('lista sem login e sem coordenadas, paginando por cursor', async () => {
+  it('lista sem login, só com o centro do bairro, paginando por cursor', async () => {
     const first = await list('cidade-ativa', '?limit=1');
     expect(first.status).toBe(200);
     expect(first.body.data).toHaveLength(1);
     expect(Object.keys(first.body.data[0] ?? {}).sort()).toEqual([
+      'center',
       'id',
       'name',
       'precision',
@@ -156,7 +157,6 @@ describe('POST /api/v1/cities/:citySlug/neighborhoods/nearest', () => {
     const text = JSON.stringify(response.body);
     expect(text).not.toContain('-22.5901');
     expect(text).not.toContain('-46.5301');
-    expect(text).not.toMatch(/centroid|latitude|longitude/i);
     const rural = await nearest('cidade-gps', {
       latitude: -22.655,
       longitude: -46.53,

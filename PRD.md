@@ -295,7 +295,7 @@ Rastreabilidade: `FR-PROMOTION-001` a `FR-PROMOTION-008`, `FR-REQUEST-014`/`015`
 | `FR-ACCOUNT-003` | Aplicar autorização por recurso e `provider_id`; possuir um papel não concede acesso a qualquer negócio. | `MVP` |
 | `FR-ACCOUNT-004` | Permitir revisar contatos, preferências de notificação, consentimentos e pedidos de privacidade. | `MVP` |
 | `FR-ACCOUNT-005` | Permitir ao usuário enviar e trocar uma foto de perfil opcional, pelo “+” na Conta. As interfaces não oferecem remoção (decisão de 2026-12-30). A foto é privada (URL assinada curta, sem EXIF/GPS); o negócio só a vê depois de reserva confirmada ou proposta aceita com aquele cliente. Sem foto, usam-se as iniciais ([ADR 0023](docs/adr/0023-optional-customer-photo.md)). | `MVP` |
-| `FR-ACCOUNT-006` | A conta de profissional abre direto nas abas do negócio (Hoje, Propostas, Agenda, Catálogo e Negócio), sem modo de cliente. O tipo de conta não substitui a conferência do vínculo em cada recurso. | `MVP` |
+| `FR-ACCOUNT-006` | A conta de profissional abre direto nas abas do negócio (Hoje, Promoções, Agenda, Catálogo e Negócio), no negócio padrão e sem modo de cliente. O tipo de conta não substitui a conferência do vínculo em cada recurso. | `MVP` |
 | `FR-ACCOUNT-007` | O profissional cria o perfil do zero (nome, serviços, bairro e telefone) ou reivindica um pré-cadastrado, sugerido quando o nome é parecido. O perfil novo só aparece para clientes depois de aprovado no backoffice, com motivo, auditoria e aviso ao responsável; há no máximo um aguardando aprovação por conta. | `MVP` |
 
 ### 9.2 Catálogo e descoberta
@@ -581,7 +581,7 @@ O backoffice fica exclusivamente em `apps/admin` e não integra as superfícies 
 | ID | Requisito | Versão |
 |---|---|---|
 | `FR-LOCATION-001` | Manter base de bairros/centroides por cidade com fonte e precisão revisável, usada para busca aproximada sem API externa obrigatória. | `MVP` |
-| `FR-LOCATION-002` | Capturar localização do profissional por CEP/endereço geocodificado, GPS atual opcional com permissão ou pin manual confirmável; registrar fonte, precisão, `accuracy_m` e data. | `MVP` |
+| `FR-LOCATION-002` | Exigir, para salvar o endereço do negócio, um ponto confirmado no mapa: o profissional arrasta o mapa sob o pin, que abre na posição do aparelho (com permissão), na rua digitada ou no bairro, nessa ordem; o endereço digitado aproxima o mapa e o ponto confirmado preenche os campos vazios, sem sobrescrever o que foi digitado; registrar fonte, precisão, `accuracy_m` e data ([ADR 0028](docs/adr/0028-openfreemap-and-business-map-pin.md)). | `MVP` |
 | `FR-LOCATION-003` | Permitir `location_visibility` `exact` ou `neighborhood_only`: profissional que atende em casa guarda pin privado e exibe apenas bairro/área; cliente usa bairro/GPS efêmero na busca e endereço protegido no pedido. | `MVP` |
 | `FR-LOCATION-004` | Validar cobertura por raio (`radius_m`) ou município e calcular proximidade aproximada por bounding box/Haversine/PostGIS opcional, sem API paga em runtime; dados ausentes/baixa precisão recebem tratamento neutro. | `MVP` |
 | `FR-LOCATION-005` | Nunca expor coordenadas exatas do cliente ou profissional `neighborhood_only` publicamente, em notificações, logs ou analytics; endereço completo só é liberado ao profissional escolhido após aceite onde exigido. | `MVP` |

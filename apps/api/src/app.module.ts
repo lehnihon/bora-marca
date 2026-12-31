@@ -45,6 +45,7 @@ import { CitiesController } from './modules/businesses/location/cities.controlle
 import { NeighborhoodsController } from './modules/businesses/location/neighborhoods.controller.js';
 import { BusinessLocationController } from './modules/businesses/location/business-location.controller.js';
 import { BusinessLocationRepository } from './modules/businesses/location/business-location.repository.js';
+import { AddressLookupService } from './modules/businesses/location/address-lookup.service.js';
 import { BusinessLocationService } from './modules/businesses/location/business-location.service.js';
 import { RequestAttachmentsController } from './modules/quotes/request-attachments.controller.js';
 import { RequestAttachmentsRepository } from './modules/quotes/request-attachments.repository.js';
@@ -240,6 +241,7 @@ export class AppModule {
         BusinessAccess,
         BusinessLocationRepository,
         BusinessLocationService,
+        AddressLookupService,
         BusinessMediaRepository,
         BusinessLogoService,
         BusinessGalleryService,

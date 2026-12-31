@@ -48,7 +48,7 @@ export default [
       globals: { ...globals.browser },
     },
   },
-  { ignores: ['next-env.d.ts'] },
+  { ignores: ['next-env.d.ts', 'public/maplibre/**', 'scripts/**'] },
   {
     plugins: { '@next/next': nextPlugin, 'react-hooks': reactHooks },
     rules: {

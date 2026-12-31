@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { Heading } from '../../components/Heading';
 import { CreditStatus } from '../../components/CreditStatus';
 import { EmptyState } from '../../components/EmptyState';
-import { Icon } from '../../components/Icon';
+import { Fab } from '../../components/Fab';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
 import { Segmented } from '../../components/Segmented';
@@ -58,16 +58,12 @@ export function RequestsScreen() {
   return (
     <Screen
       floating={
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Pedir propostas"
-          style={styles.ask}
+        <Fab
+          label="Pedir propostas"
           onPress={() => {
             router.push('/requests/new');
           }}
-        >
-          <Icon name="add" size={30} color={theme.color.inverse} />
-        </Pressable>
+        />
       }
     >
       <Heading
@@ -147,18 +143,5 @@ const styles = StyleSheet.create({
     borderColor: theme.color.borderSubtle,
     borderRadius: theme.radius.lg,
     backgroundColor: theme.color.raised,
-  },
-  ask: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.color.action,
-    elevation: 4,
-    shadowColor: theme.color.ink,
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
   },
 });

@@ -11,7 +11,8 @@ WORKDIR /app
 COPY . .
 RUN --mount=type=cache,id=pnpm,target=/pnpm-store \
   pnpm install --frozen-lockfile --store-dir /pnpm-store --filter @bora-marca/$APP... \
-  && pnpm --filter @bora-marca/$APP... run build
+  && pnpm --filter @bora-marca/$APP... run build \
+  && mkdir -p apps/$APP/public
 
 FROM node:24-bookworm-slim
 ARG APP
@@ -20,6 +21,7 @@ WORKDIR /app
 # A saída standalone repete a árvore do monorepo e não leva os estáticos.
 COPY --from=build --chown=node:node /app/apps/$APP/.next/standalone ./
 COPY --from=build --chown=node:node /app/apps/$APP/.next/static ./apps/$APP/.next/static
+COPY --from=build --chown=node:node /app/apps/$APP/public ./apps/$APP/public
 USER node
 ENV APP=$APP
 CMD ["sh", "-c", "exec node apps/$APP/server.js"]

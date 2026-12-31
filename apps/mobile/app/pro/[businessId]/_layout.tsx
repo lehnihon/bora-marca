@@ -11,7 +11,7 @@ import { theme } from '../../../lib/theme';
 
 const TABS: readonly TabItem[] = [
   { name: 'index', title: 'Hoje', icon: 'today' },
-  { name: 'proposals', title: 'Propostas', icon: 'proposals' },
+  { name: 'promotions', title: 'Promoções', icon: 'promotions' },
   { name: 'agenda', title: 'Agenda', icon: 'agenda', main: true },
   { name: 'catalog', title: 'Catálogo', icon: 'catalog' },
   { name: 'business', title: 'Negócio', icon: 'business' },

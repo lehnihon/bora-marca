@@ -1,7 +1,7 @@
 import { managedStaffSchema, PAGE_LIMIT_MAX } from '@bora-marca/contracts';
 import { useFocusEffect } from 'expo-router';
 
-import { Button } from '../../components/Button';
+import { Fab } from '../../components/Fab';
 import { Heading } from '../../components/Heading';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
@@ -25,17 +25,20 @@ export function StaffScreen({ businessId }: { readonly businessId: string }) {
     });
   };
   return (
-    <Screen>
+    <Screen
+      floating={
+        <Fab
+          label="Adicionar profissional"
+          onPress={() => {
+            open('new');
+          }}
+        />
+      }
+    >
       <Heading
         back
         title="Equipe"
         info="Quem atende com horário marcado. Se você trabalha sozinho, cadastre só você."
-      />
-      <Button
-        label="Adicionar profissional"
-        onPress={() => {
-          open('new');
-        }}
       />
       <ResourceView
         shape="rows"

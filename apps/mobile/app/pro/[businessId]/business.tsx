@@ -3,5 +3,6 @@ import { BusinessTabScreen } from '../../../screens/pro/BusinessTabScreen';
 
 export default function Route() {
   const businessId = useProBusiness();
-  return <BusinessTabScreen businessId={businessId} />;
+  // A chave recomeça a tela quando o negócio é trocado.
+  return <BusinessTabScreen key={businessId} businessId={businessId} />;
 }

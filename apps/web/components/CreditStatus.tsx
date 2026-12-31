@@ -10,9 +10,12 @@ export function CreditStatus({
   credits,
   spending = false,
   featured = false,
+  caption = 'pedidos de propostas disponíveis',
 }: {
-  /** Cartão azul no alto de Propostas, com um traço por crédito. */
+  /** Cartão azul no alto de Propostas e Promoções, com um traço por crédito. */
   readonly featured?: boolean;
+  /** O que os créditos pagam, no cartão azul. */
+  readonly caption?: string;
   readonly credits: CreditBalance;
   /** Na revisão de um envio: avisa que ele usa 1 crédito. */
   readonly spending?: boolean;
@@ -26,7 +29,7 @@ export function CreditStatus({
           <strong className="font-brand text-3xl">
             {balance} de {limit}
           </strong>{' '}
-          pedidos de propostas disponíveis
+          {caption}
         </p>
         <div role="img" aria-label={label} className="flex gap-1.5">
           {Array.from({ length: limit }, (_, index) => (

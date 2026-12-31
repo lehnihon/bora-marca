@@ -1,8 +1,7 @@
 import type { ManagedStaff } from '@bora-marca/contracts';
 import Link from 'next/link';
 
-import { ButtonLink } from '../../components/ButtonLink';
-import { PageHeading } from '../../components/PageHeading';
+import { ListHeading } from '../../components/ListHeading';
 import { routes } from '../../lib/navigation';
 
 export function StaffScreen({
@@ -14,8 +13,10 @@ export function StaffScreen({
 }) {
   const base = `${routes.business}/${businessId}`;
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeading
+    <div className="flex flex-col gap-6 pb-20 md:pb-0">
+      <ListHeading
+        addHref={`${base}/staff/new`}
+        addLabel="Adicionar profissional"
         back={base}
         title="Equipe"
         info="Quem atende com horário marcado. Se você trabalha sozinho, cadastre só você."
@@ -48,9 +49,6 @@ export function StaffScreen({
           ))}
         </ul>
       ) : null}
-      <div>
-        <ButtonLink href={`${base}/staff/new`}>Adicionar profissional</ButtonLink>
-      </div>
     </div>
   );
 }

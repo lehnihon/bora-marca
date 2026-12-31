@@ -1,3 +1,5 @@
+import type * as ReactModule from 'react';
+import type * as ReactNative from 'react-native';
 // Ambiente de teste: API local fixa (o padrão de desenvolvimento), sem rede real.
 type ReactModule = typeof React;
 process.env.EXPO_PUBLIC_API_URL = 'http://localhost:3000';
@@ -38,3 +40,16 @@ jest.mock('expo-image-manipulator', () => ({
     })),
   },
 }));
+
+// O mapa é nativo: nos testes vira uma View que repassa os eventos.
+jest.mock('@maplibre/maplibre-react-native', () => {
+  const React = jest.requireActual<typeof ReactModule>('react');
+  const { View } = jest.requireActual<typeof ReactNative>('react-native');
+  return {
+    Map: (props: Record<string, unknown>) => React.createElement(View, props),
+    Camera: React.forwardRef(function Camera(_: object, ref) {
+      React.useImperativeHandle(ref, () => ({ easeTo: jest.fn() }));
+      return null;
+    }),
+  };
+});

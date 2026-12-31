@@ -7,7 +7,7 @@ import { routes } from '../../../../lib/navigation';
 import { OpportunitiesScreen } from '../../../../screens/requests/OpportunitiesScreen';
 import { ServiceUnavailableScreen } from '../../../../screens/ServiceUnavailableScreen';
 
-export const metadata: Metadata = { title: 'Oportunidades' };
+export const metadata: Metadata = { title: 'Propostas' };
 
 export default async function Page({ params }: PageProps<'/business/[businessId]/opportunities'>) {
   const { businessId } = await params;

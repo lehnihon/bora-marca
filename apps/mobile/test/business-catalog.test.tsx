@@ -82,18 +82,35 @@ describe('catálogo e equipe no app', () => {
     });
   });
 
-  it('salva o endereço sem posição quando o GPS não foi pedido', async () => {
-    const location = {
-      postalCode: null,
-      addressLine1: null,
-      addressLine2: null,
-      neighborhoodSlug: null,
-      visibility: 'neighborhood_only',
-      source: null,
-    };
-    mockRequestPage.mockResolvedValue({ items: [{ id: ID, name: 'Socorro', slug: 'socorro' }] });
+  const location = {
+    citySlug: 'socorro',
+    postalCode: null,
+    addressLine1: null,
+    addressLine2: null,
+    neighborhoodSlug: null,
+    visibility: 'neighborhood_only',
+    source: null,
+    point: null,
+  };
+  async function openLocation() {
+    mockRequestPage.mockResolvedValue({
+      items: [
+        {
+          id: ID,
+          name: 'Socorro',
+          slug: 'socorro',
+          center: { latitude: -22.59, longitude: -46.53 },
+        },
+      ],
+    });
     mockRequest.mockImplementation((path: string) =>
-      Promise.resolve(path.endsWith('/management') ? { cityName: 'Socorro' } : location),
+      Promise.resolve(
+        path.endsWith('/management')
+          ? { cityName: 'Socorro' }
+          : path.endsWith('/reverse')
+            ? { addressLine1: 'Rua do Ponto', postalCode: null, neighborhoodSlug: null }
+            : location,
+      ),
     );
     await render(
       <>
@@ -101,23 +118,45 @@ describe('catálogo e equipe no app', () => {
         <Toaster />
       </>,
     );
-    await fireEvent.changeText(await screen.findByLabelText('Rua e número, opcional'), 'Rua A, 10');
-    await fireEvent.press(screen.getByRole('button', { name: 'Salvar endereço' }));
-    expect(await screen.findByText('Endereço salvo')).toBeOnTheScreen();
-    expect(mockRequest).toHaveBeenLastCalledWith(
-      `/businesses/${BUSINESS}/location`,
-      expect.anything(),
-      {
-        method: 'PUT',
-        body: {
-          postalCode: null,
-          addressLine1: 'Rua A, 10',
-          addressLine2: null,
-          neighborhoodSlug: null,
-          visibility: 'neighborhood_only',
-          gps: null,
-        },
-      },
+    await screen.findByRole('button', { name: 'Marcar no mapa' });
+  }
+  const saves = () =>
+    (mockRequest.mock.calls as unknown[][]).filter(
+      ([, , options]) => (options as { method?: string } | undefined)?.method === 'PUT',
     );
+
+  it('não salva o endereço sem o ponto no mapa', async () => {
+    await openLocation();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar endereço' }));
+    expect(
+      (await screen.findAllByText(/Marque no mapa onde fica o seu negócio/)).length,
+    ).toBeGreaterThan(0);
+    expect(saves()).toHaveLength(0);
+  });
+
+  it('marca o ponto arrastando o mapa e salva', async () => {
+    await openLocation();
+    await fireEvent.press(screen.getByRole('button', { name: 'Marcar no mapa' }));
+    // Sem arrastar, o meio do bairro não vale como endereço.
+    await fireEvent.press(await screen.findByRole('button', { name: 'Confirmar ponto' }));
+    expect(screen.getByText(/antes de confirmar/)).toBeOnTheScreen();
+    await fireEvent(screen.getByTestId('location-map'), 'regionDidChange', {
+      nativeEvent: { userInteraction: true, center: [-46.5301, -22.5902] },
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar ponto' }));
+    expect(await screen.findByDisplayValue('Rua do Ponto')).toBeOnTheScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Salvar endereço' }));
+    expect(await screen.findByText('Endereço salvo')).toBeOnTheScreen();
+    expect(saves()[0]?.[2]).toEqual({
+      method: 'PUT',
+      body: {
+        postalCode: null,
+        addressLine1: 'Rua do Ponto',
+        addressLine2: null,
+        neighborhoodSlug: null,
+        visibility: 'neighborhood_only',
+        pin: { latitude: -22.5902, longitude: -46.5301, source: 'manual_pin', accuracyM: null },
+      },
+    });
   });
 });

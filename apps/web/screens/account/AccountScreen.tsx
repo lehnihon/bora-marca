@@ -100,7 +100,7 @@ export function AccountScreen({
             url={me.profile.photoUrl}
             className="size-28 rounded-full border-4 border-brand-accent text-3xl"
           />
-          <PhotoButton profileId={me.profile.id} />
+          <PhotoButton contextId={me.profile.id} />
         </div>
         <h1 className="font-brand text-2xl font-semibold break-words text-inverse">
           {me.profile.displayName}

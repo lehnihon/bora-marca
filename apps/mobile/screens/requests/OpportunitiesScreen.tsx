@@ -4,7 +4,7 @@ import {
   serviceRequestSchema,
 } from '@bora-marca/contracts';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { z } from 'zod';
 
 import { Card } from '../../components/Card';
@@ -22,14 +22,7 @@ import { URGENCY } from './open-request-form';
 import { QuoteForm } from './QuoteForm';
 import { toast } from '../../lib/toast';
 
-export function OpportunitiesScreen({
-  businessId,
-  bell = false,
-}: {
-  readonly businessId: string;
-  /** Aberta como aba: o sino fica ao lado do título. */
-  readonly bell?: boolean;
-}) {
+export function OpportunitiesScreen({ businessId }: { readonly businessId: string }) {
   const { resource, reload } = useResource(businessId, () =>
     api.request(
       `/businesses/${encodeURIComponent(businessId)}/opportunities`,
@@ -39,9 +32,8 @@ export function OpportunitiesScreen({
   return (
     <Screen>
       <Heading
-        back={!bell}
-        title="Oportunidades"
-        bell={bell}
+        back
+        title="Propostas"
         info="Pedidos abertos na sua categoria. O cliente escolhe uma proposta; você não vê as dos outros. O plano Profissional Plus recebe o convite 6 horas antes, sem mudar a ordem das propostas."
       />
       <ResourceView
@@ -120,18 +112,27 @@ function Opportunities({
                   setOpen(open === item.id ? null : item.id);
                 }}
               />
-              <Button
-                label="Dispensar"
-                variant="secondary"
-                hint={`Dispensa o pedido de ${item.categoryName}`}
-                onPress={() => decline(item)}
-              />
-              <Button
-                label="Não receber desta categoria"
-                variant="text"
-                hint={item.categoryName}
-                onPress={() => mute(item)}
-              />
+              <View style={styles.secondary}>
+                <View style={styles.half}>
+                  <Button
+                    label="Dispensar"
+                    fill
+                    variant="secondary"
+                    hint={`Dispensa o pedido de ${item.categoryName}`}
+                    onPress={() => decline(item)}
+                  />
+                </View>
+                <View style={styles.half}>
+                  <Button
+                    label="Silenciar categoria"
+                    fill
+                    accessibilityLabel="Não receber desta categoria"
+                    variant="secondary"
+                    hint={item.categoryName}
+                    onPress={() => mute(item)}
+                  />
+                </View>
+              </View>
               {open === item.id ? (
                 <QuoteForm
                   key={String(item.quotes.length)}
@@ -153,3 +154,8 @@ function Opportunities({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  secondary: { flexDirection: 'row', gap: theme.space[2] },
+  half: { flex: 1 },
+});

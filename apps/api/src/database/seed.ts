@@ -14,6 +14,7 @@ import { MemoryMailer } from '../modules/mail/memory-mailer.js';
 import { UserProfilesRepository } from '../modules/users/user-profiles.repository.js';
 import { createDatabase, createPool } from './client.js';
 import { businessMembers, user, userProfiles } from './schema/index.js';
+import { seedActivity } from './seed-activity.js';
 import { SEED_OWNER_EMAIL, SEED_USERS } from './seed-data.js';
 import { seedDirectory, seedFood, seedPhones, seedSchedules } from './seed-directory.js';
 import { seedLevels } from './seed-levels.js';
@@ -113,6 +114,7 @@ try {
   await seedPhones(db);
   await seedImages(db, config, owner.id);
   await seedPromotions(db, owner.id);
+  await seedActivity(db, owner.id, (email, name) => ensureUser(email, name, 'customer'));
   const [admin] = await db
     .select({ id: user.id })
     .from(user)

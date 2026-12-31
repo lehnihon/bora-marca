@@ -2,13 +2,14 @@ import { type Agenda, agendaSchema, type Appointment } from '@bora-marca/contrac
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { StatusBadge } from '../../components/StatusBadge';
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { CheckboxField, Form, SelectField } from '../../components/form';
 import { Heading } from '../../components/Heading';
+import { Icon } from '../../components/Icon';
 import { Notice } from '../../components/Notice';
 import { ResourceView } from '../../components/ResourceView';
 import { Screen } from '../../components/Screen';
@@ -27,7 +28,6 @@ import {
   STATUS_OPTIONS,
   withAll,
 } from './agenda-form';
-import { OperationalAlertsForm } from './OperationalAlertsForm';
 import { useRouter } from '../../lib/router';
 
 function byDay(items: readonly Appointment[]) {
@@ -38,6 +38,28 @@ function byDay(items: readonly Appointment[]) {
   }
   return [...days];
 }
+
+const short = (date: string) => date.split('-').reverse().slice(0, 2).join('/');
+const monthOf = new Intl.DateTimeFormat('pt-BR', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** O que está à vista: o dia, o intervalo da semana ou o mês. */
+function rangeLabel(view: AgendaView, range: { readonly from: string; readonly days: number }) {
+  if (view === 'month') return monthOf.format(new Date(`${range.from}T12:00:00Z`));
+  if (view === 'day') return range.from.split('-').reverse().join('/');
+  const end = new Date(`${range.from}T12:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + range.days - 1);
+  return `${short(range.from)} a ${short(end.toISOString().slice(0, 10))}`;
+}
+
+/** Quantos filtros saíram do padrão. */
+const activeFilters = (filters: AgendaFilterValues) =>
+  (Object.keys(initialAgendaFilters) as (keyof AgendaFilterValues)[]).filter(
+    (key) => filters[key] !== initialAgendaFilters[key],
+  ).length;
 
 /**
  * Agenda de quem atende: lista por dia, com visões dia/semana/mês, escopo e filtros autorizados pela API.
@@ -54,6 +76,8 @@ export function AgendaScreen({
   const [view, setView] = useState<AgendaView>('day');
   const [date, setDate] = useState<string | null>(null);
   const [filters, setFilters] = useState<AgendaFilterValues>(initialAgendaFilters);
+  const [filtering, setFiltering] = useState(false);
+  const active = activeFilters(filters);
   // O fuso do negócio só chega com a primeira resposta; a data inicial usa o de São Paulo (padrão do produto).
   const router = useRouter();
   const current = date ?? todayIn('America/Sao_Paulo');
@@ -76,15 +100,24 @@ export function AgendaScreen({
           value={view}
           onChange={setView}
         />
-        <View style={{ flexDirection: 'row', gap: theme.space[2], flexWrap: 'wrap' }}>
-          <Button
+        <View style={styles.navigation}>
+          <Arrow
+            icon="chevron-back"
             label="Anterior"
-            variant="text"
-            compact
             onPress={() => {
               setDate(range.previous);
             }}
           />
+          <Text style={[text.heading, styles.range]}>{rangeLabel(view, range)}</Text>
+          <Arrow
+            icon="chevron-forward"
+            label="Próximo"
+            onPress={() => {
+              setDate(range.next);
+            }}
+          />
+        </View>
+        <View style={styles.tools}>
           <Button
             label="Hoje"
             variant="text"
@@ -94,22 +127,24 @@ export function AgendaScreen({
             }}
           />
           <Button
-            label="Próximo"
+            label={active > 0 ? `Filtros (${String(active)})` : 'Filtros'}
+            variant="text"
+            compact
+            icon="options-outline"
+            onPress={() => {
+              setFiltering((open) => !open);
+            }}
+          />
+          <Button
+            label="Bloqueios e folgas"
             variant="text"
             compact
             onPress={() => {
-              setDate(range.next);
+              router.push({ pathname: '/blocks/[businessId]', params: { businessId } });
             }}
           />
         </View>
       </View>
-      <Button
-        label="Bloqueios e folgas"
-        variant="secondary"
-        onPress={() => {
-          router.push({ pathname: '/blocks/[businessId]', params: { businessId } });
-        }}
-      />
       <ResourceView
         shape="agenda"
         resource={resource}
@@ -117,36 +152,55 @@ export function AgendaScreen({
         onRetry={reload}
       >
         {(agenda) => (
-          <AgendaBody
-            businessId={businessId}
-            agenda={agenda}
-            from={range.from}
-            days={range.days}
-            filters={filters}
-            onFilters={setFilters}
-          />
+          <View style={{ gap: theme.space[5] }}>
+            {filtering ? (
+              <Filters
+                agenda={agenda}
+                filters={filters}
+                onFilters={(values) => {
+                  setFilters(values);
+                  setFiltering(false);
+                }}
+              />
+            ) : null}
+            <AgendaBody agenda={agenda} />
+          </View>
         )}
       </ResourceView>
     </Screen>
   );
 }
 
-function AgendaBody({
-  businessId,
+function Arrow({
+  icon,
+  label,
+  onPress,
+}: {
+  readonly icon: 'chevron-back' | 'chevron-forward';
+  readonly label: string;
+  readonly onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={styles.arrow}
+    >
+      <Icon name={icon} size={20} color={theme.color.brandPrimary} />
+    </Pressable>
+  );
+}
+
+function Filters({
   agenda,
-  from,
-  days,
   filters,
   onFilters,
 }: {
-  readonly businessId: string;
   readonly agenda: Agenda;
-  readonly from: string;
-  readonly days: number;
   readonly filters: AgendaFilterValues;
   readonly onFilters: (values: AgendaFilterValues) => void;
 }) {
-  const router = useRouter();
   const [store] = useState(() =>
     createBitStore<AgendaFilterValues>({
       initialValues: filters,
@@ -154,11 +208,7 @@ function AgendaBody({
     }),
   );
   return (
-    <View style={{ gap: theme.space[5] }}>
-      <Text style={text.small}>
-        {agenda.businessName} · {from.split('-').reverse().join('/')},{' '}
-        {days === 1 ? '1 dia' : `${String(days)} dias`} · horários no fuso do negócio
-      </Text>
+    <Card>
       <Form
         store={store}
         onSubmit={(values) => {
@@ -193,6 +243,14 @@ function AgendaBody({
         <SelectField name="status" label="Situação" optional options={STATUS_OPTIONS} />
         <CheckboxField name="mine" label="Só os horários atribuídos a mim" />
       </Form>
+    </Card>
+  );
+}
+
+function AgendaBody({ agenda }: { readonly agenda: Agenda }) {
+  const router = useRouter();
+  return (
+    <View style={{ gap: theme.space[5] }}>
       {agenda.appointments.length === 0 ? (
         <Notice tone="info" title="Nenhum horário neste período" />
       ) : (
@@ -202,36 +260,50 @@ function AgendaBody({
               {day}
             </Text>
             {items.map((item) => (
-              <Card key={item.id}>
-                <Text style={text.label}>
-                  {formatTime(item.startsAt, item.timezone)} às{' '}
-                  {formatTime(item.endsAt, item.timezone)} · {item.itemName}
-                </Text>
-                <Text style={text.body}>
-                  {item.customerName ?? 'Cliente'}
-                  {item.staffName ? ` · ${item.staffName}` : ''}
-                </Text>
-                {/* A situação é sempre texto; conflito e pendência não dependem de cor. */}
-                <StatusBadge tone={appointmentTone(item.status)} label={statusText(item)} />
-                <Button
-                  label="Ver detalhes"
-                  variant="secondary"
-                  hint={`${item.itemName}, ${formatTime(item.startsAt, item.timezone)}`}
-                  onPress={() => {
-                    router.push({
-                      pathname: '/appointments/[appointmentId]',
-                      params: { appointmentId: item.id },
-                    });
-                  }}
-                />
-              </Card>
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Abrir horário: ${formatTime(item.startsAt, item.timezone)}, ${item.itemName}, ${item.customerName ?? 'Cliente'}, ${statusText(item)}`}
+                onPress={() => {
+                  router.push({
+                    pathname: '/appointments/[appointmentId]',
+                    params: { appointmentId: item.id },
+                  });
+                }}
+              >
+                <Card>
+                  <Text style={text.label}>
+                    {formatTime(item.startsAt, item.timezone)} às{' '}
+                    {formatTime(item.endsAt, item.timezone)} · {item.itemName}
+                  </Text>
+                  <Text style={text.body}>
+                    {item.customerName ?? 'Cliente'}
+                    {item.staffName ? ` · ${item.staffName}` : ''}
+                  </Text>
+                  {/* A situação é sempre texto; conflito e pendência não dependem de cor. */}
+                  <StatusBadge tone={appointmentTone(item.status)} label={statusText(item)} />
+                </Card>
+              </Pressable>
             ))}
           </View>
         ))
       )}
-      {agenda.operationalAlerts === null ? null : (
-        <OperationalAlertsForm businessId={businessId} enabled={agenda.operationalAlerts} />
-      )}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  navigation: { flexDirection: 'row', alignItems: 'center', gap: theme.space[2] },
+  range: { flex: 1, textAlign: 'center' },
+  arrow: {
+    width: theme.target.minSize,
+    height: theme.target.minSize,
+    borderRadius: theme.target.minSize / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: theme.color.borderSubtle,
+    backgroundColor: theme.color.raised,
+  },
+  tools: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+});

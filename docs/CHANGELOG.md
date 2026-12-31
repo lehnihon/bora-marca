@@ -4,6 +4,24 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
+## Endereço marcado no mapa (2026-12-31)
+
+- Web e app: em “Onde você atende”, o negócio marca o ponto arrastando o mapa sob o pin, ou usa a posição do aparelho; sem ponto, o endereço não é salvo.
+- Depois de criar um negócio, a tela do endereço abre em seguida.
+- Sem ponto marcado, o mapa abre na posição do aparelho. A rua digitada é a alternativa, e o ponto confirmado preenche rua, CEP e bairro vazios (Nominatim, pela API; `ADDRESS_LOOKUP=off` desliga).
+- API: `gps` virou `pin` no `PUT` da localização; a leitura devolve o ponto a quem administra o negócio; bairros informam o centro. Sem migration.
+- Mapa: MapLibre com OpenFreeMap, sem chave ([ADR 0028](adr/0028-openfreemap-and-business-map-pin.md)). O app precisa de novo build.
+
+## Telas do profissional (2026-12-31)
+
+- Web e app: quem atende entra direto no Hoje do negócio padrão e troca de negócio tocando no nome; o padrão fica guardado no aparelho (app) ou em cookie (web).
+- Menu: Hoje, Promoções, Agenda, Catálogo e Negócio. Propostas passou a abrir pelo Hoje (três mais recentes) e pela tela Negócio.
+- Negócio virou listas, com a logo trocada pelo “+” e cada cadastro em sua própria tela.
+- Promoções, catálogo e equipe: listagem com botão flutuante; publicar promoção ganhou tela própria.
+- Agenda com visões, período e filtros recolhidos; o ajuste de avisos foi para “O que o cliente pode fazer”.
+- Web: o menu do profissional não troca mais em Alertas, Pontos e nas outras páginas fora do negócio.
+- Seed local com horários e propostas fictícios; a renovação das promoções do seed voltou a funcionar.
+
 ## Etapas da marcação (2026-12-30)
 
 - Web e app: quem escolhe o horário em Marcar abre direto na confirmação, sem buscar a grade de horários de novo. Se o horário for ocupado nesse meio tempo, o envio volta à escolha com aviso.

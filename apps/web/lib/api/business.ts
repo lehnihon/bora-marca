@@ -18,7 +18,9 @@ import {
   type ServiceCategory,
   serviceCategorySchema,
 } from '@bora-marca/contracts';
+import { cookies } from 'next/headers';
 
+import { DEFAULT_BUSINESS_COOKIE, pickBusiness } from '../default-business';
 import { ApiRequestError } from './errors';
 import { serverClient } from './server';
 
@@ -32,6 +34,13 @@ export async function loadManagedBusinesses(): Promise<readonly ManagedBusinessS
   } catch {
     return null;
   }
+}
+
+/** O negócio escolhido neste navegador, ou o primeiro da conta. */
+export async function loadDefaultBusinessId(professional = true): Promise<string | undefined> {
+  if (!professional) return undefined;
+  const [businesses, jar] = await Promise.all([loadManagedBusinesses(), cookies()]);
+  return pickBusiness(businesses ?? [], jar.get(DEFAULT_BUSINESS_COOKIE)?.value)?.id;
 }
 
 type BusinessEditData =

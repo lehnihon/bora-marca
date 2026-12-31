@@ -32,4 +32,15 @@ describe('menu do topo e área de quem atende', () => {
     await BusinessLayout({ children: null });
     expect(redirect).not.toHaveBeenCalled();
   });
+
+  it('quem atende mantém o mesmo menu fora das telas do negócio', () => {
+    render(<TopNav professional businessId="11111111-1111-4111-8111-111111111111" />);
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Hoje',
+      'Promoções',
+      'Agenda',
+      'Catálogo',
+      'Negócio',
+    ]);
+  });
 });

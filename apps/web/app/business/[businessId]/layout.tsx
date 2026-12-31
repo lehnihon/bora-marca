@@ -12,10 +12,13 @@ export default async function BusinessLayout({
   readonly params: Promise<{ businessId: string }>;
 }) {
   const { businessId } = await params;
-  const business = (await loadManagedBusinesses())?.find((item) => item.id === businessId);
+  const businesses = (await loadManagedBusinesses()) ?? [];
+  const business = businesses.find((item) => item.id === businessId);
   return (
     <div className="flex flex-col gap-6">
-      {business ? <ProBar name={business.name} /> : null}
+      {business ? (
+        <ProBar businesses={businesses} businessId={business.id} name={business.name} />
+      ) : null}
       {children}
     </div>
   );

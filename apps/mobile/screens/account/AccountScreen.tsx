@@ -4,6 +4,7 @@ import {
   meResponseSchema,
   type MeResponse,
   pointsSummarySchema,
+  userProfileSchema,
 } from '@bora-marca/contracts';
 import { useFocusEffect } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
@@ -168,7 +169,13 @@ function ProfileHeader({
     <View style={styles.header}>
       <View>
         <Avatar name={profile.displayName} uri={profile.photoUrl} size={104} round />
-        <PhotoButton profileId={profile.id} onSaved={onPhotoSaved} />
+        <PhotoButton
+          target={{ purpose: 'customer_photo', contextId: profile.id }}
+          attach={async (mediaId) => {
+            await api.request('/me/photo', userProfileSchema, { method: 'PUT', body: { mediaId } });
+            onPhotoSaved();
+          }}
+        />
       </View>
       <Text style={styles.name} accessibilityRole="header">
         {profile.displayName}

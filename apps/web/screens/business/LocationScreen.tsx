@@ -3,8 +3,12 @@
 import {
   type BusinessLocation,
   businessLocationSchema,
+  type LocationPin,
+  type AddressReverse,
+  addressReverseSchema,
+  addressSearchSchema,
+  type Coordinates,
   type Neighborhood,
-  type UpdateBusinessLocation,
 } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
@@ -18,7 +22,6 @@ import {
   RadioGroupField,
   TextField,
 } from '../../components/form';
-import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
 import { mapSubmitError } from '../../lib/forms/server-errors';
@@ -26,19 +29,25 @@ import { routes } from '../../lib/navigation';
 import {
   locationFormFields,
   locationFormSchema,
+  fillFromPoint,
+  replaceWithFound,
   type LocationFormValues,
   NO_NEIGHBORHOOD,
   toLocationFormValues,
   toUpdateLocation,
 } from './location-form';
+import type { MapStart } from './MapPicker';
+import { PinField } from './PinField';
 import { DetailCard } from '../../components/Detail';
 
-type Gps = UpdateBusinessLocation['gps'];
-
 const CURRENT: Record<string, string> = {
+  manual_pin: 'A distância na busca usa o ponto marcado no mapa.',
   device_gps: 'A distância na busca usa a posição capturada neste endereço.',
-  neighborhood_centroid: 'A distância na busca usa o centro aproximado do bairro.',
+  neighborhood_centroid:
+    'Hoje a distância usa o centro do bairro. Marque o ponto no mapa para salvar.',
 };
+/** Só para a cidade sem nenhum bairro cadastrado. */
+const SOCORRO = { latitude: -22.5912, longitude: -46.5285 };
 
 export function LocationScreen({
   businessId,
@@ -50,9 +59,6 @@ export function LocationScreen({
   readonly neighborhoods: readonly Neighborhood[];
 }) {
   const [source, setSource] = useState(location.source);
-  const [gps, setGps] = useState<Gps>(null);
-  const [gpsError, setGpsError] = useState<string | null>(null);
-  const [locating, setLocating] = useState(false);
   const [store] = useState(() =>
     createBitStore<LocationFormValues>({
       initialValues: toLocationFormValues(location),
@@ -61,25 +67,52 @@ export function LocationScreen({
     }),
   );
 
-  // Só pede a posição quando a pessoa aperta o botão; o navegador ainda pergunta antes.
-  function locate() {
-    setGpsError(null);
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setGps({
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-          accuracyM: Math.round(coords.accuracy),
-        });
-        setLocating(false);
-      },
-      () => {
-        setGpsError('Não foi possível obter a posição. Você pode salvar só com o bairro.');
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 15_000 },
-    );
+  const path = `/businesses/${encodeURIComponent(businessId)}/location`;
+  const [suggestion, setSuggestion] = useState<AddressReverse | null>(null);
+
+  async function searchStreet(street: string): Promise<Coordinates | null> {
+    try {
+      const found = await api.request(`${path}/search`, addressSearchSchema, {
+        method: 'POST',
+        body: { addressLine1: street },
+      });
+      return found.point;
+    } catch {
+      return null;
+    }
+  }
+
+  /** O bairro; a partir dele o mapa procura a posição do aparelho e, sem ela, a rua. */
+  function findStart(): MapStart {
+    const slug = store.read.getState().values.neighborhood;
+    const neighborhood =
+      neighborhoods.find((item) => item.slug === slug) ??
+      neighborhoods.find((item) => item.slug === 'centro') ??
+      neighborhoods[0];
+    return { center: neighborhood?.center ?? SOCORRO, exact: false };
+  }
+
+  /** A rua digitada, enquanto não é a do ponto já gravado. */
+  function findTypedAddress(hasPin: boolean) {
+    const street = store.read.getState().values.addressLine1.trim();
+    if (!street || (hasPin && street === (location.addressLine1 ?? ''))) return undefined;
+    return () => searchStreet(street);
+  }
+
+  /** O ponto confirmado preenche os campos vazios; a pessoa ainda pode trocar. */
+  async function fillAddress(pin: LocationPin) {
+    setSuggestion(null);
+    try {
+      const found = await api.request(`${path}/reverse`, addressReverseSchema, {
+        method: 'POST',
+        body: { latitude: pin.latitude, longitude: pin.longitude },
+      });
+      const filled = fillFromPoint(store.read.getState().values, found);
+      store.write.setValues(filled.values);
+      if (filled.suggestion) setSuggestion(found);
+    } catch {
+      // Sem o endereço do ponto, os campos continuam para a pessoa preencher.
+    }
   }
 
   async function submit(values: LocationFormValues) {
@@ -87,11 +120,10 @@ export function LocationScreen({
       const updated = await api.request(
         `/businesses/${businessId}/location`,
         businessLocationSchema,
-        { method: 'PUT', body: toUpdateLocation(values, gps) },
+        { method: 'PUT', body: toUpdateLocation(values) },
       );
       store.write.setValues(toLocationFormValues(updated), { rebase: true });
       setSource(updated.source);
-      setGps(null);
       return undefined;
     } catch (error) {
       return mapSubmitError(error, {
@@ -110,27 +142,8 @@ export function LocationScreen({
         info="O bairro aproxima você de quem procura por perto. Coordenadas nunca aparecem para os clientes."
       />
       <p className="text-ink-secondary">
-        {(source && CURRENT[source]) ?? 'Sem bairro, a busca não mostra distância.'}
+        {(source && CURRENT[source]) ?? 'Marque no mapa onde fica o seu negócio.'}
       </p>
-      <div className="flex flex-col gap-2">
-        <button
-          type="button"
-          onClick={locate}
-          disabled={locating}
-          className="inline-flex min-h-12 items-center justify-center rounded-md border-2 border-border-strong bg-raised px-5 font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-        >
-          {locating ? 'Obtendo a posição…' : 'Usar minha posição atual'}
-        </button>
-        <p className="text-sm text-ink-secondary">
-          Opcional. Toque estando no endereço do negócio; a posição só é gravada ao salvar.
-        </p>
-        {gps ? (
-          <Notice tone="info" role="status" title="Posição capturada">
-            Precisão de cerca de {String(gps.accuracyM)} metros. Salve para gravar.
-          </Notice>
-        ) : null}
-        {gpsError ? <Notice tone="warning" role="status" title={gpsError} /> : null}
-      </div>
       <Form
         store={store}
         onSubmit={submit}
@@ -163,6 +176,28 @@ export function LocationScreen({
             optional
             autoComplete="address-line2"
           />
+          <PinField
+            findStart={findStart}
+            findAddress={findTypedAddress}
+            onPicked={(pin) => void fillAddress(pin)}
+          />
+          {suggestion?.addressLine1 ? (
+            <div className="flex flex-col gap-2">
+              <p role="status" className="text-sm text-ink-secondary">
+                No ponto marcado: {suggestion.addressLine1}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  store.write.setValues(replaceWithFound(store.read.getState().values, suggestion));
+                  setSuggestion(null);
+                }}
+                className="inline-flex min-h-12 items-center justify-center rounded-md border-2 border-border-strong bg-raised px-5 font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              >
+                Usar este endereço
+              </button>
+            </div>
+          ) : null}
           <RadioGroupField
             name="visibility"
             label="Quem vê o endereço"

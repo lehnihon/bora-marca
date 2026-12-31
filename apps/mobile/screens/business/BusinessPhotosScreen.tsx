@@ -33,7 +33,7 @@ export function BusinessPhotosScreen({ businessId }: { readonly businessId: stri
   });
   return (
     <Screen>
-      <Heading back title="Logo e fotos" info="As imagens são opcionais." />
+      <Heading back title="Capa e galeria" info="As imagens são opcionais." />
       <ResourceView
         shape="photos"
         resource={resource}

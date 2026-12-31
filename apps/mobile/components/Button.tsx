@@ -24,6 +24,7 @@ export function Button({
   hint,
   icon,
   compact = false,
+  fill = false,
   accessibilityLabel,
 }: {
   readonly label: string;
@@ -32,6 +33,8 @@ export function Button({
   readonly hint?: string;
   readonly icon?: IconName;
   readonly compact?: boolean;
+  /** Acompanha a altura do vizinho na mesma linha, quando um texto quebra. */
+  readonly fill?: boolean;
   /** Quando o texto visível é curto demais para o leitor de tela. */
   readonly accessibilityLabel?: string;
 }) {
@@ -70,6 +73,7 @@ export function Button({
         styles[variant],
         busy ? styles.busy : null,
         compact ? styles.compact : null,
+        fill ? styles.fill : null,
         pressed ? (variant === 'primary' ? styles.primaryPressed : styles.pressed) : null,
       ]}
     >
@@ -92,6 +96,7 @@ const styles = StyleSheet.create({
     paddingVertical: theme.space[2],
   },
   compact: { alignSelf: 'flex-start', minHeight: theme.target.minSize },
+  fill: { flexGrow: 1 },
   primary: { backgroundColor: theme.color.action },
   primaryPressed: { backgroundColor: theme.color.ink },
   secondary: {

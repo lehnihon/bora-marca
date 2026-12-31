@@ -13,6 +13,12 @@ import { createDatabase, createPool, DATABASE, type Database, PG_POOL } from './
 import { AdminRolesRepository } from './modules/admin/admin-roles.repository.js';
 import { AuditLogRepository } from './modules/audit/audit-log.repository.js';
 import { AUTH, createAuth } from './modules/auth/auth.factory.js';
+import {
+  ADDRESS_LOOKUP,
+  type AddressLookupPort,
+  DisabledAddressLookup,
+} from './modules/businesses/location/address-lookup.port.js';
+import { NominatimAddressLookup } from './modules/businesses/location/nominatim-address-lookup.js';
 import { GEOCODING } from './modules/businesses/location/geocoding.port.js';
 import { NeighborhoodGeocoder } from './modules/businesses/location/neighborhood-geocoder.js';
 import { NeighborhoodsRepository } from './modules/businesses/location/neighborhoods.repository.js';
@@ -135,6 +141,8 @@ export interface CoreOverrides {
   /** Testes leem o código de reivindicação pelo `MemoryVerificationSender`. */
   readonly verificationSender?: VerificationSender;
   readonly pushSender?: PushSender;
+  /** Testes simulam o fornecedor de endereços: nenhum teste chama a rede. */
+  readonly addressLookup?: AddressLookupPort;
   /** Testes injetam o `MemoryPaymentProvider` para ler checkouts e cancelamentos. */
   readonly paymentProvider?: PaymentProviderPort;
   /** Testes leem as chaves purgadas pelo `RecordingCdnPurge`; o adapter real do CDN entra com a conta. */
@@ -191,6 +199,14 @@ export class CoreModule {
         NeighborhoodsRepository,
         NeighborhoodGeocoder,
         { provide: GEOCODING, useExisting: NeighborhoodGeocoder },
+        {
+          provide: ADDRESS_LOOKUP,
+          useFactory: (): AddressLookupPort =>
+            overrides.addressLookup ??
+            (config.addressLookup.provider === 'nominatim'
+              ? new NominatimAddressLookup({ userAgent: config.addressLookup.userAgent })
+              : new DisabledAddressLookup()),
+        },
         {
           provide: OBJECT_STORAGE,
           useFactory: (): ObjectStoragePort =>
@@ -444,6 +460,7 @@ export class CoreModule {
         NeighborhoodsRepository,
         NeighborhoodGeocoder,
         GEOCODING,
+        ADDRESS_LOOKUP,
         OBJECT_STORAGE,
         MEDIA_PROCESSING_QUEUE,
         MediaAssetsRepository,

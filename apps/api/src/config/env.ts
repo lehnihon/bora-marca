@@ -80,6 +80,9 @@ const envSchema = z
     BREVO_API_KEY: optionalText,
     /** Ausente: `file` em ambiente local e `expo` fora dele (ADR 0025). */
     PUSH_DRIVER: z.enum(['expo', 'file']).optional(),
+    /** Endereço ↔ ponto (ADR 0028). Ausente: `off` em test/ci e `nominatim` no resto. */
+    ADDRESS_LOOKUP: z.enum(['nominatim', 'off']).optional(),
+    ADDRESS_LOOKUP_USER_AGENT: z.string().min(3).default('bora-marca/1.0'),
     /** Só quando a conta Expo exige envio autenticado. */
     EXPO_ACCESS_TOKEN: optionalText,
     /** `memory` é o padrão local; `abacatepay` cobra de verdade (ADR 0018). */
@@ -236,6 +239,7 @@ export interface AppConfig {
   readonly storage:
     | { readonly driver: 'local'; readonly localDir: string }
     | { readonly driver: 'spaces'; readonly localDir: string; readonly spaces: SpacesSettings };
+  readonly addressLookup: { readonly provider: 'nominatim' | 'off'; readonly userAgent: string };
   readonly adminSessionMaxAgeSeconds: number;
 }
 
@@ -283,6 +287,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
             fromName: e.MAIL_FROM_NAME,
           }
         : { transport: e.MAIL_TRANSPORT, fileDir: e.MAIL_FILE_DIR },
+    addressLookup: {
+      provider:
+        e.ADDRESS_LOOKUP ?? (e.APP_ENV === 'test' || e.APP_ENV === 'ci' ? 'off' : 'nominatim'),
+      userAgent: e.ADDRESS_LOOKUP_USER_AGENT,
+    },
     push: {
       driver: e.PUSH_DRIVER ?? (isLocal ? 'file' : 'expo'),
       accessToken: e.EXPO_ACCESS_TOKEN ?? null,

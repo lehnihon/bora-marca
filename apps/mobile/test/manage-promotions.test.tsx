@@ -1,9 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { ManagePromotionsScreen } from '../screens/promotions/ManagePromotionsScreen';
+import { PromotionFormScreen } from '../screens/promotions/PromotionFormScreen';
 
 const mockRequest = jest.fn();
 const mockRequestPage = jest.fn();
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+  useFocusEffect: jest.fn(),
+}));
 jest.mock('../lib/api/client', () => ({
   api: {
     request: (...args: unknown[]): unknown => mockRequest(...args),
@@ -40,13 +46,21 @@ beforeEach(() => {
 });
 
 describe('gestão de promoções no app', () => {
-  it('lista as promoções e avisa que pausar ou encerrar não devolve o crédito', async () => {
+  it('lista as promoções e abre a publicação pelo botão de adicionar', async () => {
     await render(<ManagePromotionsScreen businessId="b1" />);
     expect(await screen.findByText('Tomadas em dobro')).toBeOnTheScreen();
-    expect(
-      screen.getByText(/Pausar, encerrar ou deixar vencer não devolve o crédito/),
-    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Publicar promoção' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Nova promoção' }));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/promotion-new/[businessId]',
+      params: { businessId: 'b1' },
+    });
+  });
+
+  it('avisa no formulário que publicar usa crédito', async () => {
+    await render(<PromotionFormScreen businessId="b1" />);
     expect(await screen.findByText(/usa 1 crédito/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Publicar promoção' })).toBeOnTheScreen();
   });
 
   it('pausa pela API com a ação certa', async () => {

@@ -1,6 +1,5 @@
 'use client';
 
-import { userProfileSchema } from '@bora-marca/contracts';
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useRouter } from 'next/navigation';
@@ -14,12 +13,27 @@ import { toast } from '../../lib/toast';
 import { PlusIcon } from '../icons';
 
 const schema = z.object({ mediaId: z.string().min(1, 'Escolha uma foto.') });
+/** A resposta não é lida: a página é recarregada. */
+const saved = z.unknown();
 
 /**
- * O "+" sobre a foto da conta: escolher o arquivo já envia e salva; com foto, substitui. A foto é
- * opcional e privada: o negócio só a vê depois da contratação (ADR 0023).
+ * O "+" sobre uma foto (conta ou logo do negócio): escolher o arquivo já envia e salva; com foto,
+ * substitui.
  */
-export function PhotoButton({ profileId }: { readonly profileId: string }) {
+export function PhotoButton({
+  purpose = 'customer_photo',
+  contextId,
+  savePath = '/me/photo',
+  label = 'Trocar foto',
+  inputLabel = 'Arquivo da foto de perfil',
+}: {
+  readonly purpose?: 'customer_photo' | 'business_logo';
+  readonly contextId: string;
+  /** Rota que liga a imagem enviada ao dono. */
+  readonly savePath?: string;
+  readonly label?: string;
+  readonly inputLabel?: string;
+}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -34,7 +48,7 @@ export function PhotoButton({ profileId }: { readonly profileId: string }) {
     if (!file) return;
     setBusy(true);
     try {
-      const uploaded = await uploadMedia(file, { purpose: 'customer_photo', contextId: profileId });
+      const uploaded = await uploadMedia(file, { purpose, contextId });
       store.write.setField('mediaId', uploaded);
       await store.write.submit(async ({ mediaId }) => {
         try {
@@ -42,7 +56,7 @@ export function PhotoButton({ profileId }: { readonly profileId: string }) {
             toast.error('Não foi possível usar essa foto. Escolha uma imagem maior');
             return;
           }
-          await api.request('/me/photo', userProfileSchema, { method: 'PUT', body: { mediaId } });
+          await api.request(savePath, saved, { method: 'PUT', body: { mediaId } });
           toast.success('Foto salva');
           router.refresh();
         } catch (error) {
@@ -62,7 +76,7 @@ export function PhotoButton({ profileId }: { readonly profileId: string }) {
     <>
       <button
         type="button"
-        aria-label={busy ? 'Enviando foto…' : 'Trocar foto'}
+        aria-label={busy ? 'Enviando foto…' : label}
         aria-busy={busy}
         disabled={busy}
         onClick={() => input.current?.click()}
@@ -74,7 +88,7 @@ export function PhotoButton({ profileId }: { readonly profileId: string }) {
         ref={input}
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        aria-label="Arquivo da foto de perfil"
+        aria-label={inputLabel}
         tabIndex={-1}
         onChange={(event) => void choose(event.target.files?.[0])}
         className="sr-only"

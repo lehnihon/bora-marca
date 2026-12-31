@@ -1,4 +1,5 @@
 import { pointsSummarySchema } from '@bora-marca/contracts';
+import { useFocusEffect } from 'expo-router';
 
 import { LevelBadge } from '../../components/LevelBadge';
 import { useResource } from '../../hooks/useResource';
@@ -20,6 +21,24 @@ const LINKS = [
   ['Minhas reivindicações', 'shield-checkmark-outline', '/claims'],
 ] as const;
 
+/** O nível da pessoa, no alto da tela como na Conta do cliente; sem resposta, não aparece. */
+export function ProLevel() {
+  const router = useRouter();
+  const points = useResource('points-summary', () =>
+    api.request('/me/points', pointsSummarySchema),
+  );
+  useFocusEffect(points.reload);
+  if (points.resource.status !== 'ready') return null;
+  return (
+    <LevelBadge
+      summary={points.resource.data}
+      onPress={() => {
+        router.push(routes.points);
+      }}
+    />
+  );
+}
+
 /** A conta de quem atende: não há tela de cliente para voltar. */
 export function ProAccount() {
   const router = useRouter();
@@ -30,20 +49,8 @@ export function ProAccount() {
     router.replace({ pathname: routes.signIn, params: { signed_out: '1' } });
   }
 
-  const points = useResource('points-summary', () =>
-    api.request('/me/points', pointsSummarySchema),
-  );
-
   return (
     <>
-      {points.resource.status === 'ready' ? (
-        <LevelBadge
-          summary={points.resource.data}
-          onPress={() => {
-            router.push(routes.points);
-          }}
-        />
-      ) : null}
       <Section title="Conta">
         <ListGroup>
           {LINKS.map(([label, icon, href]) => (

@@ -24,6 +24,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      "@maplibre/maplibre-react-native",
       "expo-font",
       [
         "expo-notifications",
@@ -42,7 +43,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "O Bora Marca usa a sua posição para escolher o seu bairro na busca e, se você consentir, para mostrar ao cliente onde você está a caminho.",
+          "locationWhenInUsePermission": "O Bora Marca usa a sua posição para escolher o seu bairro na busca, para marcar no mapa o endereço do seu negócio e, se você consentir, para mostrar ao cliente onde você está a caminho.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false
         }

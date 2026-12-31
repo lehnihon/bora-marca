@@ -22,7 +22,15 @@ describe('foto pelo "+" da conta no app', () => {
     mockUpload.mockResolvedValue('midia-1');
     mockRequest.mockResolvedValue({});
     const saved = jest.fn();
-    await render(<PhotoButton profileId="perfil-1" onSaved={saved} />);
+    await render(
+      <PhotoButton
+        target={{ purpose: 'customer_photo', contextId: 'perfil-1' }}
+        attach={async (mediaId) => {
+          await mockRequest('/me/photo', {}, { method: 'PUT', body: { mediaId } });
+          saved();
+        }}
+      />,
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Trocar foto' }));
     await waitFor(() => {
       expect(saved).toHaveBeenCalled();

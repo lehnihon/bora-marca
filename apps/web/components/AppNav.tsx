@@ -20,17 +20,26 @@ const TABS = [
 
 const PRO_TABS = [
   { area: 'today', label: 'Hoje', icon: 'today' },
-  { area: 'opportunities', label: 'Propostas', icon: 'proposals' },
+  { area: 'promotions', label: 'Promoções', icon: 'promotions' },
   { area: 'agenda', label: 'Agenda', icon: 'agenda' },
   { area: 'items', label: 'Catálogo', icon: 'catalog' },
   { area: '', label: 'Negócio', icon: 'business' },
 ] as const;
 
-/** Abas do cliente ou, para quem atende, as do negócio aberto. */
-function useTabs(professional: boolean) {
+/** Abas do cliente ou, para quem atende, as do negócio aberto (ou do escolhido). */
+function useTabs(professional: boolean, defaultBusinessId: string | undefined) {
   const pathname = usePathname();
   const business = businessMode(pathname);
-  if (!business && professional) {
+  if (!business && !professional) {
+    return TABS.map((tab) => ({
+      ...tab,
+      current: tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href),
+      main: tab.href === routes.book,
+    }));
+  }
+  // Fora das telas do negócio (Alertas, Pontos, conta) o menu continua o mesmo.
+  const businessId = business?.businessId ?? defaultBusinessId;
+  if (!businessId) {
     return [
       {
         href: routes.business,
@@ -41,18 +50,11 @@ function useTabs(professional: boolean) {
       },
     ];
   }
-  if (!business) {
-    return TABS.map((tab) => ({
-      ...tab,
-      current: tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href),
-      main: tab.href === routes.book,
-    }));
-  }
-  const base = `${routes.business}/${business.businessId}`;
+  const base = `${routes.business}/${businessId}`;
   return PRO_TABS.map(({ area, ...tab }) => ({
     ...tab,
     href: area ? `${base}/${area}` : base,
-    current: business.area === area,
+    current: business?.area === area,
     main: area === 'agenda',
   }));
 }
@@ -61,8 +63,15 @@ const focus =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus no-underline';
 
 /** Menu do topo, do tablet para cima: todos os itens iguais; a aba atual ganha o fundo suave. */
-export function TopNav({ professional = false }: { readonly professional?: boolean }) {
-  const tabs = useTabs(professional);
+export function TopNav({
+  professional = false,
+  businessId,
+}: {
+  readonly professional?: boolean;
+  /** Negócio escolhido, para o menu das páginas fora dele. */
+  readonly businessId?: string | undefined;
+}) {
+  const tabs = useTabs(professional, businessId);
   return (
     <nav aria-label="Principal" className="hidden md:block">
       <ul className="flex items-center gap-1">
@@ -90,8 +99,15 @@ export function TopNav({ professional = false }: { readonly professional?: boole
 }
 
 /** Barra flutuante do celular, com o botão da marca no centro, metade para fora. */
-export function TabBar({ professional = false }: { readonly professional?: boolean }) {
-  const tabs = useTabs(professional);
+export function TabBar({
+  professional = false,
+  businessId,
+}: {
+  readonly professional?: boolean;
+  /** Negócio escolhido, para o menu das páginas fora dele. */
+  readonly businessId?: string | undefined;
+}) {
+  const tabs = useTabs(professional, businessId);
   // Só anima a aba tocada, não a que já estava aberta ao carregar.
   const [tapped, setTapped] = useState<string | null>(null);
   return (

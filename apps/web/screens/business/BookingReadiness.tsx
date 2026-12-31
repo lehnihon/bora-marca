@@ -7,7 +7,7 @@ import { routes } from '../../lib/navigation';
 const STEPS = {
   item: { label: 'Publicar um item para marcar ou pedir', path: '/items' },
   hours: { label: 'Salvar os horários', path: '/hours' },
-  tool: { label: 'Ligar “Marcar horário”', path: '' },
+  tool: { label: 'Ligar “Marcar horário”', path: '/tools' },
 } as const;
 
 /** O que falta para o cliente conseguir marcar; some quando está tudo pronto. */

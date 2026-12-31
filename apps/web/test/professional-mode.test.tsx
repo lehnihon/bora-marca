@@ -11,7 +11,9 @@ describe('modo profissional', () => {
     expect(businessMode('/appointments')).toBeNull();
     expect(businessMode(`/business/${id}`)).toEqual({ businessId: id, area: '' });
     expect(businessMode(`/business/${id}/items/new`)?.area).toBe('items');
-    expect(businessMode(`/business/${id}/requests`)?.area).toBe('opportunities');
+    expect(businessMode(`/business/${id}/promotions/new`)?.area).toBe('promotions');
+    expect(businessMode(`/business/${id}/opportunities`)?.area).toBe('');
+    expect(businessMode(`/business/${id}/requests`)?.area).toBe('');
     expect(businessMode(`/business/${id}/hours`)?.area).toBe('');
   });
 

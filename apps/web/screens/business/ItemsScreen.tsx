@@ -1,8 +1,7 @@
 import type { ItemAction, ManagedItem } from '@bora-marca/contracts';
 import Link from 'next/link';
 
-import { ButtonLink } from '../../components/ButtonLink';
-import { PageHeading } from '../../components/PageHeading';
+import { ListHeading } from '../../components/ListHeading';
 import { routes } from '../../lib/navigation';
 import { formatPrice } from '../../lib/price';
 
@@ -21,8 +20,10 @@ export function ItemsScreen({
 }) {
   const base = `${routes.business}/${businessId}`;
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeading
+    <div className="flex flex-col gap-6 pb-20 md:pb-0">
+      <ListHeading
+        addHref={`${base}/items/new`}
+        addLabel="Adicionar item"
         title="Catálogo"
         bell
         info="O catálogo é opcional. Sem itens, seu negócio atende sob consulta."
@@ -49,9 +50,6 @@ export function ItemsScreen({
           ))}
         </ul>
       ) : null}
-      <div>
-        <ButtonLink href={`${base}/items/new`}>Adicionar item</ButtonLink>
-      </div>
     </div>
   );
 }

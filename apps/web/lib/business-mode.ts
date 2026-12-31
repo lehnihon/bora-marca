@@ -3,8 +3,7 @@ const PATH = /^\/business\/([0-9a-f-]{36})(?:\/([a-z-]+))?/;
 /** Aba do modo profissional a que cada área do negócio pertence. */
 const AREAS: Readonly<Record<string, string>> = {
   today: 'today',
-  opportunities: 'opportunities',
-  requests: 'opportunities',
+  promotions: 'promotions',
   agenda: 'agenda',
   items: 'items',
   orders: 'items',
@@ -14,6 +13,6 @@ const AREAS: Readonly<Record<string, string>> = {
 export function businessMode(pathname: string) {
   const match = PATH.exec(pathname);
   if (!match?.[1]) return null;
-  // Cadastro, local, equipe, horários e promoções ficam em "Negócio".
+  // Cadastro, local, equipe, horários e propostas ficam em "Negócio".
   return { businessId: match[1], area: match[2] ? (AREAS[match[2]] ?? '') : '' };
 }

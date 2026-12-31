@@ -18,6 +18,7 @@ interface Location {
   precision: string;
   source: string | null;
   neighborhoodSlug: string | null;
+  point: { source: string; latitude: number } | null;
 }
 
 let database: Awaited<ReturnType<typeof createTestDatabase>>;
@@ -33,17 +34,19 @@ const body = (patch: Record<string, unknown> = {}) => ({
   postalCode: '13960000',
   neighborhoodSlug: neighborhood.slug,
   visibility: 'neighborhood_only',
-  gps: null,
+  pin: near(20),
   ...patch,
 });
 const save = (patch: Record<string, unknown> = {}, agent: Agent = owner) =>
   agent.put(url()).send(body(patch));
 const data = (res: { body: unknown }) => (res.body as { data: Location }).data;
-const near = (accuracyM: number) => ({
+const near = (accuracyM: number | null, source = 'device_gps') => ({
   latitude: neighborhood.centroidLatitude + 0.001,
   longitude: neighborhood.centroidLongitude,
+  source,
   accuracyM,
 });
+const agentGet = () => owner.get(url());
 const stored = async () => {
   const [row] = await t.db
     .select()
@@ -90,33 +93,35 @@ describe('localização do negócio', () => {
     expect((await save({}, stranger)).status).toBe(404);
   });
 
-  it('sem GPS usa o centroide do bairro; sem bairro não inventa coordenada', async () => {
-    const byNeighborhood = await save();
-    expect(byNeighborhood.status).toBe(200);
-    expect(data(byNeighborhood)).toMatchObject({
-      source: 'neighborhood_centroid',
+  it('sem ponto marcado não salva', async () => {
+    const res = await save({ pin: null });
+    expect(res.status).toBe(422);
+    expect(JSON.stringify(res.body)).toContain('pin');
+  });
+
+  it('o ponto marcado vale como exato e volta só para quem administra', async () => {
+    const saved = await save({ pin: near(null, 'manual_pin') });
+    expect(data(saved)).toMatchObject({
+      precision: 'exact',
+      source: 'manual_pin',
       neighborhoodSlug: neighborhood.slug,
+      point: { source: 'manual_pin', latitude: near(null).latitude },
     });
-    expect((await stored())?.latitude).toBe(neighborhood.centroidLatitude);
-
-    const none = await save({ neighborhoodSlug: null });
-    expect(data(none)).toMatchObject({ precision: 'city', source: null });
-    expect(await stored()).toMatchObject({ latitude: null, longitude: null });
+    expect(await stored()).toMatchObject({ accuracyM: null, latitude: near(null).latitude });
+    expect(data(await agentGet()).point).not.toBeNull();
   });
 
-  it('a posição do aparelho vale enquanto o endereço não muda, e não volta na resposta', async () => {
-    const captured = await save({ gps: near(20) });
-    expect(data(captured)).toMatchObject({ precision: 'exact', source: 'device_gps' });
-    expect(JSON.stringify(captured.body)).not.toContain('latitude');
-
-    expect(data(await save({ visibility: 'exact' })).source).toBe('device_gps');
-    expect(data(await save({ addressLine1: 'Outra rua, 5' })).source).toBe('neighborhood_centroid');
+  it('o ponto é mantido enquanto o endereço não muda', async () => {
+    await save();
+    expect(data(await save({ pin: null, visibility: 'exact' })).source).toBe('device_gps');
+    expect((await save({ pin: null, addressLine1: 'Outra rua, 5' })).status).toBe(422);
   });
 
-  it('recusa posição imprecisa, longe do bairro ou bairro desconhecido', async () => {
+  it('recusa posição imprecisa, ponto longe do bairro ou bairro desconhecido', async () => {
     for (const patch of [
-      { gps: near(2_000) },
-      { gps: { latitude: -10, longitude: -40, accuracyM: 10 } },
+      { pin: near(2_000) },
+      { pin: near(null) },
+      { pin: { latitude: -10, longitude: -40, source: 'manual_pin', accuracyM: null } },
       { neighborhoodSlug: `nao-existe-${randomUUID()}` },
     ]) {
       expect((await save(patch)).status).toBe(422);
@@ -124,7 +129,7 @@ describe('localização do negócio', () => {
   });
 
   it('a auditoria registra a mudança sem endereço nem coordenada', async () => {
-    await save({ gps: near(20) });
+    await save();
     const rows = await t.db
       .select()
       .from(auditLogs)
@@ -136,40 +141,16 @@ describe('localização do negócio', () => {
   });
 
   it('coordenada fora das faixas é 422 e gravações simultâneas deixam uma só unidade', async () => {
-    for (const gps of [
-      { latitude: 91, longitude: 0, accuracyM: 10 },
-      { latitude: 0, longitude: -181, accuracyM: 10 },
-      { latitude: 0, longitude: 0, accuracyM: -1 },
-    ]) {
-      expect((await save({ gps })).status).toBe(422);
+    for (const patch of [{ latitude: 91 }, { longitude: -181 }, { accuracyM: -1 }]) {
+      expect((await save({ pin: { ...near(10), ...patch } })).status).toBe(422);
     }
     const before = (await t.db.select().from(businessLocations)).length;
     const results = await Promise.all([
       save({ addressLine1: 'Rua A, 1' }),
       save({ addressLine1: 'Rua B, 2' }),
-      save({ gps: near(15) }),
+      save({ pin: near(15) }),
     ]);
     expect(results.map((res) => res.status)).toEqual([200, 200, 200]);
     expect((await t.db.select().from(businessLocations)).length).toBe(before);
-  });
-
-  it('bairro rural sem centroide preciso não vira posição exata', async () => {
-    const [rural] = await t.db
-      .insert(neighborhoods)
-      .values({
-        cityId: neighborhood.cityId,
-        name: 'Zona rural de teste',
-        slug: `rural-${randomUUID().slice(0, 8)}`,
-        source: 'seed',
-        precision: 'city',
-        centroidLatitude: neighborhood.centroidLatitude,
-        centroidLongitude: neighborhood.centroidLongitude,
-      })
-      .returning();
-    if (!rural) throw new Error('neighborhood missing');
-    const saved = await save({ neighborhoodSlug: rural.slug });
-    expect(saved.status).toBe(200);
-    expect(data(saved).precision).toBe('city');
-    expect(JSON.stringify(saved.body)).not.toContain('latitude');
   });
 });

@@ -6,7 +6,13 @@ import { AlertBell } from './AlertBell';
 import { TopNav } from './AppNav';
 
 /** Cabeçalho do tablet para cima: marca e menu principal. */
-export function AppHeader({ professional }: { readonly professional: boolean }) {
+export function AppHeader({
+  professional,
+  businessId,
+}: {
+  readonly professional: boolean;
+  readonly businessId?: string | undefined;
+}) {
   return (
     <>
       <a
@@ -25,7 +31,7 @@ export function AppHeader({ professional }: { readonly professional: boolean }) 
             <Logo preload />
           </Link>
           <div className="ml-auto flex items-center gap-2">
-            <TopNav professional={professional} />
+            <TopNav professional={professional} businessId={businessId} />
             <div className="hidden md:block">
               <AlertBell panel />
             </div>

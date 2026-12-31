@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { BusinessLocation, UpdateBusinessLocation } from '@bora-marca/contracts';
+import type { BusinessLocation, LocationPin, UpdateBusinessLocation } from '@bora-marca/contracts';
 
 import type { DbOrTx } from '../../../database/client.js';
 import { AuditLogRepository } from '../../audit/audit-log.repository.js';
@@ -11,8 +11,9 @@ import {
   type BusinessLocationRow,
 } from './business-location.repository.js';
 import {
-  gpsFarFromNeighborhood,
   impreciseGps,
+  pinFarFromNeighborhood,
+  pinRequired,
   unknownNeighborhood,
 } from './business-location.errors.js';
 import { haversineDistanceM } from './geo.js';
@@ -35,9 +36,17 @@ type Point = Pick<
 >;
 
 /**
- * Onde o negócio atende (FR-LOCATION-001/002, ADR 0010): posição do aparelho quando a pessoa pede, senão o centroide
- * do bairro. Sem um nem outro não há coordenada, e a distância não é exibida.
+ * Onde o negócio atende (FR-LOCATION-001/002, ADR 0010/0028): o ponto marcado pelo responsável é obrigatório
+ * para salvar. Cadastros antigos seguem com o centroide do bairro até serem editados.
  */
+/** O ponto marcado por alguém; o centroide do bairro não conta. */
+function precisePoint(row: BusinessLocationRow): LocationPin | null {
+  const { latitude, longitude, coordinatesSource: source, accuracyM } = row;
+  if (latitude === null || longitude === null) return null;
+  if (source !== 'device_gps' && source !== 'manual_pin') return null;
+  return { latitude, longitude, source, accuracyM };
+}
+
 @Injectable()
 export class BusinessLocationService {
   constructor(
@@ -116,9 +125,10 @@ export class BusinessLocationService {
     neighborhood: NeighborhoodRow | undefined,
     before: BusinessLocationRow | undefined,
   ): Point {
-    if (input.gps) {
-      const { latitude, longitude, accuracyM } = input.gps;
-      if (accuracyM > MAX_ACCURACY_M) throw impreciseGps();
+    if (input.pin) {
+      const { latitude, longitude, source, accuracyM } = input.pin;
+      const fromDevice = source === 'device_gps';
+      if (fromDevice && (accuracyM === null || accuracyM > MAX_ACCURACY_M)) throw impreciseGps();
       if (
         neighborhood &&
         haversineDistanceM(
@@ -126,21 +136,22 @@ export class BusinessLocationService {
           { latitude: neighborhood.centroidLatitude, longitude: neighborhood.centroidLongitude },
         ) > MAX_FROM_CENTROID_M
       ) {
-        throw gpsFarFromNeighborhood();
+        throw pinFarFromNeighborhood();
       }
       return {
         latitude,
         longitude,
-        locationPrecision: accuracyM <= 50 ? 'exact' : 'street',
-        coordinatesSource: 'device_gps',
-        accuracyM,
+        locationPrecision: !fromDevice || (accuracyM ?? 0) <= 50 ? 'exact' : 'street',
+        coordinatesSource: source,
+        accuracyM: fromDevice ? accuracyM : null,
         geocodedAt: new Date(),
         geocodingProvider: null,
       };
     }
-    // Salvar de novo sem mudar o endereço não descarta a posição já capturada.
+    // Salvar de novo sem mudar o endereço mantém o ponto já marcado.
     if (
-      before?.coordinatesSource === 'device_gps' &&
+      before &&
+      precisePoint(before) &&
       before.addressLine1 === input.addressLine1 &&
       before.district === (neighborhood?.name ?? null)
     ) {
@@ -154,15 +165,7 @@ export class BusinessLocationService {
         geocodingProvider: before.geocodingProvider,
       };
     }
-    return {
-      latitude: neighborhood?.centroidLatitude ?? null,
-      longitude: neighborhood?.centroidLongitude ?? null,
-      locationPrecision: neighborhood?.precision ?? 'city',
-      coordinatesSource: neighborhood ? 'neighborhood_centroid' : null,
-      accuracyM: null,
-      geocodedAt: neighborhood ? new Date() : null,
-      geocodingProvider: neighborhood ? 'local' : null,
-    };
+    throw pinRequired();
   }
 
   private view(citySlug: string, row: BusinessLocationRow | undefined): BusinessLocation {
@@ -175,6 +178,7 @@ export class BusinessLocationService {
       visibility: row?.locationVisibility ?? 'neighborhood_only',
       precision: row?.locationPrecision ?? 'city',
       source: row?.coordinatesSource ?? null,
+      point: row ? precisePoint(row) : null,
     };
   }
 }

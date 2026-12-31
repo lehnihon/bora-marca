@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 
-import { loadBusinessEdit } from '../../../lib/api/business';
+import { loadBusinessEdit, loadManagedBusinesses } from '../../../lib/api/business';
 import { loadLevel } from '../../../lib/api/client-app';
 import { getSession } from '../../../lib/api/server';
 import { routes } from '../../../lib/navigation';
@@ -19,18 +19,21 @@ export default async function BusinessEditPage({ params }: PageProps<'/business/
     redirect(`${routes.signIn}?next=${encodeURIComponent(`${routes.business}/${businessId}`)}`);
   }
   if (session.status === 'unavailable') return <ServiceUnavailableScreen />;
-  const data = await loadBusinessEdit(businessId);
+  const [data, businesses] = await Promise.all([
+    loadBusinessEdit(businessId),
+    loadManagedBusinesses(),
+  ]);
   if (data.status === 'not_found') notFound();
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;
   return (
     <>
       <BusinessEditScreen
         business={data.business}
-        categories={data.categories}
+        businesses={businesses ?? []}
         logo={data.logo}
-        gallery={data.gallery}
+        level={await loadLevel()}
       />
-      <ProAccount level={await loadLevel()} />
+      <ProAccount />
     </>
   );
 }

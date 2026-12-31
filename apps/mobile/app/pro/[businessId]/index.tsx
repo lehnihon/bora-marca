@@ -3,5 +3,6 @@ import { TodayScreen } from '../../../screens/pro/TodayScreen';
 
 export default function Route() {
   const businessId = useProBusiness();
-  return <TodayScreen businessId={businessId} />;
+  // A chave recomeça a tela quando o negócio é trocado.
+  return <TodayScreen key={businessId} businessId={businessId} />;
 }

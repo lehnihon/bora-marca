@@ -9,7 +9,7 @@ import { theme } from '../../lib/theme';
 const STEPS = {
   item: { label: 'Publicar um item para marcar ou pedir', pathname: '/items/[businessId]' },
   hours: { label: 'Salvar os horários', pathname: '/hours/[businessId]' },
-  tool: { label: 'Ligar “Marcar horário”', pathname: '/pro/[businessId]/business' },
+  tool: { label: 'Ligar “Marcar horário”', pathname: '/business-tools/[businessId]' },
 } as const;
 
 /** O que falta para o cliente conseguir marcar; some quando está tudo pronto. */
