@@ -2,6 +2,7 @@ import {
   citySchema,
   creditBalanceSchema,
   meResponseSchema,
+  myPlanSchema,
   type MeResponse,
   pointsSummarySchema,
   userProfileSchema,
@@ -22,6 +23,7 @@ import { ResourceView } from '../../components/ResourceView';
 import { Skeleton } from '../../components/Skeleton';
 import { Screen } from '../../components/Screen';
 import { Section } from '../../components/Section';
+import { PlanBadge } from '../../components/PlanBadge';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../lib/api/client';
 import { loadFavorites } from '../../lib/api/client-app';
@@ -79,6 +81,9 @@ export function AccountScreen() {
     api.request('/me/points', pointsSummarySchema),
   );
   useFocusEffect(points.reload);
+  // Sem o plano a conta continua utilizável; só o selo deixa de aparecer.
+  const plan = useResource('my-plan', () => api.request('/me/plan', myPlanSchema));
+  useFocusEffect(plan.reload);
   // Cidade em que o bairro é procurado, para ligar ou apagar a localização.
   const city = useResource(
     'account-city',
@@ -98,7 +103,11 @@ export function AccountScreen() {
           <AlertBell color={theme.color.inverse} />
         </View>
         {me.resource.status === 'ready' ? (
-          <ProfileHeader {...me.resource.data} onPhotoSaved={me.reload} />
+          <ProfileHeader
+            {...me.resource.data}
+            paid={plan.resource.status === 'ready' && Boolean(plan.resource.data.customerPro)}
+            onPhotoSaved={me.reload}
+          />
         ) : (
           <ActivityIndicator
             color={theme.color.inverse}
@@ -162,8 +171,9 @@ export function AccountScreen() {
 function ProfileHeader({
   user,
   profile,
+  paid,
   onPhotoSaved,
-}: MeResponse & { readonly onPhotoSaved: () => void }) {
+}: MeResponse & { readonly paid: boolean; readonly onPhotoSaved: () => void }) {
   const router = useRouter();
   return (
     <View style={styles.header}>
@@ -180,6 +190,7 @@ function ProfileHeader({
       <Text style={styles.name} accessibilityRole="header">
         {profile.displayName}
       </Text>
+      {paid ? <PlanBadge name="Cliente Pro" /> : null}
       <Text style={styles.email}>{user.email}</Text>
       <Button
         label="Editar dados"

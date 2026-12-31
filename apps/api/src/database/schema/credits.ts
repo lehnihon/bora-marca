@@ -25,6 +25,8 @@ export const creditSource = pgEnum('credit_source', [
   'level_up',
   'paid_monthly',
   'admin_adjustment',
+  'free_monthly',
+  'level_monthly',
 ]);
 export const creditGrantStatus = pgEnum('credit_grant_status', ['active', 'revoked']);
 export const creditActionType = pgEnum('credit_action_type', [

@@ -9,6 +9,7 @@ import {
 } from '../../components/Highlights';
 import { text, theme } from '../../lib/theme';
 import { useRouter } from '../../lib/router';
+import { useSink } from '../../lib/motion';
 
 export function BusinessRow({
   name,
@@ -33,13 +34,18 @@ export function BusinessRow({
   };
 }) {
   const router = useRouter();
+  const sink = useSink();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={[name, ...highlightLabels(professional, medal), detail]
         .filter(Boolean)
         .join(', ')}
-      style={[styles.row, professional ? highlightStripe : null]}
+      style={({ pressed }) => [
+        styles.row,
+        professional ? highlightStripe : null,
+        pressed ? sink : null,
+      ]}
       onPress={() => {
         router.push({ pathname: '/book/[slug]', params: { slug, ...preset } });
       }}

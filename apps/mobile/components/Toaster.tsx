@@ -13,7 +13,7 @@ const TONES = {
 } as const;
 
 /** Avisos rápidos no topo da tela; tocar no aviso fecha. */
-export function Toaster() {
+export function Toaster({ announce = true }: { readonly announce?: boolean }) {
   const items = useSyncExternalStore(toast.subscribe, toast.snapshot, toast.snapshot);
   const { top } = useSafeAreaInsets();
   const announced = useRef(0);
@@ -22,9 +22,10 @@ export function Toaster() {
     for (const item of items) {
       if (item.id <= announced.current) continue;
       announced.current = item.id;
+      if (!announce) continue;
       AccessibilityInfo.announceForAccessibility(`${TONES[item.tone].label}: ${item.message}`);
     }
-  }, [items]);
+  }, [items, announce]);
 
   return (
     <View pointerEvents="box-none" style={[styles.stack, { top: top + theme.space[2] }]}>

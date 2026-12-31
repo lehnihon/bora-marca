@@ -14,6 +14,7 @@ import type { Database } from './client.js';
 import { businesses, businessMedia, items } from './schema/index.js';
 import { ART, type ArtName } from './seed-art.js';
 import { SEED_BUSINESS_ART, SEED_FOOD } from './seed-data.js';
+import { SHOWCASE_SLUG } from './seed-showcase.js';
 
 /** Só completa o que está sem imagem. Com armazenamento remoto, não envia nada. */
 export async function seedImages(db: Database, config: AppConfig, ownerUserId: string) {
@@ -31,7 +32,7 @@ export async function seedImages(db: Database, config: AppConfig, ownerUserId: s
   async function upload(
     art: ArtName,
     businessId: string,
-    purpose: 'business_logo' | 'item_photo',
+    purpose: 'business_logo' | 'business_cover' | 'business_gallery' | 'item_photo',
     altText: string,
   ) {
     const id = randomUUID();
@@ -71,6 +72,40 @@ export async function seedImages(db: Database, config: AppConfig, ownerUserId: s
       `Ilustração de ${business.name}`,
     );
     await logos.replaceLogo(business.id, mediaId);
+  }
+
+  await showcaseImages();
+
+  async function showcaseImages() {
+    const [business] = await db
+      .select({ id: businesses.id, name: businesses.name })
+      .from(businesses)
+      .where(eq(businesses.slug, SHOWCASE_SLUG));
+    if (!business) return;
+    const roles = await db
+      .select({ role: businessMedia.role })
+      .from(businessMedia)
+      .where(eq(businessMedia.businessId, business.id));
+    const has = (role: string) => roles.some((row) => row.role === role);
+    if (!has('logo')) {
+      const id = await upload(
+        'tools',
+        business.id,
+        'business_logo',
+        `Ilustração de ${business.name}`,
+      );
+      await logos.replaceLogo(business.id, id);
+    }
+    if (!has('cover')) {
+      const id = await upload('pipes', business.id, 'business_cover', 'Ilustração de capa');
+      await logos.add(business.id, id, 'cover', 30);
+    }
+    if (!has('gallery')) {
+      for (const art of ['tools', 'pipes'] as const) {
+        const id = await upload(art, business.id, 'business_gallery', 'Ilustração de trabalho');
+        await logos.add(business.id, id, 'gallery', 30);
+      }
+    }
   }
 
   for (const seed of SEED_FOOD) {

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
+import { businessPlanName } from '@bora-marca/contracts';
 
 import { loadBusinessEdit, loadManagedBusinesses } from '../../../lib/api/business';
 import { loadLevel } from '../../../lib/api/client-app';
+import { loadMyPlan } from '../../../lib/api/plan';
 import { getSession } from '../../../lib/api/server';
 import { routes } from '../../../lib/navigation';
 import { ProAccount } from '../../../screens/business/ProAccount';
@@ -25,6 +27,7 @@ export default async function BusinessEditPage({ params }: PageProps<'/business/
   ]);
   if (data.status === 'not_found') notFound();
   if (data.status !== 'ok') return <ServiceUnavailableScreen />;
+  const plan = await loadMyPlan();
   return (
     <>
       <BusinessEditScreen
@@ -32,6 +35,7 @@ export default async function BusinessEditPage({ params }: PageProps<'/business/
         businesses={businesses ?? []}
         logo={data.logo}
         level={await loadLevel()}
+        planName={plan.status === 'ok' ? businessPlanName(plan.plan, data.business.name) : null}
       />
       <ProAccount />
     </>

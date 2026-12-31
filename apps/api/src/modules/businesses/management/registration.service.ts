@@ -13,6 +13,7 @@ import type {
 import { decodeCursor } from '../../../common/cursor.js';
 import { notFound } from '../../../common/errors.js';
 import { type PageResult, toPage } from '../../../common/page.js';
+import { EntitlementService } from '../../plans/entitlement.service.js';
 import { AuditLogRepository } from '../../audit/audit-log.repository.js';
 import type { Actor } from '../../authz/actor.js';
 import { NotificationPipeline } from '../../notifications/notification-pipeline.js';
@@ -57,6 +58,7 @@ export class RegistrationService {
     @Inject(AuditLogRepository) private readonly audit: AuditLogRepository,
     @Inject(OutboxRepository) private readonly outbox: OutboxRepository,
     @Inject(NotificationPipeline) private readonly pipeline: NotificationPipeline,
+    @Inject(EntitlementService) private readonly plans: EntitlementService,
   ) {}
 
   async suggestions(query: BusinessSuggestionQuery): Promise<BusinessSuggestions> {
@@ -69,6 +71,7 @@ export class RegistrationService {
     const id = await this.repo.transaction(async (tx) => {
       await this.repo.lockOwner(actor.userId, tx);
       if (await this.repo.hasPending(actor.userId, tx)) throw pendingBusinessExists();
+      await this.plans.assertCanAddBusiness(actor.userId, tx);
       const city = await this.repo.activeCity(input.citySlug, tx);
       if (!city) throw unknownCity();
       const neighborhood = await this.neighborhoods.findActive(city.id, input.neighborhoodSlug);

@@ -122,3 +122,4 @@ A data usa ISO 8601 (`YYYY-MM-DD`) e representa a data da decisão, não a data 
 | [0026](0026-separate-customer-and-professional-accounts.md) | Contas separadas de cliente e de profissional | `Accepted` | 2026-12-23 |
 | [0027](0027-one-booking-flow-for-any-item.md) | Um fluxo só para qualquer item: horário com várias linhas ou pedido de retirada | `Accepted` | 2026-12-29 |
 | [0028](0028-openfreemap-and-business-map-pin.md) | Mapa do OpenFreeMap e pin obrigatório do negócio | `Accepted` | 2026-12-31 |
+| [0029](0029-plan-tiers-and-monthly-credits.md) | Plano Profissional Plus 3, limite de negócios e créditos mensais do cliente; substitui parte do ADR 0013 | `Accepted` | 2026-12-31 |

@@ -1,5 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, exists, inArray, isNull, lte, ne, notExists, or, sql } from 'drizzle-orm';
+import {
+  asc,
+  and,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  notExists,
+  or,
+  sql,
+} from 'drizzle-orm';
 
 import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
 import {
@@ -284,6 +297,33 @@ export class InvitationRepository {
         ),
       );
     for (const row of rows) await this.move(row, to, actorId, tx);
+  }
+
+  /** Categorias que o negócio orça, com a preferência; sem registro, está ligada. */
+  async preferences(businessId: string) {
+    return this.db
+      .select({
+        categorySlug: categories.slug,
+        categoryName: categories.name,
+        enabled: sql<boolean>`coalesce(${businessLeadPreferences.isEnabled}, true)`,
+      })
+      .from(businessQuoteCategories)
+      .innerJoin(categories, eq(categories.id, businessQuoteCategories.categoryId))
+      .leftJoin(
+        businessLeadPreferences,
+        and(
+          eq(businessLeadPreferences.businessId, businessQuoteCategories.businessId),
+          eq(businessLeadPreferences.categoryId, businessQuoteCategories.categoryId),
+        ),
+      )
+      .where(
+        and(
+          eq(businessQuoteCategories.businessId, businessId),
+          eq(businessQuoteCategories.isActive, true),
+          isNull(categories.deletedAt),
+        ),
+      )
+      .orderBy(asc(categories.name));
   }
 
   async setPreference(businessId: string, categoryId: string, isEnabled: boolean): Promise<void> {

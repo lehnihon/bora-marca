@@ -100,6 +100,12 @@ export const leadPreferenceSchema = z.strictObject({
 });
 export type LeadPreference = z.infer<typeof leadPreferenceSchema>;
 
+/** Categoria que o negócio orça e se os pedidos abertos dela chegam a ele. */
+export const leadPreferenceOptionSchema = leadPreferenceSchema.extend({
+  categoryName: z.string(),
+});
+export type LeadPreferenceOption = z.infer<typeof leadPreferenceOptionSchema>;
+
 export const createQuoteSchema = z.strictObject({
   amountMinor: z.int().min(0).max(100_000_000),
   description: z.string().trim().min(10).max(1000),

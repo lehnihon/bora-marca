@@ -14,7 +14,11 @@ import { formatDate } from '../review/review-forms';
 import { formatBrl, type PlanPriceFormValues, planPriceFormSchema } from './plan-forms';
 import { toast } from '../../lib/toast';
 
-const NAMES = { professional_plus: 'Profissional Plus', customer_pro: 'Cliente Pro' } as const;
+const NAMES = {
+  professional_plus: 'Profissional Plus',
+  professional_multi: 'Profissional Plus 3',
+  customer_pro: 'Cliente Pro',
+} as const;
 
 export function PlanPricesScreen({ initial }: { readonly initial: AdminPlanPrice[] }) {
   const [rows, setRows] = useState(initial);
@@ -38,7 +42,7 @@ export function PlanPricesScreen({ initial }: { readonly initial: AdminPlanPrice
           Preço vigente
         </h2>
         <ul className="flex flex-col divide-y divide-border-subtle">
-          {(['professional_plus', 'customer_pro'] as const).map((code) => {
+          {(['professional_plus', 'professional_multi', 'customer_pro'] as const).map((code) => {
             const active = rows.find((row) => row.planCode === code && row.status === 'active');
             return (
               <li key={code} className="flex justify-between gap-4 py-3">
@@ -93,6 +97,7 @@ export function PlanPricesScreen({ initial }: { readonly initial: AdminPlanPrice
             label="Plano"
             options={[
               { value: 'professional_plus', label: NAMES.professional_plus },
+              { value: 'professional_multi', label: NAMES.professional_multi },
               { value: 'customer_pro', label: NAMES.customer_pro },
             ]}
           />

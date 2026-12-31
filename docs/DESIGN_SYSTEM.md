@@ -137,6 +137,8 @@ Não aninhar superfícies com radii e sombras concorrentes. Se uma borda resolve
 
 ### 3.5 Movimento
 
+Botões soltam um anel ao toque; linhas com seta afundam (escala 0,97). Cancelar um registro, recusar, remover, encerrar, apagar e sair usam o botão vermelho; “Cancelar” que só fecha um painel é neutro. Com “reduzir movimento”, nada disso anima.
+
 - `motion.duration.fast`: `120ms` para hover e press.
 - `motion.duration.base`: `160ms` para menus, tabs e feedback local.
 - `motion.duration.slow`: `200ms` para entrada e saída de overlays.

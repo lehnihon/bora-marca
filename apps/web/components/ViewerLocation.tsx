@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 
 import { useNearestNeighborhood } from '../hooks/useNearestNeighborhood';
 import { saveOrigin } from '../lib/viewer-origin-action';
+import { dangerButton } from './danger-class';
 
 const link =
   'inline-flex min-h-11 cursor-pointer items-center rounded-sm font-semibold text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
@@ -36,7 +37,7 @@ export function ViewerLocation({
             <p className="text-sm text-ink-secondary">Distâncias a partir do seu bairro.</p>
             <button
               type="button"
-              className={link}
+              className={dangerButton}
               onClick={() => {
                 void saveOrigin(null).then(() => {
                   router.refresh();

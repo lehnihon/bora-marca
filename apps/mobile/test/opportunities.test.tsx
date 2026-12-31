@@ -48,7 +48,6 @@ const opportunity = {
   createdAt: '2030-01-10T12:00:00.000Z',
 };
 
-/** O botão que abre o formulário e o que envia têm o mesmo nome: o último é o do formulário. */
 function lastSubmit() {
   const button = screen.getAllByRole('button', { name: 'Enviar orçamento' }).at(-1);
   if (!button) throw new Error('submit button missing');
@@ -94,6 +93,7 @@ describe('oportunidades no app', () => {
     );
     expect(await screen.findByText('Elétrica · Centro')).toBeOnTheScreen();
     expect(screen.getByText(/P\. T\. · Urgente/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: /^Dispensar pedido/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Dispensar' }));
     expect(await screen.findByText('Convite dispensado')).toBeOnTheScreen();
     expect(screen.queryByText('Elétrica · Centro')).toBeNull();
@@ -102,24 +102,6 @@ describe('oportunidades no app', () => {
       expect.anything(),
       { method: 'POST' },
     );
-  });
-
-  it('silencia a categoria', async () => {
-    mockRequest.mockImplementation((_path: string, _schema: unknown, options?: unknown) =>
-      Promise.resolve(options ? { categorySlug: 'eletrica', enabled: false } : [opportunity]),
-    );
-    await render(
-      <>
-        <OpportunitiesScreen businessId={BUSINESS} />
-        <Toaster />
-      </>,
-    );
-    await fireEvent.press(
-      await screen.findByRole('button', { name: 'Não receber desta categoria' }),
-    );
-    expect(
-      await screen.findByText('Você não receberá novos pedidos de Elétrica'),
-    ).toBeOnTheScreen();
   });
 
   it('valida a proposta, envia com idempotência e mostra o valor enviado', async () => {
@@ -155,7 +137,7 @@ describe('oportunidades no app', () => {
         <Toaster />
       </>,
     );
-    await fireEvent.press(await screen.findByRole('button', { name: 'Enviar orçamento' }));
+    await fireEvent.press(await screen.findByRole('button', { name: /^Elétrica · Centro/ }));
     await fireEvent.press(lastSubmit());
     await waitFor(() => {
       expect(toast.snapshot()[0]?.tone).toBe('error');
@@ -187,7 +169,7 @@ describe('oportunidades no app', () => {
         },
       );
     });
-    expect(await screen.findByText('Orçamento enviado')).toBeOnTheScreen();
+    expect((await screen.findAllByText('Orçamento enviado')).length).toBeGreaterThan(0);
     expect(await screen.findByText(/Sua proposta: R\$/)).toBeOnTheScreen();
   });
 });

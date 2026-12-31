@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError } from 'better-auth/api';
+import { APIError, getOAuthState } from 'better-auth/api';
 
 import { CLIENT_IP_HEADER } from '../../common/request-context.js';
 import type { AppConfig } from '../../config/env.js';
@@ -10,6 +10,7 @@ import * as schema from '../../database/schema/index.js';
 import type { MailerPort } from '../mail/mailer.port.js';
 import type { UserProfilesRepository } from '../users/user-profiles.repository.js';
 import { authSchemaOptions, drizzleAdapterBaseOptions } from './auth-options.js';
+import { nativeApp } from './native-app.plugin.js';
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -60,6 +61,22 @@ export function createAuth({ config, db, mailer, profiles }: AuthDependencies) {
 
   return betterAuth({
     ...schemaOptions,
+    // Só troca de sessão com o app; não altera o schema.
+    plugins: [nativeApp()],
+    // Conta nova só nasce pelo cadastro, onde a pessoa escolhe o tipo.
+    socialProviders: config.google
+      ? {
+          google: {
+            ...config.google,
+            disableImplicitSignUp: true,
+            prompt: 'select_account' as const,
+            // A foto do Google não é guardada (ADR 0023).
+            mapProfileToUser: () => ({ image: undefined }),
+          },
+        }
+      : {},
+    // Só vincula a uma conta cujo e-mail já foi confirmado aqui.
+    account: { accountLinking: { requireLocalEmailVerified: true } },
     appName: 'Bora Marca',
     baseURL: config.publicUrl,
     secret: config.authSecret,
@@ -141,9 +158,13 @@ export function createAuth({ config, db, mailer, profiles }: AuthDependencies) {
             return Promise.resolve({ data: { ...user, name: user.name.trim(), image: null } });
           },
           after: async (user, context) => {
-            // Só o cadastro informa o tipo; qualquer outro valor vira conta de cliente.
+            // Só o cadastro informa o tipo (no corpo ou, no Google, no estado do OAuth);
+            // qualquer outro valor vira conta de cliente.
             const body = context?.body as { accountType?: unknown } | undefined;
-            const accountType = body?.accountType === 'professional' ? 'professional' : 'customer';
+            const state: unknown = body?.accountType ? null : await getOAuthState();
+            const requested =
+              body?.accountType ?? ((state ?? {}) as { accountType?: unknown }).accountType;
+            const accountType = requested === 'professional' ? 'professional' : 'customer';
             // Extensão de perfil fica em tabela de aplicação (DATABASE_SCHEMA §2.3); idempotente.
             await profiles.ensureForUser(user.id, user.name, accountType);
           },

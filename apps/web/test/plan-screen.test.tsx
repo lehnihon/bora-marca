@@ -106,6 +106,7 @@ describe('tela de planos', () => {
           ...empty,
           professional: [
             {
+              planCode: 'professional_plus',
               businessName: 'Elétrica Exemplo',
               endsAt: '2030-02-10T12:00:00.000Z',
               ...billing,

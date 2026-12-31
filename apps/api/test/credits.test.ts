@@ -99,8 +99,12 @@ afterAll(async () => {
 describe('créditos de ação', () => {
   it('um crédito inicial, consumido uma vez por pedido, sem devolução', async () => {
     const { agent } = await signUpVerified(t);
-    expect(await balance(agent)).toEqual({ balance: 1, limit: 5, nextRechargeAt: null });
-    expect((await balance(agent)).balance).toBe(1);
+    // Inicial mais a entrada do mês (ADR 0029).
+    const first = await balance(agent);
+    expect(first.balance).toBe(2);
+    expect(first.nextRechargeAt).toMatch(/-01T00:00:00\.000Z$/);
+    expect((await balance(agent)).balance).toBe(2);
+    await ask(agent).expect(201);
 
     const key = randomUUID();
     const created = await ask(agent, key);
@@ -121,30 +125,31 @@ describe('créditos de ação', () => {
 
   it('com saldo 1, dois pedidos simultâneos criam um só', async () => {
     const { agent, userId } = await signUpVerified(t);
+    await ask(agent).expect(201);
     const results = await Promise.all([ask(agent), ask(agent)]);
     expect(results.map((res) => res.status).sort()).toEqual([201, 409]);
     const rows = await t.db
       .select()
       .from(serviceRequests)
       .where(eq(serviceRequests.customerUserId, userId));
-    expect(rows).toHaveLength(1);
+    expect(rows).toHaveLength(2);
   });
 
   it('nível dá um crédito permanente, uma vez', async () => {
     const { agent, userId } = await signUpVerified(t);
     await t.db.insert(pointTransactions).values({
       userId,
-      points: 320,
+      points: 100,
       transactionType: 'adjustment',
       eventType: 'admin_adjustment',
       sourceEventKey: 'test:levels',
       occurredAt: new Date(),
     });
-    // Inicial, nível 2 e nível 3.
+    // Inicial, nível 2 e a entrada do mês.
     expect((await balance(agent)).balance).toBe(3);
     await t.db.insert(pointTransactions).values({
       userId,
-      points: -320,
+      points: -100,
       transactionType: 'adjustment',
       eventType: 'admin_adjustment',
       sourceEventKey: 'test:levels-down',
@@ -153,15 +158,36 @@ describe('créditos de ação', () => {
     expect((await balance(agent)).balance).toBe(3);
   });
 
+  it('a partir do Ouro o cliente ganha mais 1 por mês; o profissional não tem entrada gratuita', async () => {
+    const gold = await signUpVerified(t);
+    await t.db.insert(pointTransactions).values({
+      userId: gold.userId,
+      points: 320,
+      transactionType: 'adjustment',
+      eventType: 'admin_adjustment',
+      sourceEventKey: 'test:gold',
+      occurredAt: new Date(),
+    });
+    // Inicial, níveis 2 e 3, entrada do mês e a do Ouro.
+    expect((await balance(gold.agent)).balance).toBe(5);
+
+    const professional = await signUpVerified(t, { accountType: 'professional' });
+    expect(await balance(professional.agent)).toEqual({
+      balance: 1,
+      limit: 5,
+      nextRechargeAt: null,
+    });
+  });
+
   it('a recarga é de 3 por mês, sem somar planos e sem passar de 5', async () => {
     const both = await signUpVerified(t);
     await subscribe(both.userId, 'customer_pro', null);
     await subscribe(both.userId, 'professional_plus', businessId);
     const first = await balance(both.agent);
-    expect(first.balance).toBe(4);
+    expect(first.balance).toBe(5);
     expect(first.nextRechargeAt).toMatch(/-01T00:00:00\.000Z$/);
     await ask(both.agent).expect(201);
-    expect((await balance(both.agent)).balance).toBe(3);
+    expect((await balance(both.agent)).balance).toBe(4);
 
     // Quem não abre o app é recarregado pela tarefa periódica, uma só vez.
     const absent = await signUpVerified(t);
@@ -169,7 +195,7 @@ describe('créditos de ação', () => {
     const credits = t.app.get(CreditService);
     await credits.recharge(new Date());
     await credits.recharge(new Date());
-    expect((await balance(absent.agent)).balance).toBe(4);
+    expect((await balance(absent.agent)).balance).toBe(5);
   });
 
   it('o ajuste é só do admin, idempotente, limitado a 5 e não apaga consumos', async () => {

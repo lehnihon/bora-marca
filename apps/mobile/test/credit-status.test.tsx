@@ -24,7 +24,7 @@ describe('barra de créditos', () => {
       now: 3,
       text: '3 de 5 créditos',
     });
-    expect(screen.getByText(/Próxima recarga do plano em 01\/02\/2030/)).toBeOnTheScreen();
+    expect(screen.getByText(/Próximos créditos do mês em 01\/02\/2030/)).toBeOnTheScreen();
   });
 
   it('sem plano, explica como ganhar; com saldo zero, diz o motivo do bloqueio', async () => {

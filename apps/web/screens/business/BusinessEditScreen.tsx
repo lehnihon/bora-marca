@@ -12,6 +12,7 @@ import { LevelBadge } from '../../components/LevelBadge';
 import { LinkGroup } from '../../components/LinkGroup';
 import { Notice } from '../../components/Notice';
 import { PageHeading } from '../../components/PageHeading';
+import { PlanBadge } from '../../components/PlanBadge';
 import { routes } from '../../lib/navigation';
 import { BusinessSwitcher } from './BusinessSwitcher';
 
@@ -37,6 +38,7 @@ const GROUPS = [
     'Pedidos',
     [
       ['Propostas', 'opportunities'],
+      ['Categorias que você recebe', 'categories'],
       ['Pedidos de orçamento', 'requests'],
       ['Pedidos', 'orders'],
     ],
@@ -49,12 +51,15 @@ export function BusinessEditScreen({
   businesses,
   logo,
   level = null,
+  planName = null,
 }: {
   readonly business: ManagedBusiness;
   readonly businesses: readonly ManagedBusinessSummary[];
   readonly logo: BusinessLogo;
   /** Nível de quem atende, logo abaixo da identificação, como na Conta do cliente. */
   readonly level?: PointsSummary | null;
+  /** Plano pago que vale para este negócio; sem plano, nada aparece. */
+  readonly planName?: string | null;
 }) {
   return (
     <div className="flex flex-col gap-6">
@@ -74,6 +79,7 @@ export function BusinessEditScreen({
             inputLabel="Arquivo da logo ou foto"
           />
         </div>
+        {planName ? <PlanBadge name={planName} /> : null}
         <BusinessSwitcher
           businesses={businesses}
           businessId={business.id}

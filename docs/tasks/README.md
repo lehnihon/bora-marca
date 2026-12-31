@@ -64,6 +64,11 @@ Em `2026-12-22`, todas as tasks estão `done`, exceto [TASK-014](TASK-014-produc
 | [TASK-052](TASK-052-professional-screens-reorganization.md) | Professional screens reorganization | `done` | `TASK-051` | `done` |
 | [TASK-053](TASK-053-business-map-pin.md) | Business map pin | `in_progress` | `TASK-052` | `partial` |
 | [TASK-054](TASK-054-simpler-appointment-flow.md) | Simpler appointment flow | `done` | `TASK-053` | `completed` |
+| [TASK-055](TASK-055-plan-tiers-business-limit.md) | Plan tiers and business limit | `done` | `TASK-054` | `completed` |
+| [TASK-056](TASK-056-plan-badge-and-showcase-profile.md) | Plan badge and showcase profile | `done` | `TASK-055` | `completed` |
+| [TASK-057](TASK-057-professional-proposals-sheet.md) | Professional proposals sheet | `done` | `TASK-056` | `completed` |
+| [TASK-058](TASK-058-sign-in-redesign-and-google.md) | Sign-in redesign and Google | `in_progress` | `TASK-057` | `partial` |
+| [TASK-059](TASK-059-buttons-links-and-motion.md) | Buttons, links and motion | `done` | `TASK-058` | `completed` |
 
 `TASK-007` depende também de `TASK-006` para integrar os eventos de claim sem duplicar OTP. `TASK-012` inclui `TASK-008` porque o tracking do modelo aceita appointment, service request ou order como origem. As justificativas completas estão no [ROADMAP](../ROADMAP.md#32-dependências-e-paralelismo).
 

@@ -87,7 +87,7 @@ export const primaryAction =
   'inline-flex min-h-12 w-full items-center justify-center rounded-md bg-action-primary px-5 font-semibold text-inverse hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-60';
 
 const row =
-  'flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left font-semibold hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus';
+  'press-row flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left font-semibold hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus';
 
 /** As demais ações numa lista só; o formulário de cada uma abre logo abaixo dela. */
 export function ActionList({ children }: { readonly children: ReactNode }) {

@@ -87,6 +87,7 @@ export function ReasonForm({
       }
       successMessage={labels.done}
       submitLabel={labels.submit}
+      danger={action !== 'dispute'}
       pendingLabel="Enviando…"
     >
       <TextareaField

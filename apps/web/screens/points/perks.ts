@@ -5,7 +5,7 @@ export const PERKS: Record<AccountType, readonly string[]> = {
   customer: [
     '1 crédito de proposta.',
     '+1 crédito de proposta.',
-    '+1 crédito de proposta.',
+    '+1 crédito de proposta e, a partir daqui, mais 1 por mês.',
     '+1 crédito de proposta.',
     '+1 crédito de proposta, completando o máximo de 5.',
   ],

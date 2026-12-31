@@ -44,7 +44,7 @@ export function CreditStatus({
         </div>
         <p className="text-sm">
           {nextRechargeAt
-            ? `Próxima recarga do plano em ${day.format(new Date(nextRechargeAt))}.`
+            ? `Próximos créditos do mês em ${day.format(new Date(nextRechargeAt))}.`
             : 'Você ganha créditos ao subir de nível.'}
         </p>
         {balance === 0 ? (
@@ -66,7 +66,7 @@ export function CreditStatus({
             ? 'Esta ação usa 1 crédito, que não volta se ela for cancelada, pausada ou vencer. '
             : 'Cada pedido de propostas ou promoção usa 1 crédito. '}
         {nextRechargeAt
-          ? `Próxima recarga do plano em ${day.format(new Date(nextRechargeAt))}.`
+          ? `Próximos créditos do mês em ${day.format(new Date(nextRechargeAt))}.`
           : 'Você ganha créditos ao subir de nível.'}
       </p>
       {balance === 0 ? (
@@ -82,7 +82,7 @@ export function CreditStatus({
 export function NoCreditsNotice() {
   return (
     <p className="rounded-md border border-border-subtle bg-raised p-4 text-ink">
-      Você está sem créditos para pedir propostas.{' '}
+      Você está sem créditos.{' '}
       <Link href="/points" className="font-semibold">
         Ver pontos e nível
       </Link>

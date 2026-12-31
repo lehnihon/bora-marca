@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { Form, RadioGroupField, TextField } from '../../components/form';
+import { GoogleSignIn } from '../../components/GoogleSignIn';
 import { authClient } from '../../lib/auth/client';
 import { mapAuthError } from '../../lib/auth/errors';
 import { routes } from '../../lib/navigation';
@@ -15,8 +16,10 @@ import { DetailCard } from '../../components/Detail';
 
 export function SignUpScreen({
   initialType,
+  google = false,
 }: {
   readonly initialType?: 'professional' | undefined;
+  readonly google?: boolean;
 }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [store] = useState(() =>
@@ -96,6 +99,16 @@ export function SignUpScreen({
           />
         </DetailCard>
       </Form>
+      {google ? (
+        <GoogleSignIn
+          accountType={() => {
+            // O formulário começa sem tipo marcado, fora do que o schema aceita.
+            const chosen: string = store.read.getState().values.accountType;
+            return chosen ? (chosen as SignUpFormValues['accountType']) : undefined;
+          }}
+          nextPath="/"
+        />
+      ) : null}
       <p className="text-ink-secondary">
         Já tem conta?{' '}
         <Link href={routes.signIn} className="font-semibold text-brand-primary underline-offset-2">

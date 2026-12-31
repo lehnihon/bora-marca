@@ -65,7 +65,7 @@ export function CreditBar({
         </View>
         <Text style={[text.small, { color: theme.color.inverse }]}>
           {nextRechargeAt
-            ? `Próxima recarga do plano em ${day.format(new Date(nextRechargeAt))}.`
+            ? `Próximos créditos do mês em ${day.format(new Date(nextRechargeAt))}.`
             : 'Você ganha créditos ao subir de nível.'}
         </Text>
       </View>
@@ -110,7 +110,7 @@ export function CreditBar({
             ? 'Esta ação usa 1 crédito, que não volta se ela for cancelada, pausada ou vencer. '
             : 'Cada pedido de propostas ou promoção usa 1 crédito. '}
         {nextRechargeAt
-          ? `Próxima recarga do plano em ${day.format(new Date(nextRechargeAt))}.`
+          ? `Próximos créditos do mês em ${day.format(new Date(nextRechargeAt))}.`
           : 'Você ganha créditos ao subir de nível.'}
       </Text>
     </View>
@@ -156,7 +156,7 @@ export function NoCreditsNotice() {
   if (resource.status !== 'ready' || resource.data.balance > 0) return null;
   return (
     <Text style={text.body} accessibilityRole="alert">
-      Você está sem créditos para pedir propostas. Ganhe mais subindo de nível.
+      Você está sem créditos. Novos créditos entram no começo do mês.
     </Text>
   );
 }

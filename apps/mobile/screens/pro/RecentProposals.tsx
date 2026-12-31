@@ -1,4 +1,5 @@
 import type { ServiceRequest } from '@bora-marca/contracts';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '../../components/Button';
@@ -8,16 +9,22 @@ import { Section } from '../../components/Section';
 import { formatShortDate } from '../../lib/requests';
 import { useRouter } from '../../lib/router';
 import { theme } from '../../lib/theme';
+import { OpportunitySheet } from '../requests/OpportunitySheet';
 
 /** Os três pedidos abertos mais recentes; sem nenhum, o bloco não aparece. */
 export function RecentProposals({
   businessId,
   requests,
+  onSent,
 }: {
   readonly businessId: string;
   readonly requests: readonly ServiceRequest[];
+  /** Recarrega a lista depois de uma proposta enviada. */
+  readonly onSent: () => void;
 }) {
   const router = useRouter();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const selected = requests.find((item) => item.id === openId);
   if (requests.length === 0) return null;
   const open = () => {
     router.push({ pathname: '/opportunities/[businessId]', params: { businessId } });
@@ -35,12 +42,27 @@ export function RecentProposals({
                 item.quotes.some((quote) => quote.status === 'sent') ? ' · respondido' : ''
               }`}
               icon="chatbubbles-outline"
-              onPress={open}
+              onPress={() => {
+                setOpenId(item.id);
+              }}
             />
           ))}
         </ListGroup>
         <Button label="Ver todas as propostas" variant="text" compact onPress={open} />
       </View>
+      {selected ? (
+        <OpportunitySheet
+          businessId={businessId}
+          item={selected}
+          onClose={() => {
+            setOpenId(null);
+          }}
+          onSent={() => {
+            setOpenId(null);
+            onSent();
+          }}
+        />
+      ) : null}
     </Section>
   );
 }

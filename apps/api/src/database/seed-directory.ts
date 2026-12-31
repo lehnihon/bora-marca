@@ -177,8 +177,8 @@ export async function seedDirectory(db: Database, ownerUserId: string): Promise<
 }
 
 /** Segunda a sábado, com almoço. */
-const SEED_WEEKDAYS = [1, 2, 3, 4, 5, 6];
-const SEED_PERIODS = [
+export const SEED_WEEKDAYS = [1, 2, 3, 4, 5, 6];
+export const SEED_PERIODS = [
   ['08:00', '12:00'],
   ['13:00', '18:00'],
 ] as const;

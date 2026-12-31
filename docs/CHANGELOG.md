@@ -4,6 +4,15 @@ Este documento é inspirado no [Keep a Changelog](https://keepachangelog.com/pt-
 
 O histórico não transforma planejamento em implementação. Enquanto uma task não for concluída com evidências, seus recursos, comandos e componentes continuam planejados.
 
+## Planos, login e propostas (2026-12-31)
+
+- Novo plano Profissional Plus 3 e limite de negócios por plano; cliente passa a receber créditos todo mês ([ADR 0029](adr/0029-plan-tiers-and-monthly-credits.md)). Migration `0052`.
+- Web e app: o plano aparece no próprio perfil; entrar e criar conta redesenhados, com Google quando o servidor tiver as credenciais.
+- Propostas do profissional abrem em um painel; as categorias recebidas ficam na configuração do negócio.
+- API: `GET /auth-options` e `GET /businesses/:id/lead-preferences`.
+- Seed de desenvolvimento: preços dos planos e um perfil pago completo.
+- Botões soltam um anel ao toque, linhas com seta afundam, e o que desfaz algo fica em vermelho.
+
 ## Agenda mais simples (2026-12-31)
 
 - Web e app: o filtro da agenda abre em um painel pelo ícone; as ações do horário ficam em uma lista só; o texto de consentimento aparece ao tocar em compartilhar a posição.

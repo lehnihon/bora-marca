@@ -128,6 +128,7 @@ describe('cobrança dos planos', () => {
     );
     expect(offers).toEqual([
       expect.objectContaining({ code: 'customer_pro', amountMinor: 1990 }),
+      expect.objectContaining({ code: 'professional_multi', amountMinor: null }),
       expect.objectContaining({ code: 'professional_plus', amountMinor: 4990 }),
     ]);
   });

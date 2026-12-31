@@ -78,7 +78,7 @@ export function TodayScreen({
               />
               <BookingReadiness businessId={businessId} missing={missing} />
               <RecentAlerts />
-              <RecentProposals businessId={businessId} requests={requests} />
+              <RecentProposals businessId={businessId} requests={requests} onSent={reload} />
               <PushPrompt reason="Avisamos quando chegar um pedido de orçamento ou um novo horário." />
               {next ? (
                 <Card>

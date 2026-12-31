@@ -15,6 +15,7 @@ import { toast } from '../../lib/toast';
 import { fonts, theme } from '../../lib/theme';
 import { ScrollContext } from '../scroll-context';
 import { type FieldTarget, FormUiContext } from './form-context';
+import { useRing } from '../PressRing';
 
 export interface FormProps<T extends object> {
   readonly store: BitStoreApi<T>;
@@ -26,6 +27,8 @@ export interface FormProps<T extends object> {
   readonly children: ReactNode;
   /** Busca de um campo só, que já age ao escolher: sem botão. */
   readonly hideSubmit?: boolean;
+  /** O envio desfaz algo (cancelar, recusar): botão vermelho. */
+  readonly danger?: boolean;
 }
 
 /**
@@ -48,6 +51,7 @@ function FormBody<T extends object>({
   pendingLabel,
   children,
   hideSubmit = false,
+  danger = false,
 }: FormProps<T>) {
   const form = useBitForm<T>();
   const sending = useRef(false);
@@ -86,6 +90,8 @@ function FormBody<T extends object>({
     if (first.focus) first.focus();
     else AccessibilityInfo.sendAccessibilityEvent(first.view.current, 'focus');
   }
+
+  const { ring, fire } = useRing(danger ? theme.color.error : theme.color.brandPrimary);
 
   async function handleSubmit() {
     // Trava síncrona: dois toques antes do re-render não enviam duas vezes.
@@ -131,11 +137,23 @@ function FormBody<T extends object>({
             accessibilityState={{ disabled: pending, busy: pending }}
             accessibilityLabel={pending ? pendingLabel : submitLabel}
             disabled={pending}
-            onPress={() => void handleSubmit()}
-            style={({ pressed }) => [styles.submit, pressed ? styles.submitPressed : null]}
+            onPress={() => {
+              fire();
+              void handleSubmit();
+            }}
+            style={({ pressed }) => [
+              styles.submit,
+              danger ? styles.submitDanger : null,
+              pressed ? (danger ? styles.submitDangerPressed : styles.submitPressed) : null,
+            ]}
           >
-            {pending ? <ActivityIndicator color={theme.color.inverse} /> : null}
-            <Text style={styles.submitText}>{pending ? pendingLabel : submitLabel}</Text>
+            {ring}
+            {pending ? (
+              <ActivityIndicator color={danger ? theme.color.error : theme.color.inverse} />
+            ) : null}
+            <Text style={[styles.submitText, danger ? styles.submitDangerText : null]}>
+              {pending ? pendingLabel : submitLabel}
+            </Text>
           </Pressable>
         )}
       </View>
@@ -158,6 +176,13 @@ const styles = StyleSheet.create({
     paddingVertical: theme.space[2],
   },
   submitPressed: { backgroundColor: theme.color.ink },
+  submitDanger: {
+    borderWidth: 1,
+    borderColor: theme.color.error,
+    backgroundColor: theme.color.raised,
+  },
+  submitDangerPressed: { backgroundColor: theme.color.subtle },
+  submitDangerText: { color: theme.color.error },
   submitText: {
     fontFamily: fonts.bodySemibold,
     fontSize: theme.fontSize.md.size,

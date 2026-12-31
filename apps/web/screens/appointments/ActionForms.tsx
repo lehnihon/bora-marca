@@ -79,6 +79,7 @@ export function ReasonForm({
       }
       successMessage={action === 'cancel' ? 'Horário cancelado' : 'Pedido recusado'}
       submitLabel={action === 'cancel' ? 'Cancelar horário' : 'Recusar pedido'}
+      danger
       pendingLabel="Enviando…"
     >
       <TextareaField

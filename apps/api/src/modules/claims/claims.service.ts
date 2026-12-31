@@ -22,6 +22,7 @@ import {
   tooManyCodes,
 } from './claims.errors.js';
 import { ACTIVE_STATUSES, type ClaimRow, ClaimsRepository } from './claims.repository.js';
+import { EntitlementService } from '../plans/entitlement.service.js';
 import { VERIFICATION_SENDER, type VerificationSender } from './verification.port.js';
 
 const CODE_TTL_MS = 10 * 60_000;
@@ -43,6 +44,7 @@ export class ClaimsService {
     @Inject(NotificationPipeline) private readonly notifications: NotificationPipeline,
     @Inject(VERIFICATION_SENDER) private readonly sender: VerificationSender,
     @Inject(APP_CONFIG) config: AppConfig,
+    @Inject(EntitlementService) private readonly plans: EntitlementService,
   ) {
     this.crypto = new FieldCrypto(config.authSecret);
   }
@@ -59,6 +61,7 @@ export class ClaimsService {
         if (active.claimantUserId !== actor.userId) throw claimInProgress();
         return active;
       }
+      await this.plans.assertCanAddBusiness(actor.userId, tx);
       const created = await this.repo.insert(business.id, actor.userId, tx);
       await this.repo.setClaimState(business.id, 'pending', tx);
       await this.record(actor, 'claim_started', created, tx);

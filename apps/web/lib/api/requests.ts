@@ -1,6 +1,10 @@
 import 'server-only';
 
-import { requestOptionsSchema, serviceRequestSchema } from '@bora-marca/contracts';
+import {
+  requestOptionsSchema,
+  serviceRequestSchema,
+  leadPreferenceOptionSchema,
+} from '@bora-marca/contracts';
 import { z } from 'zod';
 
 import { guarded } from './business';
@@ -40,6 +44,13 @@ export const loadOpportunities = (businessId: string) =>
     const api = await serverClient();
     const path = `/businesses/${encodeURIComponent(businessId)}/opportunities`;
     return { requests: await api.request(path, list) };
+  });
+
+export const loadLeadPreferences = (businessId: string) =>
+  guarded(async () => {
+    const api = await serverClient();
+    const path = `/businesses/${encodeURIComponent(businessId)}/lead-preferences`;
+    return { options: await api.request(path, z.array(leadPreferenceOptionSchema)) };
   });
 
 export const loadRequest = (requestId: string) =>

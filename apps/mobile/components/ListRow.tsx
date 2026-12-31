@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { text, theme } from '../lib/theme';
 import { Icon, type IconName } from './Icon';
+import { useSink } from '../lib/motion';
 
 /** Linha de navegação: ícone, título, detalhe e seta. Vai dentro de um `ListGroup`. */
 export function ListRow({
@@ -19,13 +20,14 @@ export function ListRow({
   readonly accessibilityLabel?: string;
   readonly hint?: string;
 }) {
+  const sink = useSink();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? (detail ? `${title}, ${detail}` : title)}
       accessibilityHint={hint}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+      style={({ pressed }) => [styles.row, pressed ? [styles.pressed, sink] : null]}
     >
       {icon ? <Icon name={icon} color={theme.color.brandPrimary} /> : null}
       <View style={styles.body}>

@@ -52,7 +52,7 @@ function Row({
       <Link
         href={href}
         prefetch={prefetch ?? null}
-        className="flex items-center gap-3 py-3 text-ink hover:bg-subtle hover:no-underline focus-visible:outline-2 focus-visible:outline-focus"
+        className="press-row flex items-center gap-3 py-3 text-ink hover:bg-subtle hover:no-underline focus-visible:outline-2 focus-visible:outline-focus"
       >
         <HighlightMark name={name} url={url} medal={medal} />
         <span className="min-w-0 flex-1">

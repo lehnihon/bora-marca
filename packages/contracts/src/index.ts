@@ -446,6 +446,8 @@ export {
   adminPlanPriceSchema,
   grantPhotoBonusSchema,
   photoBonusGrantedSchema,
+  isProfessionalPlan,
+  businessPlanName,
 } from './plans.js';
 export type {
   PlanCode,
@@ -464,8 +466,16 @@ export type {
 export { businessProfileSchema, publicProfileIndexSchema } from './business-profile.js';
 export type { BusinessProfile, PublicProfileIndex } from './business-profile.js';
 
-export { createOpenRequestSchema, leadPreferenceSchema } from './service-requests.js';
-export type { CreateOpenRequest, LeadPreference } from './service-requests.js';
+export {
+  createOpenRequestSchema,
+  leadPreferenceSchema,
+  leadPreferenceOptionSchema,
+} from './service-requests.js';
+export type {
+  CreateOpenRequest,
+  LeadPreference,
+  LeadPreferenceOption,
+} from './service-requests.js';
 
 export {
   activateProviderUnlockSchema,
@@ -595,3 +605,6 @@ export type {
   BusinessSuggestions,
   CreateBusinessRequest,
 } from './business.js';
+
+export { authOptionsSchema } from './auth-options.js';
+export type { AuthOptions } from './auth-options.js';

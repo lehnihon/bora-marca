@@ -2,7 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, gt, inArray, isNull, lte, ne, sql } from 'drizzle-orm';
 
 import { DATABASE, type Database, type DbOrTx } from '../../database/client.js';
+import { ACTIVE_STATUSES } from '../claims/claims.repository.js';
 import {
+  businessClaims,
   businesses,
   businessMembers,
   entitlementGrants,
@@ -45,11 +47,73 @@ export class SubscriptionRepository {
   /** Negócios, entre os informados, com plano profissional vigente. */
   async professionalAmong(businessIds: readonly string[], now: Date, db: DbOrTx = this.db) {
     if (businessIds.length === 0) return new Set<string>();
+    const ids = [...businessIds];
     const rows = await db
       .select({ businessId: subscriptions.businessId })
       .from(subscriptions)
-      .where(and(inArray(subscriptions.businessId, [...businessIds]), live(now)));
-    return new Set(rows.flatMap((row) => row.businessId ?? []));
+      .where(and(inArray(subscriptions.businessId, ids), live(now)));
+    const paid = new Set(rows.flatMap((row) => row.businessId ?? []));
+
+    // O Plus 3 vale para os negócios do titular, os mais antigos primeiro até o limite do plano.
+    const holders = db
+      .select({ userId: subscriptions.userId })
+      .from(subscriptions)
+      .innerJoin(plans, eq(plans.id, subscriptions.planId))
+      .where(and(eq(plans.code, 'professional_multi'), live(now)));
+    const owned = await db
+      .select({ userId: businessMembers.userId, businessId: businesses.id })
+      .from(businessMembers)
+      .innerJoin(businesses, eq(businesses.id, businessMembers.businessId))
+      .where(
+        and(
+          eq(businessMembers.role, 'owner'),
+          eq(businessMembers.status, 'active'),
+          isNull(businesses.deletedAt),
+          inArray(businessMembers.userId, holders),
+        ),
+      )
+      .orderBy(asc(businesses.createdAt), asc(businesses.id));
+    if (owned.length === 0) return paid;
+    const limit = (await this.feature('professional_multi', 'business_limit', db)) ?? 0;
+    const taken = new Map<string, number>();
+    for (const row of owned) {
+      const count = taken.get(row.userId) ?? 0;
+      taken.set(row.userId, count + 1);
+      if (count < limit && ids.includes(row.businessId)) paid.add(row.businessId);
+    }
+    return paid;
+  }
+
+  /** Negócios que a conta tem como dona ou está reivindicando. */
+  async businessCount(userId: string, db: DbOrTx): Promise<number> {
+    const owned = await db
+      .select({ id: businesses.id })
+      .from(businessMembers)
+      .innerJoin(businesses, eq(businesses.id, businessMembers.businessId))
+      .where(
+        and(
+          eq(businessMembers.userId, userId),
+          eq(businessMembers.role, 'owner'),
+          eq(businessMembers.status, 'active'),
+          ne(businesses.moderationStatus, 'rejected'),
+          isNull(businesses.deletedAt),
+        ),
+      );
+    const claiming = await db
+      .select({ id: businessClaims.id })
+      .from(businessClaims)
+      .where(
+        and(
+          eq(businessClaims.claimantUserId, userId),
+          inArray(businessClaims.status, [...ACTIVE_STATUSES]),
+        ),
+      );
+    return owned.length + claiming.length;
+  }
+
+  /** Mesma trava do cadastro: criar e reivindicar ao mesmo tempo não passam do limite. */
+  async lockOwner(userId: string, tx: DbOrTx): Promise<void> {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`business:${userId}`}))`);
   }
 
   async feature(planCode: string, key: string, db: DbOrTx = this.db): Promise<number | null> {

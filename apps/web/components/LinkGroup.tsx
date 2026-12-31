@@ -18,7 +18,7 @@ export function LinkGroup({
           <li key={href}>
             <Link
               href={href}
-              className="flex min-h-12 items-center justify-between gap-3 px-4 font-semibold text-ink hover:bg-subtle hover:no-underline"
+              className="press-row flex min-h-12 items-center justify-between gap-3 px-4 font-semibold text-ink hover:bg-subtle hover:no-underline"
             >
               {label}
               <ChevronIcon />

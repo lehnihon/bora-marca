@@ -13,9 +13,11 @@ import { ViewerLocation } from '../../components/ViewerLocation';
 import { LevelBadge } from '../../components/LevelBadge';
 import { LinkGroup } from '../../components/LinkGroup';
 import { Notice } from '../../components/Notice';
+import { PlanBadge } from '../../components/PlanBadge';
 import { authClient } from '../../lib/auth/client';
 import { routes } from '../../lib/navigation';
 import { ActionButton } from '../../components/ActionButton';
+import { dangerButton } from '../../components/danger-class';
 
 const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
 
@@ -105,6 +107,7 @@ export function AccountScreen({
         <h1 className="font-brand text-2xl font-semibold break-words text-inverse">
           {me.profile.displayName}
         </h1>
+        {plan?.customerPro ? <PlanBadge name="Cliente Pro" /> : null}
         <p className="text-sm break-all">{me.user.email}</p>
         <ButtonLink href="/account/edit" variant="secondary">
           Editar dados
@@ -143,10 +146,7 @@ export function AccountScreen({
           Verifique sua conexão e tente novamente.
         </Notice>
       ) : null}
-      <ActionButton
-        onClick={() => signOut()}
-        className="inline-flex min-h-11 items-center justify-center rounded-md border-2 border-border-strong bg-raised px-4 font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-      >
+      <ActionButton onClick={() => signOut()} className={dangerButton}>
         Sair da conta
       </ActionButton>
     </div>

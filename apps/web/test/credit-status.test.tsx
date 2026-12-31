@@ -12,7 +12,7 @@ describe('barra de créditos', () => {
       />,
     );
     expect(screen.getByRole('progressbar', { name: '3 de 5 créditos' })).toBeTruthy();
-    expect(screen.getByText(/Próxima recarga do plano em 01\/02\/2030/)).toBeTruthy();
+    expect(screen.getByText(/Próximos créditos do mês em 01\/02\/2030/)).toBeTruthy();
     expect((await axe.run(container)).violations).toEqual([]);
   });
 

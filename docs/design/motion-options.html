@@ -1,0 +1,2114 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Animações de botões e links — Bora Marca</title>
+    <style>
+      :root {
+        --blue: #10233f;
+        --action: #10233f;
+        --ink: #101828;
+        --soft: #475467;
+        --line: #d0d5dd;
+        --bg: #f7f7f5;
+        --card: #fff;
+        --accent: #f2b84b;
+        --red: #b42318;
+        --sub: #eef1f5;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 24px 16px 120px;
+      }
+      h1 {
+        margin: 0 0 4px;
+      }
+      h2 {
+        margin-top: 32px;
+      }
+      p {
+        color: var(--soft);
+      }
+      .grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      }
+      .opt {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .opt header {
+        display: flex;
+        flex-direction: column;
+      }
+      .opt header span {
+        font-size: 14px;
+        color: var(--soft);
+      }
+      .demo {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 1;
+        justify-content: center;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 2px solid #2563eb;
+        outline-offset: 2px;
+      }
+      .btn {
+        position: relative;
+        overflow: hidden;
+        min-height: 48px;
+        border-radius: 10px;
+        border: 1px solid var(--action);
+        background: var(--action);
+        color: #fff;
+        font-weight: 600;
+      }
+      .btn.red {
+        background: #fff;
+        color: var(--red);
+        border-color: var(--red);
+      }
+      .btn .t {
+        position: relative;
+        z-index: 1;
+        display: inline-block;
+      }
+      .row {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        min-height: 56px;
+        padding: 0 16px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font-weight: 600;
+        text-align: left;
+        color: var(--ink);
+      }
+      .row .t {
+        position: relative;
+        z-index: 1;
+      }
+      .chev {
+        position: relative;
+        z-index: 1;
+        font-size: 24px;
+        color: var(--soft);
+        display: inline-block;
+      }
+      .pick {
+        min-height: 40px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: #fff;
+        font-weight: 600;
+      }
+      .pick[aria-pressed='true'] {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: var(--card);
+        border-top: 1px solid var(--line);
+        padding: 12px 16px;
+        text-align: center;
+        font-weight: 600;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+        background: #fff;
+      }
+      td,
+      th {
+        border: 1px solid var(--line);
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .danger-row td:nth-child(2) {
+        color: var(--red);
+        font-weight: 600;
+      }
+      .b1,
+      .b2,
+      .b9,
+      .l10 {
+        transition:
+          transform 0.12s,
+          border-radius 0.15s;
+      }
+      .b1.on {
+        transform: scale(0.95);
+      }
+      .b2.go {
+        animation: spring 0.45s;
+      }
+      @keyframes spring {
+        30% {
+          transform: scale(0.92);
+        }
+        65% {
+          transform: scale(1.04);
+        }
+      }
+      .ripple {
+        position: absolute;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.3;
+        transform: scale(0);
+        animation: ripple 0.55s ease-out forwards;
+      }
+      @keyframes ripple {
+        to {
+          transform: scale(2.6);
+          opacity: 0;
+        }
+      }
+      .b4::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: #000;
+        opacity: 0.35;
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.25s;
+      }
+      .b4.red::before {
+        background: var(--red);
+        opacity: 0.12;
+      }
+      .b4.on::before,
+      .b4:hover::before {
+        transform: scaleX(1);
+      }
+      .b5 {
+        box-shadow: 0 4px 0 #05101f;
+        transition:
+          transform 0.08s,
+          box-shadow 0.08s;
+      }
+      .b5.red {
+        box-shadow: 0 4px 0 #7a1b12;
+      }
+      .b5.on {
+        transform: translateY(4px);
+        box-shadow: 0 0 0 #05101f;
+      }
+      .b6::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 40%;
+        left: -60%;
+        background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      }
+      .b6.red::after {
+        background: linear-gradient(100deg, transparent, rgba(180, 35, 24, 0.2), transparent);
+      }
+      .b6.go::after {
+        animation: shine 0.6s;
+      }
+      @keyframes shine {
+        to {
+          left: 120%;
+        }
+      }
+      .b7 {
+        overflow: visible;
+      }
+      .b7.go {
+        animation: halo 0.5s ease-out;
+      }
+      @keyframes halo {
+        from {
+          box-shadow: 0 0 0 0 rgba(16, 35, 63, 0.45);
+        }
+        to {
+          box-shadow: 0 0 0 10px rgba(16, 35, 63, 0);
+        }
+      }
+      .b8.go .t {
+        animation: flip 0.4s;
+      }
+      @keyframes flip {
+        45% {
+          transform: translateY(-140%);
+        }
+        46% {
+          transform: translateY(140%);
+        }
+      }
+      .b9.on {
+        border-radius: 24px;
+      }
+      .b10 .t::after {
+        content: '✓';
+        display: inline-block;
+        width: 0;
+        opacity: 0;
+        overflow: hidden;
+        vertical-align: bottom;
+        transition: 0.2s;
+      }
+      .b10.go .t::after {
+        width: 1.4em;
+        opacity: 1;
+      }
+      .chev {
+        transition: transform 0.2s;
+      }
+      .l1:hover .chev,
+      .l1.on .chev {
+        transform: translateX(6px);
+      }
+      .l2 .chev::before {
+        content: '›';
+        position: absolute;
+        left: 0;
+        opacity: 0;
+        transition: 0.2s;
+      }
+      .l2:hover .chev::before,
+      .l2.on .chev::before {
+        left: -9px;
+        opacity: 0.5;
+      }
+      .l3::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--sub);
+        transform: translateX(-101%);
+        transition: transform 0.25s;
+      }
+      .l3:hover::before,
+      .l3.on::before {
+        transform: none;
+      }
+      .l4::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 4px;
+        height: 0;
+        background: var(--accent);
+        transition: 0.22s;
+      }
+      .l4:hover::before,
+      .l4.on::before {
+        top: 0;
+        height: 100%;
+      }
+      .l5 {
+        transition: transform 0.18s;
+      }
+      .l5:hover,
+      .l5.on {
+        transform: translateX(6px);
+      }
+      .l6 .chev::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 32px;
+        height: 32px;
+        margin: -15px 0 0 -16px;
+        border-radius: 50%;
+        background: var(--accent);
+        z-index: -1;
+        transform: scale(0);
+        transition: transform 0.2s;
+      }
+      .l6:hover .chev::before,
+      .l6.on .chev::before {
+        transform: scale(1);
+      }
+      .l6 .chev {
+        color: var(--ink);
+        z-index: 2;
+      }
+      .l7 .t::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        bottom: -3px;
+        height: 2px;
+        width: 0;
+        background: var(--blue);
+        transition: width 0.25s;
+      }
+      .l7:hover .t::after,
+      .l7.on .t::after {
+        width: 100%;
+      }
+      .l8.go .chev {
+        animation: pass 0.45s;
+      }
+      @keyframes pass {
+        45% {
+          transform: translateX(40px);
+          opacity: 0;
+        }
+        46% {
+          transform: translateX(-30px);
+          opacity: 0;
+        }
+      }
+      .l9 .chev::before {
+        content: '';
+        position: absolute;
+        right: 5px;
+        top: 50%;
+        height: 2px;
+        width: 0;
+        background: currentColor;
+        transition: width 0.2s;
+      }
+      .l9:hover .chev::before,
+      .l9.on .chev::before {
+        width: 14px;
+      }
+      .l10.on {
+        transform: scale(0.97);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Animações de botões e links</h1>
+      <p>
+        Toque ou clique em cada exemplo para ver. No celular vale o toque; passar o mouse só existe
+        no web. Escolha uma opção de botão e uma de link e me diga os códigos (por exemplo, B2 e
+        L1). O vermelho é o padrão proposto para cancelar, remover, encerrar, apagar e sair.
+      </p>
+      <h2>Botões</h2>
+      <div class="grid">
+        <article class="opt">
+          <header>
+            <strong>B1 · Afundar</strong><span>O botão encolhe um pouco ao toque e volta.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="btn b1"><span class="t">Marcar horário</span></button
+            ><button type="button" class="btn red b1">
+              <span class="t">Cancelar horário</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="B1" aria-pressed="false">
+            Escolher B1
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>B2 · Mola</strong><span>Encolhe e volta passando um pouco do tamanho.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="btn b2"><span class="t">Marcar horário</span></button
+            ><button type="button" class="btn red b2">
+              <span class="t">Cancelar horário</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="B2" aria-pressed="false">
+            Escolher B2
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>B3 · Onda</strong><span>Uma onda se espalha do ponto tocado.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="btn b3"><span class="t">Marcar horário</span></button
+            ><button type="button" class="btn red b3">
+              <span class="t">Cancelar horário</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="B3" aria-pressed="false">
+            Escolher B3
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>B4 · Preencher</strong
+            ><span>A cor escura entra da esquerda para a direita.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="btn b4"><span class="t">Marcar horário</span></button
+            ><button type="button" class="btn red b4">
+              <span class="t">Cancelar horário</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="B4" aria-pressed="false">
+            Escolher B4
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>B5 · Degrau</strong><span>O botão tem uma base e desce até ela.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="btn b5"><span class="t">Marcar horário</span></button
+            ><button type="button" class="btn red b5">
+              <span class="t">Cancelar horário</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="B5" aria-pressed="false">
+            Escolher B5
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>B6 · Brilho</strong><span>Uma faixa clara atravessa o botão uma vez.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="btn b6"><span class="t">Marcar horário</span></button
+            ><button type="button" class="btn red b6">
+              <span class="t">Cancelar horário</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="B6" aria-pressed="false">
+            Escolher B6
+          </button>
+        </article>
+        <article class="opt">
+          <header><strong>B7 · Contorno</strong><span>Um anel sai do botão e some.</span></header>
+          <div class="demo">
+            <button type="button" class="btn b7"><span class="t">Marcar horário</span></button
+            ><button type="button" class="btn red b7">
+              <span class="t">Cancelar horário</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="B7" aria-pressed="false">
+            Escolher B7
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>B8 · Subir</strong><span>O texto sai por cima e volta por baixo.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="btn b8"><span class="t">Marcar horário</span></button
+            ><button type="button" class="btn red b8">
+              <span class="t">Cancelar horário</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="B8" aria-pressed="false">
+            Escolher B8
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>B9 · Cantos</strong><span>Os cantos arredondam enquanto pressiona.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="btn b9"><span class="t">Marcar horário</span></button
+            ><button type="button" class="btn red b9">
+              <span class="t">Cancelar horário</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="B9" aria-pressed="false">
+            Escolher B9
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>B10 · Confirmar</strong><span>Um visto aparece ao lado do texto.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="btn b10"><span class="t">Marcar horário</span></button
+            ><button type="button" class="btn red b10">
+              <span class="t">Cancelar horário</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="B10" aria-pressed="false">
+            Escolher B10
+          </button>
+        </article>
+      </div>
+      <h2>Links e linhas com seta</h2>
+      <div class="grid">
+        <article class="opt">
+          <header>
+            <strong>L1 · Seta avança</strong><span>A seta anda para a direita e volta.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="row l1">
+              <span class="t">Planos e assinatura</span
+              ><span class="chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="L1" aria-pressed="false">
+            Escolher L1
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>L2 · Seta dupla</strong><span>Uma segunda seta aparece atrás da primeira.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="row l2">
+              <span class="t">Planos e assinatura</span
+              ><span class="chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="L2" aria-pressed="false">
+            Escolher L2
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>L3 · Fundo desliza</strong><span>O fundo da linha entra da esquerda.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="row l3">
+              <span class="t">Planos e assinatura</span
+              ><span class="chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="L3" aria-pressed="false">
+            Escolher L3
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>L4 · Barra lateral</strong
+            ><span>Uma barra amarela cresce na borda esquerda.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="row l4">
+              <span class="t">Planos e assinatura</span
+              ><span class="chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="L4" aria-pressed="false">
+            Escolher L4
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>L5 · Linha inteira</strong
+            ><span>A linha toda se desloca um pouco à direita.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="row l5">
+              <span class="t">Planos e assinatura</span
+              ><span class="chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="L5" aria-pressed="false">
+            Escolher L5
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>L6 · Seta em círculo</strong><span>Um círculo cresce atrás da seta.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="row l6">
+              <span class="t">Planos e assinatura</span
+              ><span class="chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="L6" aria-pressed="false">
+            Escolher L6
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>L7 · Sublinhado</strong><span>Um traço cresce sob o título.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="row l7">
+              <span class="t">Planos e assinatura</span
+              ><span class="chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="L7" aria-pressed="false">
+            Escolher L7
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>L8 · Seta atravessa</strong
+            ><span>A seta sai pela direita e entra pela esquerda.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="row l8">
+              <span class="t">Planos e assinatura</span
+              ><span class="chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="L8" aria-pressed="false">
+            Escolher L8
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>L9 · Seta vira traço</strong
+            ><span>A seta ganha um cabo e fica como uma flecha.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="row l9">
+              <span class="t">Planos e assinatura</span
+              ><span class="chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="L9" aria-pressed="false">
+            Escolher L9
+          </button>
+        </article>
+        <article class="opt">
+          <header>
+            <strong>L10 · Afundar linha</strong
+            ><span>A linha encolhe um pouco, como um botão.</span>
+          </header>
+          <div class="demo">
+            <button type="button" class="row l10">
+              <span class="t">Planos e assinatura</span
+              ><span class="chev" aria-hidden="true">›</span>
+            </button>
+          </div>
+          <button type="button" class="pick" data-pick="L10" aria-pressed="false">
+            Escolher L10
+          </button>
+        </article>
+      </div>
+      <h2>Todos os botões e links de hoje</h2>
+      <p>
+        Lista tirada do código das telas; textos montados em tempo de execução (com nomes ou
+        valores) não aparecem. Em vermelho, os que passam a usar o padrão destrutivo.
+      </p>
+      <h3>App (132)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Texto</th>
+            <th>Onde</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Botão</td>
+            <td>Abrir atendimento</td>
+            <td>TodayScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Abrir no mapa do aparelho</td>
+            <td>TrackingSection</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Aceitar novo horário</td>
+            <td>AppointmentScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Aceitar orçamento</td>
+            <td>RequestScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ainda não tem conta? Criar conta</td>
+            <td>SignInScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Anexar foto</td>
+            <td>PhotoSection</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ativar avisos</td>
+            <td>PushPrompt</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ativar fotos extras</td>
+            <td>ProviderUnlock</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Bloqueios e folgas</td>
+            <td>AgendaScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Buscar</td>
+            <td>SearchScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Buscar profissionais</td>
+            <td>HomeScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Cancelar</td>
+            <td>BookingScreen, MapPicker, RemoveItem</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Combinar pelo WhatsApp</td>
+            <td>ItemsStep</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Compartilhar e ir</td>
+            <td>TrackingSection</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Concluir</td>
+            <td>PickerFields</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Confirmar código</td>
+            <td>ClaimScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Confirmar ponto</td>
+            <td>MapPicker</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Consultar preço</td>
+            <td>BusinessProfileScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Continuar com Google</td>
+            <td>GoogleSignIn</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Corrigir ou remover este perfil</td>
+            <td>UnclaimedProfileScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Criar conta</td>
+            <td>HomeScreen, SignUpScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Criar conta de profissional</td>
+            <td>BusinessScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Criar meu perfil</td>
+            <td>ProEntryScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Criar outro perfil</td>
+            <td>ProBar</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Declarar pagamento feito</td>
+            <td>ProviderPanel</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Detalhes</td>
+            <td>HomeScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Editar avaliação</td>
+            <td>ReviewSection</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Editar dados</td>
+            <td>AccountScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Entendi</td>
+            <td>InfoModal</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Entrar</td>
+            <td>SignInScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Entrar para ver o perfil completo ou denunciar</td>
+            <td>PromotionScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Enviar denúncia</td>
+            <td>ReportPromotionForm, ReviewList</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Enviar para análise</td>
+            <td>ClaimScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Enviar para aprovação</td>
+            <td>CreateBusinessScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Enviar pedido</td>
+            <td>CorrectionForm, DirectRequestScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Enviar recurso</td>
+            <td>ReviewSection</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Escolher dia</td>
+            <td>ItemsStep</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Escolher dia e hora</td>
+            <td>BusinessProfileScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Fechar</td>
+            <td>ProBar, Sheet</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Filtrar</td>
+            <td>AgendaScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Folgas e extras</td>
+            <td>HoursScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Hoje</td>
+            <td>AgendaScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Informar um erro nesta página</td>
+            <td>BusinessProfileScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ir para o endereço digitado</td>
+            <td>MapPicker</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ir para o início</td>
+            <td>NotFoundScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ir para o login</td>
+            <td>SignUpScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Já estou na lista</td>
+            <td>ProBar, ProEntryScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Já tem conta? Entrar</td>
+            <td>SignUpScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Já tenho conta</td>
+            <td>HomeScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Limpar</td>
+            <td>PickerFields</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Limpar filtros</td>
+            <td>AgendaScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Manter</td>
+            <td>OpportunitiesScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Manter o atual</td>
+            <td>AppointmentScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Marcar</td>
+            <td>AppointmentsScreen, ProfessionalSearch</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Marcar tudo como lido</td>
+            <td>NotificationsScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Mostrar mais</td>
+            <td>SearchScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Não recebo nesses contatos</td>
+            <td>ClaimScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Parar de compartilhar</td>
+            <td>TrackingSection</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Pausar</td>
+            <td>ManagePromotionsScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Pedir nova análise</td>
+            <td>ClaimScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Pedir propostas</td>
+            <td>NewRequestScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Procurar</td>
+            <td>FindProfileScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Propor novo horário</td>
+            <td>ActionForms</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Publicar promoção</td>
+            <td>PromotionFormScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Retomar</td>
+            <td>ManagePromotionsScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar</td>
+            <td>LeadCategoriesScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar antecedência</td>
+            <td>HoursScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar avisos</td>
+            <td>OperationalAlertsForm</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar dados</td>
+            <td>EditProfileScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar endereço</td>
+            <td>LocationScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar ferramentas</td>
+            <td>ToolsForm</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar horários</td>
+            <td>HoursScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar imagem</td>
+            <td>BusinessPhotosScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar item</td>
+            <td>ItemFormScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar período</td>
+            <td>BlocksScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar preferências</td>
+            <td>ReminderPreferences</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar profissional</td>
+            <td>StaffFormScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Tentar novamente</td>
+            <td>Calendar, EditProfileScreen, ResourceView</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Trocar logo ou foto</td>
+            <td>BusinessManageScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Trocar profissional</td>
+            <td>ActionForms</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Usar este endereço</td>
+            <td>LocationScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ver como o cliente vê</td>
+            <td>BusinessManageScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ver mais avaliações</td>
+            <td>ReviewList</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ver meus horários para cancelar um</td>
+            <td>BookingScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ver o perfil</td>
+            <td>PromotionScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ver o próximo mês</td>
+            <td>Calendar</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ver pedido</td>
+            <td>BusinessRequestsScreen, OrdersScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ver todas as propostas</td>
+            <td>RecentProposals</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ver todos</td>
+            <td>HomeScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ver todos os alertas</td>
+            <td>RecentAlerts</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ver tudo</td>
+            <td>HomeScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>É o meu negócio</td>
+            <td>UnclaimedProfileScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Alertas</td>
+            <td>AccountScreen, ProAccount</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Capa e galeria</td>
+            <td>BusinessManageScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Categorias que você recebe</td>
+            <td>BusinessManageScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Compartilhar no WhatsApp</td>
+            <td>AppointmentScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Conversar no WhatsApp</td>
+            <td>AppointmentScreen, OrderScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Dados do negócio</td>
+            <td>BusinessManageScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Domingo</td>
+            <td>BusinessProfileScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Editar dados</td>
+            <td>ProAccount</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Encerrada</td>
+            <td>ManagePromotionsScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Equipe</td>
+            <td>BusinessManageScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Expirada</td>
+            <td>ManagePromotionsScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Favoritos</td>
+            <td>AccountScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Folgas e extras</td>
+            <td>BusinessManageScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Horários de atendimento</td>
+            <td>BusinessManageScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Minha agenda</td>
+            <td>AccountScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Minhas propostas</td>
+            <td>AccountScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Minhas reivindicações</td>
+            <td>ProAccount</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>No ar</td>
+            <td>ManagePromotionsScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>O que o cliente pode fazer</td>
+            <td>BusinessManageScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Onde você atende</td>
+            <td>BusinessManageScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Pausada</td>
+            <td>ManagePromotionsScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Pedidos</td>
+            <td>BusinessManageScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Pedidos de orçamento</td>
+            <td>BusinessManageScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Planos e assinatura</td>
+            <td>AccountScreen, ProAccount</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Pontos e nível</td>
+            <td>AccountScreen, ProAccount</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Propostas</td>
+            <td>BusinessManageScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Registrar ausência</td>
+            <td>AppointmentScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Removida pela moderação</td>
+            <td>ManagePromotionsScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Retirar proposta</td>
+            <td>ProviderPanel</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Serviços que você orça</td>
+            <td>BusinessManageScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Ver o perfil</td>
+            <td>AppointmentScreen, OrderScreen</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Apagar localização</td>
+            <td>ViewerLocation</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Cancelar renovação</td>
+            <td>PlanScreen</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Confirmar remoção</td>
+            <td>RemoveItem</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Desistir da reivindicação</td>
+            <td>ClaimScreen</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Dispensar</td>
+            <td>OpportunitiesScreen</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Encerrar</td>
+            <td>ManagePromotionsScreen</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Remover</td>
+            <td>BlocksScreen</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Remover imagem</td>
+            <td>BusinessPhotosScreen</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Sair da conta</td>
+            <td>AccountScreen, ProAccount</td>
+          </tr>
+        </tbody>
+      </table>
+      <h3>Web (129)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Texto</th>
+            <th>Onde</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Botão</td>
+            <td>+</td>
+            <td>QuantityStepper</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Abrir atendimento</td>
+            <td>TodayScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Aceitar novo horário</td>
+            <td>AppointmentScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Aceitar orçamento</td>
+            <td>RequestForms</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Adicionar foto</td>
+            <td>CatalogPhotos</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Anexar foto</td>
+            <td>AttachmentsSection</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ativar fotos extras</td>
+            <td>ProviderUnlock</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Buscar</td>
+            <td>SearchFilters</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Cancelar</td>
+            <td>BookingScreen, MapPicker, RemoveItem</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Compartilhar e ir</td>
+            <td>TrackingSection</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Confirmar código</td>
+            <td>ClaimForms</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Confirmar ponto</td>
+            <td>MapPicker</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Contestar conclusão</td>
+            <td>ActionForms</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Criar conta</td>
+            <td>HomeScreen, SignUpScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Criar conta de profissional</td>
+            <td>BusinessScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Criar meu perfil</td>
+            <td>ProStartScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Denunciar</td>
+            <td>ReviewList</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Detalhes</td>
+            <td>HomeScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Editar avaliação</td>
+            <td>ReviewSection</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Editar dados</td>
+            <td>AccountScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Entendi</td>
+            <td>InfoDialog</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Entrar</td>
+            <td>BusinessProfileScreen, SignInScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Enviar denúncia</td>
+            <td>ReportPromotionForm, ReviewList</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Enviar para análise</td>
+            <td>ClaimForms</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Enviar para aprovação</td>
+            <td>CreateBusinessScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Enviar pedido</td>
+            <td>ProfileRequestScreen, RequestFormScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Enviar recurso</td>
+            <td>ReviewSection</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Escolher dia</td>
+            <td>ItemsStep</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Fechar</td>
+            <td>BusinessSwitcher, Sheet, Toaster</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Filtrar</td>
+            <td>AgendaFilters</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ir para o endereço digitado</td>
+            <td>MapPicker</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ir para o início</td>
+            <td>NotFoundScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Já estou na lista</td>
+            <td>ProStartScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Já tenho conta</td>
+            <td>HomeScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Limpar filtros</td>
+            <td>AgendaFilters</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Manter</td>
+            <td>OpportunitiesScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Manter o atual</td>
+            <td>AppointmentScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Marcar</td>
+            <td>AppointmentsScreen, ProfessionalSearch</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Marcar como lido</td>
+            <td>AlertList</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Marcar tudo como lido</td>
+            <td>NotificationsScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Parar de compartilhar</td>
+            <td>TrackingSection</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Pausar</td>
+            <td>PromotionsScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Pedir nova análise</td>
+            <td>ClaimForms</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Pedir propostas</td>
+            <td>OpenRequestScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Procurar</td>
+            <td>FindProfileScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Propor novo horário</td>
+            <td>ActionForms</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Publicar promoção</td>
+            <td>PromotionFormScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Retirar proposta</td>
+            <td>RequestScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Retomar</td>
+            <td>PromotionsScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar</td>
+            <td>LeadCategoriesScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar antecedência</td>
+            <td>NoticeForm</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar avisos</td>
+            <td>OperationalAlertsForm</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar dados</td>
+            <td>EditProfileScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar endereço</td>
+            <td>LocationScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar ferramentas</td>
+            <td>ToolsForm</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar horários</td>
+            <td>WeekHoursForm</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar imagem</td>
+            <td>LogoForm</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar item</td>
+            <td>ItemFormScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar período</td>
+            <td>Blocks</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar preferências</td>
+            <td>NotificationsScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Salvar profissional</td>
+            <td>StaffFormScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Tentar novamente</td>
+            <td>Calendar, ErrorScreen, ReviewList, ServiceUnavailableScreen, TimeStep</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Trocar logo ou foto</td>
+            <td>BusinessEditScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Trocar profissional</td>
+            <td>ActionForms</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Usar este endereço</td>
+            <td>LocationScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ver como o cliente vê</td>
+            <td>BusinessEditScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ver meus negócios</td>
+            <td>ClaimScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ver o perfil</td>
+            <td>PromotionScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>Ver o próximo mês</td>
+            <td>Calendar</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>É o meu negócio</td>
+            <td>UnclaimedProfileScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>‹</td>
+            <td>BookingScreen</td>
+          </tr>
+          <tr>
+            <td>Botão</td>
+            <td>−</td>
+            <td>QuantityStepper</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Alertas</td>
+            <td>AccountScreen, ProAccount</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Capa e galeria</td>
+            <td>BusinessEditScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Categorias que você recebe</td>
+            <td>BusinessEditScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Dados do negócio</td>
+            <td>BusinessEditScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Domingo</td>
+            <td>BusinessProfileScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Editar dados</td>
+            <td>ProAccount</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Encerrada</td>
+            <td>PromotionsScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Equipe</td>
+            <td>BusinessEditScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Expirada</td>
+            <td>PromotionsScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Favoritos</td>
+            <td>AccountScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Horários e folgas</td>
+            <td>BusinessEditScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Minha agenda</td>
+            <td>AccountScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Minhas propostas</td>
+            <td>AccountScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Minhas reivindicações</td>
+            <td>ProAccount</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>No ar</td>
+            <td>PromotionsScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>O que o cliente pode fazer</td>
+            <td>BusinessEditScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Onde você atende</td>
+            <td>BusinessEditScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Pausada</td>
+            <td>PromotionsScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Pedidos</td>
+            <td>BusinessEditScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Pedidos de orçamento</td>
+            <td>BusinessEditScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Planos e assinatura</td>
+            <td>ProAccount</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Pontos e nível</td>
+            <td>AccountScreen, ProAccount</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Propostas</td>
+            <td>BusinessEditScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Registrar ausência</td>
+            <td>AppointmentScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Removida pela moderação</td>
+            <td>PromotionsScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Serviços que você orça</td>
+            <td>BusinessEditScreen</td>
+          </tr>
+          <tr>
+            <td>Linha com seta</td>
+            <td>Ver planos e assinatura</td>
+            <td>AccountScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Começar uma nova busca</td>
+            <td>SearchScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Consultar preço</td>
+            <td>ProfileItems</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Corrigir ou remover este perfil</td>
+            <td>UnclaimedProfileScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Criar conta</td>
+            <td>SignInScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Criar outro perfil</td>
+            <td>BusinessSwitcher</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Editar</td>
+            <td>ItemsScreen, StaffScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Entrar</td>
+            <td>SignUpScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Escolher dia e hora</td>
+            <td>ProfileItems</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Hoje</td>
+            <td>AgendaScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Horários e folgas</td>
+            <td>AgendaScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Informar um erro nesta página</td>
+            <td>BusinessProfileScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Ir para o login</td>
+            <td>SignUpScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Já estou na lista</td>
+            <td>BusinessSwitcher</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Limpar filtros</td>
+            <td>SearchScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Ver mais resultados</td>
+            <td>SearchScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Ver meus horários para cancelar um</td>
+            <td>BookingScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Ver pontos e nível</td>
+            <td>CreditStatus</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Ver todas as propostas</td>
+            <td>RecentProposals</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Ver todos</td>
+            <td>RecentAlerts</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Ver todos os alertas</td>
+            <td>AlertBell</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>Voltar ao início da lista</td>
+            <td>SearchScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>‹</td>
+            <td>AgendaScreen, BookScreen</td>
+          </tr>
+          <tr>
+            <td>Link</td>
+            <td>›</td>
+            <td>AgendaScreen</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Apagar localização</td>
+            <td>ViewerLocation</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Confirmar remoção</td>
+            <td>RemoveItem</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Dispensar</td>
+            <td>OpportunitiesScreen</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Encerrar</td>
+            <td>PromotionsScreen</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Remover</td>
+            <td>Blocks</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Remover imagem</td>
+            <td>LogoForm</td>
+          </tr>
+          <tr class="danger-row">
+            <td>Destrutivo</td>
+            <td>Sair da conta</td>
+            <td>AccountScreen, ProAccount</td>
+          </tr>
+        </tbody>
+      </table>
+    </main>
+    <div class="bar" role="status" id="chosen">Nada escolhido ainda.</div>
+    <script>
+      document.addEventListener('pointerdown', function (e) {
+        var el = e.target.closest('.btn,.row');
+        if (!el) return;
+        el.classList.add('on');
+        if (el.classList.contains('b3')) {
+          var r = el.getBoundingClientRect(),
+            d = Math.max(r.width, r.height),
+            s = document.createElement('span');
+          s.className = 'ripple';
+          s.style.width = s.style.height = d + 'px';
+          s.style.left = e.clientX - r.left - d / 2 + 'px';
+          s.style.top = e.clientY - r.top - d / 2 + 'px';
+          el.appendChild(s);
+          setTimeout(function () {
+            s.remove();
+          }, 600);
+        }
+      });
+      ['pointerup', 'pointercancel'].forEach(function (n) {
+        document.addEventListener(n, function () {
+          setTimeout(function () {
+            document.querySelectorAll('.on').forEach(function (x) {
+              x.classList.remove('on');
+            });
+          }, 180);
+        });
+      });
+      document.addEventListener('click', function (e) {
+        var el = e.target.closest('.btn,.row');
+        if (el) {
+          el.classList.remove('go');
+          void el.offsetWidth;
+          el.classList.add('go');
+          setTimeout(function () {
+            el.classList.remove('go');
+          }, 900);
+        }
+        var p = e.target.closest('.pick');
+        if (p) {
+          var g = p.dataset.pick[0];
+          document.querySelectorAll('.pick').forEach(function (x) {
+            if (x.dataset.pick[0] === g) x.setAttribute('aria-pressed', x === p);
+          });
+          var c = Array.from(document.querySelectorAll('.pick[aria-pressed=true]')).map(
+            function (x) {
+              return x.dataset.pick;
+            },
+          );
+          document.getElementById('chosen').textContent =
+            'Sua escolha: ' + c.join(' e ') + '. Me diga no chat.';
+        }
+      });
+    </script>
+  </body>
+</html>

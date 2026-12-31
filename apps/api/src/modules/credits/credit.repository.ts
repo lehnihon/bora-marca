@@ -10,6 +10,7 @@ import {
   subscriptions,
   user,
 } from '../../database/schema/index.js';
+import { accountTypeOf } from '../users/user-profiles.repository.js';
 
 @Injectable()
 export class CreditRepository {
@@ -35,6 +36,20 @@ export class CreditRepository {
       .from(creditGrants)
       .where(eq(creditGrants.userId, userId));
     return new Set(rows.map((row) => row.key));
+  }
+
+  accountType(userId: string, tx: DbOrTx) {
+    return accountTypeOf(tx, userId);
+  }
+
+  /** Ordem do maior nível conquistado; sem nenhum, o inicial. */
+  async levelOrder(userId: string, tx: DbOrTx): Promise<number> {
+    const [row] = await tx
+      .select({ top: sql<number>`coalesce(max(${levels.sortOrder}), 1)::int` })
+      .from(levelAchievements)
+      .innerJoin(levels, eq(levels.id, levelAchievements.levelId))
+      .where(eq(levelAchievements.userId, userId));
+    return row?.top ?? 1;
   }
 
   /** Níveis já conquistados que dão crédito. */

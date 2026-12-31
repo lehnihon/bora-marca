@@ -360,6 +360,13 @@ describe('pedido aberto por categoria', () => {
       .post(`/api/v1/businesses/${second.businessId}/lead-preferences`)
       .send({ categorySlug: 'eletrica', enabled: false })
       .expect(200);
+    const preferences = `/api/v1/businesses/${second.businessId}/lead-preferences`;
+    expect((await second.agent.get(preferences).expect(200)).body).toMatchObject({
+      data: expect.arrayContaining([
+        { categorySlug: 'eletrica', categoryName: 'Elétrica', enabled: false },
+      ]) as unknown,
+    });
+    await first.agent.get(preferences).expect(404);
     const after = data(await ask()).id;
     expect((await second.agent.get(`${second.base}/${after}`)).status).toBe(404);
     expect(list(await second.agent.get(second.base)).map((item) => item.id)).toContain(id);

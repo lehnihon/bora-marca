@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { Form, TextField } from '../../components/form';
+import { GoogleSignIn } from '../../components/GoogleSignIn';
 import { Notice } from '../../components/Notice';
 import { authClient } from '../../lib/auth/client';
 import { mapAuthError } from '../../lib/auth/errors';
@@ -15,14 +16,17 @@ import { AuthLayout } from './AuthLayout';
 import { signInFormSchema, type SignInFormValues } from './schemas';
 import { DetailCard } from '../../components/Detail';
 
-export type SignInNotice = 'verified' | 'signed_out';
+export type SignInNotice = 'verified' | 'signed_out' | 'google_error';
 
 export function SignInScreen({
   nextPath,
   notice,
+  google = false,
 }: {
   readonly nextPath: string;
   readonly notice?: SignInNotice | undefined;
+  /** O servidor tem as credenciais do Google. */
+  readonly google?: boolean;
 }) {
   const router = useRouter();
   const [store] = useState(() =>
@@ -45,6 +49,11 @@ export function SignInScreen({
 
   return (
     <AuthLayout title="Entrar" lead="Use o e-mail e a senha da sua conta Bora Marca.">
+      {notice === 'google_error' ? (
+        <Notice tone="warning" role="status" title="Não foi possível entrar com o Google">
+          Se ainda não tem conta, use Criar conta.
+        </Notice>
+      ) : null}
       {notice === 'verified' ? (
         <Notice tone="success" role="status" title="E-mail confirmado">
           Agora é só entrar com sua senha.
@@ -76,6 +85,7 @@ export function SignInScreen({
           />
         </DetailCard>
       </Form>
+      {google ? <GoogleSignIn nextPath={nextPath} /> : null}
       <p className="text-ink-secondary">
         Ainda não tem conta?{' '}
         <Link href={routes.signUp} className="font-semibold text-brand-primary underline-offset-2">

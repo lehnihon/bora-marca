@@ -2,22 +2,33 @@ import { z } from 'zod';
 
 import { uuidSchema } from './primitives.js';
 
-export const planCodeSchema = z.enum(['free', 'professional_plus', 'customer_pro']);
+export const paidPlanCodeSchema = z.enum([
+  'professional_plus',
+  'professional_multi',
+  'customer_pro',
+]);
+export type PaidPlanCode = z.infer<typeof paidPlanCodeSchema>;
+
+export const planCodeSchema = z.enum(['free', ...paidPlanCodeSchema.options]);
 export type PlanCode = z.infer<typeof planCodeSchema>;
+
+/** Planos ligados a um negócio: o Plus (1 negócio) e o Plus 3 (até 3, ADR 0029). */
+export const isProfessionalPlan = (code: string) =>
+  code === 'professional_plus' || code === 'professional_multi';
 
 export const grantSourceSchema = z.enum(['manual_grant', 'promotional_grant']);
 
 /** Concessão manual, sem cobrança. O profissional exige o negócio; o cliente, não. */
 export const grantSubscriptionSchema = z
   .object({
-    planCode: z.enum(['professional_plus', 'customer_pro']),
+    planCode: paidPlanCodeSchema,
     userEmail: z.email(),
     businessSlug: z.string().min(1).max(140).nullable(),
     days: z.number().int().min(1).max(366),
     source: grantSourceSchema,
     reason: z.string().trim().min(5).max(300),
   })
-  .refine((value) => (value.planCode === 'professional_plus') === (value.businessSlug !== null), {
+  .refine((value) => isProfessionalPlan(value.planCode) === (value.businessSlug !== null), {
     path: ['businessSlug'],
     error: 'Informe o negócio somente no plano profissional.',
   });
@@ -53,15 +64,16 @@ export const myPlanSchema = z.object({
   customerPro: z.object({ endsAt: z.iso.datetime() }).extend(planBillingSchema.shape).nullable(),
   professional: z.array(
     z
-      .object({ businessName: z.string(), endsAt: z.iso.datetime() })
+      .object({
+        planCode: z.enum(['professional_plus', 'professional_multi']),
+        businessName: z.string(),
+        endsAt: z.iso.datetime(),
+      })
       .extend(planBillingSchema.shape),
   ),
   monthlyCreditQuota: z.number().int().min(0),
 });
 export type MyPlan = z.infer<typeof myPlanSchema>;
-
-export const paidPlanCodeSchema = z.enum(['professional_plus', 'customer_pro']);
-export type PaidPlanCode = z.infer<typeof paidPlanCodeSchema>;
 
 /** Valor mensal em centavos; vale só para novas assinaturas. Mínimo de R$ 1,00 da AbacatePay. */
 export const planAmountSchema = z.number().int().min(100).max(1_000_000);
@@ -82,7 +94,7 @@ export const checkoutRequestSchema = z
     planCode: paidPlanCodeSchema,
     businessSlug: z.string().min(1).max(140).nullable(),
   })
-  .refine((value) => (value.planCode === 'professional_plus') === (value.businessSlug !== null), {
+  .refine((value) => isProfessionalPlan(value.planCode) === (value.businessSlug !== null), {
     path: ['businessSlug'],
     error: 'Informe o negócio somente no plano profissional.',
   });
@@ -119,3 +131,13 @@ export const photoBonusGrantedSchema = z.object({
   id: uuidSchema,
   endsAt: z.iso.datetime(),
 });
+
+/** Nome do plano pago que vale para o negócio; o Plus 3 cobre todos os do titular (ADR 0029). */
+export function businessPlanName(plan: MyPlan, businessName: string): string | null {
+  if (plan.professional.some((item) => item.planCode === 'professional_multi')) {
+    return 'Profissional Plus 3';
+  }
+  return plan.professional.some((item) => item.businessName === businessName)
+    ? 'Profissional Plus'
+    : null;
+}

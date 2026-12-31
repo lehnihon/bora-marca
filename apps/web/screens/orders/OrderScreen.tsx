@@ -216,6 +216,7 @@ function ReasonForm({
       }}
       successMessage={copy.done}
       submitLabel={copy.submit}
+      danger={action !== 'dispute'}
       pendingLabel="Enviando…"
     >
       <TextareaField name="reason" label={copy.field} description="A outra parte vê este texto." />

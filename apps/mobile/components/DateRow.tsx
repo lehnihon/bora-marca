@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { fonts, text, theme } from '../lib/theme';
 import { Icon } from './Icon';
 import { type BadgeTone, StatusBadge } from './StatusBadge';
+import { useSink } from '../lib/motion';
 
 /** Linha da agenda: dia em destaque, o que é e a seta. */
 export function DateRow({
@@ -24,12 +25,13 @@ export function DateRow({
   readonly accessibilityLabel: string;
   readonly onPress: () => void;
 }) {
+  const sink = useSink();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null]}
+      style={({ pressed }) => [styles.row, pressed ? [styles.pressed, sink] : null]}
     >
       <View style={styles.square}>
         <Text style={styles.day}>

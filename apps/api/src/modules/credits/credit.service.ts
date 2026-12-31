@@ -17,8 +17,12 @@ type CreditAction =
 const month = (now: Date) => {
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-  return { key: `month:${start.toISOString().slice(0, 7)}`, start, end };
+  const label = start.toISOString().slice(0, 7);
+  return { key: `month:${label}`, label, start, end };
 };
+
+/** Ordem do nível Ouro. */
+const GOLD_LEVEL = 3;
 
 /**
  * Saldo único de créditos de ação (ADR 0013). Os lotes devidos (inicial, níveis e recarga do mês) são
@@ -109,7 +113,9 @@ export class CreditService {
     const add = async (
       key: string,
       amount: number,
-      values: { source: 'free_initial' | 'level_up' | 'paid_monthly' } & Partial<{
+      values: {
+        source: 'free_initial' | 'level_up' | 'free_monthly' | 'level_monthly' | 'paid_monthly';
+      } & Partial<{
         levelId: string;
         referenceSubscriptionId: string;
         periodStart: Date;
@@ -130,6 +136,14 @@ export class CreditService {
         levelId: level.levelId,
       });
     }
+    // Só o cliente tem entrada mensal sem plano: 1, e mais 1 a partir do Ouro (ADR 0029).
+    const customer = (await this.repo.accountType(userId, tx)) === 'customer';
+    if (customer) {
+      await add(`monthly:${period.label}`, 1, { source: 'free_monthly' });
+      if ((await this.repo.levelOrder(userId, tx)) >= GOLD_LEVEL) {
+        await add(`gold:${period.label}`, 1, { source: 'level_monthly' });
+      }
+    }
     // Dois planos pagos não somam: vale a primeira concessão vigente.
     const [paid] = await this.plans.liveFor(userId, now, tx);
     if (paid) {
@@ -144,7 +158,7 @@ export class CreditService {
     return {
       balance,
       limit: CREDIT_LIMIT,
-      nextRechargeAt: paid ? period.end.toISOString() : null,
+      nextRechargeAt: customer || paid ? period.end.toISOString() : null,
     };
   }
 

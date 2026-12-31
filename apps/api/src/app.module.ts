@@ -129,6 +129,7 @@ import { DiscoveryService } from './modules/catalog/discovery/discovery.service.
 import { ItemsController } from './modules/catalog/items/items.controller.js';
 import { ItemsRepository } from './modules/catalog/items/items.repository.js';
 import { ItemsService } from './modules/catalog/items/items.service.js';
+import { AuthOptionsController } from './modules/auth/auth-options.controller.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { MediaController } from './modules/media/media.controller.js';
 import { UsersController } from './modules/users/users.controller.js';
@@ -143,6 +144,7 @@ export class AppModule {
       imports: [CoreModule.forRoot(config, overrides)],
       controllers: [
         HealthController,
+        AuthOptionsController,
         UsersController,
         AdminRolesController,
         AdminAlertsController,

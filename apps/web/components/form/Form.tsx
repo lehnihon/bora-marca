@@ -25,6 +25,8 @@ export interface FormProps<T extends object> {
   readonly hideSubmit?: boolean;
   /** Etapa intermediária de um fluxo: ainda não há o que enviar. */
   readonly noSubmit?: boolean;
+  /** O envio desfaz algo (cancelar, recusar): botão vermelho. */
+  readonly danger?: boolean;
 }
 
 /**
@@ -50,6 +52,7 @@ function FormBody<T extends object>({
   footer,
   hideSubmit = false,
   noSubmit = false,
+  danger = false,
   ...rest
 }: FormProps<T>) {
   const form = useBitForm<T>();
@@ -141,6 +144,7 @@ function FormBody<T extends object>({
               pending={form.meta.isSubmitting}
               label={submitLabel}
               pendingLabel={pendingLabel}
+              danger={danger}
             />
           </div>
         )}

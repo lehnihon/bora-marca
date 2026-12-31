@@ -132,7 +132,7 @@ function Details({ initial }: { readonly initial: Claim }) {
       ) : null}
       {claim.canAppeal ? <AppealForm claim={claim} onChange={setClaim} /> : null}
       {active ? (
-        <Button label="Desistir da reivindicação" variant="secondary" onPress={() => cancel()} />
+        <Button label="Desistir da reivindicação" variant="danger" onPress={() => cancel()} />
       ) : null}
     </View>
   );

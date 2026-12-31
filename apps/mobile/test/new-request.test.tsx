@@ -125,8 +125,6 @@ describe('pedir orçamentos no app', () => {
           ),
     );
     await render(<NewRequestScreen />);
-    expect(
-      await screen.findByText(/Você está sem créditos para pedir propostas/),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText(/Novos créditos entram no começo do mês/)).toBeOnTheScreen();
   });
 });

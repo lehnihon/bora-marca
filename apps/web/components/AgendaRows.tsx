@@ -25,7 +25,7 @@ export function AgendaRows({ rows }: { readonly rows: readonly AgendaRow[] }) {
         <li key={row.id}>
           <Link
             href={row.href}
-            className="flex items-center gap-3 py-3 text-ink no-underline hover:bg-subtle hover:no-underline"
+            className="press-row flex items-center gap-3 py-3 text-ink no-underline hover:bg-subtle hover:no-underline"
           >
             {row.showDay === false ? null : <DateSquare at={row.at} timeZone={row.timeZone} />}
             <span className="flex min-w-0 flex-1 flex-col gap-1 break-words">

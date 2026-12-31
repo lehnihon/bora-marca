@@ -101,7 +101,7 @@ function Photos({
             <Image source={{ uri: logo }} style={styles.logo} accessibilityLabel="Imagem atual" />
             <Button
               label="Remover imagem"
-              variant="text"
+              variant="danger"
               compact
               onPress={() =>
                 void run(async () => {
@@ -157,7 +157,7 @@ function Photos({
               />
               <Button
                 label={`Remover ${name}`}
-                variant="text"
+                variant="danger"
                 compact
                 onPress={() =>
                   void run(async () => {

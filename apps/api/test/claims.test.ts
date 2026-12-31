@@ -179,6 +179,11 @@ describe('reivindicação por código', () => {
     ip: string,
   ) {
     const business = await profile();
+    // O plano gratuito admite uma reivindicação por vez: a anterior sai antes da próxima.
+    await t.db
+      .update(businessClaims)
+      .set({ status: 'expired' })
+      .where(eq(businessClaims.claimantUserId, account.userId));
     const { id } = claimOf(await account.agent.post(`/api/v1/profiles/${business.slug}/claims`));
     const res = await account.agent
       .post(`/api/v1/claims/${id}/codes`)

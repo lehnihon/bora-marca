@@ -35,6 +35,7 @@ import { toast } from '../../lib/toast';
 const PLANS: Record<AdminSubscription['planCode'], string> = {
   free: 'Gratuito',
   professional_plus: 'Profissional Plus',
+  professional_multi: 'Profissional Plus 3',
   customer_pro: 'Cliente Pro',
 };
 const day = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
@@ -90,6 +91,7 @@ export function SubscriptionsScreen({ initial }: { readonly initial: AdminSubscr
           label="Plano"
           options={[
             { value: 'professional_plus', label: PLANS.professional_plus },
+            { value: 'professional_multi', label: PLANS.professional_multi },
             { value: 'customer_pro', label: PLANS.customer_pro },
           ]}
         />

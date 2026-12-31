@@ -4,7 +4,9 @@ import { z } from 'zod';
 import { toMinorUnits } from '../../lib/forms/canonical';
 
 export const planPriceFormSchema = z.object({
-  planCode: z.enum(['professional_plus', 'customer_pro', '']).refine(Boolean, 'Escolha o plano.'),
+  planCode: z
+    .enum(['professional_plus', 'professional_multi', 'customer_pro', ''])
+    .refine(Boolean, 'Escolha o plano.'),
   amount: z
     .number({ error: 'Informe o valor mensal.' })
     .refine((value) => planAmountSchema.safeParse(toMinorUnits(value)).success, {

@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Data:** 2026-12-14
+- **Alterado por:** [ADR 0029](0029-plan-tiers-and-monthly-credits.md) (entrada mensal do cliente)
 
 ## Contexto
 

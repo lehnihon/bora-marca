@@ -8,6 +8,10 @@ import { toast } from '../lib/toast';
 jest.mock('expo-router', () => ({
   useRouter: jest.fn(),
   useLocalSearchParams: jest.fn(),
+  useFocusEffect: jest.fn(),
+}));
+jest.mock('../lib/api/client', () => ({
+  api: { request: jest.fn(() => Promise.resolve({ google: false })) },
 }));
 jest.mock('../lib/auth/client', () => ({
   authClient: {

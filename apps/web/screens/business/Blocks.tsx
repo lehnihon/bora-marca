@@ -38,6 +38,7 @@ import {
 import { toast } from '../../lib/toast';
 import { ActionButton } from '../../components/ActionButton';
 import { DetailCard } from '../../components/Detail';
+import { dangerButton } from '../../components/danger-class';
 
 function Period() {
   const allDay = useBitField('allDay').value === true;
@@ -171,7 +172,7 @@ export function Blocks({
               </div>
               <ActionButton
                 aria-label={`Remover ${formatBlock(block)}`}
-                className="inline-flex min-h-11 items-center font-semibold text-brand-primary focus-visible:outline-2 focus-visible:outline-focus"
+                className={dangerButton}
                 onClick={() => remove(block.id)}
               >
                 Remover

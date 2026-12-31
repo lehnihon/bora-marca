@@ -43,7 +43,7 @@ const QUOTE_NOTE: Record<Quote['status'], string> = {
   expired: ' · vencido',
 };
 
-const danger: readonly Section[] = ['cancel'];
+const danger: readonly Section[] = ['decline', 'cancel'];
 
 export function RequestScreen({ initial }: { readonly initial: ServiceRequest }) {
   const [item, setItem] = useState(initial);

@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { describeApiError } from '../../lib/api/errors';
 import { toast } from '../../lib/toast';
 import { ActionButton } from '../../components/ActionButton';
+import { dangerButton } from '../../components/danger-class';
+import { cn } from '../../lib/cn';
 
 const buttonClass =
   'inline-flex min-h-11 w-fit items-center rounded-md border-2 border-border-strong bg-raised px-4 font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
@@ -38,7 +40,7 @@ export function RemoveItem({
         <>
           <p className="text-ink">{question ?? `Remover “${name}” do seu catálogo?`}</p>
           <div className="flex flex-wrap gap-3">
-            <ActionButton className={buttonClass} onClick={() => confirm()}>
+            <ActionButton className={dangerButton} onClick={() => confirm()}>
               Confirmar remoção
             </ActionButton>
             <button
@@ -55,7 +57,7 @@ export function RemoveItem({
       ) : (
         <button
           type="button"
-          className={buttonClass}
+          className={cn(dangerButton, 'w-fit')}
           onClick={() => {
             setConfirming(true);
           }}

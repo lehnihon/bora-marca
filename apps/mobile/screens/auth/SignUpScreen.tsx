@@ -3,7 +3,9 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
+import { AuthHero } from '../../components/AuthHero';
 import { Button } from '../../components/Button';
+import { GoogleSignIn } from '../../components/GoogleSignIn';
 import { Form, RadioGroupField, TextField } from '../../components/form';
 import { Heading } from '../../components/Heading';
 import { Screen } from '../../components/Screen';
@@ -22,6 +24,7 @@ export function SignUpScreen({
   readonly initialType?: 'professional' | undefined;
 }) {
   const router = useRouter();
+  const session = authClient.useSession();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [store] = useState(() =>
     createBitStore<SignUpFormValues>({
@@ -74,8 +77,7 @@ export function SignUpScreen({
 
   return (
     <Screen>
-      <Heading
-        back
+      <AuthHero
         title="Criar conta"
         lead="Com uma conta você acompanha pedidos e agendamentos. O essencial é gratuito."
       />
@@ -117,15 +119,26 @@ export function SignUpScreen({
           />
         </FormCard>
       </Form>
-      <Text
-        style={[text.body, { textDecorationLine: 'underline' }]}
-        accessibilityRole="link"
+      <GoogleSignIn
+        accountType={() => {
+          // O formulário começa sem tipo marcado, fora do que o schema aceita.
+          const chosen: string = store.read.getState().values.accountType;
+          return chosen ? (chosen as SignUpFormValues['accountType']) : undefined;
+        }}
+        nextPath={routes.home}
+        onSignedIn={() => {
+          void session.refetch().then(() => {
+            router.replace(routes.home);
+          });
+        }}
+      />
+      <Button
+        label="Já tem conta? Entrar"
+        variant="text"
         onPress={() => {
           router.push(routes.signIn);
         }}
-      >
-        Já tem conta? Entrar
-      </Text>
+      />
     </Screen>
   );
 }

@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { z } from 'zod';
 
-import { CreditStatus } from '../../components/CreditStatus';
+import { NoCreditsNotice } from '../../components/CreditStatus';
 import {
   Form,
   RadioGroupField,
@@ -90,7 +90,8 @@ function Publish({ businessId, data }: { readonly businessId: string; readonly d
   }
   return (
     <View style={{ gap: theme.space[4] }}>
-      <CreditStatus spending />
+      <Text style={text.small}>Publicar usa 1 crédito.</Text>
+      <NoCreditsNotice />
       <Form
         store={store}
         submitLabel="Publicar promoção"

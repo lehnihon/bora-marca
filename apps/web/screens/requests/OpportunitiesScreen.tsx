@@ -1,25 +1,20 @@
 'use client';
 
-import {
-  leadPreferenceSchema,
-  type ServiceRequest,
-  serviceRequestSchema,
-} from '@bora-marca/contracts';
+import { type ServiceRequest, serviceRequestSchema } from '@bora-marca/contracts';
 import { useState } from 'react';
 
+import { ActionButton } from '../../components/ActionButton';
 import { PageHeading } from '../../components/PageHeading';
 import { api } from '../../lib/api/client';
-import { routes } from '../../lib/navigation';
 import { describeApiError } from '../../lib/api/errors';
-import { formatAmount, formatDate, URGENCY } from './labels';
-import { QuoteForm } from './RequestForms';
+import { routes } from '../../lib/navigation';
 import { toast } from '../../lib/toast';
-import { ActionButton } from '../../components/ActionButton';
+import { formatAmount } from './labels';
+import { OpportunitySheet, opportunityMeta, opportunityTitle, sentQuote } from './OpportunitySheet';
 
-const button =
-  'inline-flex min-h-11 w-full items-center justify-center rounded-md border-2 border-border-strong bg-raised px-3 text-center font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
-const primary =
-  'inline-flex min-h-12 w-full items-center justify-center rounded-md bg-action-primary px-5 font-semibold text-inverse hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
+const danger = `inline-flex min-h-11 items-center justify-center rounded-md border-2 border-error bg-raised px-4 font-semibold text-error hover:bg-subtle ${focus}`;
+const neutral = `inline-flex min-h-11 items-center justify-center rounded-md border-2 border-border-strong bg-raised px-4 font-semibold text-ink hover:bg-subtle ${focus}`;
 
 export function OpportunitiesScreen({
   businessId,
@@ -30,33 +25,22 @@ export function OpportunitiesScreen({
 }) {
   const [items, setItems] = useState(initial);
   const [open, setOpen] = useState<string | null>(null);
-  const base = `/businesses/${businessId}`;
+  const [dismissing, setDismissing] = useState<string | null>(null);
+  const selected = items.find((item) => item.id === open);
 
-  async function run(work: () => Promise<void>) {
+  async function decline(item: ServiceRequest) {
     try {
-      await work();
+      await api.request(
+        `/businesses/${businessId}/opportunities/${item.id}/decline`,
+        serviceRequestSchema,
+        { method: 'POST' },
+      );
+      setItems((current) => current.filter((other) => other.id !== item.id));
+      toast.success('Convite dispensado');
     } catch (caught) {
       toast.error(describeApiError(caught));
     }
   }
-
-  const decline = (item: ServiceRequest) =>
-    run(async () => {
-      await api.request(`${base}/opportunities/${item.id}/decline`, serviceRequestSchema, {
-        method: 'POST',
-      });
-      setItems((current) => current.filter((other) => other.id !== item.id));
-      toast.success('Convite dispensado');
-    });
-
-  const mute = (item: ServiceRequest) =>
-    run(async () => {
-      await api.request(`${base}/lead-preferences`, leadPreferenceSchema, {
-        method: 'POST',
-        body: { categorySlug: item.categorySlug, enabled: false },
-      });
-      toast.success(`Você não receberá novos pedidos de ${item.categoryName}`);
-    });
 
   return (
     <div className="flex flex-col gap-4">
@@ -66,65 +50,79 @@ export function OpportunitiesScreen({
         info="Pedidos abertos na sua categoria. O cliente escolhe uma proposta; você não vê as dos outros. O plano Profissional Plus recebe o convite 6 horas antes, sem mudar a ordem das propostas."
       />
       {items.length === 0 ? <p>Nenhum pedido aberto no momento.</p> : null}
-      <ul className="flex flex-col divide-y divide-border-subtle">
+      <ul className="flex flex-col gap-3">
         {items.map((item) => {
-          const mine = item.quotes.find((quote) => quote.status === 'sent');
+          const mine = sentQuote(item);
           return (
-            <li key={item.id} id={item.id} className="flex flex-col gap-3 py-4">
-              <h2 className="font-semibold break-words text-ink">
-                {item.categoryName} · {item.district}
-              </h2>
-              <p className="text-sm text-ink-secondary">
-                {item.customerName} · {URGENCY[item.urgency]} · pedido em{' '}
-                {formatDate(item.createdAt, item.timezone)}
-              </p>
-              <p className="break-words whitespace-pre-line">{item.description}</p>
-              {mine ? (
-                <p className="font-semibold text-ink">
-                  Sua proposta: {formatAmount(mine.amountMinor)}
-                </p>
-              ) : null}
-              <button
-                type="button"
-                className={primary}
-                aria-expanded={open === item.id}
-                onClick={() => {
-                  setOpen(open === item.id ? null : item.id);
-                }}
-              >
-                {mine ? 'Revisar proposta' : 'Enviar orçamento'}
-              </button>
-              <div className="grid grid-cols-2 gap-2">
-                <ActionButton className={button} onClick={() => decline(item)}>
-                  Dispensar
-                </ActionButton>
-                <ActionButton
-                  className={button}
-                  aria-label="Não receber desta categoria"
-                  onClick={() => mute(item)}
-                >
-                  Silenciar categoria
-                </ActionButton>
-              </div>
-              {open === item.id ? (
-                <QuoteForm
-                  key={String(item.quotes.length)}
-                  requestId={item.id}
-                  path={`${base}/opportunities/${item.id}/quotes`}
-                  revision={Boolean(mine)}
-                  onDone={(next) => {
-                    setItems((current) =>
-                      current.map((other) => (other.id === next.id ? next : other)),
-                    );
-                    setOpen(null);
-                    toast.success('Orçamento enviado');
+            <li
+              key={item.id}
+              id={item.id}
+              className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-raised p-4"
+            >
+              <div className="flex items-start gap-2">
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  className={`press-row flex min-w-0 flex-1 cursor-pointer flex-col gap-1 rounded-md text-left ${focus}`}
+                  onClick={() => {
+                    setOpen(item.id);
                   }}
-                />
+                >
+                  <span className="font-semibold break-words text-ink">
+                    {opportunityTitle(item)}
+                  </span>
+                  <span className="text-sm text-ink-secondary">{opportunityMeta(item)}</span>
+                  <span className="line-clamp-3 break-words">{item.description}</span>
+                  <span className="font-semibold text-brand-primary">
+                    {mine ? `Sua proposta: ${formatAmount(mine.amountMinor)}` : 'Responder'}
+                    <span aria-hidden="true"> ›</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Dispensar pedido de ${opportunityTitle(item)}`}
+                  className={`flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-xl text-error hover:bg-subtle ${focus}`}
+                  onClick={() => {
+                    setDismissing(item.id);
+                  }}
+                >
+                  <span aria-hidden="true">✕</span>
+                </button>
+              </div>
+              {dismissing === item.id ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="w-full font-semibold text-ink">Dispensar este pedido?</p>
+                  <ActionButton className={danger} onClick={() => decline(item)}>
+                    Dispensar
+                  </ActionButton>
+                  <button
+                    type="button"
+                    className={neutral}
+                    onClick={() => {
+                      setDismissing(null);
+                    }}
+                  >
+                    Manter
+                  </button>
+                </div>
               ) : null}
             </li>
           );
         })}
       </ul>
+      {selected ? (
+        <OpportunitySheet
+          businessId={businessId}
+          item={selected}
+          onClose={() => {
+            setOpen(null);
+          }}
+          onSent={(next) => {
+            setItems((current) => current.map((other) => (other.id === next.id ? next : other)));
+            setOpen(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

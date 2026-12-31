@@ -25,7 +25,7 @@ import {
   type PaymentProviderPort,
 } from './payment-provider.port.js';
 
-const PAID: readonly PaidPlanCode[] = ['professional_plus', 'customer_pro'];
+const PAID: readonly PaidPlanCode[] = ['professional_plus', 'professional_multi', 'customer_pro'];
 
 function addMonth(from: Date): Date {
   const next = new Date(from);
@@ -114,9 +114,12 @@ export class BillingService {
 
     const now = new Date();
     const live = await this.subscriptions.liveFor(actor.userId, now);
+    // Um plano por negócio; o Plus 3 já cobre os outros do mesmo dono.
     if (
-      live.some(
-        (row) => row.subscription.planId === plan.id && row.subscription.businessId === businessId,
+      live.some((row) =>
+        businessId === null
+          ? row.subscription.planId === plan.id
+          : row.subscription.businessId === businessId || row.code === 'professional_multi',
       )
     ) {
       throw alreadySubscribed();

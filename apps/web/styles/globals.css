@@ -25,6 +25,37 @@
 }
 
 @layer base {
+  /* Botões soltam um anel; linhas com seta afundam (DESIGN_SYSTEM §3.5). */
+  @media (prefers-reduced-motion: no-preference) {
+    :where(button, summary, a.bg-action-primary, a.border-2):where(:not(.press-row)) {
+      --ring: var(--color-brand-primary);
+      box-shadow: 0 0 0 10px transparent;
+      transition:
+        box-shadow 0.5s ease-out,
+        background-color 0.15s;
+    }
+
+    :where(button, a).text-error {
+      --ring: var(--color-error);
+    }
+
+    :where(button, summary, a.bg-action-primary, a.border-2):where(:not(.press-row)):active:where(
+        :not(:disabled)
+      ) {
+      box-shadow: 0 0 0 0
+        color-mix(in srgb, var(--ring, var(--color-brand-primary)) 45%, transparent);
+      transition-duration: 0s;
+    }
+
+    .press-row {
+      transition: transform 0.12s;
+    }
+
+    .press-row:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+  }
+
   html {
     background-color: var(--color-canvas);
     color: var(--color-ink);

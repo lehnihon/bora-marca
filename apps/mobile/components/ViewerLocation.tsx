@@ -43,7 +43,7 @@ export function ViewerLocation({
           <Text style={text.small}>Distâncias a partir do seu bairro.</Text>
           <Button
             label="Apagar localização"
-            variant="text"
+            variant="danger"
             compact
             onPress={() => {
               keep(null);

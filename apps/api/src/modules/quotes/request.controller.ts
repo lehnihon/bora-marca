@@ -7,6 +7,8 @@ import {
   createOpenRequestSchema,
   type LeadPreference,
   leadPreferenceSchema,
+  leadPreferenceOptionSchema,
+  type LeadPreferenceOption,
   type CreateQuote,
   createQuoteSchema,
   type CreateServiceRequest,
@@ -265,6 +267,16 @@ export class OpenRequestController {
     @Param('requestId', id) requestId: string,
   ): Promise<ServiceRequest> {
     return this.service.decline(actor, businessId, requestId);
+  }
+
+  @Get('businesses/:businessId/lead-preferences')
+  @ApiOperation({ summary: 'Categorias que o negócio orça e quais mandam convite.' })
+  @ApiJsonResponse(200, z.array(leadPreferenceOptionSchema))
+  preferences(
+    @CurrentActor() actor: Actor,
+    @Param('businessId', id) businessId: string,
+  ): Promise<LeadPreferenceOption[]> {
+    return this.service.preferences(actor, businessId);
   }
 
   @Post('businesses/:businessId/lead-preferences')

@@ -107,7 +107,7 @@ export function RequestActions({ item, onDone }: Props) {
                 key={section}
                 label={SECTIONS[section].open}
                 open={open === section}
-                danger={section === 'cancel'}
+                danger={section !== 'dispute'}
                 onPress={() => {
                   setOpen(open === section ? null : section);
                 }}
@@ -161,6 +161,7 @@ function ReasonForm({
       }}
       successMessage={SECTIONS[section].done}
       submitLabel={SECTIONS[section].submit}
+      danger={section !== 'dispute'}
       pendingLabel="Enviando…"
     >
       <TextareaField

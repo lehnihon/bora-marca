@@ -11,6 +11,7 @@ import { Notice } from '../../components/Notice';
 import { authClient } from '../../lib/auth/client';
 import { routes } from '../../lib/navigation';
 import { ActionButton } from '../../components/ActionButton';
+import { dangerButton } from '../../components/danger-class';
 
 const LINKS = [
   ['Editar dados', '/account/edit'],
@@ -45,10 +46,7 @@ export function ProAccount({ level = null }: { readonly level?: PointsSummary | 
           Verifique sua conexão e tente novamente.
         </Notice>
       ) : null}
-      <ActionButton
-        onClick={() => signOut()}
-        className="inline-flex min-h-11 items-center justify-center rounded-md border-2 border-border-strong bg-raised px-4 font-semibold text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-      >
+      <ActionButton onClick={() => signOut()} className={dangerButton}>
         Sair da conta
       </ActionButton>
     </div>

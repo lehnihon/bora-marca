@@ -13,7 +13,7 @@ import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { CreditStatus } from '../../components/CreditStatus';
+import { NoCreditsNotice } from '../../components/CreditStatus';
 import { DetailCard } from '../../components/Detail';
 import {
   Form,
@@ -76,7 +76,8 @@ export function PromotionFormScreen({
         title="Nova promoção"
         info="Pausar, encerrar ou deixar vencer não devolve o crédito. A oferta é sua: sem cupom nem pagamento pela Bora Marca."
       />
-      {credits ? <CreditStatus credits={credits} spending /> : null}
+      <p className="text-sm text-ink-secondary">Publicar usa 1 crédito.</p>
+      {credits?.balance === 0 ? <NoCreditsNotice /> : null}
       {live >= PROMOTION_ACTIVE_LIMIT ? (
         <p>
           Você já tem {String(PROMOTION_ACTIVE_LIMIT)} promoções no ar. Encerre uma para publicar

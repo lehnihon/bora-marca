@@ -3,6 +3,7 @@ import type {
   CreateOpenRequest,
   CreateQuote,
   LeadPreference,
+  LeadPreferenceOption,
   ServiceRequest,
 } from '@bora-marca/contracts';
 
@@ -212,6 +213,11 @@ export class OpenRequestService {
       await this.invitations.move(invitation, 'declined', actor.userId, tx);
       return row;
     });
+  }
+
+  async preferences(actor: Actor, businessId: string): Promise<LeadPreferenceOption[]> {
+    await this.assertManages(actor, businessId);
+    return this.invitations.preferences(businessId);
   }
 
   async preference(actor: Actor, businessId: string, input: LeadPreference) {

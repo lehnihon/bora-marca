@@ -1,16 +1,16 @@
 import { createBitStore } from '@lehnihon/bit-form';
 import { zodResolver } from '@lehnihon/bit-form/resolvers/zod';
 import { useState } from 'react';
-import { Text } from 'react-native';
 
 import { Form, TextField } from '../../components/form';
-import { Heading } from '../../components/Heading';
+import { AuthHero } from '../../components/AuthHero';
+import { Button } from '../../components/Button';
+import { GoogleSignIn } from '../../components/GoogleSignIn';
 import { Notice } from '../../components/Notice';
 import { Screen } from '../../components/Screen';
 import { authClient } from '../../lib/auth/client';
 import { mapAuthError } from '../../lib/auth/errors';
 import { routes } from '../../lib/navigation';
-import { text } from '../../lib/theme';
 import { signInFormSchema, type SignInFormValues } from './schemas';
 import { useRouter } from '../../lib/router';
 import { FormCard } from '../../components/FormCard';
@@ -48,7 +48,7 @@ export function SignInScreen({
 
   return (
     <Screen>
-      <Heading back title="Entrar" lead="Use o e-mail e a senha da sua conta Bora Marca." />
+      <AuthHero title="Entrar" lead="Seu bairro tem talento. Bora marcar?" />
       {notice === 'verified' ? (
         <Notice tone="success" live="polite" title="E-mail confirmado">
           Agora é só entrar com sua senha.
@@ -81,15 +81,21 @@ export function SignInScreen({
           />
         </FormCard>
       </Form>
-      <Text
-        style={[text.body, { textDecorationLine: 'underline' }]}
-        accessibilityRole="link"
+      <GoogleSignIn
+        nextPath={nextPath}
+        onSignedIn={() => {
+          void session.refetch().then(() => {
+            router.replace(nextPath);
+          });
+        }}
+      />
+      <Button
+        label="Ainda não tem conta? Criar conta"
+        variant="text"
         onPress={() => {
           router.push(routes.signUp);
         }}
-      >
-        Ainda não tem conta? Criar conta
-      </Text>
+      />
     </Screen>
   );
 }

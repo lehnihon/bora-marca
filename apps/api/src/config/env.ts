@@ -92,6 +92,9 @@ const envSchema = z
     ABACATEPAY_WEBHOOK_SECRET: z.preprocess(blankAsMissing, z.string().min(32).optional()),
     /** Chave pública que a AbacatePay publica, para conferir `X-Webhook-Signature` (opcional). */
     ABACATEPAY_WEBHOOK_PUBLIC_KEY: optionalText,
+    /** Login com Google; sem os dois, o botão não aparece. */
+    GOOGLE_CLIENT_ID: optionalText,
+    GOOGLE_CLIENT_SECRET: optionalText,
     MAIL_FROM_EMAIL: z.preprocess(blankAsMissing, z.email().optional()),
     MAIL_FROM_NAME: z.string().min(1).default('Bora Marca'),
     WHATSAPP_ACCESS_TOKEN: optionalText,
@@ -228,6 +231,8 @@ export interface AppConfig {
   readonly push: { readonly driver: 'expo' | 'file'; readonly accessToken: string | null };
   /** `null` sem credenciais da Meta: fora do ambiente local o canal não é oferecido. */
   readonly whatsapp: WhatsAppSettings | null;
+  /** `null` sem credenciais do Google. */
+  readonly google: { readonly clientId: string; readonly clientSecret: string } | null;
   readonly billing:
     | { readonly provider: 'memory' }
     | {
@@ -296,6 +301,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       driver: e.PUSH_DRIVER ?? (isLocal ? 'file' : 'expo'),
       accessToken: e.EXPO_ACCESS_TOKEN ?? null,
     },
+    google:
+      e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET
+        ? { clientId: e.GOOGLE_CLIENT_ID, clientSecret: e.GOOGLE_CLIENT_SECRET }
+        : null,
     billing:
       e.BILLING_PROVIDER === 'abacatepay' && e.ABACATEPAY_API_KEY && e.ABACATEPAY_WEBHOOK_SECRET
         ? {

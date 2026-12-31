@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fonts, text, theme } from '../lib/theme';
 import { BackButton } from './BackBar';
+import { useSink } from '../lib/motion';
 
 const initials = (name: string) =>
   name
@@ -133,6 +134,7 @@ export function ActionRow({
   readonly onPress: () => void;
   readonly children?: ReactNode;
 }) {
+  const sink = useSink();
   return (
     <View>
       <Pressable
@@ -143,7 +145,7 @@ export function ActionRow({
         style={({ pressed }) => [
           styles.action,
           primary ? styles.primary : null,
-          pressed ? (primary ? styles.primaryPressed : styles.pressed) : null,
+          pressed ? [primary ? styles.primaryPressed : styles.pressed, sink] : null,
         ]}
       >
         <Text

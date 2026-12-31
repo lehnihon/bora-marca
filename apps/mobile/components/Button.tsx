@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { fonts, theme } from '../lib/theme';
 import { Icon, type IconName } from './Icon';
+import { useRing } from './PressRing';
 
 type ButtonVariant = 'primary' | 'secondary' | 'text' | 'danger';
 
@@ -41,6 +42,8 @@ export function Button({
   const running = useRef(false);
   const [busy, setBusy] = useState(false);
 
+  const { ring, fire } = useRing(colors[variant === 'primary' ? 'secondary' : variant]);
+
   async function run(pending: PromiseLike<unknown>) {
     running.current = true;
     setBusy(true);
@@ -54,6 +57,7 @@ export function Button({
 
   function press() {
     if (running.current) return;
+    fire();
     const result = onPress();
     if (result && typeof (result as PromiseLike<unknown>).then === 'function') {
       void run(result as PromiseLike<unknown>);
@@ -77,6 +81,7 @@ export function Button({
         pressed ? (variant === 'primary' ? styles.primaryPressed : styles.pressed) : null,
       ]}
     >
+      {ring}
       {icon ? <Icon name={icon} size={20} color={colors[variant]} /> : null}
       <Text style={[styles.label, { color: colors[variant] }]}>{label}</Text>
     </Pressable>

@@ -19,6 +19,8 @@ import { SEED_OWNER_EMAIL, SEED_USERS } from './seed-data.js';
 import { seedDirectory, seedFood, seedPhones, seedSchedules } from './seed-directory.js';
 import { seedLevels } from './seed-levels.js';
 import { seedImages } from './seed-media.js';
+import { seedShowcase } from './seed-showcase.js';
+import { seedPlanPrices } from './seed-prices.js';
 import { seedPromotions } from './seed-promotions.js';
 
 const config = loadConfig();
@@ -108,11 +110,11 @@ try {
       .set({ userId: owner.id })
       .where(eq(businessMembers.userId, former.id));
   }
+  await seedPlanPrices(db);
   await seedDirectory(db, owner.id);
   await seedSchedules(db);
   await seedFood(db, owner.id);
   await seedPhones(db);
-  await seedImages(db, config, owner.id);
   await seedPromotions(db, owner.id);
   await seedActivity(db, owner.id, (email, name) => ensureUser(email, name, 'customer'));
   const [admin] = await db
@@ -121,6 +123,8 @@ try {
     .where(eq(user.email, 'admin@bora-marca.test'));
   if (!admin) throw new Error('seed admin not created');
   await seedLevels(db, (email, name) => ensureUser(email, name, 'professional'), admin.id);
+  await seedShowcase(db);
+  await seedImages(db, config, owner.id);
 
   console.log(
     `Seed concluído: usuários sintéticos prontos (${String(created)} novos). Senha: SEED_USER_PASSWORD do .env.`,

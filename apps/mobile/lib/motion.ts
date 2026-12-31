@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated } from 'react-native';
 
 /**
@@ -38,4 +39,19 @@ export function squash(value: Animated.Value, range: readonly [number, number] =
     { scaleX: value.interpolate({ inputRange, outputRange: [1, 1.25, 0.85, 1.06, 1] }) },
     { scaleY: value.interpolate({ inputRange, outputRange: [1, 0.7, 1.18, 0.95, 1] }) },
   ];
+}
+
+/** A linha tocada afunda um pouco, como um botão; com movimento reduzido fica parada. */
+export function useSink() {
+  const [reduced, setReduced] = useState(true);
+  useEffect(() => {
+    let active = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
+      if (active) setReduced(value);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return reduced ? null : { transform: [{ scale: 0.97 }] };
 }

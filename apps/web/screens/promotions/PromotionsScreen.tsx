@@ -17,6 +17,8 @@ import { mapSubmitError } from '../../lib/forms/server-errors';
 import { routes } from '../../lib/navigation';
 import type { BadgeTone } from '../../lib/status-tones';
 import { toast } from '../../lib/toast';
+import { dangerButton } from '../../components/danger-class';
+import { cn } from '../../lib/cn';
 
 const STATUS: Record<Promotion['status'], readonly [string, BadgeTone]> = {
   active: ['No ar', 'success'],
@@ -102,7 +104,10 @@ export function PromotionsScreen({
                     Retomar
                   </ActionButton>
                 ) : null}
-                <ActionButton className={button} onClick={() => act(item, 'end')}>
+                <ActionButton
+                  className={cn(dangerButton, 'flex-1')}
+                  onClick={() => act(item, 'end')}
+                >
                   Encerrar
                 </ActionButton>
               </div>

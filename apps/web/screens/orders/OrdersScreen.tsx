@@ -26,7 +26,7 @@ export function OrdersScreen({
           <li key={order.id}>
             <Link
               href={`${routes.orders}/${order.id}`}
-              className="flex items-center gap-3 py-3 text-ink no-underline hover:bg-subtle hover:no-underline"
+              className="press-row flex items-center gap-3 py-3 text-ink no-underline hover:bg-subtle hover:no-underline"
             >
               <DateSquare at={order.requestedAt} timeZone={order.timezone} />
               <span className="flex min-w-0 flex-1 flex-col break-words">

@@ -1,9 +1,19 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { text, theme } from '../lib/theme';
 import { Button } from './Button';
+import { Toaster } from './Toaster';
 
 /** Painel que sobe de baixo: o que não precisa ficar o tempo todo na tela. */
 export function Sheet({
@@ -18,7 +28,10 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView
+        style={styles.backdrop}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         {/* Tocar fora fecha; o leitor de tela usa o botão. */}
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} />
         <View
@@ -37,7 +50,9 @@ export function Sheet({
           </ScrollView>
           <Button label="Fechar" variant="text" onPress={onClose} />
         </View>
-      </View>
+        {/* Os avisos da raiz ficam atrás do painel. */}
+        <Toaster announce={false} />
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
